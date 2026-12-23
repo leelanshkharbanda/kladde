@@ -163,6 +163,7 @@ import com.kladde.app.navigation.KladdeGuardHost
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
+import com.kladde.app.navigation.blocksScreenshots
 import com.kladde.app.people.PendingAvatarCrop
 import com.kladde.app.people.PeopleDirectoryScreen
 import com.kladde.app.people.PeopleRepository
@@ -579,8 +580,9 @@ class MainActivity : FragmentActivity() {
                 LaunchedEffect(binding, language) {
                     if (language != null && ownerSettings.get() === binding && canShowPrivate()) applyLanguage(language)
                 }
-                val block = !privateVisible || data?.saving != false || privateRoute == KladdeRoute.Restore ||
-                    settings?.needsIdentity != false || settings.security.screenshotBlockingEnabled
+                val allowJournalScreenshots = data?.saving == false && settings?.needsIdentity == false &&
+                    !settings.security.screenshotBlockingEnabled
+                val block = privateRoute.blocksScreenshots(allowJournalScreenshots)
                 LaunchedEffect(present, privateVisible, block, dark) {
                     presentWindow(present, privateVisible, block)
                     WindowCompat.getInsetsController(window, window.decorView).apply {
