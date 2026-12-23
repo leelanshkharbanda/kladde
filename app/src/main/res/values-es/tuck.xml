@@ -1,0 +1,30 @@
+<resources>
+    <string name="tuck_prompt_button">Idea</string>
+    <string name="tuck_another_button">Otra</string>
+    <string name="tuck_ask">Pedir una idea para escribir</string>
+    <string name="tuck_another">Pedir otra idea para escribir</string>
+    <string name="tuck_hide">Ocultar la idea para escribir</string>
+    <string name="tuck_write_here">Escribe aquí</string>
+    <string name="companion_choose">Elegir compañía para escribir</string>
+    <string name="companion_session">Cada personaje propone un tipo de pregunta. Tu elección dura esta sesión de escritura.</string>
+    <string name="companion_notice">Pequeños detalles</string>
+    <string name="companion_make">A qué le dedicas tiempo</string>
+    <string name="companion_recall">Una mirada atrás</string>
+    <string name="companion_mix">Un poco de todo</string>
+    <string-array name="tuck_prompts">
+        <item>¿Qué sonido de hoy te gustaría guardar?</item>
+        <item>¿En qué te fijaste mientras esperabas?</item>
+        <item>¿Qué te hizo mirar dos veces?</item>
+        <item>¿Qué pequeña cosa salió bien?</item>
+        <item>¿Qué aparecería en una foto de tu día?</item>
+        <item>¿Qué frase de hoy te sigue dando vueltas?</item>
+        <item>¿Para qué te tomaste el camino largo?</item>
+        <item>¿Qué te pareció distinto en un lugar conocido?</item>
+        <item>¿A qué le dedicarías una frase más?</item>
+        <item>¿Para qué encontraste un rato?</item>
+        <item>¿Qué te sorprendió hoy?</item>
+        <item>¿Qué fue lo último que te hizo reír?</item>
+        <item>¿Qué le contarías a alguien sobre hoy?</item>
+        <item>¿Qué dejaste a medias?</item>
+    </string-array>
+</resources>

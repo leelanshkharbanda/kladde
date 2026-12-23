@@ -1,0 +1,30 @@
+<resources>
+    <string name="tuck_prompt_button">Prompt</string>
+    <string name="tuck_another_button">Another</string>
+    <string name="tuck_ask">Get a writing prompt</string>
+    <string name="tuck_another">Get another writing prompt</string>
+    <string name="tuck_hide">Hide writing prompt</string>
+    <string name="tuck_write_here">Write here</string>
+    <string name="companion_choose">Choose writing companion</string>
+    <string name="companion_session">Each companion offers a different kind of question. Your choice lasts for this writing session.</string>
+    <string name="companion_notice">Small details</string>
+    <string name="companion_make">Things you made time for</string>
+    <string name="companion_recall">Looking back</string>
+    <string name="companion_mix">A little of everything</string>
+    <string-array name="tuck_prompts">
+        <item>Which sound would you keep from today?</item>
+        <item>What did you notice while you were waiting?</item>
+        <item>What made you look twice?</item>
+        <item>Which small thing worked out?</item>
+        <item>What would you put in a photo of today?</item>
+        <item>What did someone say that stuck with you?</item>
+        <item>What did you do the long way?</item>
+        <item>What felt different in a familiar place?</item>
+        <item>What deserves a second sentence?</item>
+        <item>What did you make time for?</item>
+        <item>Which part of today surprised you?</item>
+        <item>What was the last thing that made you laugh?</item>
+        <item>What would you tell a friend about today?</item>
+        <item>What did you leave unfinished?</item>
+    </string-array>
+</resources>
