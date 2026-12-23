@@ -17,6 +17,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -115,7 +116,7 @@ class SearchCompactRecallTest {
             try {
                 compose.onNodeWithContentDescription(context.getString(R.string.search_hint)).performTextInput("Field")
                 val firstShortcut = context.getString(R.string.search_open_person, "Amelia Field (@amelia-field-photography)")
-                compose.waitUntil(8_000) { compose.onNodeWithText(firstShortcut).isDisplayed() }
+                compose.waitUntil(8_000) { compose.onAllNodesWithText(firstShortcut).fetchSemanticsNodes().size == 1 }
                 val target = compose.onNodeWithText(body)
                 repeat(12) {
                     if (!target.isDisplayed()) compose.onNodeWithTag("compact-recall").performTouchInput { swipeUp() }
