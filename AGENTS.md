@@ -46,7 +46,7 @@ python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apk
 ## Release tagging workflow
 
 1. Update `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
-2. Optionally trigger `.github/workflows/release.yml` via `workflow_dispatch` to run a dry-run rehearsal without publishing a GitHub Release.
+2. Optionally trigger `.github/workflows/release.yml` via `workflow_dispatch` to rehearse the build without creating a GitHub Release. The rehearsal uses signing only when all four secrets are configured.
 3. Push a version tag matching `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`).
 4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
 5. The `release` job builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies manifests and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
