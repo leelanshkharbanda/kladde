@@ -137,6 +137,12 @@ data class DraftPayload(
         JournalRules.canPublishEntry(body, mood, readyMediaCount)
 }
 
+// The caller can pass mutable lists. Detach them before validating, encoding and returning the same revision.
+internal fun DraftPayload.autosaveSnapshot(): DraftPayload = copy(
+    mentions = mentions.toList(),
+    tags = tags.map { it.copy(spans = it.spans.toList()) },
+)
+
 sealed interface PublishResult {
     data class Published(val entryId: String, val localDay: String) : PublishResult
     data object Empty : PublishResult

@@ -76,15 +76,16 @@ class EntriesRepository(
     suspend fun autosave(id: DraftId, revision: Int, payload: DraftPayload): JournalDraft? = database.withTransaction {
         val row = drafts.getById(id.value) ?: return@withTransaction null
         if (revision <= row.revision || row.validSlot() == null) return@withTransaction null
-        payload.validateSpans()
+        val saved = payload.autosaveSnapshot()
+        saved.validateSpans()
         val updated = row.copy(
             payloadVersion = PAYLOAD_VERSION,
-            payload = Json.encodeToString(payload),
+            payload = Json.encodeToString(saved),
             revision = revision,
             updatedMs = clockMs(),
         )
         drafts.update(updated)
-        snapshot(updated)
+        JournalDraft(currentStamp(updated), saved)
     }
 
     internal suspend fun applyPlacement(change: PlacementChange): JournalDraft? = database.withTransaction {
