@@ -25,7 +25,31 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Resolve Android SDK path
+        id: android-sdk
+        run: |
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME is not set" >&2
+            exit 1
+          fi
+          echo "home=$ANDROID_HOME" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Android 37 SDK and build tools
+        id: cache-android-sdk
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.android-sdk.outputs.home }}/platforms/android-37.0
+            ${{ steps.android-sdk.outputs.home }}/build-tools/37.0.0
+          key: android-sdk-${{ runner.os }}-${{ hashFiles('tools/build.py') }}
+
       - name: Install Android 37 SDK and build tools
+        if: steps.cache-android-sdk.outputs.cache-hit != 'true'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
 
       - name: Test the build preflight
