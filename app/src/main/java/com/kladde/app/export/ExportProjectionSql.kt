@@ -3,13 +3,16 @@ package com.kladde.app.export
 internal object ExportProjectionSql {
     private const val PAGE_SIZE = 48
 
+    // The initial cursor has an empty day and minimum instant. Keep a single lower
+    // bound so SQLite can seek the full feed index tuple on subsequent pages.
     val ENTRIES = """
         SELECT e.id, e.local_day, e.occurred_ms, e.zone_id, e.body, e.mood,
                p.id, p.local_day, place.label
         FROM entry e
         LEFT JOIN entry p ON p.id=e.parent_id AND p.local_day BETWEEN ?1 AND ?2
         LEFT JOIN entry_place place ON place.entry_id=e.id AND e.manual_place=1 AND place.source='manual'
-        WHERE e.local_day BETWEEN ?1 AND ?2 AND (e.local_day,e.occurred_ms,e.id) > (?3,?4,?5)
+        WHERE e.local_day <= ?2
+          AND (e.local_day,e.occurred_ms,e.id) > (max(?1,?3),?4,?5)
         ORDER BY e.local_day,e.occurred_ms,e.id
         LIMIT $PAGE_SIZE
     """.trimIndent()
