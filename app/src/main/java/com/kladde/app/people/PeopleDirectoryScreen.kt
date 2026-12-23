@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +58,7 @@ import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.pressScale
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.settings.ownerAvatar
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 internal fun PeopleDirectoryScreen(
@@ -65,11 +67,43 @@ internal fun PeopleDirectoryScreen(
     onOpenPerson: (String) -> Unit,
     onClose: () -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
-    val allPeople by remember(repository) { repository.observeDirectory("") }.collectAsState(initial = emptyList())
+    val directory = remember(repository) { repository.observeDirectory("") }
+    PeopleDirectoryContent(directory, media, onOpenPerson, onClose, onAdd = { adding = true })
+    if (adding) {
+        PersonEditorDialog(
+            repository = repository,
+            existing = null,
+            currentAvatar = null,
+            pendingPhoto = null,
+            onClearPendingPhoto = {},
+            onPickPhoto = null,
+            onOpenExisting = { existingId ->
+                adding = false
+                onOpenPerson(existingId)
+            },
+            onSaved = { createdId ->
+                adding = false
+                onOpenPerson(createdId)
+            },
+            onDeleted = null,
+            onDismiss = { adding = false },
+        )
+    }
+}
+
+@Composable
+internal fun PeopleDirectoryContent(
+    directory: Flow<List<PersonDirectoryRow>>,
+    media: MediaRepository,
+    onOpenPerson: (String) -> Unit,
+    onClose: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val allPeople by directory.collectAsState(initial = null)
     val filtered = remember(allPeople, query) {
-        filterPeopleDirectory(allPeople, query, JournalRules::normalizeKey)
+        filterPeopleDirectory(allPeople.orEmpty(), query, JournalRules::normalizeKey)
     }
     val colors = KladdeTheme.colors
 
@@ -90,7 +124,7 @@ internal fun PeopleDirectoryScreen(
                 onClose = onClose,
                 trailing = {
                     FloatingIconButton(
-                        onClick = { adding = true },
+                        onClick = onAdd,
                         contentDescription = stringResource(R.string.people_add),
                     ) {
                         DesignGlyph(DesignIcon.Add)
@@ -116,12 +150,17 @@ internal fun PeopleDirectoryScreen(
                     .padding(horizontal = KladdeSpacing.screenGutter, vertical = 6.dp),
             )
             when {
-                allPeople.isEmpty() -> {
+                allPeople == null -> {
+                    Box(Modifier.fillMaxWidth().padding(36.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                allPeople.orEmpty().isEmpty() -> {
                     KladdeEmptyState(
                         title = stringResource(R.string.people_empty_title),
                         body = stringResource(R.string.people_empty_body),
                         actionLabel = stringResource(R.string.people_add),
-                        onAction = { adding = true },
+                        onAction = onAdd,
                     )
                 }
                 filtered.isEmpty() -> {
@@ -153,27 +192,6 @@ internal fun PeopleDirectoryScreen(
                 }
             }
         }
-    }
-
-    if (adding) {
-        PersonEditorDialog(
-            repository = repository,
-            existing = null,
-            currentAvatar = null,
-            pendingPhoto = null,
-            onClearPendingPhoto = {},
-            onPickPhoto = null,
-            onOpenExisting = { existingId ->
-                adding = false
-                onOpenPerson(existingId)
-            },
-            onSaved = { createdId ->
-                adding = false
-                onOpenPerson(createdId)
-            },
-            onDeleted = null,
-            onDismiss = { adding = false },
-        )
     }
 }
 
