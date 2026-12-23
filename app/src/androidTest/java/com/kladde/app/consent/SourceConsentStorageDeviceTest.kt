@@ -26,6 +26,11 @@ class SourceConsentStorageDeviceTest {
         try {
             VaultSession(generation, key).use { session ->
                 val database = KladdeDatabaseFactory.openForSession(context, session, VaultOpenMode.CREATE)
+                val preferences = database.preferenceDao()
+                preferences.put(VaultPreferenceEntity("unrelated", "on"))
+                preferences.put(VaultPreferenceEntity("source_consent_v1_calendar", "ON"))
+                preferences.put(VaultPreferenceEntity("source_consent_v1_visits", "on "))
+                assertEquals(listOf("unrelated"), preferences.keysWithValue("on"))
                 val store = VaultSourceConsentStore(database, session)
                 val gate = SourceConsentGate.open(store) { SourceAccess.READY }
                 session.registerResource(gate)

@@ -13,8 +13,8 @@ internal class VaultSourceConsentStore(
 
     override suspend fun enabled(): Set<JournalSource> = database.withTransaction {
         check(session.isOpen)
-        val stored = preferences.getAll().associate { it.key to it.value }
-        JournalSource.entries.filterTo(mutableSetOf()) { stored[key(it)] == "on" }
+        val enabledKeys = preferences.keysWithValue("on").toSet()
+        JournalSource.entries.filterTo(mutableSetOf()) { key(it) in enabledKeys }
     }
 
     override suspend fun write(source: JournalSource, enabled: Boolean) {
