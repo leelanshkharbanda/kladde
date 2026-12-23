@@ -1,0 +1,177 @@
+package com.kladde.app.feed
+
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kladde.app.R
+import com.kladde.app.audio.VoiceMediaDeviceTest
+import com.kladde.app.database.EntryEntity
+import com.kladde.app.day.DayDetailScreen
+import com.kladde.app.day.DayRepository
+import com.kladde.app.day.DayTimeline
+import com.kladde.app.design.KladdeTheme
+import com.kladde.app.navigation.KladdeNavigationState
+import com.kladde.app.navigation.KladdeRoute
+import com.kladde.app.vault.VaultOpenMode
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class FeedDayHeaderNavigationTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun englishLight() = checkDay(Locale.US, dark = false, reduced = false)
+
+    @Test fun germanDarkReduced() = checkDay(Locale.GERMANY, dark = true, reduced = true)
+
+    @Test fun spanishLightReduced() = checkDay(Locale.forLanguageTag("es-ES"), dark = false, reduced = true)
+
+    private fun checkDay(locale: Locale, dark: Boolean, reduced: Boolean) = runBlocking {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configuration(base.resources.configuration).apply { setLocale(locale); fontScale = 2f }
+        val local = base.createConfigurationContext(config)
+        val today = LocalDate.now()
+        val checkPull = locale == Locale.GERMANY
+        val day = if (checkPull) today else LocalDate.of(2024, 2, 29)
+        val clock = FeedClock(today, true, locale, ZoneOffset.UTC)
+        val dateLabel = if (checkPull) local.getString(R.string.label_today)
+            else day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+        val spokenDate = if (checkPull) "$dateLabel, ${clock.date(day.toString())}" else clock.date(day.toString())
+        val count = 12
+        val summary = local.getString(R.string.feed_day_summary, spokenDate,
+            local.resources.getQuantityString(R.plurals.feed_entries_count, count, count))
+        val options = local.getString(R.string.feed_day_options)
+        val map = local.getString(R.string.feed_view_map)
+        VoiceMediaDeviceTest.Fixture().use { fixture ->
+            val db = fixture.open(VaultOpenMode.CREATE)
+            val feed = FeedRepository(db)
+            val days = DayRepository(db, fixture.session)
+            val nav = KladdeNavigationState().apply { setPrivateVisible(true) }
+            val position = FeedPosition()
+            repeat(count) { i ->
+                val instant = day.atTime(i, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+                db.entryDao().insert(EntryEntity(
+                    id = "a1000000-0000-4000-8000-${i.toString().padStart(12, '0')}", body = "Synthetic post $i",
+                    localDay = day.toString(), minute = i * 60, occurredMs = instant,
+                    zoneId = "UTC", offsetSec = 0, createdMs = instant, updatedMs = instant,
+                ))
+            }
+            val showing = mutableStateOf(true)
+            var mapDay: String? = null
+            compose.setContent {
+                if (showing.value) CompositionLocalProvider(
+                    LocalContext provides local, LocalConfiguration provides config,
+                    LocalDensity provides Density(LocalDensity.current.density, 2f),
+                ) {
+                    val visible by nav.visible.collectAsState()
+                    BackHandler(visible.canGoBack, nav::back)
+                    KladdeTheme(darkTheme = dark, reducedMotion = reduced) {
+                        Box(Modifier.width(300.dp)) {
+                            when (val route = visible.route) {
+                                KladdeRoute.Home -> FeedScreen(feed, position, "fixture", "Owner", null,
+                                    FeedActions(profile = {}, openDay = { nav.navigate(KladdeRoute.DayDetail(it)) },
+                                        mapDay = { mapDay = it }), use24Hours = true)
+                                is KladdeRoute.DayDetail -> {
+                                    val blank = remember(route) { DayTimeline.open(LocalDate.parse(route.localDay), ZoneOffset.UTC) }
+                                    val saved by remember(blank) { days.observe(blank.request) }.collectAsState(initial = null)
+                                    DayDetailScreen(
+                                        timeline = saved?.let(blank::updateJournal) ?: blank, failed = false,
+                                        clock = clock, author = "Owner", authorPortrait = null, media = db.media,
+                                        useFahrenheit = false, onBack = nav::back, onPreviousDay = null,
+                                        onNextDay = null, onAdd = {}, onOpenEntry = {}, onOpenPerson = {},
+                                        onOpenTag = {}, onOpenMood = { _, _ -> }, onRetry = {},
+                                    )
+                                }
+                                else -> error("Unexpected route $route")
+                            }
+                        }
+                    }
+                }
+            }
+            try {
+                fun waitForFeed() = compose.waitUntil(8_000) {
+                    compose.onAllNodesWithContentDescription(summary).fetchSemanticsNodes().size == 1
+                }
+                waitForFeed()
+                if (checkPull) {
+                    compose.onNodeWithTag("journal-feed").performTouchInput { swipeDown() }
+                    compose.onNodeWithText(local.getString(R.string.feed_open_day)).assertIsDisplayed()
+                    compose.runOnIdle { assertEquals(KladdeRoute.Home, nav.visible.value.route) }
+                    compose.onNodeWithContentDescription(local.getString(R.string.action_close)).performTouchInput { click() }
+                    waitForFeed()
+                }
+                val pill = compose.onNodeWithContentDescription(summary)
+                pill.assertIsDisplayed().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                    .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+                pill.performTouchInput { click() }
+                compose.runOnIdle { assertEquals(KladdeRoute.DayDetail(day.toString()), nav.visible.value.route) }
+                compose.onNodeWithText(dateLabel).assertIsDisplayed()
+                val savedCount = local.resources.getQuantityString(R.plurals.profile_activity_posts, count, count)
+                compose.waitUntil(8_000) { compose.onAllNodesWithText(savedCount).fetchSemanticsNodes().isNotEmpty() }
+                pressBack()
+                waitForFeed()
+
+                val overflow = compose.onNodeWithContentDescription(options)
+                    .assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+                assertTrue(pill.getUnclippedBoundsInRoot().right <= overflow.getUnclippedBoundsInRoot().left)
+                overflow.performTouchInput { click() }
+                compose.onNodeWithText(map).assertIsDisplayed()
+                pressBack()
+                compose.onNodeWithText(map).assertDoesNotExist()
+                pill.performTouchInput { longClick() }
+                compose.onNodeWithText(map).assertIsDisplayed().performTouchInput { click() }
+                compose.runOnIdle { assertEquals(day.toString(), mapDay) }
+
+                pill.performTouchInput { swipeUp() }
+                compose.waitUntil(5_000) {
+                    compose.runOnIdle { position.read("fixture")?.let { !it.atHeader || it.offset > 0 } == true }
+                }
+                compose.runOnIdle { assertEquals(KladdeRoute.Home, nav.visible.value.route) }
+            } finally {
+                compose.runOnIdle { showing.value = false }
+                compose.waitForIdle()
+            }
+        }
+    }
+}
