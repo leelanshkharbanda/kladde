@@ -102,40 +102,47 @@ internal fun findNameMentionPrompts(
     people: List<MentionPerson>,
     key: (String) -> String,
     checkActive: () -> Unit = {},
-): List<MentionPrompt> {
-    val names = people.mapNotNull { person -> person.normalizedDisplayNameKey(key)?.let { it to person } }
+): List<MentionPrompt> = MentionNameIndex(people, key).find(body, links, checkActive)
+
+internal class MentionNameIndex(people: List<MentionPerson>, private val key: (String) -> String) {
+    private val names = people.mapNotNull { person -> person.normalizedDisplayNameKey(key)?.let { it to person } }
         .groupBy({ it.first }, { it.second })
-    if (names.isEmpty()) return emptyList()
-    val countsByFirstWord = HashMap<String, MutableSet<Int>>(names.size)
-    for (nameKey in names.keys) {
-        val nameWords = wordPattern.findAll(nameKey).toList()
-        if (nameWords.isEmpty()) continue
-        countsByFirstWord.getOrPut(nameWords[0].value) { sortedSetOf(compareByDescending { it }) }.add(nameWords.size)
+    private val countsByFirstWord = HashMap<String, MutableSet<Int>>(names.size)
+
+    init {
+        for (nameKey in names.keys) {
+            val words = wordPattern.findAll(nameKey).toList()
+            if (words.isEmpty()) continue
+            countsByFirstWord.getOrPut(words.first().value) { sortedSetOf(compareByDescending { it }) }.add(words.size)
+        }
     }
-    if (countsByFirstWord.isEmpty()) return emptyList()
-    val words = wordPattern.findAll(body).onEach { checkActive() }.toList()
-    return buildList {
-        var nextStart = 0
-        for ((index, first) in words.withIndex()) {
-            checkActive()
-            val start = first.range.first
-            if (start < nextStart) continue
-            val firstWordKey = key(first.value)
-            val counts = countsByFirstWord[firstWordKey]
-                ?: wordPattern.find(firstWordKey)?.value?.let(countsByFirstWord::get)
-                ?: continue
-            for (count in counts) {
-                val last = words.getOrNull(index + count - 1) ?: continue
-                val end = last.range.last + 1
-                val span = TextSpan(start, end)
-                val lookupKey = if (count == 1) firstWordKey else key(body.substring(start, end))
-                val choices = names[lookupKey] ?: continue
-                if (span.overlapsAny(links) || linkLike(body, start, rejectAt = true) ||
-                    linkLike(body, end - 1, rejectAt = true)
-                ) continue
-                add(MentionPrompt(span, choices.map { MentionChoice.Existing(it) }))
-                nextStart = end
-                break
+
+    fun find(body: String, links: List<TextSpan>, checkActive: () -> Unit = {}): List<MentionPrompt> {
+        if (countsByFirstWord.isEmpty()) return emptyList()
+        val words = wordPattern.findAll(body).onEach { checkActive() }.toList()
+        return buildList {
+            var nextStart = 0
+            for ((index, first) in words.withIndex()) {
+                checkActive()
+                val start = first.range.first
+                if (start < nextStart) continue
+                val firstWordKey = key(first.value)
+                val counts = countsByFirstWord[firstWordKey]
+                    ?: wordPattern.find(firstWordKey)?.value?.let(countsByFirstWord::get)
+                    ?: continue
+                for (count in counts) {
+                    val last = words.getOrNull(index + count - 1) ?: continue
+                    val end = last.range.last + 1
+                    val span = TextSpan(start, end)
+                    val lookupKey = if (count == 1) firstWordKey else key(body.substring(start, end))
+                    val choices = names[lookupKey] ?: continue
+                    if (span.overlapsAny(links) || linkLike(body, start, rejectAt = true) ||
+                        linkLike(body, end - 1, rejectAt = true)
+                    ) continue
+                    add(MentionPrompt(span, choices.map { MentionChoice.Existing(it) }))
+                    nextStart = end
+                    break
+                }
             }
         }
     }
