@@ -73,7 +73,10 @@ internal data class SearchActions(
     val close: () -> Unit,
 )
 
-private data class SearchRead(val request: SearchRequest, val result: SearchResult? = null, val failed: Boolean = false)
+internal data class SearchRead(val request: SearchRequest, val result: SearchResult? = null, val failed: Boolean = false) {
+    fun showControls(position: SearchPosition): Boolean =
+        result != null || failed || position == SearchPosition()
+}
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class, ExperimentalLayoutApi::class)
 @Composable
@@ -164,7 +167,7 @@ internal fun SearchScreen(
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    controls()
+                    if (read.showControls(state.position(request))) controls()
                     when {
                         read.failed -> Column {
                             SearchStatus(R.string.search_failed)
