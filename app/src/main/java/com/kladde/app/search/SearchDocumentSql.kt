@@ -46,7 +46,9 @@ internal const val EXCERPT_ROWS = """
     WITH hits AS MATERIALIZED (
         SELECT s.entry_id AS id, entry_fts.content, offsets(entry_fts) AS ranges
         FROM entry_fts CROSS JOIN search_map AS s
-        WHERE entry_fts MATCH ? AND s.entry_id IN (%IDS%) AND entry_fts.rowid = s.rowid
+        WHERE entry_fts MATCH ?
+          AND entry_fts.rowid IN (SELECT rowid FROM search_map WHERE entry_id IN (%IDS%))
+          AND entry_fts.rowid = s.rowid
     ), target AS (SELECT id FROM hits), source AS MATERIALIZED ($SEARCH_SOURCES), document AS (
         SELECT entry_id, group_concat(text, char(10) ORDER BY $SEARCH_SOURCE_ORDER) AS content
         FROM source GROUP BY entry_id
