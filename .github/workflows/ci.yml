@@ -30,7 +30,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
@@ -45,7 +45,7 @@ jobs:
 
       - name: Cache Android 37 SDK and build tools
         id: cache-android-sdk
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ${{ steps.android-sdk.outputs.home }}/platforms/android-37.0
