@@ -41,7 +41,6 @@ internal class OwnerSettingsSession(
     val database: KladdeDatabase,
     val repository: SettingsRepository,
     initial: JournalSettings,
-    val emptyJournal: Boolean,
     val sourceConsent: SourceConsentGate,
     val calendarSelections: CalendarSelections,
     context: Context,

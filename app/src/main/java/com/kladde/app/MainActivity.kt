@@ -441,7 +441,7 @@ class MainActivity : FragmentActivity() {
                 session.registerResource(sourceConsent)
                 val inlineRepliesEnabled = database.preferenceDao().get(ReminderInlineCapture.PREF_KEY) == "1"
                 val binding = OwnerSettingsSession(
-                    session, database, repository, snapshot, emptyJournal = database.entryDao().countAll() == 0,
+                    session, database, repository, snapshot,
                     sourceConsent = sourceConsent,
                     calendarSelections = openCalendarSelections(database.preferenceDao(), sourceConsent),
                     context = applicationContext,
