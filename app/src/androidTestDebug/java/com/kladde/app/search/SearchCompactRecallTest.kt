@@ -143,6 +143,10 @@ class SearchCompactRecallTest {
                 val beforeBack = target.getUnclippedBoundsInRoot().top
                 target.assertIsDisplayed().performTouchInput { click() }
                 compose.runOnIdle { assertEquals(KladdeRoute.EntryDetail(ids.first()), nav.visible.value.route) }
+                // The full date header can occupy the compact detail viewport; read by scrolling it normally.
+                repeat(6) {
+                    if (!target.isDisplayed()) compose.onNodeWithTag("compact-recall").performTouchInput { swipeUp() }
+                }
                 compose.waitUntil(8_000) { target.isDisplayed() }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 compose.waitUntil(8_000) { nav.visible.value.route == KladdeRoute.Search && target.isDisplayed() }
