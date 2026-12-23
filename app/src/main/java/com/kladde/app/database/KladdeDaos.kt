@@ -603,8 +603,8 @@ interface VaultPreferenceDao {
     @Query("SELECT value FROM vault_preference WHERE key = :key")
     fun observe(key: String): Flow<String?>
 
-    @Query("SELECT * FROM vault_preference")
-    suspend fun getAll(): List<VaultPreferenceEntity>
+    @Query("SELECT key FROM vault_preference WHERE value = :value")
+    suspend fun keysWithValue(value: String): List<String>
 
     @Query("DELETE FROM vault_preference WHERE key = :key")
     suspend fun delete(key: String)
