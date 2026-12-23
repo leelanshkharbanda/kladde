@@ -3,7 +3,9 @@ package com.kladde.app.feed
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -50,7 +52,10 @@ class FeedOpenAnchorTest {
                     if (visible.value) FeedScreen(
                         feed, position, generation, "Me", null,
                         FeedActions(
-                            profile = { profilePositions += position.read(generation) },
+                            profile = {
+                                profilePositions += position.read(generation)
+                                visible.value = false
+                            },
                             openEntry = { opened += it to position.read(generation) },
                         ),
                         use24Hours = true,
@@ -72,6 +77,7 @@ class FeedOpenAnchorTest {
             }
             val latest = compose.runOnIdle { checkNotNull(position.read(generation)) }
             val tapped = rows[5]
+            val topBefore = compose.onNodeWithText(tapped.body).getUnclippedBoundsInRoot().top
             val click = checkNotNull(
                 compose.onNodeWithText(tapped.body).assertIsDisplayed()
                     .fetchSemanticsNode().config[SemanticsActions.OnClick].action,
@@ -94,6 +100,14 @@ class FeedOpenAnchorTest {
                 assertTrue(openProfile())
                 assertEquals(listOf(latest), profilePositions)
             }
+
+            list.assertDoesNotExist()
+            compose.runOnIdle { visible.value = true }
+            compose.waitUntil(8_000) {
+                compose.onAllNodesWithText(tapped.body).fetchSemanticsNodes().any { it.boundsInRoot.height > 0f }
+            }
+            val restored = compose.onNodeWithText(tapped.body).assertIsDisplayed().getUnclippedBoundsInRoot().top
+            assertEquals(topBefore.value, restored.value, 1f)
         } finally {
             compose.runOnIdle { visible.value = false }
             compose.waitForIdle()
