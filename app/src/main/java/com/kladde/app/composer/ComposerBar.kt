@@ -90,13 +90,13 @@ import com.kladde.app.feed.rememberFeedClock
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.mentions.ContiguousEditRange
 import com.kladde.app.mentions.MentionChoice
+import com.kladde.app.mentions.MentionNameIndex
 import com.kladde.app.mentions.MentionPerson
 import com.kladde.app.mentions.MentionPrompt
 import com.kladde.app.mentions.MentionPrompts
 import com.kladde.app.mentions.MentionSuggestionCard
 import com.kladde.app.mentions.activeNamePrompt
 import com.kladde.app.mentions.findActiveMentionPrompt
-import com.kladde.app.mentions.findNameMentionPrompts
 import com.kladde.app.mentions.mentionDecorations
 import com.kladde.app.photos.PhotoImportFeedback
 import com.kladde.app.photos.PhotoMetadataDialog
@@ -280,6 +280,8 @@ internal fun ComposerBar(
         if (suggestMentions) findActiveMentionPrompt(currentBody, currentSelection, links, people, JournalRules::normalizeKey)
         else null
     }
+    // Build on the worker only after the first eligible edit. Keep the index local to this composer.
+    val nameIndex = remember(controller, people) { lazy { MentionNameIndex(people, JournalRules::normalizeKey) } }
     var nameMentions by remember(suggestMentions, currentBody, links, people) {
         mutableStateOf(emptyList<MentionPrompt>())
     }
@@ -287,7 +289,7 @@ internal fun ComposerBar(
         if (!suggestMentions || currentBody.isBlank() || people.isEmpty()) return@LaunchedEffect
         delay(60)
         nameMentions = withContext(Dispatchers.Default) {
-            findNameMentionPrompts(currentBody, links, people, JournalRules::normalizeKey) { ensureActive() }
+            nameIndex.value.find(currentBody, links) { ensureActive() }
         }
     }
     val candidatePrompt = activeMention ?: activeNamePrompt(MentionPrompts(names = nameMentions), currentSelection)

@@ -17,6 +17,23 @@ class MentionsContractTest {
     )
 
     @Test
+    fun nameIndexReusesPeopleButRechecksBodyAndLinkedRanges() {
+        var nameReads = 0
+        val index = MentionNameIndex(annas) {
+            if (it == "Anna") nameReads++
+            key(it)
+        }
+        val first = index.find("anna", emptyList()).single()
+        assertEquals(listOf("ana", "ann2"), first.choices.map { it.handle })
+        val changed = index.find("anna and anna", listOf(first.span))
+        assertEquals(listOf(first.copy(span = TextSpan(9, 13))), changed)
+        assertEquals(2, nameReads)
+        assertEquals(emptyList<MentionPrompt>(), index.find("anna@example.test", emptyList()))
+        val updated = MentionNameIndex(annas.take(1), ::key)
+        assertEquals(1, updated.find("anna", emptyList()).single().choices.size)
+    }
+
+    @Test
     fun caretInsideHandleTargetsWholeUtf16TokenWithoutCrossingLine() {
         val body = "☕😀 @ana\nLeave this"
         val active = checkNotNull(prompts(body, caret = 6).active)
