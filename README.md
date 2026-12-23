@@ -25,7 +25,7 @@ A private, local-only Android journal built with Kotlin and Jetpack Compose for 
 
 ## Build and verify
 
-Use JDK 17, Python 3, and Android SDK Command-line Tools. Set `ANDROID_HOME` to the SDK directory, then run the same checks as CI:
+Use JDK 17, Python 3, and Android SDK Command-line Tools. Set `ANDROID_HOME` to the SDK directory. Common local checks are below; see [AGENTS.md](AGENTS.md#local-verification-commands) for the exact CI command.
 
 ```sh
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
