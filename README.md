@@ -30,8 +30,7 @@ Use JDK 17 and the Android SDK at `ANDROID_HOME` with `platforms;android-37.0` a
 ```sh
 python3 tools/build.py :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-python3 -B -m unittest discover -s tools -p test_build.py
-python3 -B -m unittest discover -s benchmark -p 'test_*.py'
+python3 -B tools/run_python_tests.py
 ```
 
 After initial dependency resolution, pass `--offline` to rebuild without network access. You can also run `./gradlew` directly, and run `./gradlew :app:connectedDebugAndroidTest` on an isolated API 37 emulator. Release APKs assembled locally are unsigned unless configured with your own signing key outside Git.
