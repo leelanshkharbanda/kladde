@@ -15,6 +15,27 @@ val k48BenchmarkRole = providers.gradleProperty("kladde.k48BenchmarkRole").orNul
     }
 }
 
+fun optionalSigningValue(propertyName: String, envName: String): String? =
+    providers.gradleProperty(propertyName).orNull?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(envName).orNull?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = optionalSigningValue("kladde.releaseStoreFile", "KEYSTORE_FILE")
+val releaseStorePassword = optionalSigningValue("kladde.releaseStorePassword", "KEYSTORE_PASSWORD")
+val releaseKeyAlias = optionalSigningValue("kladde.releaseKeyAlias", "KEY_ALIAS")
+val releaseKeyPassword = optionalSigningValue("kladde.releaseKeyPassword", "KEY_PASSWORD")
+val releaseSigningValues = mapOf(
+    "kladde.releaseStoreFile / KEYSTORE_FILE" to releaseStoreFile,
+    "kladde.releaseStorePassword / KEYSTORE_PASSWORD" to releaseStorePassword,
+    "kladde.releaseKeyAlias / KEY_ALIAS" to releaseKeyAlias,
+    "kladde.releaseKeyPassword / KEY_PASSWORD" to releaseKeyPassword,
+)
+val hasAnyReleaseSigning = releaseSigningValues.values.any { it != null }
+val hasCompleteReleaseSigning = releaseSigningValues.values.all { it != null }
+if (hasAnyReleaseSigning && !hasCompleteReleaseSigning) {
+    val missing = releaseSigningValues.filterValues { it == null }.keys.joinToString(", ")
+    error("Incomplete release signing configuration; missing: $missing")
+}
+
 android {
     namespace = "com.kladde.app"
     compileSdk = 37
@@ -39,6 +60,19 @@ android {
 
     testBuildType = if (runMinifiedCompat) "compat" else "debug"
 
+    signingConfigs {
+        if (hasCompleteReleaseSigning) {
+            val keystore = file(requireNotNull(releaseStoreFile))
+            require(keystore.isFile) { "Release keystore file does not exist: ${keystore.path}" }
+            create("release") {
+                storeFile = keystore
+                storePassword = requireNotNull(releaseStorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -48,6 +82,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasCompleteReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
