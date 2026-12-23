@@ -18,6 +18,20 @@ class EntriesContractTest {
     private val moment = EntryMoment.fromInstant(Instant.parse("2026-10-20T18:29:00Z"), ist)
 
     @Test
+    fun autosaveSnapshotMatchesRecoveryAndDetachesCallerLists() {
+        val spans = mutableListOf(TextSpan(5, 9))
+        val tags = mutableListOf(DraftTag(DraftIdentity.Pending("tea"), false, spans))
+        val mentions = mutableListOf(DraftMention(DraftIdentity.Pending("ana"), TextSpan(0, 4)))
+        val draft = DraftPayload(moment, "@ana #tea ☕😀", mentions = mentions, tags = tags, manualTime = true)
+        val expected = Json.decodeFromString(DraftPayload.serializer(), Json.encodeToString(DraftPayload.serializer(), draft))
+        val saved = draft.autosaveSnapshot()
+        spans.clear()
+        tags.clear()
+        mentions.clear()
+        assertEquals(expected, saved)
+    }
+
+    @Test
     fun emptyOrPlaceOnlyDoesNotPublishButMoodOrReadyAttachmentDoes() {
         assertFalse(DraftPayload(moment, body = " \t\n").hasPublishableContent(0))
         assertFalse(DraftPayload(moment, place = DraftPlace(100, 200, "manual")).hasPublishableContent(0))
