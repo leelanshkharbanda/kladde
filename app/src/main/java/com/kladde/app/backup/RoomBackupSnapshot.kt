@@ -227,13 +227,13 @@ internal class RoomBackupSnapshot(
 
 internal const val BACKUP_REFERENCED_IDS = """
 SELECT media_id FROM entry_media
-UNION SELECT media_id FROM draft_media
-UNION SELECT avatar_id FROM profile WHERE avatar_id IS NOT NULL
-UNION SELECT avatar_id FROM person WHERE avatar_id IS NOT NULL
+UNION ALL SELECT media_id FROM draft_media
+UNION ALL SELECT avatar_id FROM profile WHERE avatar_id IS NOT NULL
+UNION ALL SELECT avatar_id FROM person WHERE avatar_id IS NOT NULL
 """
 
 internal const val OWNED_ORIGINALS = """
-SELECT linked.media_id, media.byte_count
+SELECT DISTINCT linked.media_id, media.byte_count
   FROM ($BACKUP_REFERENCED_IDS) AS linked LEFT JOIN media ON media.id = linked.media_id
  ORDER BY linked.media_id
 """
@@ -277,10 +277,11 @@ internal val backupRecordQueries = mapOf(
     BackupCollection.Draft to BackupRecordPlan("draft", "id slot target_id base_revision:int parent_id payload_version:int payload revision:int updated_ms:int"),
     BackupCollection.DraftMedia to BackupRecordPlan("draft_media", "draft_id position:int media_id"),
     BackupCollection.Media to BackupRecordPlan("media", "id kind mime byte_count:int width_px:int height_px:int duration_ms:int created_ms:int",
-        "AND id IN ($BACKUP_REFERENCED_IDS)"),
+        // Let the rowid cursor drive each page. EXISTS can stop at the first indexed owner.
+        "AND EXISTS (SELECT 1 FROM ($BACKUP_REFERENCED_IDS) AS owner WHERE owner.media_id = media.id)"),
     BackupCollection.EntryMedia to BackupRecordPlan("entry_media", "entry_id position:int media_id"),
     BackupCollection.Transcript to BackupRecordPlan("transcript", "media_id state locale engine text attempt_id:text:NULL error_code:text:NULL updated_ms:int",
-        "AND state = ? AND text IS NOT NULL AND trim(text) <> '' AND media_id IN (SELECT media_id FROM entry_media)"),
+        "AND state = ? AND text IS NOT NULL AND trim(text) <> '' AND EXISTS (SELECT 1 FROM entry_media WHERE entry_media.media_id = transcript.media_id)"),
     BackupCollection.Profile to BackupRecordPlan("profile", "singleton:int name avatar_id created_ms:int updated_ms:int"),
     BackupCollection.Person to BackupRecordPlan("person", "id handle handle_key display_name avatar_id created_ms:int updated_ms:int"),
     BackupCollection.Mention to BackupRecordPlan("mention", "entry_id start_u16:int end_u16:int person_id"),
