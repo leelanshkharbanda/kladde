@@ -29,8 +29,6 @@ import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.EntryMoment
 import com.kladde.app.settings.PortablePreferences
-import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,96 +39,101 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class MoodJournalTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun lowestMoodSavesAloneAndTextMoodPromptSavesOneDatedEntryEach() = withJournal { journal ->
-        journal.mount()
-        chooseMood(R.string.mood_very_bad)
-        node(R.string.action_done).performScrollTo().performClick()
-        node(R.string.mood_very_bad).assertExists()
-        save().assertIsEnabled().performTouchInput { longClick() }
-        journal.awaitPublication { it.size == 1 }
+    fun lowestMoodSavesAloneAndTextMoodPromptSavesOneDatedEntryEach() =
+        withJournal { journal ->
+            journal.mount()
+            chooseMood(R.string.mood_very_bad)
+            node(R.string.action_done).performScrollTo().performClick()
+            node(R.string.mood_very_bad).assertExists()
+            save().assertIsEnabled().performTouchInput { longClick() }
+            journal.awaitPublication { it.size == 1 }
 
-        compose.onNodeWithContentDescription(label(R.string.composer_hint)).performTextInput("Walked through the park")
-        save().assertIsEnabled().performClick()
-        node(R.string.mood_good).performScrollTo().performClick().assertIsSelected()
-        node(R.string.action_done).performScrollTo().performClick()
-        journal.awaitPublication { it.size == 2 }
+            compose.onNodeWithContentDescription(label(R.string.composer_hint)).performTextInput("Walked through the park")
+            save().assertIsEnabled().performClick()
+            node(R.string.mood_good).performScrollTo().performClick().assertIsSelected()
+            node(R.string.action_done).performScrollTo().performClick()
+            journal.awaitPublication { it.size == 2 }
 
-        journal.reopen()
-        val saved = journal.published().sortedBy { it.body }
-        assertEquals(listOf("" to 1, "Walked through the park" to 4), saved.map { it.body to it.mood })
-        assertEquals(listOf("2026-10-21", "2026-10-21"), saved.map { it.localDay })
-        assertEquals(emptyList<EntryEntity>(), journal.published("2026-10-20"))
-        assertNull(journal.durableMood())
+            journal.reopen()
+            val saved = journal.published().sortedBy { it.body }
+            assertEquals(listOf("" to 1, "Walked through the park" to 4), saved.map { it.body to it.mood })
+            assertEquals(listOf("2026-10-21", "2026-10-21"), saved.map { it.localDay })
+            assertEquals(emptyList<EntryEntity>(), journal.published("2026-10-20"))
+            assertNull(journal.durableMood())
 
-        journal.mount(DraftSlot.Edit(saved.first().id))
-        node(R.string.mood_very_bad).assertExists()
-        journal.mount(DraftSlot.Edit(saved.last().id))
-        node(R.string.mood_good).assertExists()
-        node(R.string.detail_save_changes).assertIsEnabled()
-    }
-
-    @Test
-    fun cancellingClearKeepsTheOriginalAndAnAcceptedClearNeedsReplacementContent() = withJournal { journal ->
-        journal.mount()
-        chooseMood(R.string.mood_bad)
-        node(R.string.action_done).performScrollTo().performClick()
-        save().performTouchInput { longClick() }
-        journal.awaitPublication { it.size == 1 }
-        val original = journal.published().single()
-
-        journal.mount(DraftSlot.Edit(original.id))
-        openMood()
-        node(R.string.composer_clear_mood).performScrollTo().performClick()
-        compose.onNodeWithContentDescription(label(R.string.action_cancel)).performClick()
-        node(R.string.mood_bad).assertExists()
-        node(R.string.detail_save_changes).assertIsEnabled()
-
-        openMood()
-        node(R.string.composer_clear_mood).performScrollTo().performClick()
-        node(R.string.action_done).performScrollTo().performClick()
-        node(R.string.composer_empty_edit).assertExists()
-        node(R.string.detail_save_changes).assertIsNotEnabled()
-        assertEquals(original, journal.published().single())
-
-        chooseMood(R.string.mood_very_good)
-        node(R.string.action_done).performScrollTo().performClick()
-        node(R.string.composer_empty_edit).assertDoesNotExist()
-        node(R.string.detail_save_changes).assertIsEnabled().performClick()
-        journal.awaitPublication { it.singleOrNull()?.mood == 5 }
-        val revised = journal.published().single()
-        assertEquals(original.id, revised.id)
-        assertEquals("", revised.body)
-        assertEquals(original.localDay, revised.localDay)
-    }
+            journal.mount(DraftSlot.Edit(saved.first().id))
+            node(R.string.mood_very_bad).assertExists()
+            journal.mount(DraftSlot.Edit(saved.last().id))
+            node(R.string.mood_good).assertExists()
+            node(R.string.detail_save_changes).assertIsEnabled()
+        }
 
     @Test
-    fun losingTheUnlockedRouteDropsThePreviewAndKeepsTheAcceptedDraft() = withJournal { journal ->
-        val oldEditor = journal.mount()
-        chooseMood(R.string.mood_okay)
-        node(R.string.action_done).performScrollTo().performClick()
-        compose.waitUntil(8_000) { journal.durableMood() == 3 }
+    fun cancellingClearKeepsTheOriginalAndAnAcceptedClearNeedsReplacementContent() =
+        withJournal { journal ->
+            journal.mount()
+            chooseMood(R.string.mood_bad)
+            node(R.string.action_done).performScrollTo().performClick()
+            save().performTouchInput { longClick() }
+            journal.awaitPublication { it.size == 1 }
+            val original = journal.published().single()
 
-        chooseMood(R.string.mood_very_good)
-        val dismissed = oldEditor.state.value.panel as ComposerPanel.Mood
-        journal.reopen()
-        compose.onNodeWithText("Fixture is locked").assertExists()
-        compose.onNodeWithContentDescription(label(R.string.composer_mood)).assertDoesNotExist()
-        compose.runOnIdle { oldEditor.acceptMood(dismissed) }
-        assertEquals(3, journal.durableMood())
-        assertEquals(emptyList<EntryEntity>(), journal.published())
+            journal.mount(DraftSlot.Edit(original.id))
+            openMood()
+            node(R.string.composer_clear_mood).performScrollTo().performClick()
+            compose.onNodeWithContentDescription(label(R.string.action_cancel)).performClick()
+            node(R.string.mood_bad).assertExists()
+            node(R.string.detail_save_changes).assertIsEnabled()
 
-        journal.mount()
-        node(R.string.mood_okay).assertExists()
-        save().performTouchInput { longClick() }
-        journal.awaitPublication { it.singleOrNull()?.mood == 3 }
-        assertEquals("", journal.published().single().body)
-    }
+            openMood()
+            node(R.string.composer_clear_mood).performScrollTo().performClick()
+            node(R.string.action_done).performScrollTo().performClick()
+            node(R.string.composer_empty_edit).assertExists()
+            node(R.string.detail_save_changes).assertIsNotEnabled()
+            assertEquals(original, journal.published().single())
+
+            chooseMood(R.string.mood_very_good)
+            node(R.string.action_done).performScrollTo().performClick()
+            node(R.string.composer_empty_edit).assertDoesNotExist()
+            node(R.string.detail_save_changes).assertIsEnabled().performClick()
+            journal.awaitPublication { it.singleOrNull()?.mood == 5 }
+            val revised = journal.published().single()
+            assertEquals(original.id, revised.id)
+            assertEquals("", revised.body)
+            assertEquals(original.localDay, revised.localDay)
+        }
+
+    @Test
+    fun losingTheUnlockedRouteDropsThePreviewAndKeepsTheAcceptedDraft() =
+        withJournal { journal ->
+            val oldEditor = journal.mount()
+            chooseMood(R.string.mood_okay)
+            node(R.string.action_done).performScrollTo().performClick()
+            compose.waitUntil(8_000) { journal.durableMood() == 3 }
+
+            chooseMood(R.string.mood_very_good)
+            val dismissed = oldEditor.state.value.panel as ComposerPanel.Mood
+            journal.reopen()
+            compose.onNodeWithText("Fixture is locked").assertExists()
+            compose.onNodeWithContentDescription(label(R.string.composer_mood)).assertDoesNotExist()
+            compose.runOnIdle { oldEditor.acceptMood(dismissed) }
+            assertEquals(3, journal.durableMood())
+            assertEquals(emptyList<EntryEntity>(), journal.published())
+
+            journal.mount()
+            node(R.string.mood_okay).assertExists()
+            save().performTouchInput { longClick() }
+            journal.awaitPublication { it.singleOrNull()?.mood == 3 }
+            assertEquals("", journal.published().single().body)
+        }
 
     private fun openMood() = compose.onNodeWithContentDescription(label(R.string.composer_mood)).performClick()
 
@@ -140,27 +143,41 @@ class MoodJournalTest {
     }
 
     private fun save() = compose.onNodeWithContentDescription(label(R.string.composer_save))
+
     private fun node(name: Int) = compose.onNodeWithText(label(name))
+
     private fun label(name: Int) = ApplicationProvider.getApplicationContext<Context>().getString(name)
 
-    private fun withJournal(check: (Journal) -> Unit) = Journal().use { journal ->
-        compose.setContent {
-            KladdeTheme(darkTheme = true, reducedMotion = true) {
-                val controller = journal.mounted.value
-                val editId = controller?.editEntryId
-                when {
-                    controller == null -> Text("Fixture is locked")
-                    editId != null -> EntryEditScreen(
-                        editId, controller, journal.entries, journal.preferences,
-                        onClose = { journal.mounted.value = null },
-                        onSaved = { journal.mounted.value = null },
-                    )
-                    else -> ComposerBar(controller, journal.preferences, collapse = false, availableHeight = 440.dp)
+    private fun withJournal(check: (Journal) -> Unit) =
+        Journal().use { journal ->
+            compose.setContent {
+                KladdeTheme(darkTheme = true, reducedMotion = true) {
+                    val controller = journal.mounted.value
+                    val editId = controller?.editEntryId
+                    when {
+                        controller == null -> {
+                            Text("Fixture is locked")
+                        }
+
+                        editId != null -> {
+                            EntryEditScreen(
+                                editId,
+                                controller,
+                                journal.entries,
+                                journal.preferences,
+                                onClose = { journal.mounted.value = null },
+                                onSaved = { journal.mounted.value = null },
+                            )
+                        }
+
+                        else -> {
+                            ComposerBar(controller, journal.preferences, collapse = false, availableHeight = 440.dp)
+                        }
+                    }
                 }
             }
+            check(journal)
         }
-        check(journal)
-    }
 
     private inner class Journal : AutoCloseable {
         private val storage = MoodJournalDatabase(ApplicationProvider.getApplicationContext())
@@ -172,11 +189,12 @@ class MoodJournalTest {
         val entries get() = EntriesRepository(database)
 
         fun mount(slot: DraftSlot = DraftSlot.New): ComposerController {
-            val controller = compose.runOnIdle {
-                route.cancel()
-                route = newScope()
-                ComposerController(VaultComposerDrafts(entries, slot), route, moment = { moment }).also { mounted.value = it }
-            }
+            val controller =
+                compose.runOnIdle {
+                    route.cancel()
+                    route = newScope()
+                    ComposerController(VaultComposerDrafts(entries, slot), route, moment = { moment }).also { mounted.value = it }
+                }
             compose.waitUntil(8_000) { controller.state.value.editable }
             return controller
         }
@@ -185,7 +203,11 @@ class MoodJournalTest {
 
         fun awaitPublication(expected: (List<EntryEntity>) -> Boolean) {
             compose.waitUntil(8_000) {
-                val problem = mounted.value?.state?.value?.problem
+                val problem =
+                    mounted.value
+                        ?.state
+                        ?.value
+                        ?.problem
                 check(problem == null) { "Composer reported $problem before publication" }
                 expected(published())
             }
@@ -201,7 +223,10 @@ class MoodJournalTest {
         private fun newScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
         private fun retire() {
-            compose.runOnIdle { mounted.value = null; route.cancel() }
+            compose.runOnIdle {
+                mounted.value = null
+                route.cancel()
+            }
             compose.waitForIdle()
         }
 

@@ -28,8 +28,12 @@ internal fun ComposerMomentPill(
     MetadataPill(
         label = label,
         modifier = modifier,
-        backgroundColor = if (solid) colors.chipBackground
-        else colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.10f),
+        backgroundColor =
+            if (solid) {
+                colors.chipBackground
+            } else {
+                colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.10f)
+            },
         contentColor = colors.accentInk,
         borderTint = if (solid) null else colors.accent.copy(alpha = 0.28f),
         leading = {
@@ -44,8 +48,11 @@ internal fun ComposerMomentPill(
     )
 }
 
-private fun lerpInt(start: Int, stop: Int, fraction: Float): Int =
-    (start + (stop - start) * fraction).roundToInt()
+private fun lerpInt(
+    start: Int,
+    stop: Int,
+    fraction: Float,
+): Int = (start + (stop - start) * fraction).roundToInt()
 
 /**
  * Measures full static endpoints so the @ / # capsule never causes a discrete wrap/unwrap jump
@@ -103,6 +110,7 @@ internal fun ComposerToolbarLayout(
                         r.placeRelative((maxWidth - r.width).coerceAtLeast(0), (h - r.height) / 2)
                     }
                 }
+
                 leftShortcutFit && leftRightFit -> {
                     // Interpolate continuously between [left ... right] (1 row at p=0) and
                     // [left + @/#] / [right] (2 rows at p=1, matching the original FlowRow).
@@ -122,6 +130,7 @@ internal fun ComposerToolbarLayout(
                         )
                     }
                 }
+
                 leftShortcutFit -> {
                     val h0 = l.height + vGap + r.height
                     val line1H = maxOf(l.height, s.height)
@@ -136,6 +145,7 @@ internal fun ComposerToolbarLayout(
                         r.placeRelative(0, lerpInt(l.height + vGap, line1H + vGap, p))
                     }
                 }
+
                 leftRightFit -> {
                     val line1H = maxOf(l.height, r.height)
                     val extraH = ((vGap + s.height) * p).roundToInt()
@@ -146,6 +156,7 @@ internal fun ComposerToolbarLayout(
                         s.placeRelative(0, h - s.height)
                     }
                 }
+
                 else -> {
                     val extraH = ((vGap + s.height) * p).roundToInt()
                     val h = l.height + extraH + vGap + r.height
@@ -193,14 +204,16 @@ internal fun ComposerMorphLayout(
             if (!closing || stableOpenHeight[0] == 0) {
                 stableOpenHeight[0] = e.height
             }
-            val targetEditorH = if (closing && stableOpenHeight[0] > 0) {
-                minOf(e.height, stableOpenHeight[0])
-            } else {
-                e.height
-            }
-            val height = (pr.height + (targetEditorH - pr.height) * p)
-                .roundToInt()
-                .coerceIn(0, constraints.maxHeight)
+            val targetEditorH =
+                if (closing && stableOpenHeight[0] > 0) {
+                    minOf(e.height, stableOpenHeight[0])
+                } else {
+                    e.height
+                }
+            val height =
+                (pr.height + (targetEditorH - pr.height) * p)
+                    .roundToInt()
+                    .coerceIn(0, constraints.maxHeight)
             val width = maxOf(e.width, pr.width).coerceIn(constraints.minWidth, constraints.maxWidth)
             layout(width, height) {
                 // Always keep the editor placed so focus/IME requests work reliably at p = 0.

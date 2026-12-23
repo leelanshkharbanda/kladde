@@ -8,7 +8,10 @@ import com.kladde.app.tagging.tagName
 import com.kladde.app.tagging.toOption
 import java.time.LocalDate
 
-internal data class TagDirectoryItem(val tag: TagOption, val postCount: Int) {
+internal data class TagDirectoryItem(
+    val tag: TagOption,
+    val postCount: Int,
+) {
     fun matches(query: String): Boolean {
         val text = query.trim()
         if (text.isEmpty()) return true
@@ -17,9 +20,16 @@ internal data class TagDirectoryItem(val tag: TagOption, val postCount: Int) {
     }
 }
 
-internal data class TagActivityDay(val date: LocalDate, val postCount: Int)
+internal data class TagActivityDay(
+    val date: LocalDate,
+    val postCount: Int,
+)
 
-internal data class TagHistoryCursor(val day: String, val occurredMs: Long, val entryId: String)
+internal data class TagHistoryCursor(
+    val day: String,
+    val occurredMs: Long,
+    val entryId: String,
+)
 
 internal data class TagDetail(
     val tag: TagOption,
@@ -28,23 +38,41 @@ internal data class TagDetail(
     val nextPage: TagHistoryCursor?,
 ) {
     companion object {
-        fun page(tag: TagOption, days: List<TagActivityDay>, fetched: List<EntryEntity>, limit: Int): TagDetail {
+        fun page(
+            tag: TagOption,
+            days: List<TagActivityDay>,
+            fetched: List<EntryEntity>,
+            limit: Int,
+        ): TagDetail {
             val entries = fetched.take(limit)
-            val cursor = if (fetched.size > limit) {
-                entries.last().let { TagHistoryCursor(it.localDay, it.occurredMs, it.id) }
-            } else null
+            val cursor =
+                if (fetched.size > limit) {
+                    entries.last().let { TagHistoryCursor(it.localDay, it.occurredMs, it.id) }
+                } else {
+                    null
+                }
             return TagDetail(tag, days, entries, cursor)
         }
     }
 }
 
-
 internal sealed interface TagWriteResult {
-    data class Saved(val tag: TagOption) : TagWriteResult
-    data class Existing(val tag: TagOption) : TagWriteResult
-    data class Collision(val tag: TagOption) : TagWriteResult
+    data class Saved(
+        val tag: TagOption,
+    ) : TagWriteResult
+
+    data class Existing(
+        val tag: TagOption,
+    ) : TagWriteResult
+
+    data class Collision(
+        val tag: TagOption,
+    ) : TagWriteResult
+
     data object Missing : TagWriteResult
+
     data object InvalidName : TagWriteResult
+
     data object InvalidEmoji : TagWriteResult
 }
 

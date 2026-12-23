@@ -44,14 +44,14 @@ import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.notebookDotGrid
-import java.text.DateFormat
-import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
 
 private const val MIN_PASSPHRASE = 16
 private const val MAX_PASSPHRASE = 256
@@ -96,8 +96,9 @@ internal fun BackupScreen(
 
     fun back() {
         val running = active
-        if (running?.isActive == true) running.cancel()
-        else {
+        if (running?.isActive == true) {
+            running.cancel()
+        } else {
             onForgetDocument()
             onBack()
         }
@@ -107,15 +108,21 @@ internal fun BackupScreen(
     val colors = KladdeTheme.colors
     CompositionLocalProvider(LocalContentColor provides colors.mainText) {
         Column(
-            Modifier.fillMaxSize().background(colors.canvas).notebookDotGrid().safeDrawingPadding()
+            Modifier
+                .fillMaxSize()
+                .background(colors.canvas)
+                .notebookDotGrid()
+                .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = KladdeSpacing.screenGutter, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FloatingIconButton(::back, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
             Text(
-                stringResource(R.string.backup_title), Modifier.semantics { heading() },
-                style = KladdeTheme.typography.hero, color = colors.mainText,
+                stringResource(R.string.backup_title),
+                Modifier.semantics { heading() },
+                style = KladdeTheme.typography.hero,
+                color = colors.mainText,
             )
             Text(stringResource(R.string.backup_contents), color = colors.mainText)
             Text(stringResource(R.string.backup_snapshot_boundary), color = colors.secondaryText)
@@ -123,9 +130,14 @@ internal fun BackupScreen(
             Text(stringResource(R.string.backup_passphrase_warning), color = colors.secondaryText)
             val locale = LocalConfiguration.current.locales[0]
             Text(
-                if (previousBackup == null) stringResource(R.string.backup_never_verified)
-                else stringResource(R.string.backup_last_verified,
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(previousBackup))),
+                if (previousBackup == null) {
+                    stringResource(R.string.backup_never_verified)
+                } else {
+                    stringResource(
+                        R.string.backup_last_verified,
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(previousBackup)),
+                    )
+                },
                 color = colors.mainText,
             )
 
@@ -138,10 +150,19 @@ internal fun BackupScreen(
                     {
                         resolving = true
                         scope.launch {
-                            try { onResolvePending() }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { result = R.string.backup_pending_check_unavailable }
-                            finally { resolving = false }
+                            try {
+                                onResolvePending()
+                            } catch (
+                                cancelled: CancellationException,
+                            ) {
+                                throw cancelled
+                            } catch (
+                                _: Exception,
+                            ) {
+                                result = R.string.backup_pending_check_unavailable
+                            } finally {
+                                resolving = false
+                            }
                         }
                     },
                     enabled = !resolving,
@@ -150,11 +171,12 @@ internal fun BackupScreen(
 
             val phase = progress
             if (phase != null) {
-                val label = when (phase) {
-                    BackupProgress.Preparing -> R.string.backup_preparing
-                    is BackupProgress.Writing -> R.string.backup_writing
-                    BackupProgress.Verifying -> R.string.backup_verifying
-                }
+                val label =
+                    when (phase) {
+                        BackupProgress.Preparing -> R.string.backup_preparing
+                        is BackupProgress.Writing -> R.string.backup_writing
+                        BackupProgress.Verifying -> R.string.backup_verifying
+                    }
                 Text(stringResource(label), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.mainText)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (phase is BackupProgress.Writing) {
@@ -171,14 +193,20 @@ internal fun BackupScreen(
                     Text(stringResource(R.string.backup_destination_selected), color = colors.mainText)
                     filename?.let { Text(stringResource(R.string.backup_file_name, it), color = colors.secondaryText) }
                     OutlinedTextField(
-                        secret, { if (it.length <= MAX_PASSPHRASE) secret = it }, Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.backup_passphrase)) }, singleLine = true,
+                        secret,
+                        { if (it.length <= MAX_PASSPHRASE) secret = it },
+                        Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.backup_passphrase)) },
+                        singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                     )
                     OutlinedTextField(
-                        repeated, { if (it.length <= MAX_PASSPHRASE) repeated = it }, Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.backup_repeat_passphrase)) }, singleLine = true,
+                        repeated,
+                        { if (it.length <= MAX_PASSPHRASE) repeated = it },
+                        Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.backup_repeat_passphrase)) },
+                        singleLine = true,
                         isError = repeated.isNotEmpty() && repeated != secret,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
@@ -193,32 +221,47 @@ internal fun BackupScreen(
                             finishing = document
                             onForgetDocument()
                             progress = BackupProgress.Preparing
-                            active = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                var latestStage: BackupProgress = BackupProgress.Preparing
-                                try {
-                                    when (val outcome = operation(document, chars) { new ->
-                                        latestStage = new
-                                        val old = progress
-                                        if (new !is BackupProgress.Writing || old !is BackupProgress.Writing ||
-                                            new.bytes / PROGRESS_UPDATE_BYTES > old.bytes / PROGRESS_UPDATE_BYTES
-                                        ) progress = new
-                                    }) {
-                                        is BackupOutcome.Verified -> result = R.string.backup_verified
-                                        is BackupOutcome.Failed -> {
-                                            if (outcome.mayContainIncompleteOutput) incomplete = document
-                                            else result = R.string.backup_failed
+                            active =
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    var latestStage: BackupProgress = BackupProgress.Preparing
+                                    try {
+                                        when (
+                                            val outcome =
+                                                operation(document, chars) { new ->
+                                                    latestStage = new
+                                                    val old = progress
+                                                    if (new !is BackupProgress.Writing || old !is BackupProgress.Writing ||
+                                                        new.bytes / PROGRESS_UPDATE_BYTES > old.bytes / PROGRESS_UPDATE_BYTES
+                                                    ) {
+                                                        progress = new
+                                                    }
+                                                }
+                                        ) {
+                                            is BackupOutcome.Verified -> {
+                                                result = R.string.backup_verified
+                                            }
+
+                                            is BackupOutcome.Failed -> {
+                                                if (outcome.mayContainIncompleteOutput) {
+                                                    incomplete = document
+                                                } else {
+                                                    result = R.string.backup_failed
+                                                }
+                                            }
                                         }
+                                    } catch (cancelled: CancellationException) {
+                                        if (latestStage != BackupProgress.Preparing) {
+                                            incomplete = document
+                                        } else {
+                                            result = R.string.backup_cancelled
+                                        }
+                                        throw cancelled
+                                    } finally {
+                                        chars.fill('\u0000')
+                                        finishing = null
+                                        progress = null
                                     }
-                                } catch (cancelled: CancellationException) {
-                                    if (latestStage != BackupProgress.Preparing) incomplete = document
-                                    else result = R.string.backup_cancelled
-                                    throw cancelled
-                                } finally {
-                                    chars.fill('\u0000')
-                                    finishing = null
-                                    progress = null
                                 }
-                            }
                         }
                     }, enabled = valid)
                 }
@@ -226,7 +269,11 @@ internal fun BackupScreen(
 
             val unfinished = incomplete
             if (unfinished != null) {
-                Text(stringResource(R.string.backup_incomplete), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.mainText)
+                Text(
+                    stringResource(R.string.backup_incomplete),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = colors.mainText,
+                )
                 filename?.let { Text(stringResource(R.string.backup_file_name, it), color = colors.secondaryText) }
                 KladdeSecondaryButton(stringResource(R.string.backup_delete_incomplete), {
                     cleaning = true

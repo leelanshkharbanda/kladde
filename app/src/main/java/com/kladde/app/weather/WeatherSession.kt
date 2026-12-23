@@ -3,25 +3,51 @@ package com.kladde.app.weather
 import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
-import java.io.Closeable
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.Closeable
+import java.time.LocalDate
+import java.time.ZoneId
 
 internal sealed interface WeatherState {
     data object Hidden : WeatherState
+
     data object NoLocation : WeatherState
-    data class AmbiguousPlace(val places: List<WeatherPlace>) : WeatherState
-    data class Loading(val place: WeatherPlace) : WeatherState
-    data class Loaded(val place: WeatherPlace, val weather: HistoricalWeatherDay) : WeatherState
-    data class MissingData(val place: WeatherPlace) : WeatherState
-    data class Offline(val place: WeatherPlace) : WeatherState
-    data class Timeout(val place: WeatherPlace) : WeatherState
-    data class Throttled(val place: WeatherPlace) : WeatherState
-    data class Unavailable(val place: WeatherPlace) : WeatherState
+
+    data class AmbiguousPlace(
+        val places: List<WeatherPlace>,
+    ) : WeatherState
+
+    data class Loading(
+        val place: WeatherPlace,
+    ) : WeatherState
+
+    data class Loaded(
+        val place: WeatherPlace,
+        val weather: HistoricalWeatherDay,
+    ) : WeatherState
+
+    data class MissingData(
+        val place: WeatherPlace,
+    ) : WeatherState
+
+    data class Offline(
+        val place: WeatherPlace,
+    ) : WeatherState
+
+    data class Timeout(
+        val place: WeatherPlace,
+    ) : WeatherState
+
+    data class Throttled(
+        val place: WeatherPlace,
+    ) : WeatherState
+
+    data class Unavailable(
+        val place: WeatherPlace,
+    ) : WeatherState
 }
 
 private data class WeatherCacheKey(
@@ -49,9 +75,10 @@ internal class WeatherSession(
     private val _state = MutableStateFlow<WeatherState>(WeatherState.Hidden)
     val state: StateFlow<WeatherState> = _state.asStateFlow()
 
-    private val invalidation = consent.onInvalidate(JournalSource.WEATHER) {
-        clearCacheAndHide()
-    }
+    private val invalidation =
+        consent.onInvalidate(JournalSource.WEATHER) {
+            clearCacheAndHide()
+        }
 
     suspend fun load(
         day: LocalDate,
@@ -65,18 +92,23 @@ internal class WeatherSession(
             return WeatherState.Hidden
         }
 
-        val place = when (val selection = resolveWeatherPlaces(places, selectedPlaceId)) {
-            WeatherPlaceSelection.NoLocation -> {
-                _state.value = WeatherState.NoLocation
-                return WeatherState.NoLocation
+        val place =
+            when (val selection = resolveWeatherPlaces(places, selectedPlaceId)) {
+                WeatherPlaceSelection.NoLocation -> {
+                    _state.value = WeatherState.NoLocation
+                    return WeatherState.NoLocation
+                }
+
+                is WeatherPlaceSelection.Ambiguous -> {
+                    val ambiguous = WeatherState.AmbiguousPlace(selection.places)
+                    _state.value = ambiguous
+                    return ambiguous
+                }
+
+                is WeatherPlaceSelection.Single -> {
+                    selection.place
+                }
             }
-            is WeatherPlaceSelection.Ambiguous -> {
-                val ambiguous = WeatherState.AmbiguousPlace(selection.places)
-                _state.value = ambiguous
-                return ambiguous
-            }
-            is WeatherPlaceSelection.Single -> selection.place
-        }
 
         if (status.access == SourceAccess.UNAVAILABLE || status.access == SourceAccess.REVOKED) {
             val offline = WeatherState.Offline(place)
@@ -94,38 +126,55 @@ internal class WeatherSession(
         _state.value = WeatherState.Loading(place)
         val request = WeatherRequest(day, place.coordinates)
         var outcome: WeatherState = WeatherState.Hidden
-        val published = consent.read(
-            source = JournalSource.WEATHER,
-            load = {
-                try {
-                    client.fetch(request)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    WeatherFetchResult.Unavailable
-                }
-            },
-            publish = { result ->
-                outcome = when (result) {
-                    is WeatherFetchResult.Ready -> {
-                        synchronized(cacheLock) {
-                            if (cache.size >= MAX_CACHE_ENTRIES) {
-                                val oldest = cache.entries.firstOrNull()?.key
-                                if (oldest != null) cache.remove(oldest)
-                            }
-                            cache[key] = result.weather
-                        }
-                        WeatherState.Loaded(place, result.weather)
+        val published =
+            consent.read(
+                source = JournalSource.WEATHER,
+                load = {
+                    try {
+                        client.fetch(request)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        WeatherFetchResult.Unavailable
                     }
-                    WeatherFetchResult.MissingData -> WeatherState.MissingData(place)
-                    WeatherFetchResult.Offline -> WeatherState.Offline(place)
-                    WeatherFetchResult.Timeout -> WeatherState.Timeout(place)
-                    WeatherFetchResult.Throttled -> WeatherState.Throttled(place)
-                    WeatherFetchResult.Unavailable -> WeatherState.Unavailable(place)
-                }
-                _state.value = outcome
-            },
-        )
+                },
+                publish = { result ->
+                    outcome =
+                        when (result) {
+                            is WeatherFetchResult.Ready -> {
+                                synchronized(cacheLock) {
+                                    if (cache.size >= MAX_CACHE_ENTRIES) {
+                                        val oldest = cache.entries.firstOrNull()?.key
+                                        if (oldest != null) cache.remove(oldest)
+                                    }
+                                    cache[key] = result.weather
+                                }
+                                WeatherState.Loaded(place, result.weather)
+                            }
+
+                            WeatherFetchResult.MissingData -> {
+                                WeatherState.MissingData(place)
+                            }
+
+                            WeatherFetchResult.Offline -> {
+                                WeatherState.Offline(place)
+                            }
+
+                            WeatherFetchResult.Timeout -> {
+                                WeatherState.Timeout(place)
+                            }
+
+                            WeatherFetchResult.Throttled -> {
+                                WeatherState.Throttled(place)
+                            }
+
+                            WeatherFetchResult.Unavailable -> {
+                                WeatherState.Unavailable(place)
+                            }
+                        }
+                    _state.value = outcome
+                },
+            )
         return if (published) {
             outcome
         } else {

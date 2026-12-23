@@ -1,6 +1,8 @@
 package com.kladde.app.feed
 
-internal class JournalDragTravel(private val thresholdPx: Float) {
+internal class JournalDragTravel(
+    private val thresholdPx: Float,
+) {
     private var travel = 0f
 
     fun move(pixels: Float): Boolean? {

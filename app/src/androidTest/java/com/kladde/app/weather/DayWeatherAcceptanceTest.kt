@@ -20,9 +20,6 @@ import com.kladde.app.day.DayOwnerToken
 import com.kladde.app.day.DayRequest
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.settings.TemperatureUnit
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -31,6 +28,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Synthetic API 37 acceptance tests for K33 [DayWeather].
@@ -54,24 +54,26 @@ class DayWeatherAcceptanceTest {
         val unit = mutableStateOf(TemperatureUnit.CELSIUS)
         val gate = openGate(setOf(JournalSource.WEATHER)) { SourceAccess.READY }
         val request = DayRequest(day, ZoneId.of("America/New_York"), DayOwnerToken(), 0)
-        val client = WeatherClient(
-            transport = { url ->
-                requests.incrementAndGet()
-                capturedUrls.add(url.toString())
-                WeatherHttpResponse(
-                    200,
-                    body = """
-                        {"timezone":"Europe/Berlin","daily":{
-                            "time":["$day"],
-                            "temperature_2m_min":[-9.5],
-                            "temperature_2m_max":[-1.5],
-                            "weather_code":[71]
-                        }}
-                    """.trimIndent(),
-                )
-            },
-            todayProvider = { today },
-        )
+        val client =
+            WeatherClient(
+                transport = { url ->
+                    requests.incrementAndGet()
+                    capturedUrls.add(url.toString())
+                    WeatherHttpResponse(
+                        200,
+                        body =
+                            """
+                            {"timezone":"Europe/Berlin","daily":{
+                                "time":["$day"],
+                                "temperature_2m_min":[-9.5],
+                                "temperature_2m_max":[-1.5],
+                                "weather_code":[71]
+                            }}
+                            """.trimIndent(),
+                    )
+                },
+                todayProvider = { today },
+            )
 
         try {
             compose.setContent {
@@ -122,38 +124,46 @@ class DayWeatherAcceptanceTest {
         val capturedUrls = mutableListOf<String>()
         val gate = openGate(setOf(JournalSource.WEATHER)) { SourceAccess.READY }
         val request = DayRequest(day, ZoneId.of("Pacific/Honolulu"), DayOwnerToken(), 0)
-        val client = WeatherClient(
-            transport = { url ->
-                capturedUrls.add(url.toString())
-                when (call.incrementAndGet()) {
-                    // Mismatched response date must be treated as MissingData (never fabricated).
-                    1 -> WeatherHttpResponse(
-                        200,
-                        body = """
-                            {"timezone":"Pacific/Kiritimati","daily":{
-                                "time":["2026-11-02"],
-                                "temperature_2m_min":[-12.5],
-                                "temperature_2m_max":[-0.4],
-                                "weather_code":[71]
-                            }}
-                        """.trimIndent(),
-                    )
-                    // Next valid call succeeds with date-line zone and negative temps.
-                    else -> WeatherHttpResponse(
-                        200,
-                        body = """
-                            {"timezone":"Pacific/Kiritimati","daily":{
-                                "time":["$day"],
-                                "temperature_2m_min":[-12.5],
-                                "temperature_2m_max":[-0.4],
-                                "weather_code":[71]
-                            }}
-                        """.trimIndent(),
-                    )
-                }
-            },
-            todayProvider = { today },
-        )
+        val client =
+            WeatherClient(
+                transport = { url ->
+                    capturedUrls.add(url.toString())
+                    when (call.incrementAndGet()) {
+                        // Mismatched response date must be treated as MissingData (never fabricated).
+                        1 -> {
+                            WeatherHttpResponse(
+                                200,
+                                body =
+                                    """
+                                    {"timezone":"Pacific/Kiritimati","daily":{
+                                        "time":["2026-11-02"],
+                                        "temperature_2m_min":[-12.5],
+                                        "temperature_2m_max":[-0.4],
+                                        "weather_code":[71]
+                                    }}
+                                    """.trimIndent(),
+                            )
+                        }
+
+                        // Next valid call succeeds with date-line zone and negative temps.
+                        else -> {
+                            WeatherHttpResponse(
+                                200,
+                                body =
+                                    """
+                                    {"timezone":"Pacific/Kiritimati","daily":{
+                                        "time":["$day"],
+                                        "temperature_2m_min":[-12.5],
+                                        "temperature_2m_max":[-0.4],
+                                        "weather_code":[71]
+                                    }}
+                                    """.trimIndent(),
+                            )
+                        }
+                    }
+                },
+                todayProvider = { today },
+            )
 
         try {
             compose.setContent {
@@ -185,22 +195,24 @@ class DayWeatherAcceptanceTest {
         val request2 = DayRequest(day, ZoneId.of("Pacific/Honolulu"), DayOwnerToken(), 1)
         try {
             compose.waitForIdle()
-            val validClient = WeatherClient(
-                transport = {
-                    WeatherHttpResponse(
-                        200,
-                        body = """
-                            {"timezone":"Pacific/Kiritimati","daily":{
-                                "time":["$day"],
-                                "temperature_2m_min":[-12.5],
-                                "temperature_2m_max":[-0.4],
-                                "weather_code":[71]
-                            }}
-                        """.trimIndent(),
-                    )
-                },
-                todayProvider = { today },
-            )
+            val validClient =
+                WeatherClient(
+                    transport = {
+                        WeatherHttpResponse(
+                            200,
+                            body =
+                                """
+                                {"timezone":"Pacific/Kiritimati","daily":{
+                                    "time":["$day"],
+                                    "temperature_2m_min":[-12.5],
+                                    "temperature_2m_max":[-0.4],
+                                    "weather_code":[71]
+                                }}
+                                """.trimIndent(),
+                        )
+                    },
+                    todayProvider = { today },
+                )
             // Directly confirm WeatherSession recovers with HALF_UP rounding (-12.5 -> -13, -0.4 -> 0).
             val session = WeatherSession(gate2, validClient)
             try {
@@ -223,24 +235,26 @@ class DayWeatherAcceptanceTest {
         val release = CompletableDeferred<Unit>()
         val gate = openGate(setOf(JournalSource.WEATHER)) { SourceAccess.READY }
         val request = DayRequest(day, ZoneId.of("Europe/Berlin"), DayOwnerToken(), 0)
-        val client = WeatherClient(
-            transport = {
-                started.complete(Unit)
-                release.await()
-                WeatherHttpResponse(
-                    200,
-                    body = """
-                        {"timezone":"Europe/Berlin","daily":{
-                            "time":["$day"],
-                            "temperature_2m_min":[2.0],
-                            "temperature_2m_max":[8.0],
-                            "weather_code":[0]
-                        }}
-                    """.trimIndent(),
-                )
-            },
-            todayProvider = { today },
-        )
+        val client =
+            WeatherClient(
+                transport = {
+                    started.complete(Unit)
+                    release.await()
+                    WeatherHttpResponse(
+                        200,
+                        body =
+                            """
+                            {"timezone":"Europe/Berlin","daily":{
+                                "time":["$day"],
+                                "temperature_2m_min":[2.0],
+                                "temperature_2m_max":[8.0],
+                                "weather_code":[0]
+                            }}
+                            """.trimIndent(),
+                    )
+                },
+                todayProvider = { today },
+            )
 
         try {
             compose.setContent {
@@ -274,22 +288,24 @@ class DayWeatherAcceptanceTest {
     fun lane4_lane5_darkModeLargeTextAndTalkBackDescription() {
         val gate = openGate(setOf(JournalSource.WEATHER)) { SourceAccess.READY }
         val request = DayRequest(day, ZoneId.of("Europe/Berlin"), DayOwnerToken(), 0)
-        val client = WeatherClient(
-            transport = {
-                WeatherHttpResponse(
-                    200,
-                    body = """
-                        {"timezone":"Europe/Berlin","daily":{
-                            "time":["$day"],
-                            "temperature_2m_min":[4.0],
-                            "temperature_2m_max":[11.0],
-                            "weather_code":[3]
-                        }}
-                    """.trimIndent(),
-                )
-            },
-            todayProvider = { today },
-        )
+        val client =
+            WeatherClient(
+                transport = {
+                    WeatherHttpResponse(
+                        200,
+                        body =
+                            """
+                            {"timezone":"Europe/Berlin","daily":{
+                                "time":["$day"],
+                                "temperature_2m_min":[4.0],
+                                "temperature_2m_max":[11.0],
+                                "weather_code":[3]
+                            }}
+                            """.trimIndent(),
+                    )
+                },
+                todayProvider = { today },
+            )
         try {
             compose.setContent {
                 val base = LocalDensity.current
@@ -310,9 +326,10 @@ class DayWeatherAcceptanceTest {
             compose.waitUntil(timeoutMillis = 2_000) {
                 runCatching { compose.onNodeWithText("L 4°C / H 11°C").assertIsDisplayed() }.isSuccess
             }
-            compose.onNodeWithContentDescription(
-                "Weather for Berlin: Cloudy, low 4°C, high 11°C. Data by Open-Meteo.com.",
-            ).assertIsDisplayed()
+            compose
+                .onNodeWithContentDescription(
+                    "Weather for Berlin: Cloudy, low 4°C, high 11°C. Data by Open-Meteo.com.",
+                ).assertIsDisplayed()
         } finally {
             gate.close()
         }
@@ -322,22 +339,24 @@ class DayWeatherAcceptanceTest {
     fun lane6_homeInterruptionAndForegroundReturnClearsThenRestoresConsent() {
         val gate = openGate(setOf(JournalSource.WEATHER)) { SourceAccess.READY }
         val request = DayRequest(day, ZoneId.of("Europe/Berlin"), DayOwnerToken(), 0)
-        val client = WeatherClient(
-            transport = {
-                WeatherHttpResponse(
-                    200,
-                    body = """
-                        {"timezone":"Europe/Berlin","daily":{
-                            "time":["$day"],
-                            "temperature_2m_min":[5.0],
-                            "temperature_2m_max":[12.0],
-                            "weather_code":[0]
-                        }}
-                    """.trimIndent(),
-                )
-            },
-            todayProvider = { today },
-        )
+        val client =
+            WeatherClient(
+                transport = {
+                    WeatherHttpResponse(
+                        200,
+                        body =
+                            """
+                            {"timezone":"Europe/Berlin","daily":{
+                                "time":["$day"],
+                                "temperature_2m_min":[5.0],
+                                "temperature_2m_max":[12.0],
+                                "weather_code":[0]
+                            }}
+                            """.trimIndent(),
+                    )
+                },
+                todayProvider = { today },
+            )
         try {
             compose.setContent {
                 KladdeTheme {
@@ -360,13 +379,15 @@ class DayWeatherAcceptanceTest {
             gate.setForeground(false)
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             instrumentation.context.startActivity(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
             // Bring the Compose test activity back to foreground before asserting resumed state.
-            instrumentation.uiAutomation.executeShellCommand(
-                "am start -a android.intent.action.MAIN -n ${instrumentation.targetContext.packageName}/androidx.activity.ComponentActivity --activity-reorder-to-front",
-            ).close()
+            instrumentation.uiAutomation
+                .executeShellCommand(
+                    "am start -a android.intent.action.MAIN -n ${instrumentation.targetContext.packageName}/androidx.activity.ComponentActivity --activity-reorder-to-front",
+                ).close()
             gate.setForeground(true)
             compose.waitUntil(timeoutMillis = 3_000) {
                 runCatching { compose.onNodeWithText("Show weather").assertIsDisplayed() }.isSuccess
@@ -381,19 +402,21 @@ class DayWeatherAcceptanceTest {
     fun lane7_lane8_lane9_disabledOfflineAmbiguousPlacesAndDoubleTapGuard() {
         val requests = AtomicInteger(0)
         var online = false
-        val gate = openGate(emptySet()) {
-            if (online) SourceAccess.READY else SourceAccess.UNAVAILABLE
-        }
+        val gate =
+            openGate(emptySet()) {
+                if (online) SourceAccess.READY else SourceAccess.UNAVAILABLE
+            }
         val request = DayRequest(day, ZoneId.of("Europe/Berlin"), DayOwnerToken(), 0)
         val hold = CompletableDeferred<Unit>()
-        val client = WeatherClient(
-            transport = {
-                requests.incrementAndGet()
-                hold.await()
-                WeatherHttpResponse(429)
-            },
-            todayProvider = { today },
-        )
+        val client =
+            WeatherClient(
+                transport = {
+                    requests.incrementAndGet()
+                    hold.await()
+                    WeatherHttpResponse(429)
+                },
+                todayProvider = { today },
+            )
 
         try {
             compose.setContent {
@@ -432,10 +455,12 @@ class DayWeatherAcceptanceTest {
             compose.waitUntil(timeoutMillis = 2_000) {
                 runCatching { compose.onNodeWithText("Show weather").assertIsDisplayed() }.isSuccess
             }
-            val startAction = compose.onNodeWithText("Show weather")
-                .fetchSemanticsNode()
-                .config[androidx.compose.ui.semantics.SemanticsActions.OnClick]
-                .action!!
+            val startAction =
+                compose
+                    .onNodeWithText("Show weather")
+                    .fetchSemanticsNode()
+                    .config[androidx.compose.ui.semantics.SemanticsActions.OnClick]
+                    .action!!
             compose.runOnUiThread {
                 startAction()
                 startAction()
@@ -456,14 +481,22 @@ class DayWeatherAcceptanceTest {
     private fun openGate(
         initial: Set<JournalSource>,
         access: (JournalSource) -> SourceAccess,
-    ): SourceConsentGate = runBlocking {
-        SourceConsentGate.open(MemoryConsentStore(initial), access).also { it.setForeground(true) }
-    }
+    ): SourceConsentGate =
+        runBlocking {
+            SourceConsentGate.open(MemoryConsentStore(initial), access).also { it.setForeground(true) }
+        }
 
-    private class MemoryConsentStore(initial: Set<JournalSource>) : SourceConsentStore {
+    private class MemoryConsentStore(
+        initial: Set<JournalSource>,
+    ) : SourceConsentStore {
         private val enabled = initial.toMutableSet()
+
         override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
-        override suspend fun write(source: JournalSource, enabled: Boolean) {
+
+        override suspend fun write(
+            source: JournalSource,
+            enabled: Boolean,
+        ) {
             if (enabled) this.enabled.add(source) else this.enabled.remove(source)
         }
     }

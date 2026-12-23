@@ -6,7 +6,9 @@ internal data class MoodSelection(
     val session: Session,
     val level: Int? = session.initialLevel,
 ) {
-    class Session(val initialLevel: Int?)
+    class Session(
+        val initialLevel: Int?,
+    )
 
     val canConfirm get() = level != null || session.initialLevel != null
 

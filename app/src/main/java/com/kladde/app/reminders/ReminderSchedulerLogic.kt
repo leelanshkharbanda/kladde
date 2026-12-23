@@ -39,12 +39,13 @@ internal object ReminderSchedulerLogic {
 
             val localDateTime = LocalDateTime.of(candidateDate, targetTime)
             val transition = rules.getTransition(localDateTime)
-            val candidate = if (transition != null && transition.isGap) {
-                transition.dateTimeAfter.atZone(zone)
-            } else {
-                // With preferredOffset = null, ofLocal selects the earlier offset on overlaps.
-                ZonedDateTime.ofLocal(localDateTime, zone, null)
-            }
+            val candidate =
+                if (transition != null && transition.isGap) {
+                    transition.dateTimeAfter.atZone(zone)
+                } else {
+                    // With preferredOffset = null, ofLocal selects the earlier offset on overlaps.
+                    ZonedDateTime.ofLocal(localDateTime, zone, null)
+                }
 
             if (candidate.toInstant().isAfter(nowInstant)) {
                 return candidate

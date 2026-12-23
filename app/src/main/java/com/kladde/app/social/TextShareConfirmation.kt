@@ -2,7 +2,9 @@ package com.kladde.app.social
 
 import java.io.Closeable
 
-internal class TextShareConfirmation(private val isUnlocked: () -> Boolean) : Closeable {
+internal class TextShareConfirmation(
+    private val isUnlocked: () -> Boolean,
+) : Closeable {
     class Request
 
     private var closed = false
@@ -17,12 +19,17 @@ internal class TextShareConfirmation(private val isUnlocked: () -> Boolean) : Cl
     }
 
     @Synchronized
-    fun present(request: Request, text: String?): EntrySharePreview.TextOnly? {
+    fun present(
+        request: Request,
+        text: String?,
+    ): EntrySharePreview.TextOnly? {
         if (reading !== request) return null
         reading = null
         if (closed || !isUnlocked()) return null
-        return text?.takeIf { it.length <= MAX_TEXT_UNITS && it.isNotBlank() }
-            ?.let { EntrySharePreview.TextOnly(it) }.also { pending = it }
+        return text
+            ?.takeIf { it.length <= MAX_TEXT_UNITS && it.isNotBlank() }
+            ?.let { EntrySharePreview.TextOnly(it) }
+            .also { pending = it }
     }
 
     @Synchronized

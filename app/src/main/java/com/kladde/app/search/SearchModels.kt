@@ -3,7 +3,10 @@ package com.kladde.app.search
 import com.kladde.app.database.MediaKind
 import java.time.LocalDate
 
-internal data class SearchDates(val from: LocalDate? = null, val through: LocalDate? = null) {
+internal data class SearchDates(
+    val from: LocalDate? = null,
+    val through: LocalDate? = null,
+) {
     init {
         require(from != null || through != null)
         require(from == null || from.year in 1..9999)
@@ -26,13 +29,21 @@ internal data class SearchFilters(
         require(moods.all { it in 1..5 })
     }
 
-    val activeCount: Int get() = listOf(
-        personIds.isNotEmpty(), tagIds.isNotEmpty(), moods.isNotEmpty(),
-        dates != null, bookmarkedOnly, media.isNotEmpty(),
-    ).count { it }
+    val activeCount: Int get() =
+        listOf(
+            personIds.isNotEmpty(),
+            tagIds.isNotEmpty(),
+            moods.isNotEmpty(),
+            dates != null,
+            bookmarkedOnly,
+            media.isNotEmpty(),
+        ).count { it }
 }
 
-internal data class SearchRequest(val query: String = "", val filters: SearchFilters = SearchFilters()) {
+internal data class SearchRequest(
+    val query: String = "",
+    val filters: SearchFilters = SearchFilters(),
+) {
     fun clearFilters() = copy(filters = SearchFilters())
 }
 
@@ -52,7 +63,9 @@ internal sealed interface SearchResult {
     val hasEntries: Boolean
     val activeCount: Int
 
-    data class Unfiltered(override val matches: List<SearchMatch>) : SearchResult {
+    data class Unfiltered(
+        override val matches: List<SearchMatch>,
+    ) : SearchResult {
         override val hasEntries get() = matches.isNotEmpty()
         override val activeCount get() = 0
     }
@@ -72,8 +85,9 @@ internal sealed interface SearchResult {
     }
 }
 
-internal fun SearchMedia.kindCode(): String? = when (this) {
-    SearchMedia.ANY_ATTACHMENT -> null
-    SearchMedia.IMAGE -> MediaKind.IMAGE.code
-    SearchMedia.AUDIO -> MediaKind.AUDIO.code
-}
+internal fun SearchMedia.kindCode(): String? =
+    when (this) {
+        SearchMedia.ANY_ATTACHMENT -> null
+        SearchMedia.IMAGE -> MediaKind.IMAGE.code
+        SearchMedia.AUDIO -> MediaKind.AUDIO.code
+    }

@@ -8,16 +8,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
-internal fun PersonEntity.toMentionPerson(): MentionPerson = MentionPerson(
-    id = id,
-    handle = handle,
-    handleKey = handleKey,
-    displayName = displayName,
-    avatarId = avatarId,
-    displayNameKey = displayName?.takeIf { it.isNotBlank() }?.let(JournalRules::normalizeKey),
-)
+internal fun PersonEntity.toMentionPerson(): MentionPerson =
+    MentionPerson(
+        id = id,
+        handle = handle,
+        handleKey = handleKey,
+        displayName = displayName,
+        avatarId = avatarId,
+        displayNameKey = displayName?.takeIf { it.isNotBlank() }?.let(JournalRules::normalizeKey),
+    )
 
 internal fun observeMentionPeople(dao: ProfileAndPeopleDao): Flow<List<MentionPerson>> =
-    dao.observeAllPeople()
+    dao
+        .observeAllPeople()
         .map { rows -> rows.map(PersonEntity::toMentionPerson) }
         .flowOn(Dispatchers.Default)

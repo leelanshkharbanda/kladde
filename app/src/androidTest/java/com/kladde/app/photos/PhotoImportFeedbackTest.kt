@@ -40,9 +40,10 @@ class PhotoImportFeedbackTest {
         compose.onNodeWithText(failedSecond).assertIsDisplayed()
         compose.onNodeWithText(failedFourth).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.photo_import_too_large, 1)).assertDoesNotExist()
-        compose.onNodeWithText(
-            context.getString(R.string.photo_import_retry_hint, context.getString(R.string.composer_library)),
-        ).assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                context.getString(R.string.photo_import_retry_hint, context.getString(R.string.composer_library)),
+            ).assertIsDisplayed()
 
         compose.runOnIdle { someAttached.value = false }
         compose.onNodeWithText(none).assertIsDisplayed()

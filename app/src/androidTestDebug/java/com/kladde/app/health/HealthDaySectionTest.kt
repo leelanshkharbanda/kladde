@@ -9,11 +9,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kladde.app.design.KladdeTheme
-import java.time.Instant
-import java.time.ZoneOffset
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class HealthDaySectionTest {
@@ -22,19 +22,21 @@ class HealthDaySectionTest {
 
     @Test
     fun grantedWorkoutsAppearWhileMissingStepsAndSleepStayOmitted() {
-        val workout = WorkoutRecord(
-            id = "run-1",
-            time = HealthInterval(Instant.parse("2026-10-21T07:00:00Z"), Instant.parse("2026-10-21T07:45:00Z")),
-            exerciseType = ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING,
-        )
+        val workout =
+            WorkoutRecord(
+                id = "run-1",
+                time = HealthInterval(Instant.parse("2026-10-21T07:00:00Z"), Instant.parse("2026-10-21T07:45:00Z")),
+                exerciseType = ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING,
+            )
         composeRule.setContent {
             KladdeTheme {
                 HealthDaySection(
-                    snapshot = HealthDaySnapshot(
-                        steps = HealthResult.Missing,
-                        sleep = HealthResult.Unavailable(HealthProblem.DENIED),
-                        workouts = HealthResult.Ready(HealthValue.Workouts(listOf(workout))),
-                    ),
+                    snapshot =
+                        HealthDaySnapshot(
+                            steps = HealthResult.Missing,
+                            sleep = HealthResult.Unavailable(HealthProblem.DENIED),
+                            workouts = HealthResult.Ready(HealthValue.Workouts(listOf(workout))),
+                        ),
                     zone = ZoneOffset.UTC,
                     use24Hours = true,
                 )
@@ -51,22 +53,25 @@ class HealthDaySectionTest {
     fun revokingHealthDropsHealthDataAndKeepsManualMoods() {
         val sleepInterval = HealthInterval(Instant.parse("2026-10-20T23:00:00Z"), Instant.parse("2026-10-21T07:00:00Z"))
         val awakeInterval = HealthInterval(Instant.parse("2026-10-21T03:00:00Z"), Instant.parse("2026-10-21T03:30:00Z"))
-        val summary = SleepSummary(
-            id = "night-1",
-            time = sleepInterval,
-            stages = listOf(
-                SleepStage(HealthInterval(sleepInterval.start, awakeInterval.start), SleepKind.ASLEEP),
-                SleepStage(awakeInterval, SleepKind.AWAKE),
-                SleepStage(HealthInterval(awakeInterval.end, sleepInterval.end), SleepKind.ASLEEP),
-            ),
-        )
-        val snapshot = mutableStateOf(
-            HealthDaySnapshot(
-                steps = HealthResult.Ready(HealthValue.Steps(4200)),
-                sleep = HealthResult.Ready(HealthValue.Sleep(listOf(summary))),
-                workouts = HealthResult.Disabled,
-            ),
-        )
+        val summary =
+            SleepSummary(
+                id = "night-1",
+                time = sleepInterval,
+                stages =
+                    listOf(
+                        SleepStage(HealthInterval(sleepInterval.start, awakeInterval.start), SleepKind.ASLEEP),
+                        SleepStage(awakeInterval, SleepKind.AWAKE),
+                        SleepStage(HealthInterval(awakeInterval.end, sleepInterval.end), SleepKind.ASLEEP),
+                    ),
+            )
+        val snapshot =
+            mutableStateOf(
+                HealthDaySnapshot(
+                    steps = HealthResult.Ready(HealthValue.Steps(4200)),
+                    sleep = HealthResult.Ready(HealthValue.Sleep(listOf(summary))),
+                    workouts = HealthResult.Disabled,
+                ),
+            )
 
         composeRule.setContent {
             KladdeTheme {
@@ -95,9 +100,10 @@ class HealthDaySectionTest {
         composeRule.setContent {
             KladdeTheme {
                 HealthDaySection(
-                    snapshot = HealthDaySnapshot(
-                        steps = HealthResult.Unavailable(HealthProblem.HISTORY_UNAVAILABLE),
-                    ),
+                    snapshot =
+                        HealthDaySnapshot(
+                            steps = HealthResult.Unavailable(HealthProblem.HISTORY_UNAVAILABLE),
+                        ),
                     zone = ZoneOffset.UTC,
                     use24Hours = true,
                 )

@@ -32,41 +32,50 @@ object AndroidDeviceCredential {
         activity: FragmentActivity,
         title: String,
         subtitle: String,
-    ): AuthResult = withContext(Dispatchers.Main.immediate) {
-        suspendCancellableCoroutine { continuation ->
-            val executor = ContextCompat.getMainExecutor(activity)
-            val prompt = BiometricPrompt(
-                activity,
-                executor,
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        if (continuation.isActive) continuation.resume(AuthResult.Success)
-                    }
+    ): AuthResult =
+        withContext(Dispatchers.Main.immediate) {
+            suspendCancellableCoroutine { continuation ->
+                val executor = ContextCompat.getMainExecutor(activity)
+                val prompt =
+                    BiometricPrompt(
+                        activity,
+                        executor,
+                        object : BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                if (continuation.isActive) continuation.resume(AuthResult.Success)
+                            }
 
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        if (!continuation.isActive) return
-                        val mapped = when (errorCode) {
-                            BiometricPrompt.ERROR_USER_CANCELED,
-                            BiometricPrompt.ERROR_NEGATIVE_BUTTON,
-                            BiometricPrompt.ERROR_CANCELED,
-                            -> AuthResult.Cancelled
-                            BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL,
-                            BiometricPrompt.ERROR_NO_BIOMETRICS,
-                            -> AuthResult.NoCredential
-                            else -> AuthResult.Failed
-                        }
-                        continuation.resume(mapped)
-                    }
+                            override fun onAuthenticationError(
+                                errorCode: Int,
+                                errString: CharSequence,
+                            ) {
+                                if (!continuation.isActive) return
+                                val mapped =
+                                    when (errorCode) {
+                                        BiometricPrompt.ERROR_USER_CANCELED,
+                                        BiometricPrompt.ERROR_NEGATIVE_BUTTON,
+                                        BiometricPrompt.ERROR_CANCELED,
+                                        -> AuthResult.Cancelled
 
-                },
-            )
-            val info = BiometricPrompt.PromptInfo.Builder()
-                .setTitle(title)
-                .setSubtitle(subtitle)
-                .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
-                .build()
-            continuation.invokeOnCancellation { executor.execute(prompt::cancelAuthentication) }
-            if (continuation.isActive) prompt.authenticate(info)
+                                        BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL,
+                                        BiometricPrompt.ERROR_NO_BIOMETRICS,
+                                        -> AuthResult.NoCredential
+
+                                        else -> AuthResult.Failed
+                                    }
+                                continuation.resume(mapped)
+                            }
+                        },
+                    )
+                val info =
+                    BiometricPrompt.PromptInfo
+                        .Builder()
+                        .setTitle(title)
+                        .setSubtitle(subtitle)
+                        .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
+                        .build()
+                continuation.invokeOnCancellation { executor.execute(prompt::cancelAuthentication) }
+                if (continuation.isActive) prompt.authenticate(info)
+            }
         }
-    }
 }

@@ -60,9 +60,20 @@ class EntrySocialPresentationTest {
 
     private fun label(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    private fun entry(id: String, body: String, parent: String? = null) = EntryEntity(
-        id = id, body = body, occurredMs = 1796922600000L, zoneId = "Europe/Berlin",
-        offsetSec = 3600, localDay = "2026-12-10", minute = 1090, parentId = parent,
-        createdMs = 1796922600000L, updatedMs = 1796922600000L,
+    private fun entry(
+        id: String,
+        body: String,
+        parent: String? = null,
+    ) = EntryEntity(
+        id = id,
+        body = body,
+        occurredMs = 1796922600000L,
+        zoneId = "Europe/Berlin",
+        offsetSec = 3600,
+        localDay = "2026-12-10",
+        minute = 1090,
+        parentId = parent,
+        createdMs = 1796922600000L,
+        updatedMs = 1796922600000L,
     )
 }

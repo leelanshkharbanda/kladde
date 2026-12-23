@@ -1,8 +1,6 @@
 package com.kladde.app.search
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,7 +72,11 @@ internal data class SearchActions(
     val close: () -> Unit,
 )
 
-private data class SearchRead(val request: SearchRequest, val result: SearchResult? = null, val failed: Boolean = false)
+private data class SearchRead(
+    val request: SearchRequest,
+    val result: SearchResult? = null,
+    val failed: Boolean = false,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class, ExperimentalLayoutApi::class)
 @Composable
@@ -88,22 +92,28 @@ internal fun SearchScreen(
     val request by state.requests.collectAsState()
     val directory = searchDirectoryState(repository)
     var retry by remember { mutableIntStateOf(0) }
-    val readings = remember(repository, state, retry) {
-        state.requests
-            .debounce { req -> if (req.query.isBlank()) 0L else 150L }
-            .flatMapLatest { requested ->
-            repository.observe(requested).map { SearchRead(requested, it) }
-                .onStart { emit(SearchRead(requested)) }
-                .catch { emit(SearchRead(requested, failed = true)) }
-        }.buffer(Channel.RENDEZVOUS)
-    }
+    val readings =
+        remember(repository, state, retry) {
+            state.requests
+                .debounce { req -> if (req.query.isBlank()) 0L else 150L }
+                .flatMapLatest { requested ->
+                    repository
+                        .observe(requested)
+                        .map { SearchRead(requested, it) }
+                        .onStart { emit(SearchRead(requested)) }
+                        .catch { emit(SearchRead(requested, failed = true)) }
+                }.buffer(Channel.RENDEZVOUS)
+        }
     val current by readings.collectAsState(initial = SearchRead(request))
     val read = current.takeIf { it.request == request } ?: SearchRead(request)
     val result = read.result
     val requester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var showFilters by remember { mutableStateOf(false) }
-    val close: () -> Unit = { state.leavingSearch(); actions.close() }
+    val close: () -> Unit = {
+        state.leavingSearch()
+        actions.close()
+    }
 
     LaunchedEffect(requester, state) {
         if (state.takeInitialFocus()) {
@@ -128,7 +138,8 @@ internal fun SearchScreen(
                 Text(
                     stringResource(R.string.search_title),
                     Modifier.semantics { heading() },
-                    style = KladdeTheme.typography.section, color = colors.mainText,
+                    style = KladdeTheme.typography.section,
+                    color = colors.mainText,
                 )
             }
             SearchField(request.query, state::query, requester, { keyboard?.hide() })
@@ -139,7 +150,10 @@ internal fun SearchScreen(
             ) {
                 KladdeSecondaryButton(
                     searchFilterLabel(request.filters.activeCount),
-                    { keyboard?.hide(); showFilters = true },
+                    {
+                        keyboard?.hide()
+                        showFilters = true
+                    },
                 )
                 if (request.filters.activeCount > 0) {
                     TextButton({ state.filters(SearchFilters()) }, Modifier.heightIn(min = 48.dp)) {
@@ -150,47 +164,79 @@ internal fun SearchScreen(
             SearchAppliedFilters(request.filters, (directory as? SearchDirectoryState.Ready)?.directory, state::filters)
             if (result !is SearchResult.InvalidQuery && request.query.isNotBlank() && result != null) {
                 DirectoryShortcuts(
-                    request.query, (directory as? SearchDirectoryState.Ready)?.directory,
-                    actions.openPerson, actions.openTag,
+                    request.query,
+                    (directory as? SearchDirectoryState.Ready)?.directory,
+                    actions.openPerson,
+                    actions.openTag,
                 )
             }
             when {
-                read.failed -> Column {
-                    SearchStatus(R.string.search_failed)
-                    KladdeSecondaryButton(stringResource(R.string.action_retry), { retry++ })
+                read.failed -> {
+                    Column {
+                        SearchStatus(R.string.search_failed)
+                        KladdeSecondaryButton(stringResource(R.string.action_retry), { retry++ })
+                    }
                 }
-                result == null -> SearchStatus(R.string.search_loading)
-                result is SearchResult.InvalidQuery -> SearchStatus(searchErrorLabel(result.reason))
-                !result.hasEntries -> SearchStatus(R.string.search_no_entries)
-                result.matches.isEmpty() -> SearchStatus(R.string.search_no_matches)
-                else -> SearchResultList(repository, state, request, result.matches, actions)
+
+                result == null -> {
+                    SearchStatus(R.string.search_loading)
+                }
+
+                result is SearchResult.InvalidQuery -> {
+                    SearchStatus(searchErrorLabel(result.reason))
+                }
+
+                !result.hasEntries -> {
+                    SearchStatus(R.string.search_no_entries)
+                }
+
+                result.matches.isEmpty() -> {
+                    SearchStatus(R.string.search_no_matches)
+                }
+
+                else -> {
+                    SearchResultList(repository, state, request, result.matches, actions)
+                }
             }
         }
     }
 
-    if (showFilters) SearchFilterSheet(request.filters, directory, onApply = {
-        state.filters(it)
-        showFilters = false
-    }, onClose = { showFilters = false })
+    if (showFilters) {
+        SearchFilterSheet(request.filters, directory, onApply = {
+            state.filters(it)
+            showFilters = false
+        }, onClose = { showFilters = false })
+    }
 }
 
 @Composable
 internal fun searchDirectoryState(repository: SearchRepository): SearchDirectoryState {
-    val directories = remember(repository) {
-        repository.observeDirectory().map<SearchDirectory, SearchDirectoryState> { SearchDirectoryState.Ready(it) }
-            .catch { emit(SearchDirectoryState.Unavailable) }
-    }
+    val directories =
+        remember(repository) {
+            repository
+                .observeDirectory()
+                .map<SearchDirectory, SearchDirectoryState> { SearchDirectoryState.Ready(it) }
+                .catch { emit(SearchDirectoryState.Unavailable) }
+        }
     val current by directories.collectAsState(initial = SearchDirectoryState.Loading)
     return current
 }
 
 @Composable
 internal fun searchFilterLabel(activeCount: Int): String =
-    if (activeCount == 0) stringResource(R.string.search_filters)
-    else stringResource(R.string.search_active_filters, activeCount)
+    if (activeCount == 0) {
+        stringResource(R.string.search_filters)
+    } else {
+        stringResource(R.string.search_active_filters, activeCount)
+    }
 
 @Composable
-private fun SearchField(query: String, change: (String) -> Unit, requester: FocusRequester, onSearch: () -> Unit) {
+private fun SearchField(
+    query: String,
+    change: (String) -> Unit,
+    requester: FocusRequester,
+    onSearch: () -> Unit,
+) {
     val colors = KladdeTheme.colors
     val label = stringResource(R.string.search_hint)
     val clear = stringResource(R.string.search_clear_query)
@@ -253,11 +299,22 @@ private fun DirectoryShortcuts(
 ) {
     val term = query.trim().trimStart('@', '#')
     if (directory == null || term.isEmpty()) return
-    val people = remember(term, directory) {
-        directory.people.asSequence().filter { it.label.contains(term, true) || it.detail?.contains(term, true) == true }
-            .take(3).toList()
-    }
-    val tags = remember(term, directory) { directory.tags.asSequence().filter { it.label.contains(term, true) }.take(3).toList() }
+    val people =
+        remember(term, directory) {
+            directory.people
+                .asSequence()
+                .filter { it.label.contains(term, true) || it.detail?.contains(term, true) == true }
+                .take(3)
+                .toList()
+        }
+    val tags =
+        remember(term, directory) {
+            directory.tags
+                .asSequence()
+                .filter { it.label.contains(term, true) }
+                .take(3)
+                .toList()
+        }
     if (people.isEmpty() && tags.isEmpty()) return
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         people.forEach {
@@ -275,7 +332,11 @@ private fun DirectoryShortcuts(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchAppliedFilters(filters: SearchFilters, directory: SearchDirectory?, update: (SearchFilters) -> Unit) {
+private fun SearchAppliedFilters(
+    filters: SearchFilters,
+    directory: SearchDirectory?,
+    update: (SearchFilters) -> Unit,
+) {
     if (filters.activeCount == 0) return
     val people = remember(directory) { directory?.people?.associateBy(SearchFacetOption::id).orEmpty() }
     val tags = remember(directory) { directory?.tags?.associateBy(SearchFacetOption::id).orEmpty() }
@@ -284,15 +345,35 @@ private fun SearchAppliedFilters(filters: SearchFilters, directory: SearchDirect
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         filters.dates?.let { dates ->
-            val label = when {
-                dates.from != null && dates.through != null -> stringResource(R.string.search_dates_span, dates.from.toString(), dates.through.toString())
-                dates.from != null -> stringResource(R.string.search_from_applied, dates.from.toString())
-                else -> stringResource(R.string.search_through_applied, dates.through.toString())
-            }
+            val label =
+                when {
+                    dates.from != null && dates.through != null -> {
+                        stringResource(
+                            R.string.search_dates_span,
+                            dates.from.toString(),
+                            dates.through.toString(),
+                        )
+                    }
+
+                    dates.from != null -> {
+                        stringResource(R.string.search_from_applied, dates.from.toString())
+                    }
+
+                    else -> {
+                        stringResource(R.string.search_through_applied, dates.through.toString())
+                    }
+                }
             RemoveSearchChip(label) { update(filters.copy(dates = null)) }
         }
         filters.personIds.forEach { id ->
-            RemoveSearchChip(people[id]?.personDisplay() ?: stringResource(R.string.search_people)) { update(filters.copy(personIds = filters.personIds - id)) }
+            RemoveSearchChip(people[id]?.personDisplay() ?: stringResource(R.string.search_people)) {
+                update(
+                    filters.copy(
+                        personIds =
+                            filters.personIds - id,
+                    ),
+                )
+            }
         }
         filters.tagIds.forEach { id ->
             RemoveSearchChip(tags[id]?.label ?: stringResource(R.string.search_tags)) { update(filters.copy(tagIds = filters.tagIds - id)) }
@@ -310,18 +391,22 @@ private fun SearchAppliedFilters(filters: SearchFilters, directory: SearchDirect
 }
 
 @Composable
-private fun RemoveSearchChip(label: String, remove: () -> Unit) {
+private fun RemoveSearchChip(
+    label: String,
+    remove: () -> Unit,
+) {
     val action = stringResource(R.string.search_remove_filter, label)
     TextButton(remove, Modifier.heightIn(min = 48.dp).semantics { contentDescription = action }) {
         Text("× $label")
     }
 }
 
-private fun searchErrorLabel(reason: SearchInputError): Int = when (reason) {
-    SearchInputError.NO_SEARCHABLE_TEXT -> R.string.search_type_words
-    SearchInputError.TEXT_TOO_LONG -> R.string.search_query_long
-    SearchInputError.TOO_MANY_SELECTIONS -> R.string.search_too_many
-}
+private fun searchErrorLabel(reason: SearchInputError): Int =
+    when (reason) {
+        SearchInputError.NO_SEARCHABLE_TEXT -> R.string.search_type_words
+        SearchInputError.TEXT_TOO_LONG -> R.string.search_query_long
+        SearchInputError.TOO_MANY_SELECTIONS -> R.string.search_too_many
+    }
 
 private fun SearchFacetOption.personDisplay(): String =
     detail?.takeUnless { it.equals(label, ignoreCase = true) }?.let { "$label (@$it)" } ?: label

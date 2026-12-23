@@ -72,132 +72,165 @@ data class KladdeColors(
     val destructiveInk = if (isDark) Color(0xFFFF554B) else Color(0xFFCB2020)
     val boundaryInk = secondaryText
 
-    fun floatingPanel(useTranslucent: Boolean): Color =
-        if (useTranslucent) raisedPanel.copy(alpha = 0.94f) else raisedPanel
+    fun floatingPanel(useTranslucent: Boolean): Color = if (useTranslucent) raisedPanel.copy(alpha = 0.94f) else raisedPanel
 
-    fun moodFill(mood: Int): Color = when (mood) {
-        1 -> moodVeryBad
-        2 -> moodBad
-        3 -> moodOkay
-        4 -> moodGood
-        5 -> moodVeryGood
-        else -> chipBackground
-    }
+    fun moodFill(mood: Int): Color =
+        when (mood) {
+            1 -> moodVeryBad
+            2 -> moodBad
+            3 -> moodOkay
+            4 -> moodGood
+            5 -> moodVeryGood
+            else -> chipBackground
+        }
 
-    fun moodRingColor(mood: Int): Color = when (mood) {
-        1 -> moodRingVeryBad
-        2 -> moodRingBad
-        3 -> moodRingOkay
-        4 -> moodRingGood
-        5 -> moodRingVeryGood
-        else -> moodRingMissing
-    }
+    fun moodRingColor(mood: Int): Color =
+        when (mood) {
+            1 -> moodRingVeryBad
+            2 -> moodRingBad
+            3 -> moodRingOkay
+            4 -> moodRingGood
+            5 -> moodRingVeryGood
+            else -> moodRingMissing
+        }
 }
 
-val KladdeLightColors = KladdeColors(
-    isDark = false,
-    canvas = Color(0xFFFAF9F5),
-    raisedPanel = Color(0xFFFFFFFF),
-    chipBackground = Color(0xFFF2F0EA),
-    wash = Color(0xFFECEAE3),
-    hairline = Color(0x14000000),
-    controlOutline = Color(0xFFD2CEC4),
-    mainText = Color(0xFF111114),
-    secondaryText = Color(0xFF55555E),
-    tertiaryText = Color(0xFF8B8B94),
-    accent = Color(0xFF2058DC),
-    destructive = Color(0xFFC92424),
-    ambientShadow = Color(0x12000000),
-    pillWeatherBg = Color(0xFFF2F0EA),
-    pillWeatherFg = Color(0xFF111114),
-    pillStepsBg = Color(0xFFF2F0EA),
-    pillStepsFg = Color(0xFF111114),
-    pillEntriesBg = Color(0xFFF2F0EA),
-    pillEntriesFg = Color(0xFF111114),
-    pillPhotosBg = Color(0xFFF2F0EA),
-    pillPhotosFg = Color(0xFF111114),
-    pillEventsBg = Color(0xFFF2F0EA),
-    pillEventsFg = Color(0xFF111114),
-    pillWorkoutBg = Color(0xFFF2F0EA),
-    pillWorkoutFg = Color(0xFF111114),
-)
+val KladdeLightColors =
+    KladdeColors(
+        isDark = false,
+        canvas = Color(0xFFFAF9F5),
+        raisedPanel = Color(0xFFFFFFFF),
+        chipBackground = Color(0xFFF2F0EA),
+        wash = Color(0xFFECEAE3),
+        hairline = Color(0x14000000),
+        controlOutline = Color(0xFFD2CEC4),
+        mainText = Color(0xFF111114),
+        secondaryText = Color(0xFF55555E),
+        tertiaryText = Color(0xFF8B8B94),
+        accent = Color(0xFF2058DC),
+        destructive = Color(0xFFC92424),
+        ambientShadow = Color(0x12000000),
+        pillWeatherBg = Color(0xFFF2F0EA),
+        pillWeatherFg = Color(0xFF111114),
+        pillStepsBg = Color(0xFFF2F0EA),
+        pillStepsFg = Color(0xFF111114),
+        pillEntriesBg = Color(0xFFF2F0EA),
+        pillEntriesFg = Color(0xFF111114),
+        pillPhotosBg = Color(0xFFF2F0EA),
+        pillPhotosFg = Color(0xFF111114),
+        pillEventsBg = Color(0xFFF2F0EA),
+        pillEventsFg = Color(0xFF111114),
+        pillWorkoutBg = Color(0xFFF2F0EA),
+        pillWorkoutFg = Color(0xFF111114),
+    )
 
-val KladdeDarkColors = KladdeColors(
-    isDark = true,
-    canvas = Color(0xFF000000),
-    raisedPanel = Color(0xFF121215),
-    chipBackground = Color(0xFF1B1B20),
-    wash = Color(0xFF25252C),
-    hairline = Color(0x1AFFFFFF),
-    controlOutline = Color(0xFF33333D),
-    mainText = Color(0xFFF4F4F6),
-    secondaryText = Color(0xFF94949E),
-    tertiaryText = Color(0xFF63636B),
-    accent = Color(0xFF5B8CFF),
-    destructive = Color(0xFFFF453A),
-    ambientShadow = Color(0x40000000),
-    pillWeatherBg = Color(0xFF1B1B20),
-    pillWeatherFg = Color(0xFFF4F4F6),
-    pillStepsBg = Color(0xFF1B1B20),
-    pillStepsFg = Color(0xFFF4F4F6),
-    pillEntriesBg = Color(0xFF1B1B20),
-    pillEntriesFg = Color(0xFFF4F4F6),
-    pillPhotosBg = Color(0xFF1B1B20),
-    pillPhotosFg = Color(0xFFF4F4F6),
-    pillEventsBg = Color(0xFF1B1B20),
-    pillEventsFg = Color(0xFFF4F4F6),
-    pillWorkoutBg = Color(0xFF1B1B20),
-    pillWorkoutFg = Color(0xFFF4F4F6),
-    moodRingVeryBad = Color(0xFFC4C4D4),
-    moodRingBad = Color(0xFF8EC2FA),
-    moodRingOkay = Color(0xFF7EE0E8),
-    moodRingGood = Color(0xFFA3E380),
-    moodRingVeryGood = Color(0xFFFFA67D),
-    moodRingMissing = Color(0xFF94949E),
-)
+val KladdeDarkColors =
+    KladdeColors(
+        isDark = true,
+        canvas = Color(0xFF000000),
+        raisedPanel = Color(0xFF121215),
+        chipBackground = Color(0xFF1B1B20),
+        wash = Color(0xFF25252C),
+        hairline = Color(0x1AFFFFFF),
+        controlOutline = Color(0xFF33333D),
+        mainText = Color(0xFFF4F4F6),
+        secondaryText = Color(0xFF94949E),
+        tertiaryText = Color(0xFF63636B),
+        accent = Color(0xFF5B8CFF),
+        destructive = Color(0xFFFF453A),
+        ambientShadow = Color(0x40000000),
+        pillWeatherBg = Color(0xFF1B1B20),
+        pillWeatherFg = Color(0xFFF4F4F6),
+        pillStepsBg = Color(0xFF1B1B20),
+        pillStepsFg = Color(0xFFF4F4F6),
+        pillEntriesBg = Color(0xFF1B1B20),
+        pillEntriesFg = Color(0xFFF4F4F6),
+        pillPhotosBg = Color(0xFF1B1B20),
+        pillPhotosFg = Color(0xFFF4F4F6),
+        pillEventsBg = Color(0xFF1B1B20),
+        pillEventsFg = Color(0xFFF4F4F6),
+        pillWorkoutBg = Color(0xFF1B1B20),
+        pillWorkoutFg = Color(0xFFF4F4F6),
+        moodRingVeryBad = Color(0xFFC4C4D4),
+        moodRingBad = Color(0xFF8EC2FA),
+        moodRingOkay = Color(0xFF7EE0E8),
+        moodRingGood = Color(0xFFA3E380),
+        moodRingVeryGood = Color(0xFFFFA67D),
+        moodRingMissing = Color(0xFF94949E),
+    )
 
-val GeistSans = FontFamily(
-    Font(R.font.geist_regular, FontWeight.Normal),
-    Font(R.font.geist_medium, FontWeight.Medium),
-    Font(R.font.geist_semibold, FontWeight.SemiBold),
-    Font(R.font.geist_bold, FontWeight.Bold),
-)
-val GeistMono = FontFamily(
-    Font(R.font.geist_mono_regular, FontWeight.Normal),
-    Font(R.font.geist_mono_medium, FontWeight.Medium),
-)
+val GeistSans =
+    FontFamily(
+        Font(R.font.geist_regular, FontWeight.Normal),
+        Font(R.font.geist_medium, FontWeight.Medium),
+        Font(R.font.geist_semibold, FontWeight.SemiBold),
+        Font(R.font.geist_bold, FontWeight.Bold),
+    )
+val GeistMono =
+    FontFamily(
+        Font(R.font.geist_mono_regular, FontWeight.Normal),
+        Font(R.font.geist_mono_medium, FontWeight.Medium),
+    )
 
 @Immutable
 data class KladdeTypography(
-    val hero: TextStyle = TextStyle(
-        fontFamily = GeistSans, fontWeight = FontWeight.Bold,
-        fontSize = 28.sp, lineHeight = 33.sp, letterSpacing = (-0.7).sp,
-    ),
-    val section: TextStyle = TextStyle(
-        fontFamily = GeistSans, fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.35).sp,
-    ),
-    val rowTitle: TextStyle = TextStyle(
-        fontFamily = GeistSans, fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.2).sp,
-    ),
-    val body: TextStyle = TextStyle(
-        fontFamily = GeistSans, fontWeight = FontWeight.Normal,
-        fontSize = 15.5.sp, lineHeight = 23.5.sp, letterSpacing = (-0.1).sp,
-    ),
-    val monoMeta: TextStyle = TextStyle(
-        fontFamily = GeistMono, fontWeight = FontWeight.Medium,
-        fontSize = 11.5.sp, lineHeight = 16.sp, letterSpacing = (0.2).sp,
-        fontFeatureSettings = "tnum",
-    ),
-    val secondary: TextStyle = TextStyle(
-        fontFamily = GeistSans, fontWeight = FontWeight.Normal,
-        fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = (0).sp,
-    ),
-    val chip: TextStyle = TextStyle(
-        fontFamily = GeistSans, fontWeight = FontWeight.Medium,
-        fontSize = 12.5.sp, lineHeight = 16.sp, letterSpacing = (-0.05).sp,
-    ),
+    val hero: TextStyle =
+        TextStyle(
+            fontFamily = GeistSans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            lineHeight = 33.sp,
+            letterSpacing = (-0.7).sp,
+        ),
+    val section: TextStyle =
+        TextStyle(
+            fontFamily = GeistSans,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 19.sp,
+            lineHeight = 24.sp,
+            letterSpacing = (-0.35).sp,
+        ),
+    val rowTitle: TextStyle =
+        TextStyle(
+            fontFamily = GeistSans,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            letterSpacing = (-0.2).sp,
+        ),
+    val body: TextStyle =
+        TextStyle(
+            fontFamily = GeistSans,
+            fontWeight = FontWeight.Normal,
+            fontSize = 15.5.sp,
+            lineHeight = 23.5.sp,
+            letterSpacing = (-0.1).sp,
+        ),
+    val monoMeta: TextStyle =
+        TextStyle(
+            fontFamily = GeistMono,
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.5.sp,
+            lineHeight = 16.sp,
+            letterSpacing = (0.2).sp,
+            fontFeatureSettings = "tnum",
+        ),
+    val secondary: TextStyle =
+        TextStyle(
+            fontFamily = GeistSans,
+            fontWeight = FontWeight.Normal,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            letterSpacing = (0).sp,
+        ),
+    val chip: TextStyle =
+        TextStyle(
+            fontFamily = GeistSans,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.5.sp,
+            lineHeight = 16.sp,
+            letterSpacing = (-0.05).sp,
+        ),
 )
 
 object KladdeSpacing {
@@ -228,31 +261,62 @@ object KladdeSprings {
 }
 
 private val albumType = KladdeTypography()
-private val albumMaterialType = with(albumType) {
-    Typography(
-        displayLarge = hero, displayMedium = hero, displaySmall = hero,
-        headlineLarge = hero, headlineMedium = section, headlineSmall = section,
-        titleLarge = section, titleMedium = rowTitle, titleSmall = rowTitle,
-        bodyLarge = body, bodyMedium = body, bodySmall = secondary,
-        labelLarge = rowTitle, labelMedium = chip, labelSmall = chip,
-    )
-}
+private val albumMaterialType =
+    with(albumType) {
+        Typography(
+            displayLarge = hero,
+            displayMedium = hero,
+            displaySmall = hero,
+            headlineLarge = hero,
+            headlineMedium = section,
+            headlineSmall = section,
+            titleLarge = section,
+            titleMedium = rowTitle,
+            titleSmall = rowTitle,
+            bodyLarge = body,
+            bodyMedium = body,
+            bodySmall = secondary,
+            labelLarge = rowTitle,
+            labelMedium = chip,
+            labelSmall = chip,
+        )
+    }
 
 private fun KladdeColors.materialScheme() =
     (if (isDark) darkColorScheme() else lightColorScheme()).copy(
-        primary = accent, onPrimary = canvas, primaryContainer = wash, onPrimaryContainer = accentInk,
-        secondary = secondaryText, onSecondary = canvas,
-        secondaryContainer = chipBackground, onSecondaryContainer = mainText,
-        tertiary = pillWorkoutFg, onTertiary = canvas,
-        tertiaryContainer = pillWorkoutBg, onTertiaryContainer = pillWorkoutFg,
-        background = canvas, onBackground = mainText, surface = raisedPanel, onSurface = mainText,
-        surfaceVariant = chipBackground, onSurfaceVariant = secondaryText, surfaceTint = Color.Transparent,
-        surfaceContainerLowest = canvas, surfaceContainerLow = raisedPanel, surfaceContainer = raisedPanel,
-        surfaceContainerHigh = chipBackground, surfaceContainerHighest = wash,
-        surfaceBright = raisedPanel, surfaceDim = chipBackground,
-        inverseSurface = mainText, inverseOnSurface = canvas,
+        primary = accent,
+        onPrimary = canvas,
+        primaryContainer = wash,
+        onPrimaryContainer = accentInk,
+        secondary = secondaryText,
+        onSecondary = canvas,
+        secondaryContainer = chipBackground,
+        onSecondaryContainer = mainText,
+        tertiary = pillWorkoutFg,
+        onTertiary = canvas,
+        tertiaryContainer = pillWorkoutBg,
+        onTertiaryContainer = pillWorkoutFg,
+        background = canvas,
+        onBackground = mainText,
+        surface = raisedPanel,
+        onSurface = mainText,
+        surfaceVariant = chipBackground,
+        onSurfaceVariant = secondaryText,
+        surfaceTint = Color.Transparent,
+        surfaceContainerLowest = canvas,
+        surfaceContainerLow = raisedPanel,
+        surfaceContainer = raisedPanel,
+        surfaceContainerHigh = chipBackground,
+        surfaceContainerHighest = wash,
+        surfaceBright = raisedPanel,
+        surfaceDim = chipBackground,
+        inverseSurface = mainText,
+        inverseOnSurface = canvas,
         inversePrimary = if (isDark) KladdeLightColors.accent else KladdeDarkColors.accent,
-        outline = boundaryInk, outlineVariant = controlOutline, error = destructiveInk, onError = canvas,
+        outline = boundaryInk,
+        outlineVariant = controlOutline,
+        error = destructiveInk,
+        onError = canvas,
     )
 
 private val lightMaterial = KladdeLightColors.materialScheme()
@@ -274,14 +338,17 @@ object KladdeTheme {
         @Composable get() = LocalKladdePreferSolidPanels.current
 }
 
-private val privateEditorInfo = PlatformTextInputInterceptor { request, next ->
-    next.startInputMethod(object : PlatformTextInputMethodRequest {
-        override fun createInputConnection(outAttributes: EditorInfo) =
-            request.createInputConnection(outAttributes).also {
-                outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-            }
-    })
-}
+private val privateEditorInfo =
+    PlatformTextInputInterceptor { request, next ->
+        next.startInputMethod(
+            object : PlatformTextInputMethodRequest {
+                override fun createInputConnection(outAttributes: EditorInfo) =
+                    request.createInputConnection(outAttributes).also {
+                        outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                    }
+            },
+        )
+    }
 
 @Composable
 fun KladdeTheme(

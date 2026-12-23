@@ -6,11 +6,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.kladde.app.design.KladdeTheme
-import java.time.Instant
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 
 class RemindersPresentationTest {
     @get:Rule
@@ -23,12 +23,13 @@ class RemindersPresentationTest {
         compose.setContent {
             KladdeTheme {
                 RemindersScreen(
-                    state = RemindersScreenState(
-                        schedules = emptyList(),
-                        notificationsAllowed = false,
-                        inlineCaptureAvailable = false,
-                        now = fixedNow,
-                    ),
+                    state =
+                        RemindersScreenState(
+                            schedules = emptyList(),
+                            notificationsAllowed = false,
+                            inlineCaptureAvailable = false,
+                            now = fixedNow,
+                        ),
                     onSave = { _, _, _, _ -> },
                     onToggleEnabled = { _, _ -> },
                     onDelete = {},
@@ -55,11 +56,12 @@ class RemindersPresentationTest {
         compose.setContent {
             KladdeTheme {
                 RemindersScreen(
-                    state = RemindersScreenState(
-                        schedules = listOf(morning, evening),
-                        notificationsAllowed = true,
-                        now = fixedNow,
-                    ),
+                    state =
+                        RemindersScreenState(
+                            schedules = listOf(morning, evening),
+                            notificationsAllowed = true,
+                            now = fixedNow,
+                        ),
                     onSave = { id, minute, _, _ ->
                         savedId = id
                         savedMinute = minute
@@ -90,14 +92,15 @@ class RemindersPresentationTest {
         compose.setContent {
             KladdeTheme {
                 RemindersScreen(
-                    state = RemindersScreenState(
-                        schedules = emptyList(),
-                        notificationsAllowed = true,
-                        inlineCaptureAvailable = true,
-                        inlineCaptureEnabled = false,
-                        pendingInlineCount = 2,
-                        now = fixedNow,
-                    ),
+                    state =
+                        RemindersScreenState(
+                            schedules = emptyList(),
+                            notificationsAllowed = true,
+                            inlineCaptureAvailable = true,
+                            inlineCaptureEnabled = false,
+                            pendingInlineCount = 2,
+                            now = fixedNow,
+                        ),
                     onSave = { _, _, _, _ -> },
                     onToggleEnabled = { _, _ -> },
                     onDelete = {},

@@ -16,9 +16,10 @@ internal fun DraftPayload.withMappedText(
     text: String,
     selection: TextSelection,
     map: (TextSpan) -> TextSpan?,
-): DraftPayload = copy(
-    body = text,
-    selection = selection,
-    mentions = retainMentions(text, mentions, map),
-    tags = reconcileInlineTags(body, text, tags, map),
-)
+): DraftPayload =
+    copy(
+        body = text,
+        selection = selection,
+        mentions = retainMentions(text, mentions, map),
+        tags = reconcileInlineTags(body, text, tags, map),
+    )

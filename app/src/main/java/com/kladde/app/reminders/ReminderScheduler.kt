@@ -34,27 +34,31 @@ internal object ReminderScheduler {
     const val KEY_INLINE_REPLY_TEXT = "kladde_inline_reply_text"
 
     fun areNotificationsAllowed(context: Context): Boolean {
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
+        val granted =
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
         if (!granted || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-        val channel = context.getSystemService(NotificationManager::class.java)
-            ?.getNotificationChannel(CHANNEL_ID)
+        val channel =
+            context
+                .getSystemService(NotificationManager::class.java)
+                ?.getNotificationChannel(CHANNEL_ID)
         return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            context.getString(R.string.reminder_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply {
-            description = context.getString(R.string.reminder_channel_description)
-            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-        }
+        val channel =
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.reminder_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.reminder_channel_description)
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            }
         manager.createNotificationChannel(channel)
     }
 
@@ -114,11 +118,12 @@ internal object ReminderScheduler {
             cancel(context, schedule.id, schedule.revision)
             return null
         }
-        val next = ReminderSchedulerLogic.nextTriggerInstant(
-            now = now,
-            minuteOfDay = schedule.minute,
-            weekdaysMask = schedule.weekdays,
-        ) ?: return null
+        val next =
+            ReminderSchedulerLogic.nextTriggerInstant(
+                now = now,
+                minuteOfDay = schedule.minute,
+                weekdaysMask = schedule.weekdays,
+            ) ?: return null
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return null
         val pending = triggerPendingIntent(context, schedule.id, schedule.revision)
         alarmManager.setAndAllowWhileIdle(
@@ -129,7 +134,11 @@ internal object ReminderScheduler {
         return next
     }
 
-    fun cancel(context: Context, id: String, revision: Int) {
+    fun cancel(
+        context: Context,
+        id: String,
+        revision: Int,
+    ) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val existing = existingTriggerPendingIntent(context, id, revision) ?: return
         alarmManager.cancel(existing)
@@ -144,50 +153,58 @@ internal object ReminderScheduler {
         if (restoreBlocksReminders(context) || !areNotificationsAllowed(context)) return false
         ensureChannel(context)
 
-        val openIntent = Intent(context, MainActivity::class.java).apply {
-            action = ExternalJournalAction.NEW_ENTRY
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            ReminderRules.notificationId(schedule.id),
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val openIntent =
+            Intent(context, MainActivity::class.java).apply {
+                action = ExternalJournalAction.NEW_ENTRY
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+        val contentIntent =
+            PendingIntent.getActivity(
+                context,
+                ReminderRules.notificationId(schedule.id),
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_quick_capture)
-            .setContentTitle(context.getString(R.string.reminder_notification_title))
-            .setContentText(context.getString(R.string.reminder_notification_text))
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(contentIntent)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_quick_capture)
+                .setContentTitle(context.getString(R.string.reminder_notification_title))
+                .setContentText(context.getString(R.string.reminder_notification_text))
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(contentIntent)
 
         if (inlineGrant != null) {
             val operationId = UUID.randomUUID()
             val replyIntent = ReminderInlineReplyIntent.build(context, inlineGrant, operationId, schedule.id)
-            val replyPendingIntent = PendingIntent.getBroadcast(
-                context,
-                ReminderRules.notificationId(schedule.id),
-                replyIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-            )
-            val remoteInput = RemoteInput.Builder(KEY_INLINE_REPLY_TEXT)
-                .setLabel(context.getString(R.string.reminder_inline_reply_hint))
-                .build()
-            val replyAction = NotificationCompat.Action.Builder(
-                R.drawable.ic_quick_capture,
-                context.getString(R.string.reminder_inline_reply_action),
-                replyPendingIntent,
-            )
-                .addRemoteInput(remoteInput)
-                .setAuthenticationRequired(true)
-                .setAllowGeneratedReplies(false)
-                .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
-                .setShowsUserInterface(false)
-                .build()
+            val replyPendingIntent =
+                PendingIntent.getBroadcast(
+                    context,
+                    ReminderRules.notificationId(schedule.id),
+                    replyIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+            val remoteInput =
+                RemoteInput
+                    .Builder(KEY_INLINE_REPLY_TEXT)
+                    .setLabel(context.getString(R.string.reminder_inline_reply_hint))
+                    .build()
+            val replyAction =
+                NotificationCompat.Action
+                    .Builder(
+                        R.drawable.ic_quick_capture,
+                        context.getString(R.string.reminder_inline_reply_action),
+                        replyPendingIntent,
+                    ).addRemoteInput(remoteInput)
+                    .setAuthenticationRequired(true)
+                    .setAllowGeneratedReplies(false)
+                    .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+                    .setShowsUserInterface(false)
+                    .build()
             builder.addAction(replyAction)
         }
 
@@ -198,12 +215,18 @@ internal object ReminderScheduler {
         return true
     }
 
-    fun dismissNotification(context: Context, scheduleId: String) {
+    fun dismissNotification(
+        context: Context,
+        scheduleId: String,
+    ) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.cancel(NOTIFICATION_TAG, ReminderRules.notificationId(scheduleId))
     }
 
-    fun postInlineReplyFull(context: Context, scheduleId: String) {
+    fun postInlineReplyFull(
+        context: Context,
+        scheduleId: String,
+    ) {
         postInlineStatusNotification(
             context = context,
             scheduleId = scheduleId,
@@ -212,7 +235,10 @@ internal object ReminderScheduler {
         )
     }
 
-    fun postInlineReplyFailed(context: Context, scheduleId: String) {
+    fun postInlineReplyFailed(
+        context: Context,
+        scheduleId: String,
+    ) {
         postInlineStatusNotification(
             context = context,
             scheduleId = scheduleId,
@@ -232,26 +258,30 @@ internal object ReminderScheduler {
             return
         }
         ensureChannel(context)
-        val openIntent = Intent(context, MainActivity::class.java).apply {
-            action = ExternalJournalAction.NEW_ENTRY
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            ReminderRules.notificationId(scheduleId),
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_quick_capture)
-            .setContentTitle(context.getString(titleRes))
-            .setContentText(context.getString(textRes))
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(contentIntent)
-            .build()
+        val openIntent =
+            Intent(context, MainActivity::class.java).apply {
+                action = ExternalJournalAction.NEW_ENTRY
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+        val contentIntent =
+            PendingIntent.getActivity(
+                context,
+                ReminderRules.notificationId(scheduleId),
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_quick_capture)
+                .setContentTitle(context.getString(titleRes))
+                .setContentText(context.getString(textRes))
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(contentIntent)
+                .build()
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.notify(NOTIFICATION_TAG, ReminderRules.notificationId(scheduleId), notification)
     }
@@ -265,14 +295,22 @@ internal object ReminderScheduler {
         }
     }
 
-    private fun triggerIntent(context: Context, id: String, revision: Int): Intent =
+    private fun triggerIntent(
+        context: Context,
+        id: String,
+        revision: Int,
+    ): Intent =
         Intent(context, ReminderReceiver::class.java).apply {
             action = ACTION_REMINDER_TRIGGER
             putExtra(EXTRA_REMINDER_ID, id)
             putExtra(EXTRA_REMINDER_REVISION, revision)
         }
 
-    private fun triggerPendingIntent(context: Context, id: String, revision: Int): PendingIntent =
+    private fun triggerPendingIntent(
+        context: Context,
+        id: String,
+        revision: Int,
+    ): PendingIntent =
         PendingIntent.getBroadcast(
             context,
             ReminderRules.requestCode(id, revision),
@@ -280,7 +318,11 @@ internal object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-    private fun existingTriggerPendingIntent(context: Context, id: String, revision: Int): PendingIntent? =
+    private fun existingTriggerPendingIntent(
+        context: Context,
+        id: String,
+        revision: Int,
+    ): PendingIntent? =
         PendingIntent.getBroadcast(
             context,
             ReminderRules.requestCode(id, revision),

@@ -38,20 +38,25 @@ class SourceSettingsPresentationTest {
         }
         val platform = AndroidSourceAccess(context)
         assertEquals(SourceAccess.READY, platform.check(JournalSource.CALENDAR))
-        val store = object : SourceConsentStore {
-            private val allowed = mutableSetOf<JournalSource>()
+        val store =
+            object : SourceConsentStore {
+                private val allowed = mutableSetOf<JournalSource>()
 
-            override suspend fun enabled() = allowed.toSet()
+                override suspend fun enabled() = allowed.toSet()
 
-            override suspend fun write(source: JournalSource, enabled: Boolean) {
-                if (enabled) allowed += source else allowed -= source
+                override suspend fun write(
+                    source: JournalSource,
+                    enabled: Boolean,
+                ) {
+                    if (enabled) allowed += source else allowed -= source
+                }
             }
-        }
-        val gate = runBlocking {
-            SourceConsentGate.open(store) { source ->
-                if (source == JournalSource.WEATHER) SourceAccess.READY else platform.check(source)
-            }
-        }.also { it.setForeground(true) }
+        val gate =
+            runBlocking {
+                SourceConsentGate.open(store) { source ->
+                    if (source == JournalSource.WEATHER) SourceAccess.READY else platform.check(source)
+                }
+            }.also { it.setForeground(true) }
         try {
             runBlocking {
                 assertFalse(gate.read(JournalSource.CALENDAR, load = { error("provider queried while disabled") }, publish = {}))
@@ -61,13 +66,18 @@ class SourceSettingsPresentationTest {
                 val scope = rememberCoroutineScope()
                 KladdeTheme {
                     SourceSettingsScreen(
-                        states, false, null,
+                        states,
+                        false,
+                        null,
                         { source, enabled -> scope.launch { gate.setEnabled(source, enabled) } },
-                        {}, {}, {},
+                        {},
+                        {},
+                        {},
                     )
                 }
             }
             val list = compose.onNode(hasScrollAction())
+
             fun row(id: Int) = compose.onNodeWithText(context.getString(id))
             list.performScrollToNode(hasText(context.getString(R.string.source_calendar)))
             row(R.string.source_calendar).assertIsOff()

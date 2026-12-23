@@ -12,7 +12,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun EntryTagEditSheet(entryId: String, tagging: TaggingRepository, onClose: () -> Unit) {
+internal fun EntryTagEditSheet(
+    entryId: String,
+    tagging: TaggingRepository,
+    onClose: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var attempt by remember(entryId, tagging) { mutableStateOf(0) }
     var edit by remember(entryId, tagging, attempt) { mutableStateOf<TagEdit?>(null) }
@@ -34,7 +38,12 @@ internal fun EntryTagEditSheet(entryId: String, tagging: TaggingRepository, onCl
         onCancel = onClose,
         busy = saving,
         error = error,
-        onRetry = if (error != null && error != R.string.detail_unavailable) { { attempt++ } } else null,
+        onRetry =
+            if (error != null && error != R.string.detail_unavailable) {
+                { attempt++ }
+            } else {
+                null
+            },
         onDone = confirm@{ selection ->
             val opened = edit ?: return@confirm
             if (saving || error != null) return@confirm

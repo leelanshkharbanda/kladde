@@ -9,28 +9,41 @@ import kotlin.math.sin
 
 internal sealed interface MapScope {
     data object Journal : MapScope
-    data class Month(val yearMonth: String) : MapScope
-    data class Day(val localDay: String) : MapScope
-    data class Entry(val entryId: String) : MapScope
 
-    fun toRoute(): KladdeRoute.MapView = when (this) {
-        Journal -> KladdeRoute.MapView("journal", null)
-        is Month -> KladdeRoute.MapView("month", yearMonth)
-        is Day -> KladdeRoute.MapView("day", localDay)
-        is Entry -> KladdeRoute.MapView("entry", entryId)
-    }
+    data class Month(
+        val yearMonth: String,
+    ) : MapScope
+
+    data class Day(
+        val localDay: String,
+    ) : MapScope
+
+    data class Entry(
+        val entryId: String,
+    ) : MapScope
+
+    fun toRoute(): KladdeRoute.MapView =
+        when (this) {
+            Journal -> KladdeRoute.MapView("journal", null)
+            is Month -> KladdeRoute.MapView("month", yearMonth)
+            is Day -> KladdeRoute.MapView("day", localDay)
+            is Entry -> KladdeRoute.MapView("entry", entryId)
+        }
 
     companion object {
-        fun fromRoute(route: KladdeRoute.MapView): MapScope = when (route.scope) {
-            "month" -> route.targetId?.let(::Month) ?: Journal
-            "day" -> route.targetId?.let(::Day) ?: Journal
-            "entry" -> route.targetId?.let(::Entry) ?: Journal
-            else -> Journal
-        }
+        fun fromRoute(route: KladdeRoute.MapView): MapScope =
+            when (route.scope) {
+                "month" -> route.targetId?.let(::Month) ?: Journal
+                "day" -> route.targetId?.let(::Day) ?: Journal
+                "entry" -> route.targetId?.let(::Entry) ?: Journal
+                else -> Journal
+            }
     }
 }
 
-enum class MapPointKind(val sortOrder: Int) {
+enum class MapPointKind(
+    val sortOrder: Int,
+) {
     ENTRY(0),
     PHOTO(1),
     VISIT(2),
@@ -76,19 +89,23 @@ object LocalMapClusterer {
         return (wrapped - LON_HALF_E7).toInt()
     }
 
-    fun cellSizeForZoom(zoom: Float): Int = when {
-        zoom < 3.5f -> 200_000_000
-        zoom < 5.5f -> 60_000_000
-        zoom < 7.5f -> 15_000_000
-        zoom < 9.5f -> 4_000_000
-        zoom < 11.5f -> 1_000_000
-        zoom < 13.5f -> 200_000
-        zoom < 15.5f -> 50_000
-        zoom < 17f -> 12_000
-        else -> 3_000
-    }
+    fun cellSizeForZoom(zoom: Float): Int =
+        when {
+            zoom < 3.5f -> 200_000_000
+            zoom < 5.5f -> 60_000_000
+            zoom < 7.5f -> 15_000_000
+            zoom < 9.5f -> 4_000_000
+            zoom < 11.5f -> 1_000_000
+            zoom < 13.5f -> 200_000
+            zoom < 15.5f -> 50_000
+            zoom < 17f -> 12_000
+            else -> 3_000
+        }
 
-    fun cluster(points: List<MapPoint>, cellSizeE7: Int = 50_000): List<MapCluster> {
+    fun cluster(
+        points: List<MapPoint>,
+        cellSizeE7: Int = 50_000,
+    ): List<MapCluster> {
         require(cellSizeE7 > 0) { "Cluster cell size must be positive" }
         val groups = HashMap<Long, ArrayList<MapPoint>>()
         for (p in points) {
@@ -99,9 +116,10 @@ object LocalMapClusterer {
             groups.getOrPut(packed) { ArrayList() }.add(p)
         }
         if (groups.isEmpty()) return emptyList()
-        val pointOrder = compareByDescending<MapPoint> { it.localDay }
-            .thenBy { it.kind.sortOrder }
-            .thenBy { it.id }
+        val pointOrder =
+            compareByDescending<MapPoint> { it.localDay }
+                .thenBy { it.kind.sortOrder }
+                .thenBy { it.id }
         val clusters = ArrayList<MapCluster>(groups.size)
         for ((packed, members) in groups) {
             members.sortWith(pointOrder)

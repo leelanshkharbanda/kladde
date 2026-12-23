@@ -11,24 +11,33 @@ internal enum class VoskPack(
     val approximateArchiveMb: Int,
 ) {
     English("en-US", "vosk-model-small-en-us-0.15", 40),
-    German("de-DE", "vosk-model-small-de-0.15", 45);
+    German("de-DE", "vosk-model-small-de-0.15", 45),
+    ;
 
     companion object {
         fun forLocale(locale: String) = entries.firstOrNull { it.locale == locale }
     }
 }
 
-internal data class ApprovedModelFile(val bytes: Long, val sha256: String)
+internal data class ApprovedModelFile(
+    val bytes: Long,
+    val sha256: String,
+)
 
 /** A model from an audited artifact manifest, verified at import, in an app-owned model directory. */
-internal class VerifiedVoskPack private constructor(val pack: VoskPack, val directory: File) {
+internal class VerifiedVoskPack private constructor(
+    val pack: VoskPack,
+    val directory: File,
+) {
     companion object {
         private const val MAX_FILES = 256
         private const val MAX_BYTES = 256L * 1024 * 1024
         private val hashPattern = Regex("[0-9a-f]{64}")
 
-        internal fun fromVerifiedImport(pack: VoskPack, directory: File): VerifiedVoskPack =
-            VerifiedVoskPack(pack, directory)
+        internal fun fromVerifiedImport(
+            pack: VoskPack,
+            directory: File,
+        ): VerifiedVoskPack = VerifiedVoskPack(pack, directory)
 
         internal fun snapshotMetadata(
             pack: VoskPack,
@@ -66,7 +75,9 @@ internal class VerifiedVoskPack private constructor(val pack: VoskPack, val dire
             if (auditedFiles.isEmpty() || auditedFiles.size > MAX_FILES) return null
             if (auditedFiles.values.any { it.bytes !in 0..MAX_BYTES || !hashPattern.matches(it.sha256) } ||
                 auditedFiles.values.sumOf { it.bytes } !in 1..MAX_BYTES
-            ) return null
+            ) {
+                return null
+            }
             val model = File(appModelRoot.canonicalFile, pack.release)
             if (model.canonicalFile != model.absoluteFile) return null
             val root = model.toPath()
@@ -94,7 +105,11 @@ internal class VerifiedVoskPack private constructor(val pack: VoskPack, val dire
                         }
                         if (input.read() != -1) return null
                     }
-                    val bytes = expected.sha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+                    val bytes =
+                        expected.sha256
+                            .chunked(2)
+                            .map { it.toInt(16).toByte() }
+                            .toByteArray()
                     if (!MessageDigest.isEqual(digest.digest(), bytes)) return null
                     verified += key
                 }

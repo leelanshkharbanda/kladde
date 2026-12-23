@@ -24,7 +24,6 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.speech.SpeechAttempt
 import com.kladde.app.speech.SpeechAttempts
 import com.kladde.app.speech.SpeechFailure
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class CloudspeechPresentationTest {
@@ -51,26 +51,37 @@ class CloudspeechPresentationTest {
     @Test
     fun declineSendsNothingAndConfirmSendsOneClipWithMaskedKey() {
         val source = JournalSource.CLOUD_TRANSCRIPTION
-        val gate = runBlocking {
-            SourceConsentGate.open(object : SourceConsentStore {
-                override suspend fun enabled() = setOf(source)
-                override suspend fun write(source: JournalSource, enabled: Boolean) = Unit
-            }) { SourceAccess.READY }.also { it.setForeground(true) }
-        }
+        val gate =
+            runBlocking {
+                SourceConsentGate
+                    .open(
+                        object : SourceConsentStore {
+                            override suspend fun enabled() = setOf(source)
+
+                            override suspend fun write(
+                                source: JournalSource,
+                                enabled: Boolean,
+                            ) = Unit
+                        },
+                    ) { SourceAccess.READY }
+                    .also { it.setForeground(true) }
+            }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val store = UiFakeTranscriptStore(mapOf("clip-1" to sampleWav))
         val sent = AtomicInteger()
-        val controller = CloudSpeechController(
-            consent = gate,
-            store = store,
-            scope = scope,
-            isVaultOpen = { true },
-            transport = CloudSpeechTransport { _, key ->
-                sent.incrementAndGet()
-                assertEquals(sentinelKey, String(key))
-                CloudSpeechResponse.Success("Station walk transcript")
-            },
-        )
+        val controller =
+            CloudSpeechController(
+                consent = gate,
+                store = store,
+                scope = scope,
+                isVaultOpen = { true },
+                transport =
+                    CloudSpeechTransport { _, key ->
+                        sent.incrementAndGet()
+                        assertEquals(sentinelKey, String(key))
+                        CloudSpeechResponse.Success("Station walk transcript")
+                    },
+            )
         try {
             compose.setContent {
                 KladdeTheme {
@@ -94,16 +105,21 @@ class CloudspeechPresentationTest {
             // Masked password field must declare password semantics and never expose raw key in display Text.
             assertEquals(
                 1,
-                compose.onAllNodes(
-                    keyFieldMatcher and SemanticsMatcher.keyIsDefined(SemanticsProperties.Password),
-                ).fetchSemanticsNodes().size,
+                compose
+                    .onAllNodes(
+                        keyFieldMatcher and SemanticsMatcher.keyIsDefined(SemanticsProperties.Password),
+                    ).fetchSemanticsNodes()
+                    .size,
             )
-            val leaksInDisplayText = compose.onAllNodes(
-                SemanticsMatcher("displayTextContainsSentinel") { node ->
-                    node.config.getOrElse(SemanticsProperties.Text) { emptyList() }
-                        .any { it.text.contains(sentinelKey) }
-                },
-            ).fetchSemanticsNodes()
+            val leaksInDisplayText =
+                compose
+                    .onAllNodes(
+                        SemanticsMatcher("displayTextContainsSentinel") { node ->
+                            node.config
+                                .getOrElse(SemanticsProperties.Text) { emptyList() }
+                                .any { it.text.contains(sentinelKey) }
+                        },
+                    ).fetchSemanticsNodes()
             assertTrue(leaksInDisplayText.isEmpty())
             val confirmStartMs = System.currentTimeMillis()
             compose.onNode(hasText("Confirm and transcribe") and hasAnyAncestor(isDialog())).performClick()
@@ -126,27 +142,38 @@ class CloudspeechPresentationTest {
     @Test
     fun revokingDuringDelayedResponseDiscardsLateTranscriptAndShowsCancelled() {
         val source = JournalSource.CLOUD_TRANSCRIPTION
-        val gate = runBlocking {
-            SourceConsentGate.open(object : SourceConsentStore {
-                override suspend fun enabled() = setOf(source)
-                override suspend fun write(source: JournalSource, enabled: Boolean) = Unit
-            }) { SourceAccess.READY }.also { it.setForeground(true) }
-        }
+        val gate =
+            runBlocking {
+                SourceConsentGate
+                    .open(
+                        object : SourceConsentStore {
+                            override suspend fun enabled() = setOf(source)
+
+                            override suspend fun write(
+                                source: JournalSource,
+                                enabled: Boolean,
+                            ) = Unit
+                        },
+                    ) { SourceAccess.READY }
+                    .also { it.setForeground(true) }
+            }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val store = UiFakeTranscriptStore(mapOf("clip-1" to sampleWav))
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        val controller = CloudSpeechController(
-            consent = gate,
-            store = store,
-            scope = scope,
-            isVaultOpen = { true },
-            transport = CloudSpeechTransport { _, _ ->
-                started.complete(Unit)
-                release.await()
-                CloudSpeechResponse.Success("Late text that must not appear")
-            },
-        )
+        val controller =
+            CloudSpeechController(
+                consent = gate,
+                store = store,
+                scope = scope,
+                isVaultOpen = { true },
+                transport =
+                    CloudSpeechTransport { _, _ ->
+                        started.complete(Unit)
+                        release.await()
+                        CloudSpeechResponse.Success("Late text that must not appear")
+                    },
+            )
         try {
             compose.setContent {
                 KladdeTheme {
@@ -166,8 +193,10 @@ class CloudspeechPresentationTest {
             release.complete(Unit)
 
             compose.waitUntil(5_000) {
-                compose.onAllNodesWithText("Cloud transcription cancelled. Your recording stays playable.")
-                    .fetchSemanticsNodes().isNotEmpty()
+                compose
+                    .onAllNodesWithText("Cloud transcription cancelled. Your recording stays playable.")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
             }
             assertTrue(
                 compose.onAllNodesWithText("Late text that must not appear").fetchSemanticsNodes().isEmpty(),
@@ -183,22 +212,32 @@ class CloudspeechPresentationTest {
     fun disabledSourceRoutesToSettingsAndOfflineShowsReason() {
         val source = JournalSource.CLOUD_TRANSCRIPTION
         var access = SourceAccess.DISABLED
-        val gate = runBlocking {
-            SourceConsentGate.open(object : SourceConsentStore {
-                override suspend fun enabled() = emptySet<JournalSource>()
-                override suspend fun write(source: JournalSource, enabled: Boolean) = Unit
-            }) { access }.also { it.setForeground(true) }
-        }
+        val gate =
+            runBlocking {
+                SourceConsentGate
+                    .open(
+                        object : SourceConsentStore {
+                            override suspend fun enabled() = emptySet<JournalSource>()
+
+                            override suspend fun write(
+                                source: JournalSource,
+                                enabled: Boolean,
+                            ) = Unit
+                        },
+                    ) { access }
+                    .also { it.setForeground(true) }
+            }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val store = UiFakeTranscriptStore(mapOf("clip-1" to sampleWav))
         val settingsClicks = AtomicInteger()
-        val controller = CloudSpeechController(
-            consent = gate,
-            store = store,
-            scope = scope,
-            isVaultOpen = { true },
-            transport = CloudSpeechTransport { _, _ -> error("Must not send when disabled or offline") },
-        )
+        val controller =
+            CloudSpeechController(
+                consent = gate,
+                store = store,
+                scope = scope,
+                isVaultOpen = { true },
+                transport = CloudSpeechTransport { _, _ -> error("Must not send when disabled or offline") },
+            )
         try {
             compose.setContent {
                 KladdeTheme {
@@ -217,9 +256,11 @@ class CloudspeechPresentationTest {
             access = SourceAccess.UNAVAILABLE
             runBlocking { gate.setEnabled(source, true) }
             compose.waitUntil(5_000) {
-                compose.onAllNodesWithText(
-                    "Offline. Cloud transcription is unavailable, and your recording stays playable locally.",
-                ).fetchSemanticsNodes().isNotEmpty()
+                compose
+                    .onAllNodesWithText(
+                        "Offline. Cloud transcription is unavailable, and your recording stays playable locally.",
+                    ).fetchSemanticsNodes()
+                    .isNotEmpty()
             }
         } finally {
             controller.close()
@@ -231,47 +272,60 @@ class CloudspeechPresentationTest {
     @Test
     fun cloudControlsStayHiddenDuringActiveLocalAttemptAndIsolateErrorCopy() {
         val source = JournalSource.CLOUD_TRANSCRIPTION
-        val gate = runBlocking {
-            SourceConsentGate.open(object : SourceConsentStore {
-                override suspend fun enabled() = setOf(source)
-                override suspend fun write(source: JournalSource, enabled: Boolean) = Unit
-            }) { SourceAccess.READY }.also { it.setForeground(true) }
-        }
+        val gate =
+            runBlocking {
+                SourceConsentGate
+                    .open(
+                        object : SourceConsentStore {
+                            override suspend fun enabled() = setOf(source)
+
+                            override suspend fun write(
+                                source: JournalSource,
+                                enabled: Boolean,
+                            ) = Unit
+                        },
+                    ) { SourceAccess.READY }
+                    .also { it.setForeground(true) }
+            }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val store = UiFakeTranscriptStore(mapOf("clip-1" to sampleWav))
-        val controller = CloudSpeechController(
-            consent = gate,
-            store = store,
-            scope = scope,
-            isVaultOpen = { true },
-            transport = CloudSpeechTransport { _, _ -> error("Must not upload while local attempt runs") },
-        )
-        val localRunning = TranscriptEntity(
-            mediaId = "clip-1",
-            state = TranscriptState.RUNNING.code,
-            locale = "en-US",
-            engine = "vosk_local",
-            attemptId = "local-1",
-            updatedMs = 1L,
-        )
-        val localFailed = TranscriptEntity(
-            mediaId = "clip-1",
-            state = TranscriptState.FAILED.code,
-            locale = "en-US",
-            engine = "vosk_local",
-            attemptId = "local-1",
-            errorCode = SpeechFailure.NoSpeech.code,
-            updatedMs = 2L,
-        )
-        val cloudFailed = TranscriptEntity(
-            mediaId = "clip-1",
-            state = TranscriptState.FAILED.code,
-            locale = "en",
-            engine = OPENAI_TRANSCRIPTION_ENGINE,
-            attemptId = "cloud-1",
-            errorCode = SpeechFailure.RejectedKey.code,
-            updatedMs = 3L,
-        )
+        val controller =
+            CloudSpeechController(
+                consent = gate,
+                store = store,
+                scope = scope,
+                isVaultOpen = { true },
+                transport = CloudSpeechTransport { _, _ -> error("Must not upload while local attempt runs") },
+            )
+        val localRunning =
+            TranscriptEntity(
+                mediaId = "clip-1",
+                state = TranscriptState.RUNNING.code,
+                locale = "en-US",
+                engine = "vosk_local",
+                attemptId = "local-1",
+                updatedMs = 1L,
+            )
+        val localFailed =
+            TranscriptEntity(
+                mediaId = "clip-1",
+                state = TranscriptState.FAILED.code,
+                locale = "en-US",
+                engine = "vosk_local",
+                attemptId = "local-1",
+                errorCode = SpeechFailure.NoSpeech.code,
+                updatedMs = 2L,
+            )
+        val cloudFailed =
+            TranscriptEntity(
+                mediaId = "clip-1",
+                state = TranscriptState.FAILED.code,
+                locale = "en",
+                engine = OPENAI_TRANSCRIPTION_ENGINE,
+                attemptId = "cloud-1",
+                errorCode = SpeechFailure.RejectedKey.code,
+                updatedMs = 3L,
+            )
         var resolvedLocalStatus: String? = "unset"
         var resolvedCloudStatus: String? = null
         try {
@@ -337,7 +391,10 @@ private class UiFakeTranscriptStore(
         return true
     }
 
-    override suspend fun failAttempt(attempt: SpeechAttempt, error: SpeechFailure): Boolean {
+    override suspend fun failAttempt(
+        attempt: SpeechAttempt,
+        error: SpeechFailure,
+    ): Boolean {
         val mediaId = attempt.recording.mediaId
         val next = SpeechAttempts.fail(rows.value[mediaId], attempt, error, 2L) ?: return false
         rows.value = rows.value + (mediaId to next)

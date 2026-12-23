@@ -38,8 +38,12 @@ import com.kladde.app.design.moodLabelRes
 
 internal sealed interface SearchDirectoryState {
     data object Loading : SearchDirectoryState
+
     data object Unavailable : SearchDirectoryState
-    data class Ready(val directory: SearchDirectory) : SearchDirectoryState
+
+    data class Ready(
+        val directory: SearchDirectory,
+    ) : SearchDirectoryState
 }
 
 private enum class DirectoryGroup { PEOPLE, TAGS }
@@ -54,22 +58,38 @@ internal fun SearchFilterSheet(
 ) {
     val colors = KladdeTheme.colors
     var draft by remember(current) { mutableStateOf(current) }
-    var from by remember(current) { mutableStateOf(current.dates?.from?.toString().orEmpty()) }
-    var through by remember(current) { mutableStateOf(current.dates?.through?.toString().orEmpty()) }
+    var from by remember(current) {
+        mutableStateOf(
+            current.dates
+                ?.from
+                ?.toString()
+                .orEmpty(),
+        )
+    }
+    var through by remember(current) {
+        mutableStateOf(
+            current.dates
+                ?.through
+                ?.toString()
+                .orEmpty(),
+        )
+    }
     var expanded by remember { mutableStateOf<DirectoryGroup?>(null) }
     var find by remember { mutableStateOf("") }
     val dates = remember(from, through) { parseSearchDates(from, through) }
     val tooMany = draft.personIds.size + draft.tagIds.size > 900
     val options = (directory as? SearchDirectoryState.Ready)?.directory
-    val visible = remember(options, expanded, find) {
-        val list = when (expanded) {
-            DirectoryGroup.PEOPLE -> options?.people
-            DirectoryGroup.TAGS -> options?.tags
-            null -> null
-        }.orEmpty()
-        val term = find.trim()
-        if (term.isEmpty()) list else list.filter { it.label.contains(term, true) || it.detail?.contains(term, true) == true }
-    }
+    val visible =
+        remember(options, expanded, find) {
+            val list =
+                when (expanded) {
+                    DirectoryGroup.PEOPLE -> options?.people
+                    DirectoryGroup.TAGS -> options?.tags
+                    null -> null
+                }.orEmpty()
+            val term = find.trim()
+            if (term.isEmpty()) list else list.filter { it.label.contains(term, true) || it.detail?.contains(term, true) == true }
+        }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -111,10 +131,13 @@ internal fun SearchFilterSheet(
                         singleLine = true,
                         isError = dates.isFailure,
                     )
-                    if (dates.isFailure) Text(
-                        stringResource(R.string.search_date_error), color = colors.destructive,
-                        style = KladdeTheme.typography.secondary,
-                    )
+                    if (dates.isFailure) {
+                        Text(
+                            stringResource(R.string.search_date_error),
+                            color = colors.destructive,
+                            style = KladdeTheme.typography.secondary,
+                        )
+                    }
                 }
                 for (group in DirectoryGroup.entries) {
                     val people = group == DirectoryGroup.PEOPLE
@@ -126,8 +149,11 @@ internal fun SearchFilterSheet(
                             find = ""
                         }, Modifier.heightIn(min = 48.dp)) {
                             Text(
-                                if (selectedCount == 0) groupName
-                                else stringResource(R.string.search_group_count, groupName, selectedCount),
+                                if (selectedCount == 0) {
+                                    groupName
+                                } else {
+                                    stringResource(R.string.search_group_count, groupName, selectedCount)
+                                },
                             )
                         }
                     }
@@ -135,17 +161,26 @@ internal fun SearchFilterSheet(
                         item(group.name + "-input") {
                             if (directory is SearchDirectoryState.Ready) {
                                 OutlinedTextField(
-                                    find, { if (it.length <= 100) find = it }, Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.search_find_choice)) }, singleLine = true,
+                                    find,
+                                    { if (it.length <= 100) find = it },
+                                    Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.search_find_choice)) },
+                                    singleLine = true,
                                 )
-                                if (visible.isEmpty()) Text(
-                                    stringResource(R.string.search_no_choices), style = KladdeTheme.typography.secondary,
-                                )
+                                if (visible.isEmpty()) {
+                                    Text(
+                                        stringResource(R.string.search_no_choices),
+                                        style = KladdeTheme.typography.secondary,
+                                    )
+                                }
                             } else {
                                 Text(
                                     stringResource(
-                                        if (directory == SearchDirectoryState.Loading) R.string.search_loading
-                                        else R.string.search_directory_unavailable,
+                                        if (directory == SearchDirectoryState.Loading) {
+                                            R.string.search_loading
+                                        } else {
+                                            R.string.search_directory_unavailable
+                                        },
                                     ),
                                 )
                             }
@@ -153,8 +188,12 @@ internal fun SearchFilterSheet(
                         items(visible, key = { group.name + "-" + it.id }) { option ->
                             val selected = option.id in (if (people) draft.personIds else draft.tagIds)
                             SearchCheckboxRow(option.label, selected, option.detail?.takeUnless { it == option.label }) {
-                                draft = if (people) draft.copy(personIds = draft.personIds.toggled(option.id))
-                                else draft.copy(tagIds = draft.tagIds.toggled(option.id))
+                                draft =
+                                    if (people) {
+                                        draft.copy(personIds = draft.personIds.toggled(option.id))
+                                    } else {
+                                        draft.copy(tagIds = draft.tagIds.toggled(option.id))
+                                    }
                             }
                         }
                     }
@@ -209,9 +248,16 @@ private fun FilterHeading(label: Int) {
 }
 
 @Composable
-private fun SearchCheckboxRow(label: String, checked: Boolean, detail: String? = null, toggle: () -> Unit) {
+private fun SearchCheckboxRow(
+    label: String,
+    checked: Boolean,
+    detail: String? = null,
+    toggle: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { toggle() })
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -225,10 +271,11 @@ private fun SearchCheckboxRow(label: String, checked: Boolean, detail: String? =
     }
 }
 
-internal fun searchMediaLabel(kind: SearchMedia): Int = when (kind) {
-    SearchMedia.ANY_ATTACHMENT -> R.string.search_any_attachment
-    SearchMedia.IMAGE -> R.string.search_images
-    SearchMedia.AUDIO -> R.string.search_audio
-}
+internal fun searchMediaLabel(kind: SearchMedia): Int =
+    when (kind) {
+        SearchMedia.ANY_ATTACHMENT -> R.string.search_any_attachment
+        SearchMedia.IMAGE -> R.string.search_images
+        SearchMedia.AUDIO -> R.string.search_audio
+    }
 
 private fun <T> Set<T>.toggled(value: T): Set<T> = if (value in this) this - value else this + value

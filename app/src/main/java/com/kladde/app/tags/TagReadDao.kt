@@ -21,19 +21,22 @@ internal data class TagDetailRow(
 
 @Dao
 internal interface TagReadDao {
-    @Query("""
+    @Query(
+        """
         SELECT tag.id AS tag_id, tag.name AS tag_name,
                tag.name_key AS tag_nameKey, tag.emoji AS tag_emoji,
                COUNT(link.entry_id) AS postCount
         FROM tag LEFT JOIN entry_tag AS link ON link.tag_id = tag.id
         GROUP BY tag.id
         ORDER BY tag.name COLLATE NOCASE, tag.id
-    """)
+    """,
+    )
     fun observeDirectory(): Flow<List<TagDirectoryRow>>
 
     // Count rows carry no entry ID. Only the bounded page can pull entry bodies.
     // Android's connection routing uses the leading SQL verb before SQLite prepares the query.
-    @Query("""
+    @Query(
+        """
         SELECT tag.id AS tag_id, tag.name AS tag_name,
                tag.name_key AS tag_nameKey, tag.emoji AS tag_emoji,
                stream.activityDay, stream.postCount, post.*
@@ -58,7 +61,8 @@ internal interface TagReadDao {
         ) AS stream LEFT JOIN entry AS post ON post.id = stream.postId
         WHERE tag.id = :tagId
         ORDER BY stream.rowKind, stream.activityDay, post.local_day DESC, post.occurred_ms DESC, post.id DESC
-    """)
+    """,
+    )
     fun observeDetailAll(
         tagId: String,
         start: String,
@@ -69,7 +73,8 @@ internal interface TagReadDao {
         limit: Int,
     ): Flow<List<TagDetailRow>>
 
-    @Query("""
+    @Query(
+        """
         SELECT tag.id AS tag_id, tag.name AS tag_name,
                tag.name_key AS tag_nameKey, tag.emoji AS tag_emoji,
                stream.activityDay, stream.postCount, post.*
@@ -95,7 +100,8 @@ internal interface TagReadDao {
         ) AS stream LEFT JOIN entry AS post ON post.id = stream.postId
         WHERE tag.id = :tagId
         ORDER BY stream.rowKind, stream.activityDay, post.local_day DESC, post.occurred_ms DESC, post.id DESC
-    """)
+    """,
+    )
     fun observeDetailForDay(
         tagId: String,
         start: String,
@@ -116,9 +122,10 @@ internal interface TagReadDao {
         beforeMs: Long?,
         beforeId: String?,
         limit: Int,
-    ): Flow<List<TagDetailRow>> = if (selectedDay == null) {
-        observeDetailAll(tagId, start, endExclusive, beforeDay, beforeMs, beforeId, limit)
-    } else {
-        observeDetailForDay(tagId, start, endExclusive, selectedDay, beforeDay, beforeMs, beforeId, limit)
-    }
+    ): Flow<List<TagDetailRow>> =
+        if (selectedDay == null) {
+            observeDetailAll(tagId, start, endExclusive, beforeDay, beforeMs, beforeId, limit)
+        } else {
+            observeDetailForDay(tagId, start, endExclusive, selectedDay, beforeDay, beforeMs, beforeId, limit)
+        }
 }

@@ -31,10 +31,11 @@ class CompatContractTest {
     @Test
     fun tinkStreamingAeadRoundTripsAndRejectsWrongAssociatedData() {
         StreamingAeadConfig.register()
-        val handle = KeysetHandle.generateNew(
-            PredefinedStreamingAeadParameters.AES256_GCM_HKDF_4KB,
-            RegistryConfiguration.get(),
-        )
+        val handle =
+            KeysetHandle.generateNew(
+                PredefinedStreamingAeadParameters.AES256_GCM_HKDF_4KB,
+                RegistryConfiguration.get(),
+            )
         val streaming = handle.getPrimitive(RegistryConfiguration.get(), StreamingAead::class.java)
 
         val associatedData = "gen-1:media-uuid-1:image".encodeToByteArray()
@@ -58,9 +59,11 @@ class CompatContractTest {
         val wrongPassphrase = Passphrase.fromPassword("different-jvm-fixture")
         try {
             val encrypted = ByteArrayOutputStream()
-            val encryption = EncryptionOptions.encryptCommunications(api)
-                .addMessagePassphrase(passphrase)
-                .overrideEncryptionAlgorithm(SymmetricKeyAlgorithm.AES_256)
+            val encryption =
+                EncryptionOptions
+                    .encryptCommunications(api)
+                    .addMessagePassphrase(passphrase)
+                    .overrideEncryptionAlgorithm(SymmetricKeyAlgorithm.AES_256)
             val options = ProducerOptions.encrypt(encryption).setAsciiArmor(false)
             val message = api.generateMessage().onOutputStream(encrypted).withOptions(options)
             ZipOutputStream(message).use {
@@ -73,16 +76,17 @@ class CompatContractTest {
             assertFalse(String(archive, Charsets.ISO_8859_1).contains(MARKER))
             val wrong = ConsumerOptions.get(api).addMessagePassphrase(wrongPassphrase)
             val wrongPlaintext = ByteArrayOutputStream()
-            val rejection = try {
-                api.processMessage().onInputStream(archive.inputStream()).withOptions(wrong).use {
-                    it.copyTo(wrongPlaintext)
+            val rejection =
+                try {
+                    api.processMessage().onInputStream(archive.inputStream()).withOptions(wrong).use {
+                        it.copyTo(wrongPlaintext)
+                    }
+                    null
+                } catch (failure: MissingDecryptionMethodException) {
+                    failure
+                } catch (failure: UnacceptableAlgorithmException) {
+                    failure
                 }
-                null
-            } catch (failure: MissingDecryptionMethodException) {
-                failure
-            } catch (failure: UnacceptableAlgorithmException) {
-                failure
-            }
             assertNotNull("Wrong passphrase must be rejected", rejection)
             assertEquals("Wrong passphrase must yield no plaintext", 0, wrongPlaintext.size())
 

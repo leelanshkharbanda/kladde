@@ -58,17 +58,39 @@ internal class NotesPaneState {
 
 private sealed interface NotesRead {
     data object Loading : NotesRead
+
     data object Failed : NotesRead
-    data class Loaded(val profile: PersonNotes?) : NotesRead
+
+    data class Loaded(
+        val profile: PersonNotes?,
+    ) : NotesRead
 }
 
 private sealed interface NotesPanel {
     data object Categories : NotesPanel
-    data class CategoryForm(val category: NoteCategoryEntity?) : NotesPanel
-    data class Move(val note: PersonNoteEntity) : NotesPanel
-    data class DeleteNote(val preview: NoteDeletePreview, val changed: Boolean = false) : NotesPanel
-    data class DeleteCategory(val preview: CategoryDeletePreview, val changed: Boolean = false) : NotesPanel
-    data class LeaveEditor(val stamp: NoteDraftStamp, val changed: Boolean = false) : NotesPanel
+
+    data class CategoryForm(
+        val category: NoteCategoryEntity?,
+    ) : NotesPanel
+
+    data class Move(
+        val note: PersonNoteEntity,
+    ) : NotesPanel
+
+    data class DeleteNote(
+        val preview: NoteDeletePreview,
+        val changed: Boolean = false,
+    ) : NotesPanel
+
+    data class DeleteCategory(
+        val preview: CategoryDeletePreview,
+        val changed: Boolean = false,
+    ) : NotesPanel
+
+    data class LeaveEditor(
+        val stamp: NoteDraftStamp,
+        val changed: Boolean = false,
+    ) : NotesPanel
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -101,7 +123,10 @@ internal fun PrivateNotesScreen(
     var busy by remember(repository, personId) { mutableStateOf(false) }
     var feedback by remember(repository, personId) { mutableStateOf<Int?>(null) }
 
-    fun work(clearFeedback: Boolean = true, block: suspend () -> Unit) {
+    fun work(
+        clearFeedback: Boolean = true,
+        block: suspend () -> Unit,
+    ) {
         if (busy) return
         busy = true
         if (clearFeedback) feedback = null
@@ -122,22 +147,34 @@ internal fun PrivateNotesScreen(
         editor = PrivateNoteEditor(repository, draft, scope)
         draftAvailable = true
     }
+
     suspend fun begin(noteId: String? = null) {
         when (val result = repository.begin(personId, noteId)) {
-            is OpenNoteEditor.Ready -> open(result.draft)
+            is OpenNoteEditor.Ready -> {
+                open(result.draft)
+            }
+
             is OpenNoteEditor.AlreadyOpen -> {
                 draftAvailable = true
                 feedback = R.string.private_notes_already_editing
             }
-            OpenNoteEditor.CategoryMissing -> feedback = R.string.private_notes_category_missing
-            OpenNoteEditor.Missing -> feedback = R.string.private_notes_missing
+
+            OpenNoteEditor.CategoryMissing -> {
+                feedback = R.string.private_notes_category_missing
+            }
+
+            OpenNoteEditor.Missing -> {
+                feedback = R.string.private_notes_missing
+            }
         }
     }
+
     fun finish(keep: Boolean) {
         panel = null
         editor = null
         draftAvailable = keep
     }
+
     fun askToLeave(active: PrivateNoteEditor) {
         if (busy) return
         active.pauseInput()
@@ -175,190 +212,290 @@ internal fun PrivateNotesScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 NoteText(
-                    stringResource(R.string.private_notes_title), Modifier.semantics { heading() },
+                    stringResource(R.string.private_notes_title),
+                    Modifier.semantics { heading() },
                     KladdeTheme.typography.section,
                 )
                 NoteText(stringResource(R.string.private_notes_scope), muted = true)
-                if (profile != null) FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    KladdeSecondaryButton(stringResource(R.string.private_notes_categories), {
-                        feedback = null
-                        panel = NotesPanel.Categories
-                    }, enabled = !busy)
-                    if (draftAvailable && editor == null) KladdeSecondaryButton(
-                        stringResource(R.string.private_notes_resume), {
-                            work {
-                                val retained = repository.recover(personId)
-                                if (retained != null) open(retained) else draftAvailable = false
-                            }
-                        }, enabled = !busy,
-                    )
+                if (profile != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        KladdeSecondaryButton(stringResource(R.string.private_notes_categories), {
+                            feedback = null
+                            panel = NotesPanel.Categories
+                        }, enabled = !busy)
+                        if (draftAvailable && editor == null) {
+                            KladdeSecondaryButton(
+                                stringResource(R.string.private_notes_resume),
+                                {
+                                    work {
+                                        val retained = repository.recover(personId)
+                                        if (retained != null) open(retained) else draftAvailable = false
+                                    }
+                                },
+                                enabled = !busy,
+                            )
+                        }
+                    }
                 }
                 if (editor == null && panel == null) {
                     feedback?.let { NoteText(stringResource(it), Modifier.noteAnnouncement()) }
                 }
                 when (read) {
-                    NotesRead.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-                    NotesRead.Failed -> KladdeSecondaryButton(stringResource(R.string.private_notes_retry), { attempt++ })
-                    is NotesRead.Loaded -> when {
-                        profile == null -> NoteText(stringResource(R.string.private_notes_missing))
-                        profile.notes.isEmpty() -> NoteText(stringResource(R.string.private_notes_empty), muted = true)
-                        else -> Unit
+                    NotesRead.Loading -> {
+                        CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                    }
+
+                    NotesRead.Failed -> {
+                        KladdeSecondaryButton(stringResource(R.string.private_notes_retry), { attempt++ })
+                    }
+
+                    is NotesRead.Loaded -> {
+                        when {
+                            profile == null -> NoteText(stringResource(R.string.private_notes_missing))
+                            profile.notes.isEmpty() -> NoteText(stringResource(R.string.private_notes_empty), muted = true)
+                            else -> Unit
+                        }
                     }
                 }
             }
         }
-        if (profile != null) noteRows(
-            profile, uncategorized = uncategorized, busy = busy,
-            onEdit = { note -> work { begin(note.id) } },
-            onMove = { panel = NotesPanel.Move(it) },
-            onDelete = { note ->
-                work {
-                    val preview = repository.deletionPreview(personId, note.id)
-                    if (preview != null) panel = NotesPanel.DeleteNote(preview)
-                    else feedback = R.string.private_notes_missing
-                }
-            },
-        )
+        if (profile != null) {
+            noteRows(
+                profile,
+                uncategorized = uncategorized,
+                busy = busy,
+                onEdit = { note -> work { begin(note.id) } },
+                onMove = { panel = NotesPanel.Move(it) },
+                onDelete = { note ->
+                    work {
+                        val preview = repository.deletionPreview(personId, note.id)
+                        if (preview != null) {
+                            panel = NotesPanel.DeleteNote(preview)
+                        } else {
+                            feedback = R.string.private_notes_missing
+                        }
+                    }
+                },
+            )
+        }
     }
 
     val active = editor
-    if (active != null && panel == null) NoteEditorDialog(
-        active, categories, onSave = {
-            work {
-                if (active.publish()) {
-                    finish(false)
-                    feedback = R.string.private_notes_saved
+    if (active != null && panel == null) {
+        NoteEditorDialog(
+            active,
+            categories,
+            onSave = {
+                work {
+                    if (active.publish()) {
+                        finish(false)
+                        feedback = R.string.private_notes_saved
+                    }
                 }
-            }
-        },
-        onCancel = { askToLeave(active) },
-    )
+            },
+            onCancel = { askToLeave(active) },
+        )
+    }
     when (val view = panel) {
-        null -> Unit
-        NotesPanel.Categories -> NoteCategoriesDialog(
-            categories, busy,
-            onClose = { panel = null },
-            onEdit = { panel = NotesPanel.CategoryForm(it) },
-            onDelete = { category ->
-                work {
-                    val preview = repository.categoryDeletionPreview(category.id)
-                    if (preview != null) panel = NotesPanel.DeleteCategory(preview)
-                    else feedback = R.string.private_notes_category_missing
-                }
-            },
-            feedback = feedback,
-        )
-        is NotesPanel.CategoryForm -> NoteCategoryForm(
-            view.category, busy, feedback,
-            onClose = { panel = NotesPanel.Categories; feedback = null },
-            onNameChanged = { feedback = null },
-            onSave = { name ->
-                work {
-                    when (repository.saveCategory(name, view.category?.id)) {
-                        is CategoryWrite.Saved -> {
-                            panel = NotesPanel.Categories
-                            feedback = R.string.private_notes_category_saved
-                        }
-                        is CategoryWrite.NameTaken -> feedback = R.string.private_notes_category_taken
-                        CategoryWrite.Blank -> feedback = R.string.private_notes_blank
-                        CategoryWrite.Missing -> feedback = R.string.private_notes_category_missing
-                    }
-                }
-            },
-        )
-        is NotesPanel.Move -> NoteCategoryChoiceDialog(
-            R.string.private_notes_move, categories, view.note.categoryId, R.string.private_notes_move,
-            enabled = !busy,
-            onSelect = { categoryId ->
-                work {
-                    val moved = repository.move(personId, view.note.stamp, categoryId)
-                    panel = null
-                    feedback = when (moved) {
-                        is NoteWrite.Saved -> R.string.private_notes_moved
-                        NoteWrite.CategoryMissing -> R.string.private_notes_category_missing
-                        NoteWrite.Missing -> R.string.private_notes_missing
-                        NoteWrite.Conflict -> R.string.private_notes_move_changed
-                        NoteWrite.Blank -> R.string.private_notes_blank
-                    }
-                }
-            },
-            onClose = { panel = null },
-            feedback = feedback,
-        )
-        is NotesPanel.DeleteNote -> NoteDeleteDialog(
-            view.preview, view.changed, busy, feedback, onCancel = { panel = null; feedback = null },
-            onDelete = {
-                work {
-                    when (repository.deleteConfirmed(view.preview)) {
-                        NotesDelete.DELETED -> {
-                            if (view.preview.draft != null) draftAvailable = false
-                            panel = null
-                            feedback = R.string.private_notes_deleted
-                        }
-                        NotesDelete.MISSING -> { panel = null; feedback = R.string.private_notes_missing }
-                        NotesDelete.CONFIRM_AGAIN -> {
-                            val current = repository.deletionPreview(personId, view.preview.note.id)
-                            panel = current?.let { NotesPanel.DeleteNote(it, changed = true) }
-                            if (current == null) feedback = R.string.private_notes_missing
-                        }
-                    }
-                }
-            },
-        )
-        is NotesPanel.DeleteCategory -> NoteCategoryDeleteDialog(
-            view.preview, view.changed, busy, feedback,
-            onCancel = { panel = NotesPanel.Categories; feedback = null },
-            onDelete = {
-                work {
-                    when (repository.deleteCategoryConfirmed(view.preview)) {
-                        NotesDelete.DELETED -> {
-                            panel = NotesPanel.Categories
-                            feedback = R.string.private_notes_category_removed
-                        }
-                        NotesDelete.MISSING -> {
-                            panel = NotesPanel.Categories
+        null -> {
+            Unit
+        }
+
+        NotesPanel.Categories -> {
+            NoteCategoriesDialog(
+                categories,
+                busy,
+                onClose = { panel = null },
+                onEdit = { panel = NotesPanel.CategoryForm(it) },
+                onDelete = { category ->
+                    work {
+                        val preview = repository.categoryDeletionPreview(category.id)
+                        if (preview != null) {
+                            panel = NotesPanel.DeleteCategory(preview)
+                        } else {
                             feedback = R.string.private_notes_category_missing
                         }
-                        NotesDelete.CONFIRM_AGAIN -> {
-                            val current = repository.categoryDeletionPreview(view.preview.categoryId)
-                            panel = current?.let { NotesPanel.DeleteCategory(it, changed = true) } ?: NotesPanel.Categories
-                            if (current == null) feedback = R.string.private_notes_category_missing
+                    }
+                },
+                feedback = feedback,
+            )
+        }
+
+        is NotesPanel.CategoryForm -> {
+            NoteCategoryForm(
+                view.category,
+                busy,
+                feedback,
+                onClose = {
+                    panel = NotesPanel.Categories
+                    feedback = null
+                },
+                onNameChanged = { feedback = null },
+                onSave = { name ->
+                    work {
+                        when (repository.saveCategory(name, view.category?.id)) {
+                            is CategoryWrite.Saved -> {
+                                panel = NotesPanel.Categories
+                                feedback = R.string.private_notes_category_saved
+                            }
+
+                            is CategoryWrite.NameTaken -> {
+                                feedback = R.string.private_notes_category_taken
+                            }
+
+                            CategoryWrite.Blank -> {
+                                feedback = R.string.private_notes_blank
+                            }
+
+                            CategoryWrite.Missing -> {
+                                feedback = R.string.private_notes_category_missing
+                            }
                         }
                     }
-                }
-            },
-        )
-        is NotesPanel.LeaveEditor -> if (active != null) NoteLeaveDialog(
-            view.changed, busy, feedback ?: active.problem,
-            onContinue = {
-                panel = null
-                feedback = null
-                active.resumeInput()
-            },
-            onKeep = {
-                work {
-                    if (active.keep()) finish(true) else {
+                },
+            )
+        }
+
+        is NotesPanel.Move -> {
+            NoteCategoryChoiceDialog(
+                R.string.private_notes_move,
+                categories,
+                view.note.categoryId,
+                R.string.private_notes_move,
+                enabled = !busy,
+                onSelect = { categoryId ->
+                    work {
+                        val moved = repository.move(personId, view.note.stamp, categoryId)
                         panel = null
-                        active.resumeInput()
+                        feedback =
+                            when (moved) {
+                                is NoteWrite.Saved -> R.string.private_notes_moved
+                                NoteWrite.CategoryMissing -> R.string.private_notes_category_missing
+                                NoteWrite.Missing -> R.string.private_notes_missing
+                                NoteWrite.Conflict -> R.string.private_notes_move_changed
+                                NoteWrite.Blank -> R.string.private_notes_blank
+                            }
                     }
-                }
-            },
-            onDiscard = {
-                work {
-                    when (active.discard(view.stamp)) {
-                        NotesDelete.DELETED, NotesDelete.MISSING -> finish(false)
-                        NotesDelete.CONFIRM_AGAIN -> {
-                            val current = active.review()
-                            if (current != null) panel = NotesPanel.LeaveEditor(current, changed = true) else finish(false)
+                },
+                onClose = { panel = null },
+                feedback = feedback,
+            )
+        }
+
+        is NotesPanel.DeleteNote -> {
+            NoteDeleteDialog(
+                view.preview,
+                view.changed,
+                busy,
+                feedback,
+                onCancel = {
+                    panel = null
+                    feedback = null
+                },
+                onDelete = {
+                    work {
+                        when (repository.deleteConfirmed(view.preview)) {
+                            NotesDelete.DELETED -> {
+                                if (view.preview.draft != null) draftAvailable = false
+                                panel = null
+                                feedback = R.string.private_notes_deleted
+                            }
+
+                            NotesDelete.MISSING -> {
+                                panel = null
+                                feedback = R.string.private_notes_missing
+                            }
+
+                            NotesDelete.CONFIRM_AGAIN -> {
+                                val current = repository.deletionPreview(personId, view.preview.note.id)
+                                panel = current?.let { NotesPanel.DeleteNote(it, changed = true) }
+                                if (current == null) feedback = R.string.private_notes_missing
+                            }
                         }
-                        null -> Unit
                     }
-                }
-            },
-        )
+                },
+            )
+        }
+
+        is NotesPanel.DeleteCategory -> {
+            NoteCategoryDeleteDialog(
+                view.preview,
+                view.changed,
+                busy,
+                feedback,
+                onCancel = {
+                    panel = NotesPanel.Categories
+                    feedback = null
+                },
+                onDelete = {
+                    work {
+                        when (repository.deleteCategoryConfirmed(view.preview)) {
+                            NotesDelete.DELETED -> {
+                                panel = NotesPanel.Categories
+                                feedback = R.string.private_notes_category_removed
+                            }
+
+                            NotesDelete.MISSING -> {
+                                panel = NotesPanel.Categories
+                                feedback = R.string.private_notes_category_missing
+                            }
+
+                            NotesDelete.CONFIRM_AGAIN -> {
+                                val current = repository.categoryDeletionPreview(view.preview.categoryId)
+                                panel = current?.let { NotesPanel.DeleteCategory(it, changed = true) } ?: NotesPanel.Categories
+                                if (current == null) feedback = R.string.private_notes_category_missing
+                            }
+                        }
+                    }
+                },
+            )
+        }
+
+        is NotesPanel.LeaveEditor -> {
+            if (active != null) {
+                NoteLeaveDialog(
+                    view.changed,
+                    busy,
+                    feedback ?: active.problem,
+                    onContinue = {
+                        panel = null
+                        feedback = null
+                        active.resumeInput()
+                    },
+                    onKeep = {
+                        work {
+                            if (active.keep()) {
+                                finish(true)
+                            } else {
+                                panel = null
+                                active.resumeInput()
+                            }
+                        }
+                    },
+                    onDiscard = {
+                        work {
+                            when (active.discard(view.stamp)) {
+                                NotesDelete.DELETED, NotesDelete.MISSING -> {
+                                    finish(false)
+                                }
+
+                                NotesDelete.CONFIRM_AGAIN -> {
+                                    val current = active.review()
+                                    if (current != null) panel = NotesPanel.LeaveEditor(current, changed = true) else finish(false)
+                                }
+
+                                null -> {
+                                    Unit
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -399,7 +536,12 @@ private fun LazyListScope.noteRows(
 }
 
 @Composable
-private fun NoteMenu(disabled: Boolean, onEdit: () -> Unit, onMove: () -> Unit, onDelete: () -> Unit) {
+private fun NoteMenu(
+    disabled: Boolean,
+    onEdit: () -> Unit,
+    onMove: () -> Unit,
+    onDelete: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     val description = stringResource(R.string.private_notes_options)
     val ink = KladdeTheme.colors.secondaryText
@@ -415,10 +557,21 @@ private fun NoteMenu(disabled: Boolean, onEdit: () -> Unit, onMove: () -> Unit, 
                 }
             }
         }
-        if (open) DropdownMenu(true, { open = false }) {
-            DropdownMenuItem({ NoteText(stringResource(R.string.private_notes_edit)) }, { open = false; onEdit() })
-            DropdownMenuItem({ NoteText(stringResource(R.string.private_notes_move)) }, { open = false; onMove() })
-            DropdownMenuItem({ NoteText(stringResource(R.string.private_notes_delete)) }, { open = false; onDelete() })
+        if (open) {
+            DropdownMenu(true, { open = false }) {
+                DropdownMenuItem({ NoteText(stringResource(R.string.private_notes_edit)) }, {
+                    open = false
+                    onEdit()
+                })
+                DropdownMenuItem({ NoteText(stringResource(R.string.private_notes_move)) }, {
+                    open = false
+                    onMove()
+                })
+                DropdownMenuItem({ NoteText(stringResource(R.string.private_notes_delete)) }, {
+                    open = false
+                    onDelete()
+                })
+            }
         }
     }
 }

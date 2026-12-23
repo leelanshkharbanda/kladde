@@ -36,16 +36,20 @@ internal data class TwelveHourInput(
     }
 
     companion object {
-        fun from(time: LocalTime): TwelveHourInput = TwelveHourInput(
-            (if (time.hour % 12 == 0) 12 else time.hour % 12).toString(),
-            time.minute.toString().padStart(2, '0'),
-            time.hour >= 12,
-        )
+        fun from(time: LocalTime): TwelveHourInput =
+            TwelveHourInput(
+                (if (time.hour % 12 == 0) 12 else time.hour % 12).toString(),
+                time.minute.toString().padStart(2, '0'),
+                time.hour >= 12,
+            )
     }
 }
 
 @Composable
-internal fun LargeTwelveHourInput(input: TwelveHourInput, onChange: (TwelveHourInput) -> Unit) {
+internal fun LargeTwelveHourInput(
+    input: TwelveHourInput,
+    onChange: (TwelveHourInput) -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -76,9 +80,14 @@ internal fun LargeTwelveHourInput(input: TwelveHourInput, onChange: (TwelveHourI
 }
 
 @Composable
-private fun PeriodChoice(label: Int, selected: Boolean, onClick: () -> Unit) {
+private fun PeriodChoice(
+    label: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth()
+        Modifier
+            .fillMaxWidth()
             .heightIn(min = KladdeSpacing.minTouchTarget)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

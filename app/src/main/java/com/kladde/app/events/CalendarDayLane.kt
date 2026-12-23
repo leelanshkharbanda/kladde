@@ -15,10 +15,10 @@ import com.kladde.app.day.DaySource
 import com.kladde.app.day.DaySourceGate
 import com.kladde.app.day.DaySourceRow
 import com.kladde.app.day.DayTimelineLanes
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicReference
 
 @Composable
 internal fun rememberDayCalendarOpener(
@@ -42,10 +42,11 @@ internal fun rememberDayCalendarOpener(
     val openSourceJob = remember(consent, sources) { AtomicReference<Job?>(null) }
 
     DisposableEffect(sourceGate, sources) {
-        val handle = sourceGate.onInvalidate(DaySource.CALENDAR) {
-            openSourceJob.getAndSet(null)?.cancel()
-            sources.disable(DaySource.CALENDAR)
-        }
+        val handle =
+            sourceGate.onInvalidate(DaySource.CALENDAR) {
+                openSourceJob.getAndSet(null)?.cancel()
+                sources.disable(DaySource.CALENDAR)
+            }
         onDispose {
             openSourceJob.getAndSet(null)?.cancel()
             handle.close()
@@ -76,10 +77,14 @@ internal fun rememberDayCalendarOpener(
         }
         val activeTicket = sources.load(DaySource.CALENDAR)
         val requestedSelection = selection
-        val published = loadCalendarDay(sourceGate, provider, activeTicket, requestedSelection) { req, state ->
-            if (selectedCalendars.value == requestedSelection) sources.publish(req, state)
-            else sources.invalidate(req)
-        }
+        val published =
+            loadCalendarDay(sourceGate, provider, activeTicket, requestedSelection) { req, state ->
+                if (selectedCalendars.value == requestedSelection) {
+                    sources.publish(req, state)
+                } else {
+                    sources.invalidate(req)
+                }
+            }
         if (!published) {
             val after = consent.status(JournalSource.CALENDAR)
             when {
@@ -95,17 +100,18 @@ internal fun rememberDayCalendarOpener(
             if (row.id.source == DaySource.CALENDAR && current() && openSourceJob.get()?.isActive != true) {
                 val requestedSelection = selectedCalendars.value
                 var launched: Job? = null
-                launched = sourceScope.launch {
-                    try {
-                        openCalendarOccurrence(controller, sources.request, row, requestedSelection) { result ->
-                            val request = (result as? CalendarResult.Available)?.value ?: return@openCalendarOccurrence
-                            if (!current() || selectedCalendars.value != requestedSelection) return@openCalendarOccurrence
-                            openView(request)
+                launched =
+                    sourceScope.launch {
+                        try {
+                            openCalendarOccurrence(controller, sources.request, row, requestedSelection) { result ->
+                                val request = (result as? CalendarResult.Available)?.value ?: return@openCalendarOccurrence
+                                if (!current() || selectedCalendars.value != requestedSelection) return@openCalendarOccurrence
+                                openView(request)
+                            }
+                        } finally {
+                            openSourceJob.compareAndSet(launched, null)
                         }
-                    } finally {
-                        openSourceJob.compareAndSet(launched, null)
                     }
-                }
                 openSourceJob.set(launched)
             }
         }

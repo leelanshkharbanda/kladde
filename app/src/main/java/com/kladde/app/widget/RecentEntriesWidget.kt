@@ -39,8 +39,12 @@ import androidx.glance.text.TextStyle
 import com.kladde.app.R
 
 internal const val WIDE_WIDGET_DP = 256
-internal fun protectedSlotCount(widthDp: Float, fontScale: Float): Int =
-    if (widthDp >= WIDE_WIDGET_DP && fontScale < 1.5f) 2 else 1
+
+internal fun protectedSlotCount(
+    widthDp: Float,
+    fontScale: Float,
+): Int = if (widthDp >= WIDE_WIDGET_DP && fontScale < 1.5f) 2 else 1
+
 private val compact = DpSize(176.dp, 132.dp)
 private val wide = DpSize(WIDE_WIDGET_DP.dp, 144.dp)
 
@@ -52,7 +56,10 @@ class RecentEntriesWidget : GlanceAppWidget() {
     override val stateDefinition = null
     override val sizeMode = SizeMode.Responsive(setOf(compact, wide))
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
+    override suspend fun provideGlance(
+        context: Context,
+        id: GlanceId,
+    ) {
         provideContent { GlanceTheme { ProtectedRecentEntries() } }
     }
 }
@@ -66,8 +73,12 @@ private fun ProtectedRecentEntries() {
     val recent = actionStartActivity(CaptureSurface.RECENT_ENTRIES.intent(context))
     val create = actionStartActivity(CaptureSurface.NEW_ENTRY.intent(context))
     Column(
-        modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
-            .background(GlanceTheme.colors.widgetBackground).padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier =
+            GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .background(GlanceTheme.colors.widgetBackground)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (!enlarged) {
@@ -96,17 +107,35 @@ private fun ProtectedRecentEntries() {
 }
 
 @Composable
-private fun ProtectedSlot(slot: Int?, open: Action, modifier: GlanceModifier) {
+private fun ProtectedSlot(
+    slot: Int?,
+    open: Action,
+    modifier: GlanceModifier,
+) {
     val context = LocalContext.current
     Box(
-        modifier.height(if (slot == null) 56.dp else 48.dp).cornerRadius(12.dp).background(GlanceTheme.colors.surfaceVariant).clickable(open),
+        modifier
+            .height(
+                if (slot ==
+                    null
+                ) {
+                    56.dp
+                } else {
+                    48.dp
+                },
+            ).cornerRadius(12.dp)
+            .background(GlanceTheme.colors.surfaceVariant)
+            .clickable(open),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             if (slot == null) context.getString(R.string.widget_recent_title) else context.getString(R.string.widget_protected_slot, slot),
-            style = TextStyle(
-                color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp, textAlign = TextAlign.Center,
-            ),
+            style =
+                TextStyle(
+                    color = GlanceTheme.colors.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                ),
             maxLines = 2,
         )
     }

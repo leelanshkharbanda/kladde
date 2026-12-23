@@ -65,11 +65,12 @@ internal fun MentionSuggestionCard(
     val type = KladdeTheme.typography
     val cardDescription = stringResource(R.string.mentions_suggestions)
     FloatingPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp)
-            .testTag("mention-suggestions")
-            .semantics { contentDescription = cardDescription },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp)
+                .testTag("mention-suggestions")
+                .semantics { contentDescription = cardDescription },
         shape = RoundedCornerShape(18.dp),
         elevation = 4.dp,
     ) {
@@ -117,17 +118,22 @@ internal fun MentionSuggestionCard(
                         KladdeDottedRule(Modifier.padding(horizontal = 12.dp))
                     }
                     when (choice) {
-                        is MentionChoice.Existing -> ExistingMentionRow(
-                            person = choice.person,
-                            enabled = enabled,
-                            loadAvatar = loadAvatar,
-                            onClick = { onSelect(choice) },
-                        )
-                        is MentionChoice.Create -> CreateMentionRow(
-                            handle = choice.handle,
-                            enabled = enabled,
-                            onClick = { onSelect(choice) },
-                        )
+                        is MentionChoice.Existing -> {
+                            ExistingMentionRow(
+                                person = choice.person,
+                                enabled = enabled,
+                                loadAvatar = loadAvatar,
+                                onClick = { onSelect(choice) },
+                            )
+                        }
+
+                        is MentionChoice.Create -> {
+                            CreateMentionRow(
+                                handle = choice.handle,
+                                enabled = enabled,
+                                onClick = { onSelect(choice) },
+                            )
+                        }
                     }
                 }
             }
@@ -149,20 +155,22 @@ private fun ExistingMentionRow(
         produceState<ImageBitmap?>(null) {
             val id = person.avatarId
             if (id == null || loadAvatar == null) return@produceState
-            value = try {
-                loadAvatar(id)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
+            value =
+                try {
+                    loadAvatar(id)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
         }
     }
-    val accessible = if (name != null) {
-        stringResource(R.string.mentions_choice_a11y, name, person.handle)
-    } else {
-        "@${person.handle}"
-    }
+    val accessible =
+        if (name != null) {
+            stringResource(R.string.mentions_choice_a11y, name, person.handle)
+        } else {
+            "@${person.handle}"
+        }
     Row(
         Modifier
             .fillMaxWidth()
@@ -253,45 +261,50 @@ internal fun Modifier.mentionDecorations(
     dotColor: Color,
     linkedSpans: List<TextSpan>,
     linkedTint: Color,
-): Modifier = if (dottedSpans.isEmpty() && linkedSpans.isEmpty()) this else drawWithCache {
-    val radius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-    val padX = 1.dp.toPx()
-    val dash = if (dottedSpans.isEmpty()) null else PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()), 0f)
-    val stroke = 1.75.dp.toPx()
-    val yOffset = 1.dp.toPx()
-    onDrawWithContent {
-        val layout = layoutProvider()
-        val validLayout = layout?.takeIf { it.layoutInput.text.toString() == body }
-        if (validLayout != null && linkedSpans.isNotEmpty()) {
-            for (span in linkedSpans) {
-                forEachLineSegment(validLayout, body.length, span) { left, right, top, bottom ->
-                    drawRoundRect(
-                        color = linkedTint,
-                        topLeft = Offset(left - padX, top),
-                        size = Size((right - left + padX * 2f).coerceAtLeast(0f), (bottom - top).coerceAtLeast(0f)),
-                        cornerRadius = radius,
-                    )
+): Modifier =
+    if (dottedSpans.isEmpty() && linkedSpans.isEmpty()) {
+        this
+    } else {
+        drawWithCache {
+            val radius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            val padX = 1.dp.toPx()
+            val dash = if (dottedSpans.isEmpty()) null else PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()), 0f)
+            val stroke = 1.75.dp.toPx()
+            val yOffset = 1.dp.toPx()
+            onDrawWithContent {
+                val layout = layoutProvider()
+                val validLayout = layout?.takeIf { it.layoutInput.text.toString() == body }
+                if (validLayout != null && linkedSpans.isNotEmpty()) {
+                    for (span in linkedSpans) {
+                        forEachLineSegment(validLayout, body.length, span) { left, right, top, bottom ->
+                            drawRoundRect(
+                                color = linkedTint,
+                                topLeft = Offset(left - padX, top),
+                                size = Size((right - left + padX * 2f).coerceAtLeast(0f), (bottom - top).coerceAtLeast(0f)),
+                                cornerRadius = radius,
+                            )
+                        }
+                    }
                 }
-            }
-        }
-        drawContent()
-        if (validLayout != null && dash != null && dottedSpans.isNotEmpty()) {
-            for (span in dottedSpans) {
-                forEachLineSegment(validLayout, body.length, span) { left, right, _, bottom ->
-                    val y = bottom - yOffset
-                    drawLine(
-                        color = dotColor,
-                        start = Offset(left, y),
-                        end = Offset(right, y),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round,
-                        pathEffect = dash,
-                    )
+                drawContent()
+                if (validLayout != null && dash != null && dottedSpans.isNotEmpty()) {
+                    for (span in dottedSpans) {
+                        forEachLineSegment(validLayout, body.length, span) { left, right, _, bottom ->
+                            val y = bottom - yOffset
+                            drawLine(
+                                color = dotColor,
+                                start = Offset(left, y),
+                                end = Offset(right, y),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round,
+                                pathEffect = dash,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
-}
 
 private inline fun forEachLineSegment(
     layout: TextLayoutResult,

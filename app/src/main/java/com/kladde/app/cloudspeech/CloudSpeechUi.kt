@@ -52,13 +52,25 @@ internal fun cloudTranscriptStatusText(
 ): String? {
     val isCloud = isCloudTranscriptEngine(row?.engine)
     return when {
-        isCloud && SpeechAttempts.isActive(row) -> stringResource(R.string.cloudspeech_working)
-        isCloud && row?.state == TranscriptState.FAILED.code ->
+        isCloud && SpeechAttempts.isActive(row) -> {
+            stringResource(R.string.cloudspeech_working)
+        }
+
+        isCloud && row?.state == TranscriptState.FAILED.code -> {
             stringResource(errorStringRes(SpeechFailure.fromCode(row.errorCode)))
-        isCloud && row?.state == TranscriptState.CANCELLED.code -> stringResource(R.string.cloudspeech_cancelled)
-        sourceAccess == SourceAccess.UNAVAILABLE || sourceAccess == SourceAccess.REVOKED ->
+        }
+
+        isCloud && row?.state == TranscriptState.CANCELLED.code -> {
+            stringResource(R.string.cloudspeech_cancelled)
+        }
+
+        sourceAccess == SourceAccess.UNAVAILABLE || sourceAccess == SourceAccess.REVOKED -> {
             stringResource(R.string.cloudspeech_offline)
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }
 }
 
@@ -102,6 +114,7 @@ internal fun VoiceTranscriptPanel(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+
             isWorking -> {
                 Text(
                     stringResource(R.string.cloudspeech_working),
@@ -110,6 +123,7 @@ internal fun VoiceTranscriptPanel(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+
             isFailed -> {
                 val reason = errorStringRes(SpeechFailure.fromCode(transcript?.errorCode))
                 Text(
@@ -119,6 +133,7 @@ internal fun VoiceTranscriptPanel(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+
             isCancelled -> {
                 Text(
                     stringResource(R.string.cloudspeech_cancelled),
@@ -127,6 +142,7 @@ internal fun VoiceTranscriptPanel(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+
             sourceStatus.access == SourceAccess.UNAVAILABLE || sourceStatus.access == SourceAccess.REVOKED -> {
                 Text(
                     stringResource(R.string.cloudspeech_offline),
@@ -210,11 +226,12 @@ internal fun CloudTranscriptControls(
         } else if (!localActive && enabled) {
             when {
                 sourceStatus.access == SourceAccess.READY -> {
-                    val actionLabel = when {
-                        isFailed && isCloudTranscriptEngine(transcript?.engine) -> R.string.cloudspeech_retry_online
-                        isComplete -> R.string.cloudspeech_transcribe_again
-                        else -> R.string.cloudspeech_use_cloud
-                    }
+                    val actionLabel =
+                        when {
+                            isFailed && isCloudTranscriptEngine(transcript?.engine) -> R.string.cloudspeech_retry_online
+                            isComplete -> R.string.cloudspeech_transcribe_again
+                            else -> R.string.cloudspeech_use_cloud
+                        }
                     TextButton(
                         enabled = !submitting,
                         onClick = {
@@ -226,6 +243,7 @@ internal fun CloudTranscriptControls(
                         Text(stringResource(actionLabel))
                     }
                 }
+
                 !sourceStatus.enabled && onOpenSourceSettings != null -> {
                     TextButton(
                         onClick = {
@@ -289,10 +307,11 @@ internal fun CloudTranscriptControls(
                             label = { Text(stringResource(R.string.cloudspeech_key_label)) },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(
-                                autoCorrectEnabled = false,
-                                keyboardType = KeyboardType.Password,
-                            ),
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    autoCorrectEnabled = false,
+                                    keyboardType = KeyboardType.Password,
+                                ),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
@@ -350,10 +369,11 @@ internal fun CloudTranscriptControls(
     }
 }
 
-private fun errorStringRes(error: SpeechFailure?): Int = when (error) {
-    SpeechFailure.RejectedKey -> R.string.cloudspeech_error_rejected_key
-    SpeechFailure.RateLimited -> R.string.cloudspeech_error_rate_limited
-    SpeechFailure.TimedOut -> R.string.cloudspeech_error_timeout
-    SpeechFailure.NetworkUnavailable -> R.string.cloudspeech_error_network
-    else -> R.string.cloudspeech_error_provider
-}
+private fun errorStringRes(error: SpeechFailure?): Int =
+    when (error) {
+        SpeechFailure.RejectedKey -> R.string.cloudspeech_error_rejected_key
+        SpeechFailure.RateLimited -> R.string.cloudspeech_error_rate_limited
+        SpeechFailure.TimedOut -> R.string.cloudspeech_error_timeout
+        SpeechFailure.NetworkUnavailable -> R.string.cloudspeech_error_network
+        else -> R.string.cloudspeech_error_provider
+    }

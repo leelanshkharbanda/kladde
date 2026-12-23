@@ -25,11 +25,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private val DayPullReturnSpring = spring<Float>(
-    dampingRatio = 0.92f,
-    stiffness = 420f,
-    visibilityThreshold = 0.25f,
-)
+private val DayPullReturnSpring =
+    spring<Float>(
+        dampingRatio = 0.92f,
+        stiffness = 420f,
+        visibilityThreshold = 0.25f,
+    )
 
 @Stable
 internal class DayPull(
@@ -59,7 +60,9 @@ internal class DayPull(
     val progress: Float
         get() = (offset / thresholdPx).coerceIn(0f, 1f)
 
-    fun toggle() { expanded = !expanded }
+    fun toggle() {
+        expanded = !expanded
+    }
 
     private fun rubberBand(raw: Float): Float {
         if (raw <= 0f) return 0f
@@ -78,8 +81,7 @@ internal class DayPull(
         return resistancePx * clamped / (maxPullPx - clamped)
     }
 
-    private fun currentTravel(): Float =
-        if (returning == null && rawPull > 0f) rawPull else invertRubberBand(offset)
+    private fun currentTravel(): Float = if (returning == null && rawPull > 0f) rawPull else invertRubberBand(offset)
 
     private fun move(dy: Float) {
         if (returning != null || (offset > 0f && rawPull == 0f)) {
@@ -101,7 +103,10 @@ internal class DayPull(
         }
     }
 
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+    override fun onPreScroll(
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
         if (source != NestedScrollSource.UserInput) return Offset.Zero
         // Returning to the first row is a scroll, even if the last delta overshoots it.
         if (!atStart()) startedAwayFromTop = true
@@ -111,10 +116,16 @@ internal class DayPull(
         return Offset(0f, consumed)
     }
 
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
         if (source != NestedScrollSource.UserInput || available.y <= 0f || !atStart() ||
             startedAwayFromTop || consumed.y > 0f
-        ) return Offset.Zero
+        ) {
+            return Offset.Zero
+        }
         move(available.y)
         return Offset(0f, available.y)
     }
@@ -136,31 +147,36 @@ internal class DayPull(
             return Velocity(0f, available.y)
         }
         // Convert raw finger velocity (px/s) across the rubber-band slope into visual offset velocity (px/s).
-        val initialVelocity = (rubberSlope(startOffset) * available.y)
-            .coerceIn(-maxReturnSpeedPx, maxFollowSpeedPx)
-        returning = scope.launch {
-            try {
-                animate(
-                    initialValue = startOffset,
-                    targetValue = 0f,
-                    initialVelocity = initialVelocity,
-                    animationSpec = DayPullReturnSpring,
-                ) { value, _ ->
-                    offset = value.coerceIn(0f, maxPullPx - 0.5f)
-                }
-                offset = 0f
-            } finally {
-                if (returnToken == token) {
-                    returning = null
+        val initialVelocity =
+            (rubberSlope(startOffset) * available.y)
+                .coerceIn(-maxReturnSpeedPx, maxFollowSpeedPx)
+        returning =
+            scope.launch {
+                try {
+                    animate(
+                        initialValue = startOffset,
+                        targetValue = 0f,
+                        initialVelocity = initialVelocity,
+                        animationSpec = DayPullReturnSpring,
+                    ) { value, _ ->
+                        offset = value.coerceIn(0f, maxPullPx - 0.5f)
+                    }
+                    offset = 0f
+                } finally {
+                    if (returnToken == token) {
+                        returning = null
+                    }
                 }
             }
-        }
         return Velocity(0f, available.y)
     }
 }
 
 @Composable
-internal fun rememberDayPull(list: LazyListState, key: Any): DayPull {
+internal fun rememberDayPull(
+    list: LazyListState,
+    key: Any,
+): DayPull {
     val density = LocalDensity.current.density
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()

@@ -30,10 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 internal fun SearchResultList(
@@ -43,10 +43,11 @@ internal fun SearchResultList(
     rows: List<SearchMatch>,
     actions: SearchActions,
 ) {
-    val list = remember(state, request) {
-        val position = state.position(request)
-        LazyListState(position.index, position.offset)
-    }
+    val list =
+        remember(state, request) {
+            val position = state.position(request)
+            LazyListState(position.index, position.offset)
+        }
     var excerpts by remember(request) { mutableStateOf(emptyMap<String, List<SearchExcerpt>>()) }
 
     LaunchedEffect(list) {
@@ -56,7 +57,9 @@ internal fun SearchResultList(
     }
     LaunchedEffect(repository, list, rows) {
         snapshotFlow {
-            list.layoutInfo.visibleItemsInfo.mapNotNull { rows.getOrNull(it.index) }.take(32)
+            list.layoutInfo.visibleItemsInfo
+                .mapNotNull { rows.getOrNull(it.index) }
+                .take(32)
         }.collectLatest { visible ->
             val ids = visible.mapTo(mutableSetOf(), SearchMatch::entryId)
             excerpts = excerpts.filterKeys { it in ids }
@@ -87,30 +90,42 @@ private fun SearchResultRow(
     val sources = excerpts.filterNot { it.source == SearchExcerptSource.Body }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.feed_open_entry)) { actions.openEntry(row.entryId) }
                 .padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Text(date, style = type.chip, color = colors.accent)
-            if (body != null) SearchExcerptText(body, minLines = 2)
-            else if (sources.isEmpty()) Text(
-                stringResource(R.string.search_entry_hint), style = type.body, color = colors.secondaryText, minLines = 2,
-            )
+            if (body != null) {
+                SearchExcerptText(body, minLines = 2)
+            } else if (sources.isEmpty()) {
+                Text(
+                    stringResource(R.string.search_entry_hint),
+                    style = type.body,
+                    color = colors.secondaryText,
+                    minLines = 2,
+                )
+            }
         }
         sources.forEach { excerpt ->
-            val target = when (val source = excerpt.source) {
-                SearchExcerptSource.Body -> return@forEach
-                is SearchExcerptSource.Person -> ({ actions.openPerson(source.personId) })
-                is SearchExcerptSource.Tag -> ({ actions.openTag(source.tagId) })
-                is SearchExcerptSource.Recording -> ({ actions.openRecording(row.entryId, source.mediaId) })
-            }
-            val label = stringResource(when (excerpt.source) {
-                SearchExcerptSource.Body -> R.string.feed_open_entry
-                is SearchExcerptSource.Person -> R.string.search_person_match
-                is SearchExcerptSource.Tag -> R.string.search_tag_match
-                is SearchExcerptSource.Recording -> R.string.search_transcript_match
-            })
+            val target =
+                when (val source = excerpt.source) {
+                    SearchExcerptSource.Body -> return@forEach
+                    is SearchExcerptSource.Person -> ({ actions.openPerson(source.personId) })
+                    is SearchExcerptSource.Tag -> ({ actions.openTag(source.tagId) })
+                    is SearchExcerptSource.Recording -> ({ actions.openRecording(row.entryId, source.mediaId) })
+                }
+            val label =
+                stringResource(
+                    when (excerpt.source) {
+                        SearchExcerptSource.Body -> R.string.feed_open_entry
+                        is SearchExcerptSource.Person -> R.string.search_person_match
+                        is SearchExcerptSource.Tag -> R.string.search_tag_match
+                        is SearchExcerptSource.Recording -> R.string.search_transcript_match
+                    },
+                )
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 3.dp)) {
                 SearchExcerptText(excerpt)
                 TextButton(target, Modifier.heightIn(min = 48.dp)) { Text(label) }
@@ -121,19 +136,23 @@ private fun SearchResultRow(
 }
 
 @Composable
-private fun SearchExcerptText(excerpt: SearchExcerpt, minLines: Int = 1) {
+private fun SearchExcerptText(
+    excerpt: SearchExcerpt,
+    minLines: Int = 1,
+) {
     val accent = KladdeTheme.colors.accent
-    val content = remember(excerpt, accent) {
-        buildAnnotatedString {
-            if (excerpt.leadingOmitted) append("…")
-            val prefix = if (excerpt.leadingOmitted) 1 else 0
-            append(excerpt.text)
-            for (span in excerpt.highlights) {
-                addStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold), prefix + span.start, prefix + span.endExclusive)
+    val content =
+        remember(excerpt, accent) {
+            buildAnnotatedString {
+                if (excerpt.leadingOmitted) append("…")
+                val prefix = if (excerpt.leadingOmitted) 1 else 0
+                append(excerpt.text)
+                for (span in excerpt.highlights) {
+                    addStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold), prefix + span.start, prefix + span.endExclusive)
+                }
+                if (excerpt.trailingOmitted) append("…")
             }
-            if (excerpt.trailingOmitted) append("…")
         }
-    }
     Text(
         content,
         style = KladdeTheme.typography.body,

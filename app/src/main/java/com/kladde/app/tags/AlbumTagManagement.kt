@@ -25,9 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -46,17 +46,32 @@ import kotlinx.coroutines.launch
 
 internal sealed interface TagEditPanel {
     data object Add : TagEditPanel
-    data class Rename(val tag: TagOption) : TagEditPanel
-    data class Symbol(val tag: TagOption) : TagEditPanel
-    data class Remove(val tag: TagOption) : TagEditPanel
+
+    data class Rename(
+        val tag: TagOption,
+    ) : TagEditPanel
+
+    data class Symbol(
+        val tag: TagOption,
+    ) : TagEditPanel
+
+    data class Remove(
+        val tag: TagOption,
+    ) : TagEditPanel
 }
 
 @Composable
-internal fun TagManagementMenu(tag: TagOption, focus: FocusRequester, openPanel: (TagEditPanel) -> Unit) {
+internal fun TagManagementMenu(
+    tag: TagOption,
+    focus: FocusRequester,
+    openPanel: (TagEditPanel) -> Unit,
+) {
     var menu by remember(tag.id) { mutableStateOf(false) }
     Box {
         FloatingIconButton(
-            { menu = true }, stringResource(R.string.album_tags_manage), Modifier.focusRequester(focus),
+            { menu = true },
+            stringResource(R.string.album_tags_manage),
+            Modifier.focusRequester(focus),
         ) {
             val ink = KladdeTheme.colors.mainText
             Canvas(Modifier.size(20.dp)) {
@@ -65,19 +80,21 @@ internal fun TagManagementMenu(tag: TagOption, focus: FocusRequester, openPanel:
                 }
             }
         }
-        if (menu) DropdownMenu(expanded = true, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { TagText(stringResource(R.string.album_tags_rename)) }, onClick = {
-                menu = false
-                openPanel(TagEditPanel.Rename(tag))
-            })
-            DropdownMenuItem(text = { TagText(stringResource(R.string.album_tags_change_emoji)) }, onClick = {
-                menu = false
-                openPanel(TagEditPanel.Symbol(tag))
-            })
-            DropdownMenuItem(text = { TagText(stringResource(R.string.album_tags_delete)) }, onClick = {
-                menu = false
-                openPanel(TagEditPanel.Remove(tag))
-            })
+        if (menu) {
+            DropdownMenu(expanded = true, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { TagText(stringResource(R.string.album_tags_rename)) }, onClick = {
+                    menu = false
+                    openPanel(TagEditPanel.Rename(tag))
+                })
+                DropdownMenuItem(text = { TagText(stringResource(R.string.album_tags_change_emoji)) }, onClick = {
+                    menu = false
+                    openPanel(TagEditPanel.Symbol(tag))
+                })
+                DropdownMenuItem(text = { TagText(stringResource(R.string.album_tags_delete)) }, onClick = {
+                    menu = false
+                    openPanel(TagEditPanel.Remove(tag))
+                })
+            }
         }
     }
 }
@@ -89,12 +106,13 @@ internal fun TagEditor(
     onClose: () -> Unit,
     onOpenTag: (TagOption) -> Unit,
 ) {
-    val title = when (mode) {
-        TagEditPanel.Add -> R.string.album_tags_add
-        is TagEditPanel.Rename -> R.string.album_tags_rename
-        is TagEditPanel.Symbol -> R.string.album_tags_change_emoji
-        is TagEditPanel.Remove -> return
-    }
+    val title =
+        when (mode) {
+            TagEditPanel.Add -> R.string.album_tags_add
+            is TagEditPanel.Rename -> R.string.album_tags_rename
+            is TagEditPanel.Symbol -> R.string.album_tags_change_emoji
+            is TagEditPanel.Remove -> return
+        }
     var name by remember(repository, mode) { mutableStateOf((mode as? TagEditPanel.Rename)?.tag?.name.orEmpty()) }
     var symbol by remember(repository, mode) { mutableStateOf((mode as? TagEditPanel.Symbol)?.tag?.emoji.orEmpty()) }
     var result by remember(repository, mode) { mutableStateOf<TagWriteResult?>(null) }
@@ -109,15 +127,18 @@ internal fun TagEditor(
         result = null
         scope.launch {
             try {
-                val updated = when (mode) {
-                    TagEditPanel.Add -> repository.add(name, symbol)
-                    is TagEditPanel.Rename -> repository.rename(mode.tag.id, name)
-                    is TagEditPanel.Symbol -> repository.changeEmoji(mode.tag.id, symbol)
-                    is TagEditPanel.Remove -> return@launch
-                }
+                val updated =
+                    when (mode) {
+                        TagEditPanel.Add -> repository.add(name, symbol)
+                        is TagEditPanel.Rename -> repository.rename(mode.tag.id, name)
+                        is TagEditPanel.Symbol -> repository.changeEmoji(mode.tag.id, symbol)
+                        is TagEditPanel.Remove -> return@launch
+                    }
                 if (updated is TagWriteResult.Saved) {
                     if (mode == TagEditPanel.Add) onOpenTag(updated.tag) else onClose()
-                } else result = updated
+                } else {
+                    result = updated
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -129,40 +150,79 @@ internal fun TagEditor(
     }
 
     TagDialog(stringResource(title), onDismiss = { if (!busy) onClose() }) {
-        if (mode !is TagEditPanel.Symbol) OutlinedTextField(
-            name, { name = it; result = null; failed = false },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy, singleLine = true,
-            label = { TagText(stringResource(R.string.album_tags_name)) },
-            isError = result == TagWriteResult.InvalidName || result is TagWriteResult.Collision,
-        )
-        if (mode !is TagEditPanel.Rename) OutlinedTextField(
-            symbol, { symbol = it; result = null; failed = false },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy, singleLine = true,
-            label = { TagText(stringResource(R.string.album_tags_emoji)) },
-            supportingText = { TagText(stringResource(R.string.album_tags_emoji_help), muted = true) },
-            isError = result == TagWriteResult.InvalidEmoji,
-        )
+        if (mode !is TagEditPanel.Symbol) {
+            OutlinedTextField(
+                name,
+                {
+                    name = it
+                    result = null
+                    failed = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy,
+                singleLine = true,
+                label = { TagText(stringResource(R.string.album_tags_name)) },
+                isError = result == TagWriteResult.InvalidName || result is TagWriteResult.Collision,
+            )
+        }
+        if (mode !is TagEditPanel.Rename) {
+            OutlinedTextField(
+                symbol,
+                {
+                    symbol = it
+                    result = null
+                    failed = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy,
+                singleLine = true,
+                label = { TagText(stringResource(R.string.album_tags_emoji)) },
+                supportingText = { TagText(stringResource(R.string.album_tags_emoji_help), muted = true) },
+                isError = result == TagWriteResult.InvalidEmoji,
+            )
+        }
         when (val feedback = result) {
-            is TagWriteResult.Existing -> TagText(stringResource(R.string.album_tags_exists, feedback.tag.name), Modifier.tagAnnouncement())
-            is TagWriteResult.Collision -> TagText(stringResource(R.string.album_tags_collision, feedback.tag.name), Modifier.tagAnnouncement())
-            TagWriteResult.InvalidName -> TagText(stringResource(R.string.album_tags_invalid_name), Modifier.tagAnnouncement())
-            TagWriteResult.InvalidEmoji -> TagText(stringResource(R.string.album_tags_invalid_emoji), Modifier.tagAnnouncement())
-            TagWriteResult.Missing -> TagText(stringResource(R.string.album_tags_missing), Modifier.tagAnnouncement())
-            else -> if (failed) TagText(stringResource(R.string.album_tags_not_saved), Modifier.tagAnnouncement())
+            is TagWriteResult.Existing -> {
+                TagText(stringResource(R.string.album_tags_exists, feedback.tag.name), Modifier.tagAnnouncement())
+            }
+
+            is TagWriteResult.Collision -> {
+                TagText(
+                    stringResource(R.string.album_tags_collision, feedback.tag.name),
+                    Modifier.tagAnnouncement(),
+                )
+            }
+
+            TagWriteResult.InvalidName -> {
+                TagText(stringResource(R.string.album_tags_invalid_name), Modifier.tagAnnouncement())
+            }
+
+            TagWriteResult.InvalidEmoji -> {
+                TagText(stringResource(R.string.album_tags_invalid_emoji), Modifier.tagAnnouncement())
+            }
+
+            TagWriteResult.Missing -> {
+                TagText(stringResource(R.string.album_tags_missing), Modifier.tagAnnouncement())
+            }
+
+            else -> {
+                if (failed) TagText(stringResource(R.string.album_tags_not_saved), Modifier.tagAnnouncement())
+            }
         }
         val existing = result as? TagWriteResult.Existing
         TagDialogButtons {
             KladdeSecondaryButton(stringResource(R.string.album_tags_cancel), onClose, enabled = !busy)
-            if (existing != null) KladdePrimaryButton(stringResource(R.string.album_tags_open_existing), {
-                onOpenTag(existing.tag)
-            })
-            else KladdePrimaryButton(
-                stringResource(if (mode == TagEditPanel.Add) R.string.album_tags_add else R.string.album_tags_save),
-                ::save,
-                enabled = !busy && result != TagWriteResult.Missing,
-            )
+            if (existing != null) {
+                KladdePrimaryButton(stringResource(R.string.album_tags_open_existing), {
+                    onOpenTag(existing.tag)
+                })
+            } else {
+                KladdePrimaryButton(
+                    stringResource(if (mode == TagEditPanel.Add) R.string.album_tags_add else R.string.album_tags_save),
+                    ::save,
+                    enabled = !busy && result != TagWriteResult.Missing,
+                )
+            }
         }
     }
 }
@@ -199,13 +259,17 @@ internal fun TagRemoveDialog(
             loading = false
         }
     }
+
     fun remove(reviewed: TagDeletionImpact) {
         if (committing) return
         committing = true
         scope.launch {
             try {
                 when (repository.confirmDelete(reviewed)) {
-                    TagDeletionResult.DELETED, TagDeletionResult.MISSING -> onRemoved()
+                    TagDeletionResult.DELETED, TagDeletionResult.MISSING -> {
+                        onRemoved()
+                    }
+
                     TagDeletionResult.CONFIRM_AGAIN -> {
                         changed = true
                         refresh()
@@ -227,9 +291,18 @@ internal fun TagRemoveDialog(
         onDismiss = { if (!committing) onClose() },
     ) {
         when {
-            loading -> CircularProgressIndicator()
-            failed -> TagText(stringResource(R.string.album_tags_delete_failed), Modifier.tagAnnouncement())
-            reviewed == null -> TagText(stringResource(R.string.album_tags_missing), Modifier.tagAnnouncement())
+            loading -> {
+                CircularProgressIndicator()
+            }
+
+            failed -> {
+                TagText(stringResource(R.string.album_tags_delete_failed), Modifier.tagAnnouncement())
+            }
+
+            reviewed == null -> {
+                TagText(stringResource(R.string.album_tags_missing), Modifier.tagAnnouncement())
+            }
+
             else -> {
                 if (changed) TagText(stringResource(R.string.album_tags_delete_changed), Modifier.tagAnnouncement())
                 TagText(pluralStringResource(R.plurals.album_tags_delete_posts, reviewed.postCount, reviewed.postCount))
@@ -254,10 +327,15 @@ internal fun TagRemoveDialog(
 }
 
 @Composable
-internal fun TagDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun TagDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            Modifier.fillMaxWidth(), shape = RoundedCornerShape(KladdeSpacing.sheetCorner),
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(KladdeSpacing.sheetCorner),
             color = KladdeTheme.colors.raisedPanel,
         ) {
             Column(

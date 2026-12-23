@@ -16,24 +16,25 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DraftAttachmentOwnershipTest {
     @Test
-    fun savingTheSameDraftThroughUpsertRetainsItsAttachment() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val db = Room.inMemoryDatabaseBuilder(context, KladdeDatabase::class.java).build()
-        try {
-            val drafts = db.draftDao()
-            val original = DraftEntity("draft", "new", payloadVersion = 1, payload = "{}", revision = 1, updatedMs = 1)
-            val attachment = DraftMediaEntity("draft", 0, "photo")
-            db.mediaDao().insert(MediaEntity("photo", "image", "image/png", byteCount = 8, createdMs = 1))
-            drafts.upsert(original)
-            drafts.insertDraftMedia(listOf(attachment))
+    fun savingTheSameDraftThroughUpsertRetainsItsAttachment() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = Room.inMemoryDatabaseBuilder(context, KladdeDatabase::class.java).build()
+            try {
+                val drafts = db.draftDao()
+                val original = DraftEntity("draft", "new", payloadVersion = 1, payload = "{}", revision = 1, updatedMs = 1)
+                val attachment = DraftMediaEntity("draft", 0, "photo")
+                db.mediaDao().insert(MediaEntity("photo", "image", "image/png", byteCount = 8, createdMs = 1))
+                drafts.upsert(original)
+                drafts.insertDraftMedia(listOf(attachment))
 
-            val updated = original.copy(revision = 2, updatedMs = 2)
-            drafts.upsert(updated)
+                val updated = original.copy(revision = 2, updatedMs = 2)
+                drafts.upsert(updated)
 
-            assertEquals(updated, drafts.getBySlot("new"))
-            assertEquals(listOf(attachment), drafts.getDraftMedia("draft"))
-        } finally {
-            db.close()
+                assertEquals(updated, drafts.getBySlot("new"))
+                assertEquals(listOf(attachment), drafts.getDraftMedia("draft"))
+            } finally {
+                db.close()
+            }
         }
-    }
 }

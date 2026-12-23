@@ -7,13 +7,14 @@ plugins {
 
 val runMinifiedCompat = providers.gradleProperty("kladde.minifiedCompat").orNull == "true"
 val offlineSpeechFixtures = providers.gradleProperty("kladde.offlineSpeechFixtures")
-val k48BenchmarkRole = providers.gradleProperty("kladde.k48BenchmarkRole").orNull?.also { role ->
-    require(role == "trunk" || role == "head") { "K48 benchmark role must be trunk or head" }
-    val home = providers.environmentVariable("ANDROID_USER_HOME").orNull?.let { file(it).canonicalFile }
-    require(home?.isDirectory == true && home.name.startsWith("kladde-k48-android-home.")) {
-        "Set ANDROID_USER_HOME to an isolated kladde-k48-android-home. directory for K48"
+val k48BenchmarkRole =
+    providers.gradleProperty("kladde.k48BenchmarkRole").orNull?.also { role ->
+        require(role == "trunk" || role == "head") { "K48 benchmark role must be trunk or head" }
+        val home = providers.environmentVariable("ANDROID_USER_HOME").orNull?.let { file(it).canonicalFile }
+        require(home?.isDirectory == true && home.name.startsWith("kladde-k48-android-home.")) {
+            "Set ANDROID_USER_HOME to an isolated kladde-k48-android-home. directory for K48"
+        }
     }
-}
 
 android {
     namespace = "com.kladde.app"
@@ -26,11 +27,12 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = if (runMinifiedCompat) {
-            "com.kladde.app.compat.CompatRunner"
-        } else {
-            "androidx.test.runner.AndroidJUnitRunner"
-        }
+        testInstrumentationRunner =
+            if (runMinifiedCompat) {
+                "com.kladde.app.compat.CompatRunner"
+            } else {
+                "androidx.test.runner.AndroidJUnitRunner"
+            }
     }
 
     androidResources {
@@ -124,7 +126,11 @@ ksp {
 }
 
 kotlin {
-    jvmToolchain(libs.versions.jdk.get().toInt())
+    jvmToolchain(
+        libs.versions.jdk
+            .get()
+            .toInt(),
+    )
 }
 
 composeCompiler {

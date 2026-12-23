@@ -1,14 +1,14 @@
 package com.kladde.app.visits
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
 
 class VisitsContractTest {
     private val zone = ZoneId.of("UTC")
@@ -16,10 +16,12 @@ class VisitsContractTest {
 
     @Test
     fun stationaryJitterMergesButNeverInventsFineAccuracy() {
-        val recorded = VisitDwell.plan(
-            listOf(at(1, 0, accuracy = 70f), at(2, 2, lat = 1.0006), at(3, 6, accuracy = 260f)),
-            emptySet(), minute(90),
-        )
+        val recorded =
+            VisitDwell.plan(
+                listOf(at(1, 0, accuracy = 70f), at(2, 2, lat = 1.0006), at(3, 6, accuracy = 260f)),
+                emptySet(),
+                minute(90),
+            )
         val visit = recorded.completed.single()
         assertEquals(minute(0), visit.start)
         assertEquals(minute(6), visit.end)
@@ -92,8 +94,10 @@ class VisitsContractTest {
     fun activationRequiresCoarseThenBackgroundAndRejectsStaleCallbackAfterStopOrRegrant() {
         val firstRegistration = VisitRegistrationToken("fixture-generation", 7)
         val active = VisitCollectionAccess(true, true, true, true, true, false)
-        assertEquals(VisitCollectionStatus.NEEDS_FOREGROUND_PERMISSION,
-            active.copy(hasCoarseForeground = false).status)
+        assertEquals(
+            VisitCollectionStatus.NEEDS_FOREGROUND_PERMISSION,
+            active.copy(hasCoarseForeground = false).status,
+        )
         assertEquals(VisitCollectionStatus.NEEDS_BACKGROUND_PERMISSION, active.copy(hasBackground = false).status)
         assertEquals(VisitCollectionStatus.BATTERY_RESTRICTED, active.copy(batteryRestricted = true).status)
         assertEquals(VisitCollectionStatus.OFF, active.copy(deviceUnlockedSinceBoot = false).status)
@@ -103,9 +107,14 @@ class VisitsContractTest {
         assertFalse(acceptsPassiveVisit(active, firstRegistration.copy(generation = "replaced"), firstRegistration))
     }
 
-    private fun at(n: Long, minute: Long, lat: Double = 1.0, accuracy: Float = 140f) =
-        VisitSample(id(n), minute(minute), zone, checkNotNull(VisitFix.coarse(lat, 2.0, accuracy)))
+    private fun at(
+        n: Long,
+        minute: Long,
+        lat: Double = 1.0,
+        accuracy: Float = 140f,
+    ) = VisitSample(id(n), minute(minute), zone, checkNotNull(VisitFix.coarse(lat, 2.0, accuracy)))
 
     private fun minute(value: Long): Instant = midnight.plusSeconds(value * 60)
+
     private fun id(value: Long): UUID = UUID(0, value)
 }

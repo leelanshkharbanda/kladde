@@ -40,25 +40,25 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
-import java.util.Locale
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
+import kotlin.math.abs
 
 class KladdeDesignTest {
     @get:Rule
@@ -73,9 +73,10 @@ class KladdeDesignTest {
             }
         }
 
-        val boxes = (1..5).map { n ->
-            mood(n).assertIsDisplayed().assertHeightIsAtLeast(84.dp).getUnclippedBoundsInRoot()
-        }
+        val boxes =
+            (1..5).map { n ->
+                mood(n).assertIsDisplayed().assertHeightIsAtLeast(84.dp).getUnclippedBoundsInRoot()
+            }
         assertEquals(boxes[0].top, boxes[1].top)
         assertEquals(boxes[2].top, boxes[3].top)
         assertTrue(boxes[0].top < boxes[2].top && boxes[2].top < boxes[4].top)
@@ -95,16 +96,20 @@ class KladdeDesignTest {
             }
         }
 
-        compose.onNode(SemanticsMatcher("a list of five mood choices") { node ->
-            val collection = node.config.getOrNull(SemanticsProperties.CollectionInfo)
-            collection?.rowCount == 5 && collection.columnCount == 1
-        }).assertExists()
+        compose
+            .onNode(
+                SemanticsMatcher("a list of five mood choices") { node ->
+                    val collection = node.config.getOrNull(SemanticsProperties.CollectionInfo)
+                    collection?.rowCount == 5 && collection.columnCount == 1
+                },
+            ).assertExists()
 
         (1..5).forEach { level ->
-            val choice = mood(level)
-                .assertIsDisplayed()
-                .assertWidthIsAtLeast(48.dp)
-                .assertHeightIsAtLeast(48.dp)
+            val choice =
+                mood(level)
+                    .assertIsDisplayed()
+                    .assertWidthIsAtLeast(48.dp)
+                    .assertHeightIsAtLeast(48.dp)
             val semantics = choice.fetchSemanticsNode().config
             val item = semantics[SemanticsProperties.CollectionItemInfo]
             assertEquals(level - 1, item.rowIndex)
@@ -176,28 +181,41 @@ class KladdeDesignTest {
                 }
             }
         }
-        compose.onNodeWithContentDescription("Save").assertIsNotEnabled().assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp).performTouchInput { click() }
+        compose
+            .onNodeWithContentDescription("Save")
+            .assertIsNotEnabled()
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .performTouchInput { click() }
         compose.onNodeWithText("Waiting").assertIsDisplayed()
-        val day = compose.onNodeWithContentDescription(summary).assertIsDisplayed()
-            .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        val day =
+            compose
+                .onNodeWithContentDescription(summary)
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+                .assertWidthIsAtLeast(48.dp)
         val pixels = day.captureToImage().toPixelMap()
         val shown = hashSetOf<Color>()
         for (y in 0 until pixels.height) for (x in 0 until pixels.width) shown += pixels[x, y]
         portraits.forEach { assertTrue("A compact portrait was clipped out", it in shown) }
         assertTrue("The three-digit step badge was clipped out", KladdeLightColors.pillStepsBg in shown)
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+
         fun summaryNodes() = namedNativeNodes(automation.rootInActiveWindow, summary)
         compose.waitUntil(5_000) { summaryNodes().isNotEmpty() }
         val platformDay = summaryNodes().single()
         assertEquals("android.widget.Button", platformDay.className.toString())
-        assertTrue("The named day is not one enabled, focusable native action",
-            platformDay.isEnabled && platformDay.isFocusable && platformDay.isClickable)
+        assertTrue(
+            "The named day is not one enabled, focusable native action",
+            platformDay.isEnabled && platformDay.isFocusable && platformDay.isClickable,
+        )
         assertTrue(platformDay.isHeading)
         assertTrue(platformDay.actionList.any { it.id == AccessibilityNodeInfo.ACTION_CLICK })
-        assertTrue(platformDay.actionList.any {
-            it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK && it.label?.toString() == "Day options"
-        })
+        assertTrue(
+            platformDay.actionList.any {
+                it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK && it.label?.toString() == "Day options"
+            },
+        )
         assertTrue(platformDay.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
         compose.onNodeWithText("Opened day options").assertIsDisplayed()
         assertTrue(summaryNodes().single().performAction(AccessibilityNodeInfo.ACTION_CLICK))
@@ -236,7 +254,9 @@ class KladdeDesignTest {
                 Box(Modifier.size(260.dp, 164.dp).testTag("vellum")) {
                     TwoToneBackdrop()
                     Box(
-                        Modifier.align(Alignment.Center).size(184.dp, 96.dp)
+                        Modifier
+                            .align(Alignment.Center)
+                            .size(184.dp, 96.dp)
                             .matteGlass(shape = RoundedCornerShape(26.dp), frosted = true),
                     )
                 }
@@ -245,15 +265,22 @@ class KladdeDesignTest {
 
         fun snapshot() = compose.onNodeWithTag("vellum").captureToImage().toPixelMap()
         for (isDark in listOf(false, true)) {
-            compose.runOnIdle { dark.value = isDark; solid.value = false }
+            compose.runOnIdle {
+                dark.value = isDark
+                solid.value = false
+            }
             val frosted = snapshot()
-            assertTrue("Frosted material lost the underlying color, dark=$isDark",
-                colorDifference(frosted.sample(91, 82), frosted.sample(168, 82)) > .012f)
+            assertTrue(
+                "Frosted material lost the underlying color, dark=$isDark",
+                colorDifference(frosted.sample(91, 82), frosted.sample(168, 82)) > .012f,
+            )
 
             compose.runOnIdle { solid.value = true }
             val opaque = snapshot()
-            assertTrue("Solid mode shows the backdrop, dark=$isDark",
-                colorDifference(opaque.sample(91, 82), opaque.sample(168, 82)) <= 1.5f / 255)
+            assertTrue(
+                "Solid mode shows the backdrop, dark=$isDark",
+                colorDifference(opaque.sample(91, 82), opaque.sample(168, 82)) <= 1.5f / 255,
+            )
         }
     }
 
@@ -267,35 +294,49 @@ class KladdeDesignTest {
                     TwoToneBackdrop()
                     FloatingPanel(
                         Modifier.align(Alignment.Center).size(184.dp, 96.dp),
-                        shape = RoundedCornerShape(26.dp), elevation = elevation.value,
+                        shape = RoundedCornerShape(26.dp),
+                        elevation = elevation.value,
                     ) {}
                 }
             }
         }
+
         fun snapshot() = compose.onNodeWithTag("panel-contact").captureToImage().toPixelMap()
         for (isDark in listOf(false, true)) {
-            compose.runOnIdle { dark.value = isDark; elevation.value = 0.dp }
+            compose.runOnIdle {
+                dark.value = isDark
+                elevation.value = 0.dp
+            }
             val flat = snapshot()
             compose.runOnIdle { elevation.value = 6.dp }
             val raised = snapshot()
-            for (x in listOf(51, 91, 168, 209)) for (y in listOf(53, 82, 111, 118)) {
-                val difference = colorDifference(flat.sample(x, y), raised.sample(x, y))
-                assertTrue("Elevation changed the ink/paper fill at ($x, $y), dark=$isDark: $difference",
-                    difference <= 1.5f / 255)
+            for (x in listOf(51, 91, 168, 209)) {
+                for (y in listOf(53, 82, 111, 118)) {
+                    val difference = colorDifference(flat.sample(x, y), raised.sample(x, y))
+                    assertTrue(
+                        "Elevation changed the ink/paper fill at ($x, $y), dark=$isDark: $difference",
+                        difference <= 1.5f / 255,
+                    )
+                }
             }
             val left = flat.width * 38 / 260
             val right = flat.width * 222 / 260
             val top = flat.height * 34 / 164
             val bottom = flat.height * 130 / 164
             var outsideDelta = 0f
-            for (y in 0 until flat.height) for (x in 0 until flat.width) {
-                if (x < left || x >= right || y < top || y >= bottom) {
-                    outsideDelta = maxOf(outsideDelta, colorDifference(flat[x, y], raised[x, y]))
+            for (y in 0 until flat.height) {
+                for (x in 0 until flat.width) {
+                    if (x < left || x >= right || y < top || y >= bottom) {
+                        outsideDelta = maxOf(outsideDelta, colorDifference(flat[x, y], raised[x, y]))
+                    }
                 }
             }
             val hasOutsideShadow = outsideDelta >= .5f / 255
-            assertEquals("Approved light-only elevation; max exterior channel difference=$outsideDelta",
-                !isDark, hasOutsideShadow)
+            assertEquals(
+                "Approved light-only elevation; max exterior channel difference=$outsideDelta",
+                !isDark,
+                hasOutsideShadow,
+            )
         }
     }
 
@@ -307,7 +348,10 @@ class KladdeDesignTest {
         }
     }
 
-    private fun namedNativeNodes(node: AccessibilityNodeInfo?, label: String): List<AccessibilityNodeInfo> {
+    private fun namedNativeNodes(
+        node: AccessibilityNodeInfo?,
+        label: String,
+    ): List<AccessibilityNodeInfo> {
         if (node == null) return emptyList()
         return buildList {
             if (node.contentDescription?.toString() == label) add(node)
@@ -315,14 +359,26 @@ class KladdeDesignTest {
         }
     }
 
-    private fun PixelMap.sample(x: Int, y: Int) = this[width * x / 260, height * y / 164]
+    private fun PixelMap.sample(
+        x: Int,
+        y: Int,
+    ) = this[width * x / 260, height * y / 164]
 
-    private fun colorDifference(a: Color, b: Color) =
-        maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+    private fun colorDifference(
+        a: Color,
+        b: Color,
+    ) = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
 
-    private fun mood(level: Int) = compose.onNodeWithText(
-        InstrumentationRegistry.getInstrumentation().targetContext.getString(
-            listOf(R.string.mood_very_bad, R.string.mood_bad, R.string.mood_okay, R.string.mood_good, R.string.mood_very_good)[level - 1],
-        ),
-    )
+    private fun mood(level: Int) =
+        compose.onNodeWithText(
+            InstrumentationRegistry.getInstrumentation().targetContext.getString(
+                listOf(
+                    R.string.mood_very_bad,
+                    R.string.mood_bad,
+                    R.string.mood_okay,
+                    R.string.mood_good,
+                    R.string.mood_very_good,
+                )[level - 1],
+            ),
+        )
 }

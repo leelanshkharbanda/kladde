@@ -42,8 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -60,10 +60,9 @@ import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.database.ProfileEntity
 import com.kladde.app.design.AvatarBadge
-import com.kladde.app.design.FloatingIconButton
-import com.kladde.app.design.avatarInitial
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
+import com.kladde.app.design.FloatingIconButton
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeMark
 import com.kladde.app.design.KladdePrimaryButton
@@ -72,6 +71,7 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeSprings
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
+import com.kladde.app.design.avatarInitial
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.pressScale
 import com.kladde.app.design.staggeredEntrance
@@ -82,7 +82,10 @@ import java.time.LocalDate
 import java.util.Locale
 
 @Composable
-internal fun WelcomeScreen(onStartJournal: () -> Unit, onRestoreBackup: () -> Unit) {
+internal fun WelcomeScreen(
+    onStartJournal: () -> Unit,
+    onRestoreBackup: () -> Unit,
+) {
     CenteredSetup {
         KladdeMark(size = 76.dp, tint = KladdeTheme.colors.accent, glyphColor = KladdeTheme.colors.canvas)
         SetupTitle(stringResource(R.string.app_name))
@@ -127,10 +130,11 @@ internal fun OwnerIdentitySetupScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             enabled = !busy,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                autoCorrectEnabled = false,
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    autoCorrectEnabled = false,
+                ),
         )
         KladdeSecondaryButton(
             stringResource(if (owner?.avatarId == null) R.string.settings_choose_photo else R.string.settings_change_photo),
@@ -140,31 +144,49 @@ internal fun OwnerIdentitySetupScreen(
         )
         if (owner?.avatarId != null) {
             KladdeSecondaryButton(
-                stringResource(R.string.settings_remove_photo), onRemovePhoto, Modifier.fillMaxWidth(), enabled = !busy,
+                stringResource(R.string.settings_remove_photo),
+                onRemovePhoto,
+                Modifier.fillMaxWidth(),
+                enabled = !busy,
             )
         }
         SettingsFeedback(busy, error)
         KladdePrimaryButton(
             stringResource(if (onClose == null) R.string.settings_open_journal else R.string.action_save),
-            { onComplete(name) }, Modifier.fillMaxWidth(), enabled = !busy,
+            { onComplete(name) },
+            Modifier.fillMaxWidth(),
+            enabled = !busy,
         )
         if (onClose != null) {
             KladdeSecondaryButton(stringResource(R.string.action_cancel), onClose, Modifier.fillMaxWidth(), enabled = !busy)
         }
         if (onClose == null && name.isBlank() && owner?.avatarId == null) {
             KladdeSecondaryButton(
-                stringResource(R.string.action_skip), { onComplete(null) }, Modifier.fillMaxWidth(), enabled = !busy,
+                stringResource(R.string.action_skip),
+                { onComplete(null) },
+                Modifier.fillMaxWidth(),
+                enabled = !busy,
             )
         }
     }
 }
 
 @Composable
-internal fun OwnerHomeScreen(name: String, avatar: ImageBitmap?, empty: Boolean, onProfile: () -> Unit) {
+internal fun OwnerHomeScreen(
+    name: String,
+    avatar: ImageBitmap?,
+    empty: Boolean,
+    onProfile: () -> Unit,
+) {
     val colors = KladdeTheme.colors
     Column(
-        Modifier.fillMaxSize().background(colors.canvas).notebookDotGrid().safeDrawingPadding()
-            .verticalScroll(rememberScrollState()).padding(KladdeSpacing.screenGutter),
+        Modifier
+            .fillMaxSize()
+            .background(colors.canvas)
+            .notebookDotGrid()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(KladdeSpacing.screenGutter),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -213,7 +235,11 @@ internal fun OwnerProfileScreen(
 ) {
     val colors = KladdeTheme.colors
     Column(
-        Modifier.fillMaxSize().background(colors.canvas).notebookDotGrid().safeDrawingPadding(),
+        Modifier
+            .fillMaxSize()
+            .background(colors.canvas)
+            .notebookDotGrid()
+            .safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxSize()) {
@@ -223,7 +249,9 @@ internal fun OwnerProfileScreen(
                 }
             })
             Column(
-                Modifier.fillMaxWidth().verticalScroll(scrollState)
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
                     .padding(horizontal = KladdeSpacing.screenGutter, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -239,10 +267,11 @@ internal fun OwnerProfileScreen(
                     SetupTitle(owner.name)
                     BasicText(
                         stringResource(R.string.settings_about_local),
-                        style = KladdeTheme.typography.secondary.copy(
-                            color = colors.secondaryText,
-                            textAlign = TextAlign.Center,
-                        ),
+                        style =
+                            KladdeTheme.typography.secondary.copy(
+                                color = colors.secondaryText,
+                                textAlign = TextAlign.Center,
+                            ),
                     )
                 }
                 val overview = activity?.getOrNull()
@@ -314,8 +343,10 @@ internal fun OwnerProfileScreen(
                 }
                 ProfileActionCard(
                     title = stringResource(R.string.guard_settings),
-                    subtitle = listOf(R.string.settings_appearance, R.string.settings_writing, R.string.guard_privacy)
-                        .map { stringResource(it) }.joinToString(" · "),
+                    subtitle =
+                        listOf(R.string.settings_appearance, R.string.settings_writing, R.string.guard_privacy)
+                            .map { stringResource(it) }
+                            .joinToString(" · "),
                     icon = DesignIcon.Sliders,
                     index = memoriesIndex + if (onMemories != null) 1 else 0,
                     onClick = onSettings,
@@ -366,12 +397,13 @@ private fun ProfileActionCard(
     )
     val shape = RoundedCornerShape(22.dp)
     FloatingPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .staggeredEntrance(index)
-            .pressScale(source, tick = true)
-            .clip(shape)
-            .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .staggeredEntrance(index)
+                .pressScale(source, tick = true)
+                .clip(shape)
+                .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
         shape = shape,
         elevation = 2.dp,
         pressHighlight = highlight,
@@ -383,7 +415,9 @@ private fun ProfileActionCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
-                Modifier.size(40.dp).clip(CircleShape)
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
                     .background(colors.chipBackground)
                     .border(1.dp, colors.controlOutline.copy(alpha = 0.65f), CircleShape),
                 contentAlignment = Alignment.Center,
@@ -402,11 +436,19 @@ private fun ProfileActionCard(
 @Composable
 private fun CenteredSetup(content: @Composable ColumnScope.() -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding().imePadding(),
+        Modifier
+            .fillMaxSize()
+            .background(KladdeTheme.colors.canvas)
+            .notebookDotGrid()
+            .safeDrawingPadding()
+            .imePadding(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier
+                .widthIn(max = KladdeSpacing.maxContentWidth)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -418,7 +460,8 @@ private fun CenteredSetup(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun SetupTitle(text: String) {
     BasicText(
-        text, Modifier.semantics { heading() },
+        text,
+        Modifier.semantics { heading() },
         style = KladdeTheme.typography.hero.copy(color = KladdeTheme.colors.mainText, textAlign = TextAlign.Center),
     )
 }
@@ -432,7 +475,10 @@ private fun SetupCopy(text: String) {
 }
 
 @Composable
-private fun OwnerAvatar(name: String, image: ImageBitmap?) {
+private fun OwnerAvatar(
+    name: String,
+    image: ImageBitmap?,
+) {
     val colors = KladdeTheme.colors
     Box(
         Modifier
@@ -462,13 +508,17 @@ private fun OwnerAvatar(name: String, image: ImageBitmap?) {
 }
 
 @Composable
-internal fun SettingsFeedback(busy: Boolean, error: Int?) {
+internal fun SettingsFeedback(
+    busy: Boolean,
+    error: Int?,
+) {
     val message = error ?: if (busy) R.string.settings_saving else return
     BasicText(
         stringResource(message),
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = KladdeTheme.typography.secondary.copy(
-            color = if (error == null) KladdeTheme.colors.secondaryText else KladdeTheme.colors.destructive,
-        ),
+        style =
+            KladdeTheme.typography.secondary.copy(
+                color = if (error == null) KladdeTheme.colors.secondaryText else KladdeTheme.colors.destructive,
+            ),
     )
 }

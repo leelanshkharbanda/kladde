@@ -7,6 +7,7 @@ import java.io.Closeable
 
 internal interface CalendarProvider {
     suspend fun visibleCalendars(): List<VisibleCalendar>?
+
     suspend fun instances(
         range: CalendarRange,
         selected: Set<CalendarId>,
@@ -15,10 +16,16 @@ internal interface CalendarProvider {
 }
 
 internal sealed interface CalendarResult<out T> {
-    data class Available<T>(val value: T) : CalendarResult<T>
+    data class Available<T>(
+        val value: T,
+    ) : CalendarResult<T>
+
     data object Disabled : CalendarResult<Nothing>
+
     data object Requesting : CalendarResult<Nothing>
+
     data object Revoked : CalendarResult<Nothing>
+
     data object Unavailable : CalendarResult<Nothing>
 }
 

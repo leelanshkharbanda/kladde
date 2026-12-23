@@ -1,11 +1,11 @@
 package com.kladde.app.search
 
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.time.LocalDate
 
 class SearchContractTest {
     @Test
@@ -21,14 +21,15 @@ class SearchContractTest {
     @Test
     fun clearOnlyRemovesFacetsAndCountsActualGroups() {
         val day = LocalDate.of(2028, 2, 29)
-        val filters = SearchFilters(
-            personIds = setOf("id-one", "id-two"),
-            tagIds = setOf("id-three"),
-            moods = setOf(1, 4),
-            dates = SearchDates(day, day),
-            bookmarkedOnly = true,
-            media = setOf(SearchMedia.AUDIO),
-        )
+        val filters =
+            SearchFilters(
+                personIds = setOf("id-one", "id-two"),
+                tagIds = setOf("id-three"),
+                moods = setOf(1, 4),
+                dates = SearchDates(day, day),
+                bookmarkedOnly = true,
+                media = setOf(SearchMedia.AUDIO),
+            )
         assertEquals(6, filters.activeCount)
         val request = SearchRequest("Tea", filters)
         assertEquals(7, request.statement().activeCount)

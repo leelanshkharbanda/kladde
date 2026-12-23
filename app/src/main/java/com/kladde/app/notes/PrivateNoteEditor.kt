@@ -78,20 +78,22 @@ internal class PrivateNoteEditor(
 
     private fun stage() {
         if (staging?.isActive == true) return
-        staging = scope.launch {
-            serial.withLock { attempt { flush() } }
-        }
+        staging =
+            scope.launch {
+                serial.withLock { attempt { flush() } }
+            }
     }
 
-    suspend fun publish(): Boolean = applyEdit { stamp ->
-        when (repository.save(stamp)) {
-            is NoteWrite.Saved -> true
-            NoteWrite.Blank -> false.also { problem = R.string.private_notes_blank }
-            NoteWrite.Conflict -> false.also { problem = R.string.private_notes_changed_note }
-            NoteWrite.Missing -> false.also { problem = R.string.private_notes_missing_draft }
-            NoteWrite.CategoryMissing -> false.also { problem = R.string.private_notes_category_missing }
+    suspend fun publish(): Boolean =
+        applyEdit { stamp ->
+            when (repository.save(stamp)) {
+                is NoteWrite.Saved -> true
+                NoteWrite.Blank -> false.also { problem = R.string.private_notes_blank }
+                NoteWrite.Conflict -> false.also { problem = R.string.private_notes_changed_note }
+                NoteWrite.Missing -> false.also { problem = R.string.private_notes_missing_draft }
+                NoteWrite.CategoryMissing -> false.also { problem = R.string.private_notes_category_missing }
+            }
         }
-    }
 
     suspend fun keep(): Boolean = applyEdit { true }
 
@@ -110,9 +112,10 @@ internal class PrivateNoteEditor(
         }
     }
 
-    suspend fun review(): NoteDraftStamp? = serial.withLock {
-        repository.recover(durable.personId)?.takeIf { it.id == durable.id }?.stamp
-    }
+    suspend fun review(): NoteDraftStamp? =
+        serial.withLock {
+            repository.recover(durable.personId)?.takeIf { it.id == durable.id }?.stamp
+        }
 
     private suspend fun applyEdit(complete: suspend (NoteDraftStamp) -> Boolean): Boolean {
         if (busy) return false
@@ -125,14 +128,15 @@ internal class PrivateNoteEditor(
         }
     }
 
-    private suspend fun attempt(action: suspend () -> Boolean): Boolean = try {
-        action()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        problem = R.string.private_notes_failed
-        false
-    }
+    private suspend fun attempt(action: suspend () -> Boolean): Boolean =
+        try {
+            action()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            problem = R.string.private_notes_failed
+            false
+        }
 
     private suspend fun flush(): Boolean {
         var reread = false
@@ -145,6 +149,7 @@ internal class PrivateNoteEditor(
                     problem = null
                     reread = false
                 }
+
                 NoteAutosave.Stale -> {
                     if (reread || !refreshCategoryChange()) {
                         problem = R.string.private_notes_changed_draft
@@ -152,10 +157,12 @@ internal class PrivateNoteEditor(
                     }
                     reread = true
                 }
+
                 NoteAutosave.CategoryMissing -> {
                     problem = R.string.private_notes_category_missing
                     return false
                 }
+
                 NoteAutosave.Missing -> {
                     problem = R.string.private_notes_missing_draft
                     return false
@@ -181,7 +188,9 @@ internal fun TextFieldValue.toNoteText(categoryId: String?): NoteEditorText =
 private fun TextFieldValue.safeOffset(offset: Int): Int =
     if (offset in 1 until text.length && text[offset].isLowSurrogate() && text[offset - 1].isHighSurrogate()) {
         offset - 1
-    } else offset
+    } else {
+        offset
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -212,16 +221,19 @@ internal fun NoteEditorDialog(
         return
     }
     val selected = categories.firstOrNull { it.id == editor.categoryId }
-    val categoryName = when {
-        selected != null -> selected.name
-        editor.categoryId == null -> stringResource(R.string.private_notes_uncategorized)
-        else -> stringResource(R.string.private_notes_category_missing)
-    }
+    val categoryName =
+        when {
+            selected != null -> selected.name
+            editor.categoryId == null -> stringResource(R.string.private_notes_uncategorized)
+            else -> stringResource(R.string.private_notes_category_missing)
+        }
     AlertDialog(
         onDismissRequest = { if (!editor.busy) onCancel() },
         title = {
-            NoteText(stringResource(if (editor.isNew) R.string.private_notes_new else R.string.private_notes_edit),
-                style = KladdeTheme.typography.section)
+            NoteText(
+                stringResource(if (editor.isNew) R.string.private_notes_new else R.string.private_notes_edit),
+                style = KladdeTheme.typography.section,
+            )
         },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -234,14 +246,18 @@ internal fun NoteEditorDialog(
                     enabled = !editor.busy,
                 )
                 OutlinedTextField(
-                    editor.field, editor::edit, Modifier.fillMaxWidth(),
+                    editor.field,
+                    editor::edit,
+                    Modifier.fillMaxWidth(),
                     label = { NoteText(stringResource(R.string.private_notes_text)) },
                     minLines = 4,
                     maxLines = 12,
                     enabled = !editor.busy,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false,
-                    ),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            autoCorrectEnabled = false,
+                        ),
                 )
                 editor.problem?.let { NoteText(stringResource(it), Modifier.noteAnnouncement()) }
             }

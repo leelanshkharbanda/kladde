@@ -18,7 +18,9 @@ internal class DetachedRestoreContext private constructor(
     private val databaseName = KladdeDatabase.fileNameForGeneration(generation)
 
     override fun getApplicationContext(): Context = this
+
     override fun getNoBackupFilesDir(): File = File(scratch, "vault").also { it.mkdirs() }
+
     override fun getDatabasePath(name: String): File {
         check(name == databaseName) { "Restore uses its own isolated database" }
         return File(File(scratch, "db").also { it.mkdirs() }, databaseName)
@@ -33,7 +35,10 @@ internal class DetachedRestoreContext private constructor(
         if (originals.exists()) moveNew(originals, File(target.noBackupFilesDir, "media/$generation"))
     }
 
-    private fun moveNew(source: File, target: File) {
+    private fun moveNew(
+        source: File,
+        target: File,
+    ) {
         check(!target.exists())
         val parent = Files.createDirectories(target.toPath().parent)
         Files.move(source.toPath(), target.toPath(), ATOMIC_MOVE)

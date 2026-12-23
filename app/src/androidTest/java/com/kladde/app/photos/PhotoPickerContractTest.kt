@@ -30,10 +30,11 @@ class PhotoPickerContractTest {
     fun fakeResultUrisAreOnlyReadInOrderWithinTheSameCapAndNeverOnCancel() {
         val first = Uri.parse("content://fixture/first")
         val second = Uri.parse("content://fixture/second")
-        val synthetic = ClipData.newRawUri("Synthetic selection", second).apply {
-            addItem(ClipData.Item(first))
-            addItem(ClipData.Item(second))
-        }
+        val synthetic =
+            ClipData.newRawUri("Synthetic selection", second).apply {
+                addItem(ClipData.Item(first))
+                addItem(ClipData.Item(second))
+            }
         val result = Intent().apply { clipData = synthetic }
         assertEquals(listOf(second, first), PhotoPicker.selected(Activity.RESULT_OK, result))
         assertTrue(PhotoPicker.selected(Activity.RESULT_CANCELED, result).isEmpty())

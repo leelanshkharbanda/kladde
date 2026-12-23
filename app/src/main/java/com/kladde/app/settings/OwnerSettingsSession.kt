@@ -24,11 +24,11 @@ import com.kladde.app.visits.VaultVisitStore
 import com.kladde.app.visits.VisitCollectionStatus
 import com.kladde.app.weather.WeatherClient
 import com.kladde.app.weather.WeatherSession
-import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.Closeable
+import java.time.LocalDate
 
 internal data class OwnerSettingsState(
     val settings: JournalSettings,
@@ -46,38 +46,42 @@ internal class OwnerSettingsSession(
     context: Context,
     initialInlineRepliesEnabled: Boolean = false,
 ) {
-    val voiceNotes = VaultVoiceNotes(database.media, vault).also { notes ->
-        vault.registerResource(Closeable { context.mainExecutor.execute(notes::endPresentation) })
-    }
+    val voiceNotes =
+        VaultVoiceNotes(database.media, vault).also { notes ->
+            vault.registerResource(Closeable { context.mainExecutor.execute(notes::endPresentation) })
+        }
     val voiceCapture = VoiceCapture(context, vault, voiceNotes).also(vault::registerResource)
-    private val speechLazy: Lazy<VaultSpeech> = lazy {
-        VaultSpeech(
-            context = context,
-            vault = vault,
-            database = database,
-            isExternalAttemptActive = { mediaId, attemptId ->
-                cloudSpeechLazy.isInitialized() && cloudSpeechLazy.value.isAttemptActive(mediaId, attemptId)
-            },
-        )
-    }
-    val speech: VaultSpeech by speechLazy
-    private val cloudSpeechLazy: Lazy<CloudSpeechController> = lazy {
-        CloudSpeechController(
-            consent = sourceConsent,
-            store = VaultTranscriptAttemptStore(
-                database = database,
+    private val speechLazy: Lazy<VaultSpeech> =
+        lazy {
+            VaultSpeech(
+                context = context,
                 vault = vault,
+                database = database,
+                isExternalAttemptActive = { mediaId, attemptId ->
+                    cloudSpeechLazy.isInitialized() && cloudSpeechLazy.value.isAttemptActive(mediaId, attemptId)
+                },
+            )
+        }
+    val speech: VaultSpeech by speechLazy
+    private val cloudSpeechLazy: Lazy<CloudSpeechController> =
+        lazy {
+            CloudSpeechController(
+                consent = sourceConsent,
+                store =
+                    VaultTranscriptAttemptStore(
+                        database = database,
+                        vault = vault,
+                        isExternalAttemptActive = { mediaId ->
+                            speechLazy.isInitialized() && speechLazy.value.transcriptions.hasActiveAttempt(mediaId)
+                        },
+                    ),
+                scope = vault.scope,
+                isVaultOpen = { vault.isOpen },
                 isExternalAttemptActive = { mediaId ->
                     speechLazy.isInitialized() && speechLazy.value.transcriptions.hasActiveAttempt(mediaId)
                 },
-            ),
-            scope = vault.scope,
-            isVaultOpen = { vault.isOpen },
-            isExternalAttemptActive = { mediaId ->
-                speechLazy.isInitialized() && speechLazy.value.transcriptions.hasActiveAttempt(mediaId)
-            },
-        ).also(vault::registerResource)
-    }
+            ).also(vault::registerResource)
+        }
     val cloudSpeech: CloudSpeechController by cloudSpeechLazy
     val weather: WeatherSession by lazy {
         WeatherSession(sourceConsent, WeatherClient()).also(vault::registerResource)

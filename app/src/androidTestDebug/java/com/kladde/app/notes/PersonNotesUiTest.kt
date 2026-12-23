@@ -8,8 +8,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
@@ -27,9 +27,6 @@ import com.kladde.app.people.PersonDetailScreen
 import com.kladde.app.people.PersonWriteResult
 import com.kladde.app.vault.VaultOpenMode
 import com.kladde.app.vault.VaultSession
-import java.io.File
-import java.security.SecureRandom
-import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -38,6 +35,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.security.SecureRandom
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class PersonNotesUiTest {
@@ -53,15 +53,23 @@ class PersonNotesUiTest {
             val db = runBlocking { KladdeDatabaseFactory.openForSession(context, vault, VaultOpenMode.CREATE) }
             val people = PeopleRepository(db)
             val notes = db.notes
-            val (personId, category) = runBlocking {
-                val person = (people.create("iris", "Iris") as PersonWriteResult.Saved).personId
-                val category = (notes.saveCategory("Orchard") as CategoryWrite.Saved).categoryId
-                person to category
-            }
+            val (personId, category) =
+                runBlocking {
+                    val person = (people.create("iris", "Iris") as PersonWriteResult.Saved).personId
+                    val category = (notes.saveCategory("Orchard") as CategoryWrite.Saved).categoryId
+                    person to category
+                }
             compose.setContent {
                 KladdeTheme(darkTheme = true) {
                     PersonDetailScreen(
-                        personId, people, db.media, null, {}, {}, {}, {},
+                        personId,
+                        people,
+                        db.media,
+                        null,
+                        {},
+                        {},
+                        {},
+                        {},
                         onAddPost = { error("Notes Add must not open the journal composer") },
                         privateNotes = notes,
                         onClose = {},
@@ -99,7 +107,14 @@ class PersonNotesUiTest {
             runBlocking {
                 val draft = checkNotNull(notes.recover(personId))
                 assertEquals(NoteEditorText(sentinel, TextSelection(6, 2), category), draft.text)
-                assertEquals(0, notes.observe(personId).first()?.notes?.size)
+                assertEquals(
+                    0,
+                    notes
+                        .observe(personId)
+                        .first()
+                        ?.notes
+                        ?.size,
+                )
                 assertEquals(0, db.entryDao().countAll())
             }
             tap(R.string.private_notes_resume)
@@ -107,10 +122,11 @@ class PersonNotesUiTest {
             tap(R.string.private_notes_save)
             profileScroll(5)
             waitForText(sentinel)
-            val before = runBlocking {
-                assertNull(notes.recover(personId))
-                checkNotNull(notes.observe(personId).first()).notes.single()
-            }
+            val before =
+                runBlocking {
+                    assertNull(notes.recover(personId))
+                    checkNotNull(notes.observe(personId).first()).notes.single()
+                }
             runBlocking { check(notes.begin(personId, before.id) is OpenNoteEditor.Ready) }
             compose.onNodeWithContentDescription(label(R.string.private_notes_options)).performClick()
             tap(R.string.private_notes_delete)
@@ -118,7 +134,14 @@ class PersonNotesUiTest {
             waitForText(label(R.string.private_notes_delete_editor))
             tap(R.string.private_notes_cancel)
             runBlocking {
-                assertEquals(before, notes.observe(personId).first()?.notes?.single())
+                assertEquals(
+                    before,
+                    notes
+                        .observe(personId)
+                        .first()
+                        ?.notes
+                        ?.single(),
+                )
                 assertEquals(category, before.categoryId)
                 assertEquals(emptyList<String>(), db.searchDao().matchEntryIds(sentinel))
                 assertEquals(0, db.entryDao().countAll())
@@ -131,12 +154,17 @@ class PersonNotesUiTest {
         }
     }
 
-    private fun profileScroll(index: Int) =
-        compose.onNodeWithTag("person-profile-list").performScrollToIndex(index)
+    private fun profileScroll(index: Int) = compose.onNodeWithTag("person-profile-list").performScrollToIndex(index)
 
-    private fun label(id: Int, vararg args: Any) = context.getString(id, *args)
+    private fun label(
+        id: Int,
+        vararg args: Any,
+    ) = context.getString(id, *args)
 
-    private fun tap(id: Int, vararg args: Any) {
+    private fun tap(
+        id: Int,
+        vararg args: Any,
+    ) {
         val label = label(id, *args)
         waitForText(label)
         compose.onNode(hasClickAction() and hasText(label)).performClick()

@@ -32,23 +32,30 @@ class WeekMoodStampAccessibilityTest {
 
     @Test
     fun spanishDescriptionsDistinguishTheFourStates() =
-        verify(Locale.forLanguageTag("es-ES"), listOf("Actividad no disponible", "No hay entradas", "Entradas sin estado de ánimo", "Estado de ánimo: Bien"))
+        verify(
+            Locale.forLanguageTag("es-ES"),
+            listOf("Actividad no disponible", "No hay entradas", "Entradas sin estado de ánimo", "Estado de ánimo: Bien"),
+        )
 
-    private fun verify(locale: Locale, spokenStates: List<String>) {
+    private fun verify(
+        locale: Locale,
+        spokenStates: List<String>,
+    ) {
         val base = InstrumentationRegistry.getInstrumentation().targetContext
         val configuration = Configuration(base.resources.configuration).apply { setLocale(locale) }
         val context = base.createConfigurationContext(configuration)
         val marks = listOf(WeekStampMark.Unknown, WeekStampMark.Empty, WeekStampMark.Unrated, WeekStampMark.Rated(4))
         val fullDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
-        val items = List(7) { index ->
-            WeekStampItem(
-                label = "·",
-                dayNumber = (index + 1).toString(),
-                spokenDate = fullDate.format(LocalDate.of(2024, 4, index + 1)),
-                mark = marks[index % marks.size],
-                isActive = index == 6,
-            )
-        }
+        val items =
+            List(7) { index ->
+                WeekStampItem(
+                    label = "·",
+                    dayNumber = (index + 1).toString(),
+                    spokenDate = fullDate.format(LocalDate.of(2024, 4, index + 1)),
+                    mark = marks[index % marks.size],
+                    isActive = index == 6,
+                )
+            }
         compose.setContent {
             CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration) {
                 KladdeTheme { WeekMoodStampStrip(items) }

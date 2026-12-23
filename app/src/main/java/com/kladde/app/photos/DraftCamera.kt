@@ -19,11 +19,12 @@ internal class DraftCameraOutput private constructor(
     private val file: File,
     private val uri: Uri,
 ) {
-    fun intent(): Intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-        putExtra(MediaStore.EXTRA_OUTPUT, uri)
-        clipData = ClipData.newRawUri("camera output", uri)
-        addFlags(GRANT_FLAGS)
-    }
+    fun intent(): Intent =
+        Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            clipData = ClipData.newRawUri("camera output", uri)
+            addFlags(GRANT_FLAGS)
+        }
 
     fun takeImage(accepted: Boolean): InputStream? {
         context.revokeUriPermission(uri, GRANT_FLAGS)
@@ -50,25 +51,36 @@ internal class DraftCameraOutput private constructor(
         }
 
         fun cleanAbandoned(context: Context) {
-            File(context.cacheDir, FOLDER).listFiles { file ->
-                file.isFile && file.name.startsWith(PREFIX) && file.name.endsWith(SUFFIX)
-            }?.forEach { file ->
-                DraftCameraOutput(context, file, uri(context, file)).discard()
-            }
+            File(context.cacheDir, FOLDER)
+                .listFiles { file ->
+                    file.isFile && file.name.startsWith(PREFIX) && file.name.endsWith(SUFFIX)
+                }?.forEach { file ->
+                    DraftCameraOutput(context, file, uri(context, file)).discard()
+                }
         }
 
-        private fun uri(context: Context, file: File): Uri =
-            FileProvider.getUriForFile(context, "${context.packageName}.camera-capture", file)
+        private fun uri(
+            context: Context,
+            file: File,
+        ): Uri = FileProvider.getUriForFile(context, "${context.packageName}.camera-capture", file)
     }
 }
 
 /** Only the read-only descriptor survives normal return while waiting for re-authentication. */
-internal fun takeCameraOutput(file: File, accepted: Boolean): InputStream? {
-    val input = if (accepted) try {
-        FileInputStream(file)
-    } catch (_: IOException) {
-        null
-    } else null
+internal fun takeCameraOutput(
+    file: File,
+    accepted: Boolean,
+): InputStream? {
+    val input =
+        if (accepted) {
+            try {
+                FileInputStream(file)
+            } catch (_: IOException) {
+                null
+            }
+        } else {
+            null
+        }
     if (file.delete() || !file.exists()) return input
     input?.let(::closeCameraInput)
     return null

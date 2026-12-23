@@ -29,12 +29,13 @@ internal fun PhotoImportFeedback(
         ) {
             Text(stringResource(if (someAttached) R.string.photo_import_partial else R.string.photo_import_none))
             rejected.forEach { (ordinal, reason) ->
-                val label = when (reason) {
-                    PhotoRejection.INVALID_IMAGE -> R.string.photo_import_invalid
-                    PhotoRejection.TOO_LARGE -> R.string.photo_import_too_large
-                    PhotoRejection.STORAGE_UNAVAILABLE -> R.string.photo_import_storage_unavailable
-                    PhotoRejection.SOURCE_UNAVAILABLE, PhotoRejection.DRAFT_CLOSED -> R.string.photo_import_source_unavailable
-                }
+                val label =
+                    when (reason) {
+                        PhotoRejection.INVALID_IMAGE -> R.string.photo_import_invalid
+                        PhotoRejection.TOO_LARGE -> R.string.photo_import_too_large
+                        PhotoRejection.STORAGE_UNAVAILABLE -> R.string.photo_import_storage_unavailable
+                        PhotoRejection.SOURCE_UNAVAILABLE, PhotoRejection.DRAFT_CLOSED -> R.string.photo_import_source_unavailable
+                    }
                 Text(stringResource(label, ordinal))
             }
             Text(

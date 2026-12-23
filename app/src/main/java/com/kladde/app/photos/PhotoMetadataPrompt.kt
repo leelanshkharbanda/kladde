@@ -43,14 +43,18 @@ internal fun resolvePhotoMetadata(
     manualPlace: Boolean = false,
 ): PhotoMetadataResolution {
     val candidateMoment = extracted.moment?.takeIf { !manualTime && !hasPriorPhotos && it != currentMoment }
-    val autoMoment = candidateMoment?.takeIf {
-        autoUsePhotoTimestamp && !draftHasExistingContent && !extracted.momentUsesFallbackZone
-    }
+    val autoMoment =
+        candidateMoment?.takeIf {
+            autoUsePhotoTimestamp && !draftHasExistingContent && !extracted.momentUsesFallbackZone
+        }
     val promptMoment = candidateMoment?.takeIf { autoMoment == null }
     val promptPlace = extracted.place?.takeIf { !manualPlace && currentPlace == null }
-    val prompt = PhotoMetadataSuggestion(
-        promptMoment, promptPlace, promptMoment != null && extracted.momentUsesFallbackZone,
-    ).takeUnless { it.isEmpty }
+    val prompt =
+        PhotoMetadataSuggestion(
+            promptMoment,
+            promptPlace,
+            promptMoment != null && extracted.momentUsesFallbackZone,
+        ).takeUnless { it.isEmpty }
     return PhotoMetadataResolution(autoApplyMoment = autoMoment, prompt = prompt)
 }
 
@@ -92,7 +96,9 @@ internal fun PhotoMetadataDialog(
                         Text(
                             if (suggestion.momentUsesFallbackZone) {
                                 stringResource(R.string.placement_photo_time_without_zone, label, moment.zoneId)
-                            } else stringResource(R.string.photo_metadata_time_message, label),
+                            } else {
+                                stringResource(R.string.photo_metadata_time_message, label)
+                            },
                             style = KladdeTheme.typography.body,
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,26 +1,32 @@
 package com.kladde.app.export
 
-import java.io.BufferedOutputStream
-import java.io.Closeable
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.time.LocalDate
-import java.nio.ByteBuffer
-import java.security.MessageDigest
-import java.util.HexFormat
-import java.util.UUID
-import java.util.zip.Deflater
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.BufferedOutputStream
+import java.io.Closeable
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.nio.ByteBuffer
+import java.security.MessageDigest
+import java.time.LocalDate
+import java.util.HexFormat
+import java.util.UUID
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
-internal data class ExportDates(val first: LocalDate, val last: LocalDate) {
-    init { require(first <= last) { "Start date must be on or before end date." } }
+internal data class ExportDates(
+    val first: LocalDate,
+    val last: LocalDate,
+) {
+    init {
+        require(first <= last) { "Start date must be on or before end date." }
+    }
+
     operator fun contains(day: LocalDate): Boolean = day in first..last
 }
 
@@ -31,7 +37,10 @@ internal data class ExportSelection(
     val relatedPrivateNotes: Boolean = false,
 )
 
-internal data class ExportParent(val id: String, val day: LocalDate)
+internal data class ExportParent(
+    val id: String,
+    val day: LocalDate,
+)
 
 internal data class ReadableEntry(
     val id: String,
@@ -47,19 +56,29 @@ internal data class ReadableEntry(
     val media: List<ExportMediaRef> = emptyList(),
 )
 
-internal data class ReadableNote(val personId: String, val personLabel: String, val body: String)
+internal data class ReadableNote(
+    val personId: String,
+    val personLabel: String,
+    val body: String,
+)
 
-internal data class ExportMediaRef(val id: UUID, val kind: String, val mime: String) {
-    val archivePath: String get() = "media/$id" + when (mime.lowercase()) {
-        "image/jpeg" -> ".jpg"
-        "image/png" -> ".png"
-        "image/webp" -> ".webp"
-        "image/heic", "image/heif" -> ".heic"
-        "audio/ogg" -> ".ogg"
-        "audio/wav" -> ".wav"
-        "audio/mp4", "audio/m4a" -> ".m4a"
-        else -> ".bin"
-    }
+internal data class ExportMediaRef(
+    val id: UUID,
+    val kind: String,
+    val mime: String,
+) {
+    val archivePath: String get() =
+        "media/$id" +
+            when (mime.lowercase()) {
+                "image/jpeg" -> ".jpg"
+                "image/png" -> ".png"
+                "image/webp" -> ".webp"
+                "image/heic", "image/heif" -> ".heic"
+                "audio/ogg" -> ".ogg"
+                "audio/wav" -> ".wav"
+                "audio/mp4", "audio/m4a" -> ".m4a"
+                else -> ".bin"
+            }
 }
 
 internal data class ReadableAttachment(
@@ -75,12 +94,35 @@ internal data class ReadableAttachment(
  */
 internal interface ReadableExportSnapshot {
     suspend fun <T> readScope(read: suspend () -> T): T = read()
-    suspend fun visitEntries(dates: ExportDates, visit: suspend (ReadableEntry) -> Unit)
-    suspend fun visitAttachments(dates: ExportDates, visit: suspend (ReadableAttachment) -> Unit)
-    suspend fun isSelectedAttachment(ref: ExportMediaRef, dates: ExportDates): Boolean
-    suspend fun visitNotes(dates: ExportDates, visit: suspend (ReadableNote) -> Unit)
-    suspend fun isMentioned(personId: String, dates: ExportDates): Boolean
-    suspend fun checkAvailable() { currentCoroutineContext().ensureActive() }
+
+    suspend fun visitEntries(
+        dates: ExportDates,
+        visit: suspend (ReadableEntry) -> Unit,
+    )
+
+    suspend fun visitAttachments(
+        dates: ExportDates,
+        visit: suspend (ReadableAttachment) -> Unit,
+    )
+
+    suspend fun isSelectedAttachment(
+        ref: ExportMediaRef,
+        dates: ExportDates,
+    ): Boolean
+
+    suspend fun visitNotes(
+        dates: ExportDates,
+        visit: suspend (ReadableNote) -> Unit,
+    )
+
+    suspend fun isMentioned(
+        personId: String,
+        dates: ExportDates,
+    ): Boolean
+
+    suspend fun checkAvailable() {
+        currentCoroutineContext().ensureActive()
+    }
 }
 
 internal data class ExportPreview(
@@ -91,15 +133,27 @@ internal data class ExportPreview(
     val privateNoteCount: Int,
 )
 
-internal data class ExportScopeStamp(val entries: String, val notes: String, val attachments: String)
+internal data class ExportScopeStamp(
+    val entries: String,
+    val notes: String,
+    val attachments: String,
+)
 
-internal data class ExportApproval(val preview: ExportPreview, val scope: ExportScopeStamp)
+internal data class ExportApproval(
+    val preview: ExportPreview,
+    val scope: ExportScopeStamp,
+)
 
 internal sealed interface ReadableExportResult {
     data object Empty : ReadableExportResult
+
     data object Cancelled : ReadableExportResult
+
     data object SelectionChanged : ReadableExportResult
-    data class Written(val entries: Int) : ReadableExportResult
+
+    data class Written(
+        val entries: Int,
+    ) : ReadableExportResult
 }
 
 internal class PreparedReadableExport private constructor(
@@ -112,13 +166,14 @@ internal class PreparedReadableExport private constructor(
     suspend fun writeConfirmed(openDestination: () -> OutputStream?): ReadableExportResult {
         if (preview.entryCount == 0) return ReadableExportResult.Empty
         ExportOutput(openDestination).use { output ->
-            val skipped = snapshot.readScope {
-                snapshot.checkAvailable()
-                if (prepare(snapshot, selection).approval != approval) return@readScope ReadableExportResult.SelectionChanged
-                val zip = output.open() ?: return@readScope ReadableExportResult.Cancelled
-                zip.writeTextMembers()
-                null
-            }
+            val skipped =
+                snapshot.readScope {
+                    snapshot.checkAvailable()
+                    if (prepare(snapshot, selection).approval != approval) return@readScope ReadableExportResult.SelectionChanged
+                    val zip = output.open() ?: return@readScope ReadableExportResult.Cancelled
+                    zip.writeTextMembers()
+                    null
+                }
             if (skipped != null) return skipped
             if (selection.attachments) checkNotNull(output.zip).writeAttachments()
         }
@@ -129,7 +184,9 @@ internal class PreparedReadableExport private constructor(
     private suspend fun ZipOutputStream.writeTextMembers() {
         val heading = "Kladde Journal Export (${selection.dates.first} to ${selection.dates.last})"
         textMember("README.txt") {
-            line("Kladde readable export (${selection.dates.first} to ${selection.dates.last}). This archive is plaintext and CANNOT restore a vault.")
+            line(
+                "Kladde readable export (${selection.dates.first} to ${selection.dates.last}). This archive is plaintext and CANNOT restore a vault.",
+            )
         }
         textMember("journal.md") {
             line("# $heading")
@@ -150,8 +207,11 @@ internal class PreparedReadableExport private constructor(
                 if (e.tags.isNotEmpty()) line("*Tags:* ${e.tags.joinToString(" ")}")
                 if (e.body.isNotBlank()) line(e.body)
                 for (media in e.media) {
-                    if (media.kind == "image") line("![attachment](${media.archivePath})")
-                    else line("[audio attachment](${media.archivePath})")
+                    if (media.kind == "image") {
+                        line("![attachment](${media.archivePath})")
+                    } else {
+                        line("[audio attachment](${media.archivePath})")
+                    }
                 }
                 line()
             }
@@ -236,10 +296,15 @@ internal class PreparedReadableExport private constructor(
     }
 
     companion object {
-        fun fromApproval(snapshot: ReadableExportSnapshot, approval: ExportApproval) =
-            PreparedReadableExport(snapshot, approval)
+        fun fromApproval(
+            snapshot: ReadableExportSnapshot,
+            approval: ExportApproval,
+        ) = PreparedReadableExport(snapshot, approval)
 
-        suspend fun prepare(snapshot: ReadableExportSnapshot, selection: ExportSelection): PreparedReadableExport {
+        suspend fun prepare(
+            snapshot: ReadableExportSnapshot,
+            selection: ExportSelection,
+        ): PreparedReadableExport {
             val entriesStamp = ScopeDigest()
             val attachmentsStamp = ScopeDigest()
             val notesStamp = ScopeDigest()
@@ -271,13 +336,16 @@ internal class PreparedReadableExport private constructor(
     }
 }
 
-private class ExportOutput(private val destination: () -> OutputStream?) : Closeable {
+private class ExportOutput(
+    private val destination: () -> OutputStream?,
+) : Closeable {
     var zip: ZipOutputStream? = null
         private set
 
-    fun open(): ZipOutputStream? = destination()?.let {
-        ZipOutputStream(BufferedOutputStream(it, 64 * 1024)).also { stream -> zip = stream }
-    }
+    fun open(): ZipOutputStream? =
+        destination()?.let {
+            ZipOutputStream(BufferedOutputStream(it, 64 * 1024)).also { stream -> zip = stream }
+        }
 
     override fun close() {
         zip?.close()
@@ -286,6 +354,7 @@ private class ExportOutput(private val destination: () -> OutputStream?) : Close
 
 private val exportJson = Json { encodeDefaults = true }
 private val entryOrder = compareBy(ReadableEntry::day, ReadableEntry::occurredMs, ReadableEntry::id)
+
 private suspend fun ReadableExportSnapshot.projectEntries(
     selection: ExportSelection,
     visit: suspend (ExportedEntry) -> Unit,
@@ -298,18 +367,30 @@ private suspend fun ReadableExportSnapshot.projectEntries(
             throw IOException("Export rows are not in stable order.")
         }
         previous = entry
-        visit(ExportedEntry(
-            entry.id, entry.day.toString(), entry.occurredMs, entry.zoneId, entry.body,
-            entry.mood.takeIf { selection.moods },
-            entry.parent?.takeIf { it.day in selection.dates }?.id,
-            entry.people, entry.tags, entry.manualPlaceLabel?.let { ExportedPlace(it) },
-            if (selection.attachments) entry.media.map {
-                if (!isSelectedAttachment(it, selection.dates)) {
-                    throw IOException("A requested attachment is no longer available.")
-                }
-                ExportedMediaRef(it.id.toString(), it.kind, it.mime, it.archivePath)
-            } else emptyList(),
-        ))
+        visit(
+            ExportedEntry(
+                entry.id,
+                entry.day.toString(),
+                entry.occurredMs,
+                entry.zoneId,
+                entry.body,
+                entry.mood.takeIf { selection.moods },
+                entry.parent?.takeIf { it.day in selection.dates }?.id,
+                entry.people,
+                entry.tags,
+                entry.manualPlaceLabel?.let { ExportedPlace(it) },
+                if (selection.attachments) {
+                    entry.media.map {
+                        if (!isSelectedAttachment(it, selection.dates)) {
+                            throw IOException("A requested attachment is no longer available.")
+                        }
+                        ExportedMediaRef(it.id.toString(), it.kind, it.mime, it.archivePath)
+                    }
+                } else {
+                    emptyList()
+                },
+            ),
+        )
     }
 }
 
@@ -370,7 +451,10 @@ private class ScopeDigest {
     fun finish(): String = HexFormat.of().formatHex(digest.digest())
 }
 
-private inline fun ZipOutputStream.textMember(name: String, write: java.io.Writer.() -> Unit) {
+private inline fun ZipOutputStream.textMember(
+    name: String,
+    write: java.io.Writer.() -> Unit,
+) {
     putNextEntry(archiveMember(name))
     val writer = writer(Charsets.UTF_8).buffered()
     write(writer)
@@ -386,10 +470,18 @@ private fun java.io.Writer.line(text: String = "") {
 }
 
 @Serializable
-private data class ExportedPlace(val label: String, val source: String = "manual")
+private data class ExportedPlace(
+    val label: String,
+    val source: String = "manual",
+)
 
 @Serializable
-private data class ExportedMediaRef(val id: String, val kind: String, val mime: String, val archivePath: String)
+private data class ExportedMediaRef(
+    val id: String,
+    val kind: String,
+    val mime: String,
+    val archivePath: String,
+)
 
 @Serializable
 private data class ExportedEntry(

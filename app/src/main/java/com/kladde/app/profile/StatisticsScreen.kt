@@ -95,18 +95,24 @@ internal fun StatisticsScreen(
         ) {
             item("month") {
                 Row(
-                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     FloatingIconButton(
-                        { onMonth(previous) }, stringResource(R.string.profile_stats_previous), enabled = previous.year >= 1,
+                        { onMonth(previous) },
+                        stringResource(R.string.profile_stats_previous),
+                        enabled = previous.year >= 1,
                     ) { DesignGlyph(DesignIcon.Back) }
                     BasicText(
-                        monthLabel.format(month), Modifier.weight(1f).semantics { heading() },
+                        monthLabel.format(month),
+                        Modifier.weight(1f).semantics { heading() },
                         KladdeTheme.typography.section.copy(color = colors.mainText, textAlign = TextAlign.Center),
                     )
                     FloatingIconButton(
-                        { onMonth(next) }, stringResource(R.string.profile_stats_next), enabled = next.year <= 9999,
+                        { onMonth(next) },
+                        stringResource(R.string.profile_stats_next),
+                        enabled = next.year <= 9999,
                     ) { DesignGlyph(DesignIcon.Chevron) }
                 }
             }
@@ -136,8 +142,9 @@ internal fun StatisticsScreen(
                 }
                 item("frequency") {
                     StatsSection(R.string.profile_stats_frequency)
-                    if (data.active.isEmpty()) StatsMessage(R.string.profile_stats_empty_month)
-                    else {
+                    if (data.active.isEmpty()) {
+                        StatsMessage(R.string.profile_stats_empty_month)
+                    } else {
                         ProfileFrequencyGraph(data.graph(), onDay)
                         StatsMessage(R.string.profile_stats_day_summary)
                     }
@@ -178,26 +185,31 @@ internal fun StatisticsScreen(
 }
 
 @Composable
-internal fun ProfileFrequencyGraph(values: List<ProfileDayCount>, onDay: (LocalDate) -> Unit) {
+internal fun ProfileFrequencyGraph(
+    values: List<ProfileDayCount>,
+    onDay: (LocalDate) -> Unit,
+) {
     if (values.isEmpty() || values.none { it.postCount > 0 }) return
     val colors = KladdeTheme.colors
     val maxCount = values.maxOf(ProfileDayCount::postCount)
     Canvas(
-        Modifier.fillMaxWidth().height(96.dp)
+        Modifier
+            .fillMaxWidth()
+            .height(96.dp)
             .pointerInput(values, onDay) {
                 detectTapGestures { tap ->
                     val index = (tap.x * values.size / size.width.coerceAtLeast(1)).toInt().coerceIn(values.indices)
                     values[index].takeIf { it.postCount > 0 }?.let { onDay(it.day) }
                 }
-            }
-            .clearAndSetSemantics {},
+            }.clearAndSetSemantics {},
     ) {
         val pad = 7.dp.toPx()
         val step = size.width / values.size
         val graph = Path()
-        val points = values.mapIndexed { index, day ->
-            Offset(step * (index + .5f), size.height - pad - (size.height - 2 * pad) * day.postCount / maxCount)
-        }
+        val points =
+            values.mapIndexed { index, day ->
+                Offset(step * (index + .5f), size.height - pad - (size.height - 2 * pad) * day.postCount / maxCount)
+            }
         points.forEachIndexed { index, point ->
             if (index == 0) graph.moveTo(point.x, point.y) else graph.lineTo(point.x, point.y)
         }
@@ -215,7 +227,8 @@ internal fun ProfileFrequencyGraph(values: List<ProfileDayCount>, onDay: (LocalD
 private fun StatsSection(label: Int) {
     KladdeHairline(Modifier.padding(top = 9.dp, bottom = 6.dp))
     BasicText(
-        stringResource(label), Modifier.semantics { heading() },
+        stringResource(label),
+        Modifier.semantics { heading() },
         KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText),
     )
 }
@@ -226,11 +239,18 @@ private fun StatsMessage(label: Int) {
 }
 
 @Composable
-private fun StatsResultRow(label: String, count: Int, onClick: () -> Unit) {
+private fun StatsResultRow(
+    label: String,
+    count: Int,
+    onClick: () -> Unit,
+) {
     val colors = KladdeTheme.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-            .clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = KladdeSpacing.minTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

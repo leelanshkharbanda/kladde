@@ -43,19 +43,20 @@ internal fun CalendarEventCountChip(
 ) {
     val colors = KladdeTheme.colors
     val label = pluralStringResource(R.plurals.calendar_event_count, count, count)
-    val base = modifier
-        .clip(RoundedCornerShape(999.dp))
-        .background(colors.pillEventsBg)
-        .let { m ->
-            if (onClick != null) {
-                m.heightIn(min = KladdeSpacing.minTouchTarget)
-                    .clickable(role = Role.Button, onClick = onClick)
-            } else {
-                m
-            }
-        }
-        .padding(horizontal = 12.dp, vertical = 6.dp)
-        .semantics(mergeDescendants = true) { contentDescription = label }
+    val base =
+        modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(colors.pillEventsBg)
+            .let { m ->
+                if (onClick != null) {
+                    m
+                        .heightIn(min = KladdeSpacing.minTouchTarget)
+                        .clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    m
+                }
+            }.padding(horizontal = 12.dp, vertical = 6.dp)
+            .semantics(mergeDescendants = true) { contentDescription = label }
 
     Row(
         modifier = base,
@@ -65,10 +66,11 @@ internal fun CalendarEventCountChip(
         DesignGlyph(DesignIcon.Calendar, 14.dp, colors.pillEventsFg)
         BasicText(
             text = label,
-            style = KladdeTheme.typography.chip.copy(
-                color = colors.pillEventsFg,
-                fontFeatureSettings = "tnum",
-            ),
+            style =
+                KladdeTheme.typography.chip.copy(
+                    color = colors.pillEventsFg,
+                    fontFeatureSettings = "tnum",
+                ),
         )
     }
 }
@@ -90,20 +92,21 @@ internal fun CalendarEventRow(
     val haptic = LocalHapticFeedback.current
     val allDayLabel = stringResource(R.string.calendar_event_all_day)
     val timeLabel = formatOccurrenceTime(occurrence.time, window, is24Hour, allDayLabel)
-    val title = occurrence.title?.takeIf(String::isNotBlank)
-        ?: stringResource(R.string.calendar_event_untitled)
+    val title =
+        occurrence.title?.takeIf(String::isNotBlank)
+            ?: stringResource(R.string.calendar_event_untitled)
     val openHint = stringResource(R.string.calendar_event_open_readonly)
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = KladdeSpacing.minTouchTarget)
-            .clickable(role = Role.Button, onClickLabel = openHint) {
-                if (tactile) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onOpen(occurrence.id)
-            }
-            .padding(vertical = 10.dp)
-            .semantics(mergeDescendants = true) {},
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = KladdeSpacing.minTouchTarget)
+                .clickable(role = Role.Button, onClickLabel = openHint) {
+                    if (tactile) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpen(occurrence.id)
+                }.padding(vertical = 10.dp)
+                .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -111,17 +114,19 @@ internal fun CalendarEventRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             BasicText(
                 text = title,
-                style = KladdeTheme.typography.rowTitle.copy(
-                    color = colors.mainText,
-                    fontWeight = FontWeight.Medium,
-                ),
+                style =
+                    KladdeTheme.typography.rowTitle.copy(
+                        color = colors.mainText,
+                        fontWeight = FontWeight.Medium,
+                    ),
             )
             BasicText(
                 text = timeLabel,
-                style = KladdeTheme.typography.secondary.copy(
-                    color = colors.secondaryText,
-                    fontFeatureSettings = "tnum",
-                ),
+                style =
+                    KladdeTheme.typography.secondary.copy(
+                        color = colors.secondaryText,
+                        fontFeatureSettings = "tnum",
+                    ),
             )
         }
     }
@@ -143,7 +148,10 @@ internal fun CalendarEventsSection(
 ) {
     val colors = KladdeTheme.colors
     when (result) {
-        CalendarResult.Disabled, CalendarResult.Requesting -> Unit
+        CalendarResult.Disabled, CalendarResult.Requesting -> {
+            Unit
+        }
+
         CalendarResult.Revoked -> {
             Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicText(
@@ -156,6 +164,7 @@ internal fun CalendarEventsSection(
                 )
             }
         }
+
         CalendarResult.Unavailable -> {
             Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BasicText(
@@ -168,6 +177,7 @@ internal fun CalendarEventsSection(
                 )
             }
         }
+
         is CalendarResult.Available -> {
             if (result.value.isEmpty()) return
             Column(modifier = modifier.fillMaxWidth()) {

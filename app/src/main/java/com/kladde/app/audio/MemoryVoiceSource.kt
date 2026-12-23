@@ -6,18 +6,22 @@ import kotlinx.coroutines.ensureActive
 import java.io.IOException
 import java.io.InputStream
 
-internal class MemoryVoiceSource(byteCount: Long) : MediaDataSource() {
-    private var bytes = ByteArray(
-        byteCount.takeIf { it in 1L..(VOICE_PCM_LIMIT + VOICE_HEADER_SIZE).toLong() }?.toInt()
-            ?: throw IOException("Voice clip exceeds the player limit"),
-    )
+internal class MemoryVoiceSource(
+    byteCount: Long,
+) : MediaDataSource() {
+    private var bytes =
+        ByteArray(
+            byteCount.takeIf { it in 1L..(VOICE_PCM_LIMIT + VOICE_HEADER_SIZE).toLong() }?.toInt()
+                ?: throw IOException("Voice clip exceeds the player limit"),
+        )
     private var closed = false
 
     suspend fun load(stream: InputStream) {
-        val expected = synchronized(this) {
-            if (closed) throw IOException("Voice source closed")
-            bytes.size
-        }
+        val expected =
+            synchronized(this) {
+                if (closed) throw IOException("Voice source closed")
+                bytes.size
+            }
         val scratch = ByteArray(minOf(expected, 16 * 1_024))
         try {
             var position = 0
@@ -38,7 +42,12 @@ internal class MemoryVoiceSource(byteCount: Long) : MediaDataSource() {
     }
 
     @Synchronized
-    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+    override fun readAt(
+        position: Long,
+        buffer: ByteArray,
+        offset: Int,
+        size: Int,
+    ): Int {
         if (closed || position < 0) return -1
         if (size == 0) return 0
         if (position >= bytes.size) return -1

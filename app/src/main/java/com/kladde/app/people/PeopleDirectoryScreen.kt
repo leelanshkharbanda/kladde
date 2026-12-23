@@ -40,9 +40,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
+import com.kladde.app.database.JournalRules
 import com.kladde.app.design.AvatarBadge
 import com.kladde.app.design.CompactCountBadge
-import com.kladde.app.database.JournalRules
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingIconButton
@@ -66,9 +66,10 @@ internal fun PeopleDirectoryScreen(
     var query by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     val allPeople by remember(repository) { repository.observeDirectory("") }.collectAsState(initial = emptyList())
-    val filtered = remember(allPeople, query) {
-        filterPeopleDirectory(allPeople, query, JournalRules::normalizeKey)
-    }
+    val filtered =
+        remember(allPeople, query) {
+            filterPeopleDirectory(allPeople, query, JournalRules::normalizeKey)
+        }
     val colors = KladdeTheme.colors
 
     Box(
@@ -97,18 +98,22 @@ internal fun PeopleDirectoryScreen(
                 onValueChange = { if (it.length <= 64) query = it },
                 placeholder = { Text(stringResource(R.string.people_search_hint)) },
                 leadingIcon = { DesignGlyph(DesignIcon.Search, size = 18.dp, color = colors.secondaryText) },
-                trailingIcon = if (query.isNotEmpty()) {
-                    {
-                        TextButton(onClick = { query = "" }) {
-                            Text(stringResource(R.string.action_clear))
+                trailingIcon =
+                    if (query.isNotEmpty()) {
+                        {
+                            TextButton(onClick = { query = "" }) {
+                                Text(stringResource(R.string.action_clear))
+                            }
                         }
-                    }
-                } else null,
+                    } else {
+                        null
+                    },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = KladdeSpacing.screenGutter, vertical = 6.dp),
             )
             when {
                 allPeople.isEmpty() -> {
@@ -119,6 +124,7 @@ internal fun PeopleDirectoryScreen(
                         onAction = { adding = true },
                     )
                 }
+
                 filtered.isEmpty() -> {
                     Box(
                         Modifier
@@ -132,13 +138,15 @@ internal fun PeopleDirectoryScreen(
                         )
                     }
                 }
+
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            horizontal = KladdeSpacing.screenGutter,
-                            vertical = 10.dp,
-                        ),
+                        contentPadding =
+                            PaddingValues(
+                                horizontal = KladdeSpacing.screenGutter,
+                                vertical = 10.dp,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(filtered, key = { it.person.id }) { row ->
@@ -187,14 +195,15 @@ private fun PersonDirectoryRowCard(
     val shape = RoundedCornerShape(22.dp)
 
     FloatingPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pressScale(source, tick = true)
-            .clip(shape)
-            .clickable(interactionSource = source, role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                contentDescription = "${person.preferredLabel()}, @${person.handle}, $countLabel"
-            },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .pressScale(source, tick = true)
+                .clip(shape)
+                .clickable(interactionSource = source, role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "${person.preferredLabel()}, @${person.handle}, $countLabel"
+                },
         shape = shape,
         elevation = 2.dp,
     ) {

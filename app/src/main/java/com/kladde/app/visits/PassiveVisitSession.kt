@@ -14,10 +14,11 @@ internal data class PassiveObservation(
 )
 
 internal fun PassiveObservation.toVisitSample(registration: VisitRegistrationToken): VisitSample {
-    val operation = UUID.nameUUIDFromBytes(
-        "kladde-visit/v1:${registration.generation}:${registration.admissionRevision}:$fromBootNanos:${wallTime.epochSecond}:${wallTime.nano}"
-            .encodeToByteArray(),
-    )
+    val operation =
+        UUID.nameUUIDFromBytes(
+            "kladde-visit/v1:${registration.generation}:${registration.admissionRevision}:$fromBootNanos:${wallTime.epochSecond}:${wallTime.nano}"
+                .encodeToByteArray(),
+        )
     return VisitSample(operation, wallTime, zone, fix)
 }
 
@@ -79,8 +80,10 @@ internal class PassiveVisitSession(
         }
         if (registration == null) {
             val failedAccess = access().status
-            return stopAs(failedAccess.takeUnless { it == VisitCollectionStatus.PASSIVE_ONLY }
-                ?: VisitCollectionStatus.LOCATION_UNAVAILABLE)
+            return stopAs(
+                failedAccess.takeUnless { it == VisitCollectionStatus.PASSIVE_ONLY }
+                    ?: VisitCollectionStatus.LOCATION_UNAVAILABLE,
+            )
         }
         candidate.platform = registration
         val actual = access().status
@@ -94,8 +97,11 @@ internal class PassiveVisitSession(
     fun detachIfInvalidated() {
         val running = subscription ?: return
         val current = access().status
-        if (current != VisitCollectionStatus.PASSIVE_ONLY) stopAs(current)
-        else if (eligibleRegistration() != running.token) stopAs(VisitCollectionStatus.OFF)
+        if (current != VisitCollectionStatus.PASSIVE_ONLY) {
+            stopAs(current)
+        } else if (eligibleRegistration() != running.token) {
+            stopAs(VisitCollectionStatus.OFF)
+        }
     }
 
     fun isCurrent(input: VisitAdmission): Boolean = live == (input.registration to input.listenerEpoch)
@@ -113,7 +119,10 @@ internal class PassiveVisitSession(
         stopAs(VisitCollectionStatus.SINK_UNAVAILABLE)
     }
 
-    private fun offer(origin: Subscription, delivered: PassiveObservation) {
+    private fun offer(
+        origin: Subscription,
+        delivered: PassiveObservation,
+    ) {
         if (closed || subscription !== origin || origin.platform == null) return
         val current = access()
         if (!acceptsPassiveVisit(current, eligibleRegistration(), origin.token)) {
@@ -123,14 +132,17 @@ internal class PassiveVisitSession(
         if (delivered.fromBootNanos < origin.earliestNanos ||
             delivered.fromBootNanos <= origin.lastAcceptedNanos ||
             delivered.fromBootNanos > elapsedRealtimeNanos()
-        ) return
+        ) {
+            return
+        }
         origin.lastAcceptedNanos = delivered.fromBootNanos
         val sample = delivered.toVisitSample(origin.token)
-        val accepted = try {
-            sink.offer(VisitAdmission(origin.token, sample, origin.listenerEpoch))
-        } catch (_: IOException) {
-            false
-        }
+        val accepted =
+            try {
+                sink.offer(VisitAdmission(origin.token, sample, origin.listenerEpoch))
+            } catch (_: IOException) {
+                false
+            }
         if (!accepted) backpressure()
     }
 

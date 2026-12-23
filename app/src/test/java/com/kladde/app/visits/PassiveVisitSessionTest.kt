@@ -1,13 +1,13 @@
 package com.kladde.app.visits
 
-import java.io.Closeable
-import java.io.IOException
-import java.time.Instant
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.Closeable
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
 
 class PassiveVisitSessionTest {
     @Test
@@ -56,9 +56,22 @@ class PassiveVisitSessionTest {
         secondProcess.provider.callbacks.single()(platformFix)
         secondProcess.provider.callbacks.single()(platformFix.copy(fromBootNanos = 160))
 
-        val original = firstProcess.received.single().observation.operation
-        assertEquals(original, secondProcess.received.first().observation.operation)
-        assertNotEquals(original, secondProcess.received.last().observation.operation)
+        val original =
+            firstProcess.received
+                .single()
+                .observation.operation
+        assertEquals(
+            original,
+            secondProcess.received
+                .first()
+                .observation.operation,
+        )
+        assertNotEquals(
+            original,
+            secondProcess.received
+                .last()
+                .observation.operation,
+        )
     }
 
     @Test
@@ -127,6 +140,7 @@ class PassiveVisitSessionTest {
     private class FakeProvider : PassiveVisitProvider {
         val callbacks = mutableListOf<(PassiveObservation) -> Unit>()
         var removals = 0
+
         override fun observe(onFix: (PassiveObservation) -> Unit): Closeable {
             callbacks += onFix
             return Closeable { removals++ }
@@ -141,16 +155,19 @@ class PassiveVisitSessionTest {
         var sinkCanAccept = true
         var storageFailure = false
         val received = mutableListOf<VisitAdmission>()
-        val session = PassiveVisitSession(provider, { access }, { token }, { now }) { input ->
-            if (storageFailure) throw IOException("synthetic storage failure")
-            if (sinkCanAccept) received += input
-            sinkCanAccept
-        }
+        val session =
+            PassiveVisitSession(provider, { access }, { token }, { now }) { input ->
+                if (storageFailure) throw IOException("synthetic storage failure")
+                if (sinkCanAccept) received += input
+                sinkCanAccept
+            }
 
         fun sample(ticks: Long): PassiveObservation {
             now = 200L
             return PassiveObservation(
-                ticks, Instant.parse("2026-12-18T01:00:00Z"), ZoneId.of("UTC"),
+                ticks,
+                Instant.parse("2026-12-18T01:00:00Z"),
+                ZoneId.of("UTC"),
                 checkNotNull(VisitFix.coarse(1.2, 2.3, 180f)),
             )
         }

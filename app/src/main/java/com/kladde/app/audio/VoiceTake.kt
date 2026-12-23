@@ -36,29 +36,38 @@ internal class VoiceTake(
             private var position = 0
             private var consumed = false
 
-            override fun read(): Int = synchronized(take) {
-                checkReadable()
-                if (position == header.size + pcmSize) -1
-                else position++.let {
-                    (if (it < header.size) header[it] else pcm[it - header.size]).toInt() and 0xff
+            override fun read(): Int =
+                synchronized(take) {
+                    checkReadable()
+                    if (position == header.size + pcmSize) {
+                        -1
+                    } else {
+                        position++.let {
+                            (if (it < header.size) header[it] else pcm[it - header.size]).toInt() and 0xff
+                        }
+                    }
                 }
-            }
 
-            override fun read(out: ByteArray, offset: Int, length: Int): Int = synchronized(take) {
-                java.util.Objects.checkFromIndexSize(offset, length, out.size)
-                checkReadable()
-                if (length == 0) return 0
-                val count = minOf(length, header.size + pcmSize - position)
-                if (count == 0) return -1
-                val head = minOf(count, (header.size - position).coerceAtLeast(0))
-                if (head > 0) header.copyInto(out, offset, position, position + head)
-                if (head < count) {
-                    val pcmOffset = position + head - header.size
-                    pcm.copyInto(out, offset + head, pcmOffset, pcmOffset + count - head)
+            override fun read(
+                out: ByteArray,
+                offset: Int,
+                length: Int,
+            ): Int =
+                synchronized(take) {
+                    java.util.Objects.checkFromIndexSize(offset, length, out.size)
+                    checkReadable()
+                    if (length == 0) return 0
+                    val count = minOf(length, header.size + pcmSize - position)
+                    if (count == 0) return -1
+                    val head = minOf(count, (header.size - position).coerceAtLeast(0))
+                    if (head > 0) header.copyInto(out, offset, position, position + head)
+                    if (head < count) {
+                        val pcmOffset = position + head - header.size
+                        pcm.copyInto(out, offset + head, pcmOffset, pcmOffset + count - head)
+                    }
+                    position += count
+                    count
                 }
-                position += count
-                count
-            }
 
             override fun close() = synchronized(take) { consumed = true }
 
@@ -69,17 +78,21 @@ internal class VoiceTake(
     }
 }
 
-private fun waveHeader(size: Int) = ByteBuffer.allocate(VOICE_HEADER_SIZE).order(ByteOrder.LITTLE_ENDIAN).apply {
-    put("RIFF".encodeToByteArray())
-    putInt(size + 36)
-    put("WAVEfmt ".encodeToByteArray())
-    putInt(16)
-    putShort(1)
-    putShort(1)
-    putInt(VOICE_SAMPLE_RATE)
-    putInt(VOICE_SAMPLE_RATE * 2)
-    putShort(2)
-    putShort(16)
-    put("data".encodeToByteArray())
-    putInt(size)
-}.array()
+private fun waveHeader(size: Int) =
+    ByteBuffer
+        .allocate(VOICE_HEADER_SIZE)
+        .order(ByteOrder.LITTLE_ENDIAN)
+        .apply {
+            put("RIFF".encodeToByteArray())
+            putInt(size + 36)
+            put("WAVEfmt ".encodeToByteArray())
+            putInt(16)
+            putShort(1)
+            putShort(1)
+            putInt(VOICE_SAMPLE_RATE)
+            putInt(VOICE_SAMPLE_RATE * 2)
+            putShort(2)
+            putShort(16)
+            put("data".encodeToByteArray())
+            putInt(size)
+        }.array()

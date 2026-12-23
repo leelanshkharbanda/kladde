@@ -44,7 +44,10 @@ internal fun WeatherPill(
     onRetry: () -> Unit = {},
 ) {
     when (state) {
-        WeatherState.Hidden, WeatherState.NoLocation -> Unit
+        WeatherState.Hidden, WeatherState.NoLocation -> {
+            Unit
+        }
+
         is WeatherState.AmbiguousPlace -> {
             val haptics = LocalHapticFeedback.current
             val tactile = LocalTactile.current
@@ -61,16 +64,16 @@ internal fun WeatherPill(
                 state.places.forEach { place ->
                     val shape = RoundedCornerShape(999.dp)
                     Row(
-                        modifier = Modifier
-                            .heightIn(min = KladdeSpacing.minTouchTarget)
-                            .clip(shape)
-                            .background(KladdeTheme.colors.pillWeatherBg, shape)
-                            .border(1.dp, KladdeTheme.colors.controlOutline, shape)
-                            .clickable(role = Role.Button) {
-                                if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                onSelectPlace(place)
-                            }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        modifier =
+                            Modifier
+                                .heightIn(min = KladdeSpacing.minTouchTarget)
+                                .clip(shape)
+                                .background(KladdeTheme.colors.pillWeatherBg, shape)
+                                .border(1.dp, KladdeTheme.colors.controlOutline, shape)
+                                .clickable(role = Role.Button) {
+                                    if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    onSelectPlace(place)
+                                }.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicText(
@@ -81,6 +84,7 @@ internal fun WeatherPill(
                 }
             }
         }
+
         is WeatherState.Loading -> {
             StatusPill(
                 text = stringResource(R.string.weather_loading_place, state.place.label),
@@ -88,35 +92,38 @@ internal fun WeatherPill(
                 modifier = modifier,
             )
         }
+
         is WeatherState.Loaded -> {
             val range = formatWeatherRange(state.weather, unit)
             val condition = stringResource(range.condition.labelRes)
-            val pillText = stringResource(
-                R.string.weather_range_chip,
-                range.low,
-                range.high,
-                range.unitSymbol,
-            )
-            val description = stringResource(
-                R.string.weather_loaded_cd,
-                state.place.label,
-                condition,
-                range.low,
-                range.high,
-                range.unitSymbol,
-                OPEN_METEO_ATTRIBUTION,
-            )
+            val pillText =
+                stringResource(
+                    R.string.weather_range_chip,
+                    range.low,
+                    range.high,
+                    range.unitSymbol,
+                )
+            val description =
+                stringResource(
+                    R.string.weather_loaded_cd,
+                    state.place.label,
+                    condition,
+                    range.low,
+                    range.high,
+                    range.unitSymbol,
+                    OPEN_METEO_ATTRIBUTION,
+                )
             val shape = RoundedCornerShape(999.dp)
             Row(
-                modifier = modifier
-                    .heightIn(min = 36.dp)
-                    .clip(shape)
-                    .background(KladdeTheme.colors.pillWeatherBg, shape)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = description
-                        liveRegion = LiveRegionMode.Polite
-                    }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier =
+                    modifier
+                        .heightIn(min = 36.dp)
+                        .clip(shape)
+                        .background(KladdeTheme.colors.pillWeatherBg, shape)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = description
+                            liveRegion = LiveRegionMode.Polite
+                        }.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -130,22 +137,27 @@ internal fun WeatherPill(
                 )
             }
         }
+
         is WeatherState.MissingData -> {
             val text = stringResource(R.string.weather_missing_place, state.place.label)
             StatusPill(text = text, description = text, modifier = modifier)
         }
+
         is WeatherState.Offline -> {
             val text = stringResource(R.string.weather_offline_place, state.place.label)
             StatusPill(text = text, description = text, modifier = modifier, onRetry = onRetry)
         }
+
         is WeatherState.Timeout -> {
             val text = stringResource(R.string.weather_timeout_place, state.place.label)
             StatusPill(text = text, description = text, modifier = modifier, onRetry = onRetry)
         }
+
         is WeatherState.Throttled -> {
             val text = stringResource(R.string.weather_throttled_place, state.place.label)
             StatusPill(text = text, description = text, modifier = modifier)
         }
+
         is WeatherState.Unavailable -> {
             val text = stringResource(R.string.weather_unavailable_place, state.place.label)
             StatusPill(text = text, description = text, modifier = modifier, onRetry = onRetry)
@@ -163,24 +175,28 @@ private fun StatusPill(
     val haptics = LocalHapticFeedback.current
     val tactile = LocalTactile.current
     val shape = RoundedCornerShape(999.dp)
-    val base = modifier
-        .heightIn(min = if (onRetry != null) KladdeSpacing.minTouchTarget else 36.dp)
-        .clip(shape)
-        .background(KladdeTheme.colors.pillWeatherBg, shape)
-    val interactive = if (onRetry != null) {
-        val retryLabel = stringResource(R.string.weather_retry)
-        base.clickable(role = Role.Button, onClickLabel = retryLabel) {
-            if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onRetry()
-        }
-    } else base
-    Row(
-        modifier = interactive
-            .semantics(mergeDescendants = true) {
-                contentDescription = description
-                liveRegion = LiveRegionMode.Polite
+    val base =
+        modifier
+            .heightIn(min = if (onRetry != null) KladdeSpacing.minTouchTarget else 36.dp)
+            .clip(shape)
+            .background(KladdeTheme.colors.pillWeatherBg, shape)
+    val interactive =
+        if (onRetry != null) {
+            val retryLabel = stringResource(R.string.weather_retry)
+            base.clickable(role = Role.Button, onClickLabel = retryLabel) {
+                if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onRetry()
             }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+        } else {
+            base
+        }
+    Row(
+        modifier =
+            interactive
+                .semantics(mergeDescendants = true) {
+                    contentDescription = description
+                    liveRegion = LiveRegionMode.Polite
+                }.padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

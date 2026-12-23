@@ -33,19 +33,30 @@ internal class AndroidBackupDocument private constructor(
         return resolver.openOutputStream(uri, "w") ?: throw IOException("Document is not writable")
     }
 
-    override fun reopenInput(): InputStream =
-        resolver.openInputStream(uri) ?: throw IOException("Document is not readable")
+    override fun reopenInput(): InputStream = resolver.openInputStream(uri) ?: throw IOException("Document is not readable")
 
     fun displayName(): String? =
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (!cursor.moveToFirst() || cursor.isNull(0)) null
-            else cursor.getString(0).take(180).map { if (it.isISOControl()) ' ' else it }.joinToString("").trim().ifEmpty { null }
+            if (!cursor.moveToFirst() || cursor.isNull(0)) {
+                null
+            } else {
+                cursor
+                    .getString(0)
+                    .take(180)
+                    .map { if (it.isISOControl()) ' ' else it }
+                    .joinToString("")
+                    .trim()
+                    .ifEmpty { null }
+            }
         }
 
     fun removeIncomplete(): Boolean = confirmedNew && DocumentsContract.deleteDocument(resolver, uri)
 
     companion object {
-        fun fromCreatedDocument(context: Context, uri: Uri?): AndroidBackupDocument? {
+        fun fromCreatedDocument(
+            context: Context,
+            uri: Uri?,
+        ): AndroidBackupDocument? {
             if (uri?.scheme != ContentResolver.SCHEME_CONTENT || !DocumentsContract.isDocumentUri(context, uri)) return null
             return AndroidBackupDocument(context.contentResolver, uri)
         }

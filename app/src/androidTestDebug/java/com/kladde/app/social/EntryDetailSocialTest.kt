@@ -37,10 +37,12 @@ class EntryDetailSocialTest {
 
     @Test
     fun detailAndMenuUpdateTheBookmarkAndReplyingFromAChildSelectsTheSavedRoot() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
-            KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val root = entry("d7ef1f89-4f56-4a3b-8e54-67ba1ef4f3bd", "Synthetic root")
@@ -57,12 +59,21 @@ class EntryDetailSocialTest {
             val selected = mutableStateOf(root.id)
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) EntryDetailScreen(
-                        selected.value, detail, entries, onClose = {}, onEdit = {},
-                        social = social,
-                        onOpenRelatedEntry = { opened += it; selected.value = it },
-                        onReply = { replyRoots += it },
-                    )
+                    if (visible.value) {
+                        EntryDetailScreen(
+                            selected.value,
+                            detail,
+                            entries,
+                            onClose = {},
+                            onEdit = {},
+                            social = social,
+                            onOpenRelatedEntry = {
+                                opened += it
+                                selected.value = it
+                            },
+                            onReply = { replyRoots += it },
+                        )
+                    }
                 }
             }
             val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -97,10 +108,12 @@ class EntryDetailSocialTest {
 
     @Test
     fun replyEditorStopsShowingItsQuoteAndWriterWhenTheSavedRootDisappears() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
-            KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val root = entry("d7ef1f89-4f56-4a3b-8e54-67ba1ef4f3bd", "Synthetic root awaiting a reply")
@@ -110,8 +123,10 @@ class EntryDetailSocialTest {
             var closed = false
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) EntryReplyScreen(root.id, entries, onClose = { closed = true }) {
-                        Text(writer)
+                    if (visible.value) {
+                        EntryReplyScreen(root.id, entries, onClose = { closed = true }) {
+                            Text(writer)
+                        }
                     }
                 }
             }
@@ -134,9 +149,20 @@ class EntryDetailSocialTest {
         }
     }
 
-    private fun entry(id: String, body: String, parent: String? = null) = EntryEntity(
-        id = id, body = body, occurredMs = 1_796_922_600_000L, zoneId = "Europe/Berlin",
-        offsetSec = 3600, localDay = "2026-12-10", minute = 1090, parentId = parent,
-        createdMs = 1_796_922_600_000L, updatedMs = 1_796_922_600_000L,
+    private fun entry(
+        id: String,
+        body: String,
+        parent: String? = null,
+    ) = EntryEntity(
+        id = id,
+        body = body,
+        occurredMs = 1_796_922_600_000L,
+        zoneId = "Europe/Berlin",
+        offsetSec = 3600,
+        localDay = "2026-12-10",
+        minute = 1090,
+        parentId = parent,
+        createdMs = 1_796_922_600_000L,
+        updatedMs = 1_796_922_600_000L,
     )
 }

@@ -56,29 +56,37 @@ internal fun ComposerDialogs(
         return
     }
     when (panel) {
-        null -> Unit
-        ComposerPanel.Add -> AlertDialog(
-            onDismissRequest = onClose,
-            title = { Text(stringResource(R.string.composer_add)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    ComposerDialogButton(R.string.composer_camera) {
-                        if (onCamera != null) onCamera() else onUnsupported(R.string.composer_camera)
+        null -> {
+            Unit
+        }
+
+        ComposerPanel.Add -> {
+            AlertDialog(
+                onDismissRequest = onClose,
+                title = { Text(stringResource(R.string.composer_add)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        ComposerDialogButton(R.string.composer_camera) {
+                            if (onCamera != null) onCamera() else onUnsupported(R.string.composer_camera)
+                        }
+                        onLibrary?.let { ComposerDialogButton(R.string.composer_library, it) }
+                        if (chooseDateInAdd) {
+                            ComposerDialogButton(R.string.composer_date) {
+                                if (onOpenDateTime != null) onOpenDateTime() else onUnsupported(R.string.composer_date)
+                            }
+                        }
+                        ComposerDialogButton(R.string.composer_place) {
+                            if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
+                        }
+                        ComposerDialogButton(R.string.composer_mention, onMention)
+                        if (canSave) ComposerDialogButton(R.string.composer_save_now, onSaveNow)
+                        if (hasDraft) ComposerDialogButton(R.string.composer_discard, onAskDiscard)
                     }
-                    onLibrary?.let { ComposerDialogButton(R.string.composer_library, it) }
-                    if (chooseDateInAdd) ComposerDialogButton(R.string.composer_date) {
-                        if (onOpenDateTime != null) onOpenDateTime() else onUnsupported(R.string.composer_date)
-                    }
-                    ComposerDialogButton(R.string.composer_place) {
-                        if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
-                    }
-                    ComposerDialogButton(R.string.composer_mention, onMention)
-                    if (canSave) ComposerDialogButton(R.string.composer_save_now, onSaveNow)
-                    if (hasDraft) ComposerDialogButton(R.string.composer_discard, onAskDiscard)
-                }
-            },
-            confirmButton = { ComposerDialogButton(R.string.action_cancel, onClose) },
-        )
+                },
+                confirmButton = { ComposerDialogButton(R.string.action_cancel, onClose) },
+            )
+        }
+
         ComposerPanel.DateTime -> {
             if (moment != null && onApplyMoment != null) {
                 DateTimePickerDialog(
@@ -89,6 +97,7 @@ internal fun ComposerDialogs(
                 )
             }
         }
+
         ComposerPanel.Place -> {
             if (onApplyPlace != null) {
                 PlacePickerDialog(
@@ -103,6 +112,7 @@ internal fun ComposerDialogs(
                 )
             }
         }
+
         is ComposerPanel.Mood -> {
             val prompting = panel.prompts != null
             MoodChoiceSheet(
@@ -120,7 +130,11 @@ internal fun ComposerDialogs(
                 }
             }
         }
-        is ComposerPanel.Tags -> Unit
+
+        is ComposerPanel.Tags -> {
+            Unit
+        }
+
         ComposerPanel.Discard, is ComposerPanel.Replace -> {
             val replace = panel is ComposerPanel.Replace
             AlertDialog(
@@ -139,6 +153,9 @@ internal fun ComposerDialogs(
 }
 
 @Composable
-private fun ComposerDialogButton(label: Int, onClick: () -> Unit) {
+private fun ComposerDialogButton(
+    label: Int,
+    onClick: () -> Unit,
+) {
     TextButton(onClick) { Text(stringResource(label)) }
 }

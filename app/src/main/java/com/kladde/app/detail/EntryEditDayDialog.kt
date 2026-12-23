@@ -38,13 +38,18 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EntryEditDayDialog(moment: EntryMoment, onCancel: () -> Unit, onApply: (EntryMoment) -> Unit) {
+internal fun EntryEditDayDialog(
+    moment: EntryMoment,
+    onCancel: () -> Unit,
+    onApply: (EntryMoment) -> Unit,
+) {
     val day = LocalDate.parse(moment.localDay)
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        yearRange = minOf(day.year, 1900)..maxOf(day.year, 2100),
-        initialDisplayMode = if (LocalDensity.current.fontScale > 1.3f) DisplayMode.Input else DisplayMode.Picker,
-    )
+    val state =
+        rememberDatePickerState(
+            initialSelectedDateMillis = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            yearRange = minOf(day.year, 1900)..maxOf(day.year, 2100),
+            initialDisplayMode = if (LocalDensity.current.fontScale > 1.3f) DisplayMode.Input else DisplayMode.Picker,
+        )
     val selection = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate() }
     var chosenOffset by remember(selection) { mutableStateOf<ZoneOffset?>(null) }
     val choices = selection?.takeIf { it != day }?.let { moment.editOffsetsOn(it) }.orEmpty()
@@ -90,10 +95,11 @@ internal fun EntryEditDayDialog(moment: EntryMoment, onCancel: () -> Unit, onApp
     }
 }
 
-internal fun EntryMoment.editOnDay(day: LocalDate, chosenOffset: ZoneOffset? = null): EntryMoment? =
-    if (day.toString() == localDay) this else EntryMoment.fromLocal(day, savedWallTime(), ZoneId.of(zoneId), chosenOffset)
+internal fun EntryMoment.editOnDay(
+    day: LocalDate,
+    chosenOffset: ZoneOffset? = null,
+): EntryMoment? = if (day.toString() == localDay) this else EntryMoment.fromLocal(day, savedWallTime(), ZoneId.of(zoneId), chosenOffset)
 
 private fun EntryMoment.editOffsetsOn(day: LocalDate) = ZoneId.of(zoneId).rules.getValidOffsets(day.atTime(savedWallTime()))
 
-private fun EntryMoment.savedWallTime() =
-    Instant.ofEpochMilli(occurredMs).atOffset(ZoneOffset.ofTotalSeconds(offsetSec)).toLocalTime()
+private fun EntryMoment.savedWallTime() = Instant.ofEpochMilli(occurredMs).atOffset(ZoneOffset.ofTotalSeconds(offsetSec)).toLocalTime()

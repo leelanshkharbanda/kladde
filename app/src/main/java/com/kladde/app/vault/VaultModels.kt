@@ -16,7 +16,9 @@ enum class RecoveryReason {
     OPEN_FAILED,
 }
 
-enum class LockTimeout(val graceMs: Long) {
+enum class LockTimeout(
+    val graceMs: Long,
+) {
     IMMEDIATE(0),
     THIRTY_SECONDS(30_000),
     ONE_MINUTE(60_000),
@@ -29,9 +31,20 @@ enum class VaultOpenMode { CREATE, EXISTING }
 
 sealed interface VaultState {
     data object New : VaultState
-    data class Locked(val generationId: String, val lastError: VaultError? = null) : VaultState
-    data class Opening(val generationId: String) : VaultState
-    data class Open(val session: VaultSession) : VaultState
+
+    data class Locked(
+        val generationId: String,
+        val lastError: VaultError? = null,
+    ) : VaultState
+
+    data class Opening(
+        val generationId: String,
+    ) : VaultState
+
+    data class Open(
+        val session: VaultSession,
+    ) : VaultState
+
     data class RecoveryRequired(
         val reason: RecoveryReason,
         val generationId: String?,
@@ -40,7 +53,10 @@ sealed interface VaultState {
 }
 
 @Serializable
-data class WrappedSecret(val ciphertextBase64: String, val ivBase64: String)
+data class WrappedSecret(
+    val ciphertextBase64: String,
+    val ivBase64: String,
+)
 
 @Serializable
 data class WrappedVaultMetadata(
@@ -58,18 +74,32 @@ data class WrappedVaultMetadata(
 
 sealed interface AuthResult {
     data object Success : AuthResult
+
     data object Cancelled : AuthResult
+
     data object NoCredential : AuthResult
+
     data object Failed : AuthResult
 }
 
-class KeyInvalidatedException(cause: Throwable? = null) : RuntimeException("Vault wrapping key invalidated", cause)
-class VaultAuthenticationException(cause: Throwable) : RuntimeException("Fresh vault authentication required", cause)
+class KeyInvalidatedException(
+    cause: Throwable? = null,
+) : RuntimeException("Vault wrapping key invalidated", cause)
+
+class VaultAuthenticationException(
+    cause: Throwable,
+) : RuntimeException("Fresh vault authentication required", cause)
+
 class VaultSchemaTooNewException : RuntimeException("Update Kladde to open this vault")
+
 class VaultDataMissingException : RuntimeException("Existing vault data is missing")
 
 sealed interface MetadataReadResult {
     data object Missing : MetadataReadResult
-    data class Present(val metadata: WrappedVaultMetadata) : MetadataReadResult
+
+    data class Present(
+        val metadata: WrappedVaultMetadata,
+    ) : MetadataReadResult
+
     data object Corrupt : MetadataReadResult
 }

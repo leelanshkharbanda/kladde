@@ -61,33 +61,45 @@ internal fun JournalEntryLinks(
     val canPreview = enabled && source?.access == SourceAccess.READY
     val linkColor = KladdeTheme.colors.accent
     Text(
-        text = buildAnnotatedString {
-            append(body)
-            if (enabled) links.forEach { link ->
-                addLink(
-                    LinkAnnotation.Clickable(
-                        tag = "journal-web-link",
-                        styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
-                        linkInteractionListener = { openTarget = link; openFailed = false },
-                    ),
-                    link.start, link.end,
-                )
-            }
-        },
+        text =
+            buildAnnotatedString {
+                append(body)
+                if (enabled) {
+                    links.forEach { link ->
+                        addLink(
+                            LinkAnnotation.Clickable(
+                                tag = "journal-web-link",
+                                styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
+                                linkInteractionListener = {
+                                    openTarget = link
+                                    openFailed = false
+                                },
+                            ),
+                            link.start,
+                            link.end,
+                        )
+                    }
+                }
+            },
         style = bodyStyle,
         color = bodyColor,
     )
     if (openFailed) Text(stringResource(R.string.link_open_unavailable))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (link in links.distinctBy(JournalLink::url).take(maxPreviewLinks)) key(revision, link.url, source?.revision) {
-            Text(link.host, style = KladdeTheme.typography.secondary)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    enabled = enabled,
-                    onClick = { openTarget = link; openFailed = false },
-                ) { Text(stringResource(R.string.link_view_destination)) }
-                if (canPreview && previewDestination(link.url) != null) {
-                    PreviewAction(link, previews)
+        for (link in links.distinctBy(JournalLink::url).take(MAX_PREVIEW_LINKS)) {
+            key(revision, link.url, source?.revision) {
+                Text(link.host, style = KladdeTheme.typography.secondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        enabled = enabled,
+                        onClick = {
+                            openTarget = link
+                            openFailed = false
+                        },
+                    ) { Text(stringResource(R.string.link_view_destination)) }
+                    if (canPreview && previewDestination(link.url) != null) {
+                        PreviewAction(link, previews)
+                    }
                 }
             }
         }
@@ -111,7 +123,10 @@ internal fun JournalEntryLinks(
 }
 
 @Composable
-private fun PreviewAction(link: JournalLink, previews: LinkPreviewSession) {
+private fun PreviewAction(
+    link: JournalLink,
+    previews: LinkPreviewSession,
+) {
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -125,10 +140,13 @@ private fun PreviewAction(link: JournalLink, previews: LinkPreviewSession) {
     }
     Column(Modifier.fillMaxWidth()) {
         when {
-            loading -> Text(
-                stringResource(R.string.link_preview_loading),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            loading -> {
+                Text(
+                    stringResource(R.string.link_preview_loading),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+
             card != null -> {
                 card.thumbnail?.let {
                     Image(it, contentDescription = null, modifier = Modifier.heightIn(max = 104.dp).padding(bottom = 6.dp))
@@ -136,6 +154,7 @@ private fun PreviewAction(link: JournalLink, previews: LinkPreviewSession) {
                 Text(card.title, style = KladdeTheme.typography.rowTitle)
                 card.description?.let { Text(it, style = KladdeTheme.typography.secondary) }
             }
+
             else -> {
                 if (result == LinkPreviewResult.Unavailable) Text(stringResource(R.string.link_preview_failed))
                 TextButton(onClick = { asking = true }) { Text(stringResource(R.string.link_fetch_preview)) }

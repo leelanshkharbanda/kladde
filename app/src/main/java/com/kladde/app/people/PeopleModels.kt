@@ -16,7 +16,10 @@ internal data class PersonHistoryEntry(
     val mood: Int?,
 )
 
-internal data class PersonHistoryBody(val id: String, val body: String)
+internal data class PersonHistoryBody(
+    val id: String,
+    val body: String,
+)
 
 internal data class PersonDeletionPreview(
     val person: PersonEntity,
@@ -29,13 +32,24 @@ internal data class PersonDeletionPreview(
 
 internal sealed interface PersonDeleteResult {
     data object Deleted : PersonDeleteResult
+
     data object Missing : PersonDeleteResult
-    data class ReviewAgain(val preview: PersonDeletionPreview) : PersonDeleteResult
+
+    data class ReviewAgain(
+        val preview: PersonDeletionPreview,
+    ) : PersonDeleteResult
 }
 
 internal sealed interface PersonWriteResult {
-    data class Saved(val personId: String) : PersonWriteResult
-    data class HandleTaken(val existingPersonId: String) : PersonWriteResult
+    data class Saved(
+        val personId: String,
+    ) : PersonWriteResult
+
+    data class HandleTaken(
+        val existingPersonId: String,
+    ) : PersonWriteResult
+
     data object InvalidHandle : PersonWriteResult
+
     data object Missing : PersonWriteResult
 }

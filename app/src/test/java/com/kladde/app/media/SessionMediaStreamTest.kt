@@ -20,28 +20,34 @@ class SessionMediaStreamTest {
             VaultSession("fixture", ByteArray(32)).use { session ->
                 val blocked = CountDownLatch(1)
                 val resume = CountDownLatch(1)
-                val source = object : InputStream() {
-                    override fun read(): Int {
-                        blocked.countDown()
-                        check(resume.await(5, SECONDS))
-                        return 41
-                    }
+                val source =
+                    object : InputStream() {
+                        override fun read(): Int {
+                            blocked.countDown()
+                            check(resume.await(5, SECONDS))
+                            return 41
+                        }
 
-                    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-                        buffer[offset] = 41
-                        blocked.countDown()
-                        check(resume.await(5, SECONDS))
-                        return 1
+                        override fun read(
+                            buffer: ByteArray,
+                            offset: Int,
+                            length: Int,
+                        ): Int {
+                            buffer[offset] = 41
+                            blocked.countDown()
+                            check(resume.await(5, SECONDS))
+                            return 1
+                        }
                     }
-                }
                 val reader = SessionMediaStream(session, source) {}
                 session.registerResource(reader)
                 val destination = byteArrayOf(12, 13, 14)
                 val worker = Executors.newSingleThreadExecutor()
                 try {
-                    val outcome = worker.submit<Result<Int>> {
-                        runCatching { if (singleByte) reader.read() else reader.read(destination, 1, 1) }
-                    }
+                    val outcome =
+                        worker.submit<Result<Int>> {
+                            runCatching { if (singleByte) reader.read() else reader.read(destination, 1, 1) }
+                        }
                     assertTrue(blocked.await(5, SECONDS))
                     session.close()
                     resume.countDown()
@@ -72,12 +78,14 @@ class SessionMediaStreamTest {
         VaultSession("fixture", ByteArray(32)).use { session ->
             val released = AtomicInteger()
             val closed = AtomicInteger()
-            val source = object : InputStream() {
-                override fun read(): Int = 7
-                override fun close() {
-                    closed.incrementAndGet()
+            val source =
+                object : InputStream() {
+                    override fun read(): Int = 7
+
+                    override fun close() {
+                        closed.incrementAndGet()
+                    }
                 }
-            }
             val reader = SessionMediaStream(session, source) { released.incrementAndGet() }
             reader.close()
             reader.close()
@@ -91,17 +99,22 @@ class SessionMediaStreamTest {
     fun closedSessionNeverReadsFromSource() {
         val readCalled = AtomicInteger()
         val session = VaultSession("fixture", ByteArray(32))
-        val source = object : InputStream() {
-            override fun read(): Int {
-                readCalled.incrementAndGet()
-                return 7
-            }
+        val source =
+            object : InputStream() {
+                override fun read(): Int {
+                    readCalled.incrementAndGet()
+                    return 7
+                }
 
-            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-                readCalled.incrementAndGet()
-                return 1
+                override fun read(
+                    buffer: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ): Int {
+                    readCalled.incrementAndGet()
+                    return 1
+                }
             }
-        }
         val reader = SessionMediaStream(session, source) {}
         session.close()
         assertThrows(IOException::class.java) { reader.read() }

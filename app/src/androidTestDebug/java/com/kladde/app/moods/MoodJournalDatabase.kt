@@ -10,7 +10,9 @@ import java.io.File
 import java.security.SecureRandom
 import java.util.UUID
 
-internal class MoodJournalDatabase(private val context: Context) : Closeable {
+internal class MoodJournalDatabase(
+    private val context: Context,
+) : Closeable {
     private val generation = UUID.randomUUID().toString()
     private val name = "moods-$generation.db"
     private var session: VaultSession? = null

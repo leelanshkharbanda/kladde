@@ -14,7 +14,8 @@ class NavigationRouteContractTest {
         nav.receive(
             checkNotNull(
                 RouteSanitizer.fromExternalAction(
-                    "com.kladde.app.action.OPEN_ENTRY", "12345678-1234-1234-1234-123456789ABC",
+                    "com.kladde.app.action.OPEN_ENTRY",
+                    "12345678-1234-1234-1234-123456789ABC",
                 ),
             ),
         )

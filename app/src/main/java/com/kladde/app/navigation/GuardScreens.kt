@@ -51,20 +51,46 @@ internal fun KladdeGuardHost(
     privateDestination: @Composable (KladdeRoute) -> Unit,
 ) {
     when {
-        !present -> PrivacyCurtain()
-        presentationFailed -> CredentialLayout(stringResource(R.string.guard_recovery)) {
-            Notice(stringResource(R.string.guard_open_failed))
-            KladdePrimaryButton(label = stringResource(R.string.action_retry), onClick = onRetry)
+        !present -> {
+            PrivacyCurtain()
         }
-        showRestore && (vaultState is VaultState.New || vaultState is VaultState.RecoveryRequired) ->
+
+        presentationFailed -> {
+            CredentialLayout(stringResource(R.string.guard_recovery)) {
+                Notice(stringResource(R.string.guard_open_failed))
+                KladdePrimaryButton(label = stringResource(R.string.action_retry), onClick = onRetry)
+            }
+        }
+
+        showRestore && (vaultState is VaultState.New || vaultState is VaultState.RecoveryRequired) -> {
             restoreDestination()
-        vaultState is VaultState.New -> WelcomeScreen(onStart, onOpenRestore)
-        vaultState is VaultState.Locked -> LockScreen(vaultState.lastError, onUnlock)
-        vaultState is VaultState.RecoveryRequired -> RecoveryScreen(
-            vaultState.reason, vaultState.canRetry, onRetry, onSecuritySettings, onOpenRestore,
-        )
-        vaultState is VaultState.Open && privateRoute != null -> privateDestination(privateRoute)
-        else -> PrivacyCurtain()
+        }
+
+        vaultState is VaultState.New -> {
+            WelcomeScreen(onStart, onOpenRestore)
+        }
+
+        vaultState is VaultState.Locked -> {
+            LockScreen(vaultState.lastError, onUnlock)
+        }
+
+        vaultState is VaultState.RecoveryRequired -> {
+            RecoveryScreen(
+                vaultState.reason,
+                vaultState.canRetry,
+                onRetry,
+                onSecuritySettings,
+                onOpenRestore,
+            )
+        }
+
+        vaultState is VaultState.Open && privateRoute != null -> {
+            privateDestination(privateRoute)
+        }
+
+        else -> {
+            PrivacyCurtain()
+        }
     }
 }
 
@@ -79,7 +105,10 @@ private fun PrivacyCurtain() {
 }
 
 @Composable
-private fun LockScreen(error: VaultError?, onUnlock: () -> Unit) {
+private fun LockScreen(
+    error: VaultError?,
+    onUnlock: () -> Unit,
+) {
     CredentialLayout(stringResource(R.string.app_name)) {
         if (error != null) {
             Notice(
@@ -103,21 +132,28 @@ private fun RecoveryScreen(
     onOpenSecuritySettings: () -> Unit,
     onOpenRestore: () -> Unit,
 ) {
-    val securitySetup = reason == RecoveryReason.DEVICE_CREDENTIAL_REQUIRED ||
-        reason == RecoveryReason.DEVICE_CREDENTIAL_REMOVED
+    val securitySetup =
+        reason == RecoveryReason.DEVICE_CREDENTIAL_REQUIRED ||
+            reason == RecoveryReason.DEVICE_CREDENTIAL_REMOVED
     CredentialLayout(stringResource(R.string.guard_recovery)) {
         Notice(
             stringResource(
                 when (reason) {
                     RecoveryReason.DEVICE_CREDENTIAL_REQUIRED,
-                    RecoveryReason.DEVICE_CREDENTIAL_REMOVED -> R.string.guard_require_credential
+                    RecoveryReason.DEVICE_CREDENTIAL_REMOVED,
+                    -> R.string.guard_require_credential
+
                     RecoveryReason.AUTHENTICATION_UNAVAILABLE -> R.string.guard_auth_unavailable
+
                     RecoveryReason.KEY_INVALIDATED -> R.string.guard_key_unavailable
+
                     RecoveryReason.DATABASE_UPDATE_REQUIRED -> R.string.guard_database_update
+
                     RecoveryReason.METADATA_CORRUPT,
                     RecoveryReason.SETUP_INTERRUPTED,
                     RecoveryReason.DATA_FILE_MISSING,
-                    RecoveryReason.OPEN_FAILED -> R.string.guard_open_failed
+                    RecoveryReason.OPEN_FAILED,
+                    -> R.string.guard_open_failed
                 },
             ),
         )
@@ -127,14 +163,20 @@ private fun RecoveryScreen(
             KladdePrimaryButton(label = stringResource(R.string.action_retry), onClick = onRetry)
         }
         KladdeSecondaryButton(stringResource(R.string.guard_restore), onOpenRestore)
-
     }
 }
 
 @Composable
-private fun CredentialLayout(title: String, content: @Composable () -> Unit) {
+private fun CredentialLayout(
+    title: String,
+    content: @Composable () -> Unit,
+) {
     Box(
-        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding(),
+        Modifier
+            .fillMaxSize()
+            .background(KladdeTheme.colors.canvas)
+            .notebookDotGrid()
+            .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -163,13 +205,17 @@ private fun Notice(text: String) {
 }
 
 @Composable
-internal fun UnavailableRouteScreen(route: KladdeRoute, onBack: () -> Unit) {
-    val label = when (route) {
-        KladdeRoute.Composer -> R.string.guard_composer
-        is KladdeRoute.EntryDetail, is KladdeRoute.EntryRecording -> R.string.guard_entry
-        is KladdeRoute.DayDetail -> R.string.guard_day
-        else -> R.string.app_name
-    }
+internal fun UnavailableRouteScreen(
+    route: KladdeRoute,
+    onBack: () -> Unit,
+) {
+    val label =
+        when (route) {
+            KladdeRoute.Composer -> R.string.guard_composer
+            is KladdeRoute.EntryDetail, is KladdeRoute.EntryRecording -> R.string.guard_entry
+            is KladdeRoute.DayDetail -> R.string.guard_day
+            else -> R.string.app_name
+        }
     CredentialLayout(stringResource(label)) {
         Notice(stringResource(R.string.guard_destination_unavailable))
         KladdeSecondaryButton(label = stringResource(R.string.action_back), onClick = onBack)

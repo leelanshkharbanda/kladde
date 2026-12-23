@@ -43,11 +43,18 @@ internal fun CalendarSelectionSheet(
     KladdeChooserSheet(stringResource(R.string.calendar_select_title), onCancel = onClose) {
         BasicText(stringResource(R.string.calendar_select_explanation), style = KladdeTheme.typography.body)
         when (val result = found) {
-            null -> BasicText(stringResource(R.string.calendar_select_loading), style = KladdeTheme.typography.body)
+            null -> {
+                BasicText(stringResource(R.string.calendar_select_loading), style = KladdeTheme.typography.body)
+            }
+
             is CalendarResult.Available -> {
                 val calendars = result.value
                 var staged by remember(calendars, selections) {
-                    mutableStateOf(selections.selected.value.visibleAmong(calendars).ids)
+                    mutableStateOf(
+                        selections.selected.value
+                            .visibleAmong(calendars)
+                            .ids,
+                    )
                 }
                 var saving by remember { mutableStateOf(false) }
                 var failed by remember { mutableStateOf(false) }
@@ -57,7 +64,9 @@ internal fun CalendarSelectionSheet(
                 for ((index, calendar) in calendars.withIndex()) {
                     val checked = calendar.id in staged
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = KladdeSpacing.minTouchTarget)
                             .toggleable(checked, enabled = !saving, role = Role.Checkbox) { enabled ->
                                 staged = if (enabled) staged + calendar.id else staged - calendar.id
                                 failed = false
@@ -102,7 +111,10 @@ internal fun CalendarSelectionSheet(
                     }
                 })
             }
-            else -> BasicText(stringResource(R.string.calendar_select_unavailable), style = KladdeTheme.typography.body)
+
+            else -> {
+                BasicText(stringResource(R.string.calendar_select_unavailable), style = KladdeTheme.typography.body)
+            }
         }
     }
 }

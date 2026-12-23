@@ -9,8 +9,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextStyle
@@ -21,7 +21,6 @@ import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.design.KladdeTheme
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class LinkPresentationTest {
@@ -38,13 +38,14 @@ class LinkPresentationTest {
     fun confirmedOfflineLinkHandsExactUriToAndroidWithoutPreviewConsent() {
         val outbound = mutableListOf<Intent>()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val blocker = object : Instrumentation.ActivityMonitor() {
-            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
-                if (intent.action != Intent.ACTION_VIEW) return null
-                outbound += Intent(intent)
-                return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+        val blocker =
+            object : Instrumentation.ActivityMonitor() {
+                override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                    if (intent.action != Intent.ACTION_VIEW) return null
+                    outbound += Intent(intent)
+                    return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+                }
             }
-        }
         instrumentation.addMonitor(blocker)
         try {
             val frozen = "https://fixture.example.invalid/story?q=sample#section"
@@ -78,24 +79,33 @@ class LinkPresentationTest {
             instrumentation.removeMonitor(blocker)
         }
     }
+
     @Test
     fun disablingThePreviewSourceRemovesShownCardWithoutDisablingTheOriginalLink() {
         val source = JournalSource.LINK_PREVIEWS
-        val gate = runBlocking {
-            SourceConsentGate.open(object : SourceConsentStore {
-                override suspend fun enabled() = setOf(source)
-                override suspend fun write(source: JournalSource, enabled: Boolean) = Unit
-            }) { SourceAccess.READY }
-        }
+        val gate =
+            runBlocking {
+                SourceConsentGate.open(
+                    object : SourceConsentStore {
+                        override suspend fun enabled() = setOf(source)
+
+                        override suspend fun write(
+                            source: JournalSource,
+                            enabled: Boolean,
+                        ) = Unit
+                    },
+                ) { SourceAccess.READY }
+            }
         gate.setForeground(true)
         val endpoint = "https://fixture.example.invalid/story"
         val title = "Displayed synthetic preview"
         val sent = AtomicInteger()
-        val fixture = PreviewTransport { url, _, _ ->
-            assertEquals(endpoint, url.toString())
-            sent.incrementAndGet()
-            PreviewResponse(200, mime = "text/html", bytes = "<title>$title</title>".encodeToByteArray())
-        }
+        val fixture =
+            PreviewTransport { url, _, _ ->
+                assertEquals(endpoint, url.toString())
+                sent.incrementAndGet()
+                PreviewResponse(200, mime = "text/html", bytes = "<title>$title</title>".encodeToByteArray())
+            }
         val session = LinkPreviewSession(gate, LinkPreviewClient(fixture, decodeImage = { null }))
         try {
             compose.setContent {
@@ -125,5 +135,4 @@ class LinkPresentationTest {
             gate.close()
         }
     }
-
 }

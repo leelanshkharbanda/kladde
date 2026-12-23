@@ -12,7 +12,9 @@ internal data class PassiveVisitRegistration(
 )
 
 internal enum class PassiveDeliveryResult {
-    IGNORED, SAVED_TO_INBOX, STOP_PROVIDER,
+    IGNORED,
+    SAVED_TO_INBOX,
+    STOP_PROVIDER,
 }
 
 internal suspend fun acceptPassiveVisitDelivery(
@@ -35,7 +37,9 @@ internal suspend fun acceptPassiveVisitDelivery(
         observation.wallTime <= Instant.EPOCH ||
         observation.wallTime > now() ||
         access().status != VisitCollectionStatus.PASSIVE_ONLY
-    ) return PassiveDeliveryResult.IGNORED
+    ) {
+        return PassiveDeliveryResult.IGNORED
+    }
 
     val sample = observation.toVisitSample(token)
     val body = VisitCapturePayload.encode(sample)

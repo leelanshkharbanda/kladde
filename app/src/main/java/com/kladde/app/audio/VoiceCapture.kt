@@ -14,17 +14,31 @@ import java.io.Closeable
 
 internal sealed interface VoiceCaptureState {
     data object Idle : VoiceCaptureState
+
     data object Starting : VoiceCaptureState
-    data class Recording(val elapsedMs: Long) : VoiceCaptureState
-    data class Review(val durationMs: Long, val interrupted: Boolean, val saveFailed: Boolean = false) : VoiceCaptureState
+
+    data class Recording(
+        val elapsedMs: Long,
+    ) : VoiceCaptureState
+
+    data class Review(
+        val durationMs: Long,
+        val interrupted: Boolean,
+        val saveFailed: Boolean = false,
+    ) : VoiceCaptureState
+
     data object Saving : VoiceCaptureState
+
     data object Failed : VoiceCaptureState
 
     val hasUnkeptOutcome: Boolean
         get() = this is Review || this == Failed
 }
 
-internal data class VoiceCaptureView(val draft: DraftId? = null, val state: VoiceCaptureState = VoiceCaptureState.Idle) {
+internal data class VoiceCaptureView(
+    val draft: DraftId? = null,
+    val state: VoiceCaptureState = VoiceCaptureState.Idle,
+) {
     fun forDraft(id: DraftId?): VoiceCaptureState = if (draft == id) state else VoiceCaptureState.Idle
 }
 
@@ -32,7 +46,9 @@ internal interface VoiceRecording {
     enum class Read { ACTIVE, IDLE, ENDED, ERROR, FULL }
 
     fun read(): Read
+
     fun durationMs(): Long
+
     fun finish(keep: Boolean): VoiceTake?
 }
 
@@ -48,39 +64,43 @@ internal class VoiceCapture(
     val state = view.asStateFlow()
     private var status: VoiceCaptureState
         get() = view.value.state
-        set(value) { view.value = if (value == VoiceCaptureState.Idle) VoiceCaptureView() else view.value.copy(state = value) }
+        set(value) {
+            view.value = if (value == VoiceCaptureState.Idle) VoiceCaptureView() else view.value.copy(state = value)
+        }
     private var recorder: VoiceRecording? = null
     private var take: VoiceTake? = null
     private var pending = 0L
 
     fun start(draft: DraftId) {
-        val ticket = synchronized(monitor) {
-            if (!vault.isOpen || status == VoiceCaptureState.Saving) return
-            if (view.value.draft != null && view.value.draft != draft) clear()
-            if (status != VoiceCaptureState.Idle && status != VoiceCaptureState.Failed) return
-            view.value = VoiceCaptureView(draft, VoiceCaptureState.Starting)
-            ++pending
-        }
+        val ticket =
+            synchronized(monitor) {
+                if (!vault.isOpen || status == VoiceCaptureState.Saving) return
+                if (view.value.draft != null && view.value.draft != draft) clear()
+                if (status != VoiceCaptureState.Idle && status != VoiceCaptureState.Failed) return
+                view.value = VoiceCaptureView(draft, VoiceCaptureState.Starting)
+                ++pending
+            }
         vault.scope.launch {
-            val active = try {
-                openRecording({ finish(ticket, keep = true, interrupted = true) }) { candidate, activate ->
-                    synchronized(monitor) {
-                        if (!vault.isOpen || pending != ticket || status != VoiceCaptureState.Starting) {
-                            false
-                        } else {
-                            activate()
-                            recorder = candidate
-                            status = VoiceCaptureState.Recording(0)
-                            true
+            val active =
+                try {
+                    openRecording({ finish(ticket, keep = true, interrupted = true) }) { candidate, activate ->
+                        synchronized(monitor) {
+                            if (!vault.isOpen || pending != ticket || status != VoiceCaptureState.Starting) {
+                                false
+                            } else {
+                                activate()
+                                recorder = candidate
+                                status = VoiceCaptureState.Recording(0)
+                                true
+                            }
                         }
                     }
+                } catch (error: Throwable) {
+                    if (error is CancellationException) throw error
+                    fail(ticket)
+                    if (error !is Exception && error !is OutOfMemoryError) throw error
+                    return@launch
                 }
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                fail(ticket)
-                if (error !is Exception && error !is OutOfMemoryError) throw error
-                return@launch
-            }
             try {
                 while (currentCoroutineContext().isActive) {
                     when (active.read()) {
@@ -88,12 +108,20 @@ internal class VoiceCapture(
                             finish(ticket, keep = true, interrupted = true)
                             break
                         }
+
                         VoiceRecording.Read.FULL -> {
                             finish(ticket, keep = true, interrupted = false)
                             break
                         }
-                        VoiceRecording.Read.ENDED -> break
-                        VoiceRecording.Read.IDLE -> delay(16)
+
+                        VoiceRecording.Read.ENDED -> {
+                            break
+                        }
+
+                        VoiceRecording.Read.IDLE -> {
+                            delay(16)
+                        }
+
                         VoiceRecording.Read.ACTIVE -> {
                             val duration = active.durationMs()
                             synchronized(monitor) {
@@ -115,59 +143,67 @@ internal class VoiceCapture(
         }
     }
 
-    fun stop(draft: DraftId) = synchronized(monitor) {
-        if (view.value.draft == draft) finish(keep = true, interrupted = false)
-    }
+    fun stop(draft: DraftId) =
+        synchronized(monitor) {
+            if (view.value.draft == draft) finish(keep = true, interrupted = false)
+        }
 
-    fun interrupt(): Boolean = synchronized(monitor) {
-        finish(keep = true, interrupted = true)
-        status.hasUnkeptOutcome
-    }
+    fun interrupt(): Boolean =
+        synchronized(monitor) {
+            finish(keep = true, interrupted = true)
+            status.hasUnkeptOutcome
+        }
 
-    fun interrupt(draft: DraftId) = synchronized(monitor) {
-        if (view.value.draft == draft) interrupt()
-    }
+    fun interrupt(draft: DraftId) =
+        synchronized(monitor) {
+            if (view.value.draft == draft) interrupt()
+        }
 
     private fun finish(
         ticket: Long? = null,
         keep: Boolean,
         interrupted: Boolean,
-    ): Boolean = synchronized(monitor) {
-        if (ticket != null && pending != ticket) return@synchronized false
-        if (status != VoiceCaptureState.Starting && status !is VoiceCaptureState.Recording) return@synchronized false
-        pending++
-        val active = recorder
-        recorder = null
-        val captured = active?.finish(keep)
-        take = captured
-        status = when {
-            captured != null -> VoiceCaptureState.Review(captured.durationMs, interrupted)
-            keep -> VoiceCaptureState.Failed
-            else -> VoiceCaptureState.Idle
+    ): Boolean =
+        synchronized(monitor) {
+            if (ticket != null && pending != ticket) return@synchronized false
+            if (status != VoiceCaptureState.Starting && status !is VoiceCaptureState.Recording) return@synchronized false
+            pending++
+            val active = recorder
+            recorder = null
+            val captured = active?.finish(keep)
+            take = captured
+            status =
+                when {
+                    captured != null -> VoiceCaptureState.Review(captured.durationMs, interrupted)
+                    keep -> VoiceCaptureState.Failed
+                    else -> VoiceCaptureState.Idle
+                }
+            true
         }
-        true
-    }
 
-    fun cancel(draft: DraftId) = synchronized(monitor) {
-        if (view.value.draft == draft) clear()
-    }
+    fun cancel(draft: DraftId) =
+        synchronized(monitor) {
+            if (view.value.draft == draft) clear()
+        }
 
     suspend fun preview(draft: DraftId): MemoryVoiceSource {
-        val current = synchronized(monitor) {
-            check(view.value.draft == draft)
-            checkNotNull(take)
-        }
+        val current =
+            synchronized(monitor) {
+                check(view.value.draft == draft)
+                checkNotNull(take)
+            }
         return notes.open(current)
     }
 
     suspend fun attach(draft: DraftId): Boolean {
-        val selected: Pair<VoiceTake, VoiceCaptureState.Review> = synchronized(monitor) {
-            if (view.value.draft != draft) return false
-            val prior = status as? VoiceCaptureState.Review ?: return false
-            val clip = take ?: return false
-            status = VoiceCaptureState.Saving
-            clip to prior
-        }
+        val selected: Pair<VoiceTake, VoiceCaptureState.Review> =
+            synchronized(monitor) {
+                if (view.value.draft != draft) return false
+                val prior = status as? VoiceCaptureState.Review ?: return false
+                val clip = take ?: return false
+                status = VoiceCaptureState.Saving
+                clip to prior
+            }
         try {
             notes.attach(draft, selected.first)
         } catch (error: Exception) {

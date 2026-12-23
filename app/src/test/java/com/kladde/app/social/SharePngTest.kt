@@ -14,11 +14,12 @@ class SharePngTest {
     @Test
     fun acceptsStaticPngEvenWithMetadataChunksBeforeIdat() {
         val original = twoPixelPng()
-        val withMetadata = insertAfterHeader(
-            original,
-            chunk("eXIf", gpsExif()),
-            chunk("tEXt", "Location\u0000Synthetic place".toByteArray()),
-        )
+        val withMetadata =
+            insertAfterHeader(
+                original,
+                chunk("eXIf", gpsExif()),
+                chunk("tEXt", "Location\u0000Synthetic place".toByteArray()),
+            )
         assertTrue(SharePng.isStatic(original))
         assertTrue(SharePng.isStatic(withMetadata))
     }
@@ -44,22 +45,54 @@ class SharePngTest {
         }
     }
 
-    private fun insertAfterHeader(png: ByteArray, vararg chunks: ByteArray): ByteArray =
-        chunks.fold(png.copyOfRange(0, 33), ByteArray::plus) + png.copyOfRange(33, png.size)
+    private fun insertAfterHeader(
+        png: ByteArray,
+        vararg chunks: ByteArray,
+    ): ByteArray = chunks.fold(png.copyOfRange(0, 33), ByteArray::plus) + png.copyOfRange(33, png.size)
 
-    private fun chunk(type: String, body: ByteArray): ByteArray {
+    private fun chunk(
+        type: String,
+        body: ByteArray,
+    ): ByteArray {
         val payload = type.toByteArray() + body
         val crc = CRC32().apply { update(payload) }
         return bytes(body.size) + payload + bytes(crc.value.toInt())
     }
 
-    private fun bytes(vararg integers: Int): ByteArray = ByteBuffer.allocate(4 * integers.size)
-        .apply { integers.forEach { putInt(it) } }.array()
+    private fun bytes(vararg integers: Int): ByteArray =
+        ByteBuffer
+            .allocate(4 * integers.size)
+            .apply { integers.forEach { putInt(it) } }
+            .array()
 
-    private fun gpsExif(): ByteArray = ByteBuffer.allocate(80).order(ByteOrder.LITTLE_ENDIAN)
-        .putShort(0x4949).putShort(42).putInt(8)
-        .putShort(1).putShort(0x8825.toShort()).putShort(4).putInt(1).putInt(26).putInt(0)
-        .putShort(2).putShort(1).putShort(2).putInt(2).putInt('N'.code)
-        .putShort(2).putShort(5).putInt(3).putInt(56).putInt(0)
-        .putInt(45).putInt(1).putInt(0).putInt(1).putInt(0).putInt(1).array()
+    private fun gpsExif(): ByteArray =
+        ByteBuffer
+            .allocate(80)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .putShort(0x4949)
+            .putShort(42)
+            .putInt(8)
+            .putShort(1)
+            .putShort(0x8825.toShort())
+            .putShort(4)
+            .putInt(1)
+            .putInt(26)
+            .putInt(0)
+            .putShort(2)
+            .putShort(1)
+            .putShort(2)
+            .putInt(2)
+            .putInt('N'.code)
+            .putShort(2)
+            .putShort(5)
+            .putInt(3)
+            .putInt(56)
+            .putInt(0)
+            .putInt(45)
+            .putInt(1)
+            .putInt(0)
+            .putInt(1)
+            .putInt(0)
+            .putInt(1)
+            .array()
 }

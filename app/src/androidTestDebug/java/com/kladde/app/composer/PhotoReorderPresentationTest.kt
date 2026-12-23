@@ -20,8 +20,6 @@ import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.EntryMoment
 import com.kladde.app.settings.PortablePreferences
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +29,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class PhotoReorderPresentationTest {
@@ -50,14 +50,18 @@ class PhotoReorderPresentationTest {
                 initial.forEach { id ->
                     database.mediaDao().insert(MediaEntity(id, "image", "image/png", byteCount = 8, createdMs = 1))
                 }
-                database.draftDao().insertDraftMedia(initial.mapIndexed { index, id ->
-                    DraftMediaEntity(draft.stamp.id.value, index, id)
-                })
+                database.draftDao().insertDraftMedia(
+                    initial.mapIndexed { index, id ->
+                        DraftMediaEntity(draft.stamp.id.value, index, id)
+                    },
+                )
             }
             val controller = ComposerController(VaultComposerDrafts(entries), scope)
             compose.setContent {
-                if (visible.value) KladdeTheme(reducedMotion = true) {
-                    ComposerBar(controller, PortablePreferences(), collapse = false, availableHeight = 400.dp)
+                if (visible.value) {
+                    KladdeTheme(reducedMotion = true) {
+                        ComposerBar(controller, PortablePreferences(), collapse = false, availableHeight = 400.dp)
+                    }
                 }
             }
             compose.waitUntil(8_000) { controller.state.value.mediaIds == initial }

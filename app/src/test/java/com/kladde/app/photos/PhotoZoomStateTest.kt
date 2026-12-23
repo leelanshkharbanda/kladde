@@ -22,13 +22,14 @@ class PhotoZoomStateTest {
 
     @Test
     fun transformClampsScaleAndPanWithinScaledBounds() {
-        val zoomed = PhotoZoomState().transform(
-            zoomChange = 10f,
-            panX = 5000f,
-            panY = -5000f,
-            viewportWidth = 1000f,
-            viewportHeight = 2000f,
-        )
+        val zoomed =
+            PhotoZoomState().transform(
+                zoomChange = 10f,
+                panX = 5000f,
+                panY = -5000f,
+                viewportWidth = 1000f,
+                viewportHeight = 2000f,
+            )
         assertEquals(4f, zoomed.scale, 0.001f)
         assertEquals(1500f, zoomed.offsetX, 0.001f)
         assertEquals(-3000f, zoomed.offsetY, 0.001f)

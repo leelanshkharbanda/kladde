@@ -10,13 +10,14 @@ import org.junit.Test
 class SettingsContractTest {
     @Test
     fun portablePreferencesExcludeSecurityAndNetworkFieldsAndRoundTrip() {
-        val prefs = PortablePreferences(
-            themeMode = AppThemeMode.DARK.code,
-            language = AppLanguage.DE.code,
-            temperatureUnit = TemperatureUnit.FAHRENHEIT.code,
-            promptMoodOnSave = true,
-            usePhotoTimestamp = true,
-        )
+        val prefs =
+            PortablePreferences(
+                themeMode = AppThemeMode.DARK.code,
+                language = AppLanguage.DE.code,
+                temperatureUnit = TemperatureUnit.FAHRENHEIT.code,
+                promptMoodOnSave = true,
+                usePhotoTimestamp = true,
+            )
         val encoded = SettingsFormat.encode(prefs)
         assertFalse(encoded.contains("lockTimeout"))
         assertFalse(encoded.contains("screenshotBlocking"))
@@ -66,6 +67,7 @@ class SettingsContractTest {
         assertEquals(AppLanguage.SYSTEM, badPortable.resolvedLanguage())
         assertEquals(TemperatureUnit.CELSIUS, badPortable.resolvedTemperatureUnit())
     }
+
     @Test
     fun damagedSecurityRecordCannotWeakenLockOrReopenSetupForExistingOwner() {
         val decoded = SettingsFormat.security("""{"screenshotBlockingEnabled":"invalid"}""", ownerExists = true)

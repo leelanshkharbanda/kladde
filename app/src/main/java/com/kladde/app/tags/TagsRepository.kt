@@ -12,10 +12,10 @@ import com.kladde.app.tagging.tagKey
 import com.kladde.app.tagging.tagName
 import com.kladde.app.tagging.toOption
 import com.kladde.app.tagging.validTagEmoji
-import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 internal class TagsRepository(
     private val database: KladdeDatabase,
@@ -28,9 +28,12 @@ internal class TagsRepository(
 
     suspend fun get(tagId: String) = tags.getTagById(tagId)?.toOption()
 
-    fun observeDirectory() = reads.observeDirectory().map { rows ->
-        rows.map { TagDirectoryItem(it.tag, it.postCount) }
-    }.distinctUntilChanged()
+    fun observeDirectory() =
+        reads
+            .observeDirectory()
+            .map { rows ->
+                rows.map { TagDirectoryItem(it.tag, it.postCount) }
+            }.distinctUntilChanged()
 
     fun observeDetail(
         tagId: String,
@@ -40,19 +43,30 @@ internal class TagsRepository(
         limit: Int = 50,
     ): Flow<TagDetail?> {
         require(limit in 1..200) { "Tag history page limit is out of range" }
-        return reads.observeDetail(
-            tagId, range.start.toString(), range.endExclusive.toString(), selectedDay?.toString(),
-            before?.day, before?.occurredMs, before?.entryId, limit + 1,
-        ).map { rows ->
-            val tag = rows.firstOrNull()?.tag ?: return@map null
-            val days = rows.mapNotNull { row ->
-                row.activityDay?.let { TagActivityDay(LocalDate.parse(it), checkNotNull(row.postCount)) }
-            }
-            TagDetail.page(tag, days, rows.mapNotNull(TagDetailRow::entry), limit)
-        }.distinctUntilChanged()
+        return reads
+            .observeDetail(
+                tagId,
+                range.start.toString(),
+                range.endExclusive.toString(),
+                selectedDay?.toString(),
+                before?.day,
+                before?.occurredMs,
+                before?.entryId,
+                limit + 1,
+            ).map { rows ->
+                val tag = rows.firstOrNull()?.tag ?: return@map null
+                val days =
+                    rows.mapNotNull { row ->
+                        row.activityDay?.let { TagActivityDay(LocalDate.parse(it), checkNotNull(row.postCount)) }
+                    }
+                TagDetail.page(tag, days, rows.mapNotNull(TagDetailRow::entry), limit)
+            }.distinctUntilChanged()
     }
 
-    suspend fun add(rawName: String, rawEmoji: String? = null): TagWriteResult {
+    suspend fun add(
+        rawName: String,
+        rawEmoji: String? = null,
+    ): TagWriteResult {
         val name = tagName(rawName) ?: return TagWriteResult.InvalidName
         val key = tagKey(name)
         return database.withTransaction {
@@ -67,7 +81,10 @@ internal class TagsRepository(
         }
     }
 
-    suspend fun rename(tagId: String, rawName: String): TagWriteResult {
+    suspend fun rename(
+        tagId: String,
+        rawName: String,
+    ): TagWriteResult {
         val name = tagName(rawName) ?: return TagWriteResult.InvalidName
         val key = tagKey(name)
         return database.withTransaction {
@@ -87,7 +104,10 @@ internal class TagsRepository(
         }
     }
 
-    suspend fun changeEmoji(tagId: String, rawEmoji: String?): TagWriteResult {
+    suspend fun changeEmoji(
+        tagId: String,
+        rawEmoji: String?,
+    ): TagWriteResult {
         val emoji = rawEmoji.cleanEmoji()
         if (!validTagEmoji(emoji)) return TagWriteResult.InvalidEmoji
         return database.withTransaction {
@@ -97,17 +117,17 @@ internal class TagsRepository(
         }
     }
 
-    suspend fun prepareDelete(tagId: String): TagDeletionImpact? =
-        database.withTransaction { deletion(tagId)?.first }
+    suspend fun prepareDelete(tagId: String): TagDeletionImpact? = database.withTransaction { deletion(tagId)?.first }
 
-    suspend fun confirmDelete(impact: TagDeletionImpact): TagDeletionResult = database.withTransaction {
-        val (current, changes) = deletion(impact.tag.id) ?: return@withTransaction TagDeletionResult.MISSING
-        if (current != impact) return@withTransaction TagDeletionResult.CONFIRM_AGAIN
-        tags.deleteTagById(current.tag.id)
-        entries.applyTagDraftChanges(changes, clockMs())
-        refreshEntries(current.entries)
-        TagDeletionResult.DELETED
-    }
+    suspend fun confirmDelete(impact: TagDeletionImpact): TagDeletionResult =
+        database.withTransaction {
+            val (current, changes) = deletion(impact.tag.id) ?: return@withTransaction TagDeletionResult.MISSING
+            if (current != impact) return@withTransaction TagDeletionResult.CONFIRM_AGAIN
+            tags.deleteTagById(current.tag.id)
+            entries.applyTagDraftChanges(changes, clockMs())
+            refreshEntries(current.entries)
+            TagDeletionResult.DELETED
+        }
 
     private suspend fun deletion(tagId: String): Pair<TagDeletionImpact, List<TagDraftChange>>? {
         val tag = tags.getTagById(tagId) ?: return null

@@ -3,23 +3,13 @@ package com.kladde.app.design
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableFloatState
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,12 +31,16 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,9 +51,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -73,6 +69,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -90,15 +90,16 @@ fun FloatingPanel(
     val colors = KladdeTheme.colors
     val focusAccent = if (borderColor == colors.accent) 1f else accentGlow
     Surface(
-        modifier = modifier
-            .shadow(if (colors.isDark) 0.dp else elevation, shape, false, colors.ambientShadow, colors.ambientShadow)
-            .matteGlass(
-                shape = shape,
-                accentGlow = focusAccent,
-                pressHighlight = pressHighlight,
-                elevated = elevated,
-                reflectedMood = reflectedMood,
-            ),
+        modifier =
+            modifier
+                .shadow(if (colors.isDark) 0.dp else elevation, shape, false, colors.ambientShadow, colors.ambientShadow)
+                .matteGlass(
+                    shape = shape,
+                    accentGlow = focusAccent,
+                    pressHighlight = pressHighlight,
+                    elevated = elevated,
+                    reflectedMood = reflectedMood,
+                ),
         shape = shape,
         color = Color.Transparent,
         contentColor = colors.mainText,
@@ -125,12 +126,14 @@ fun FloatingIconButton(
     )
     var focused by remember { mutableStateOf(false) }
     FloatingPanel(
-        modifier = modifier.pressScale(source, tick = true)
-            .size(size.coerceAtLeast(KladdeSpacing.minTouchTarget))
-            .clip(CircleShape)
-            .onFocusChanged { focused = it.isFocused }
-            .clickable(enabled = enabled, interactionSource = source, role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
+        modifier =
+            modifier
+                .pressScale(source, tick = true)
+                .size(size.coerceAtLeast(KladdeSpacing.minTouchTarget))
+                .clip(CircleShape)
+                .onFocusChanged { focused = it.isFocused }
+                .clickable(enabled = enabled, interactionSource = source, role = Role.Button, onClick = onClick)
+                .semantics { this.contentDescription = contentDescription },
         shape = CircleShape,
         elevation = 4.dp,
         borderColor = if (focused) KladdeTheme.colors.accent else KladdeTheme.colors.hairline,
@@ -155,13 +158,14 @@ fun AvatarBadge(
     val shape = CircleShape
     val type = if (size >= KladdeSpacing.heroAvatar) KladdeTheme.typography.hero else KladdeTheme.typography.chip
     Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(backgroundColor)
-            .then(
-                if (borderColor != null) Modifier.border(2.dp, borderColor, shape) else Modifier,
-            ),
+        modifier =
+            modifier
+                .size(size)
+                .clip(shape)
+                .background(backgroundColor)
+                .then(
+                    if (borderColor != null) Modifier.border(2.dp, borderColor, shape) else Modifier,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         if (portrait != null) {
@@ -176,10 +180,11 @@ fun AvatarBadge(
             val initial = remember(label, locale) { avatarInitial(label, locale) }
             BasicText(
                 text = initial,
-                style = type.copy(
-                    color = textColor,
-                    fontWeight = FontWeight.SemiBold,
-                ),
+                style =
+                    type.copy(
+                        color = textColor,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                 maxLines = 1,
             )
         }
@@ -199,11 +204,12 @@ fun StackedAvatars(
     portraits: List<Painter?> = emptyList(),
 ) {
     val colors = KladdeTheme.colors
-    val palette = listOf(
-        Color(0xFFE3DBFF) to Color(0xFF45315F),
-        Color(0xFFFFDBBD) to Color(0xFF633328),
-        Color(0xFFBDE9DD) to Color(0xFF19453A),
-    )
+    val palette =
+        listOf(
+            Color(0xFFE3DBFF) to Color(0xFF45315F),
+            Color(0xFFFFDBBD) to Color(0xFF633328),
+            Color(0xFFBDE9DD) to Color(0xFF19453A),
+        )
     val count = portraitStackCount(labels, portraits)
     if (count == 0) return
     val step = avatarSize - overlap
@@ -224,8 +230,10 @@ fun StackedAvatars(
     }
 }
 
-private fun portraitStackCount(labels: List<String>, portraits: List<Painter?>): Int =
-    maxOf(labels.size, portraits.indexOfLast { it != null } + 1).coerceAtMost(3)
+private fun portraitStackCount(
+    labels: List<String>,
+    portraits: List<Painter?>,
+): Int = maxOf(labels.size, portraits.indexOfLast { it != null } + 1).coerceAtMost(3)
 
 @Composable
 fun MetadataPill(
@@ -237,34 +245,37 @@ fun MetadataPill(
     leading: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val action = if (onClick != null) {
-        val source = remember { MutableInteractionSource() }
-        Modifier.pressScale(source)
-            .sizeIn(
-                minWidth = KladdeSpacing.minTouchTarget,
-                minHeight = KladdeSpacing.minTouchTarget,
-            )
-            .clip(CircleShape)
-            .clickable(interactionSource = source, role = Role.Button, onClick = onClick)
-    } else {
-        Modifier
-    }
+    val action =
+        if (onClick != null) {
+            val source = remember { MutableInteractionSource() }
+            Modifier
+                .pressScale(source)
+                .sizeIn(
+                    minWidth = KladdeSpacing.minTouchTarget,
+                    minHeight = KladdeSpacing.minTouchTarget,
+                ).clip(CircleShape)
+                .clickable(interactionSource = source, role = Role.Button, onClick = onClick)
+        } else {
+            Modifier
+        }
     Box(modifier = modifier.then(action), contentAlignment = Alignment.Center) {
         val colors = KladdeTheme.colors
         val useGlassBorder = !KladdeTheme.preferSolidPanels && (borderTint != null || backgroundColor == colors.chipBackground)
         Row(
-            modifier = Modifier
-                .background(backgroundColor, CircleShape)
-                .then(
-                    if (useGlassBorder) {
-                        Modifier.border(
-                            0.85.dp,
-                            borderTint ?: if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.09f),
-                            CircleShape,
-                        )
-                    } else Modifier,
-                )
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier =
+                Modifier
+                    .background(backgroundColor, CircleShape)
+                    .then(
+                        if (useGlassBorder) {
+                            Modifier.border(
+                                0.85.dp,
+                                borderTint ?: if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.09f),
+                                CircleShape,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ).padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -285,9 +296,10 @@ fun CompactCountBadge(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier
-            .background(backgroundColor, CircleShape)
-            .padding(horizontal = 7.dp, vertical = 3.dp),
+        modifier =
+            modifier
+                .background(backgroundColor, CircleShape)
+                .padding(horizontal = 7.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
@@ -298,10 +310,17 @@ fun CompactCountBadge(
     }
 }
 
-private data class CountBadge(val label: String, val background: Color, val foreground: Color)
+private data class CountBadge(
+    val label: String,
+    val background: Color,
+    val foreground: Color,
+)
 
-private fun stackedWidth(count: Int, size: Dp = 22.dp, overlap: Dp = 7.dp): Dp =
-    size + (size - overlap) * (count - 1)
+private fun stackedWidth(
+    count: Int,
+    size: Dp = 22.dp,
+    overlap: Dp = 7.dp,
+): Dp = size + (size - overlap) * (count - 1)
 
 @Composable
 fun DaySummaryPill(
@@ -329,13 +348,14 @@ fun DaySummaryPill(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val peopleCount = portraitStackCount(peopleLabels, peoplePortraits)
-    val counts = listOfNotNull(
-        stepsLabel?.let { CountBadge(it, colors.pillStepsBg, colors.pillStepsFg) },
-        entryCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillEntriesBg, colors.pillEntriesFg) },
-        photoCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillPhotosBg, colors.pillPhotosFg) },
-        eventCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillEventsBg, colors.pillEventsFg) },
-        workoutCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillWorkoutBg, colors.pillWorkoutFg) },
-    )
+    val counts =
+        listOfNotNull(
+            stepsLabel?.let { CountBadge(it, colors.pillStepsBg, colors.pillStepsFg) },
+            entryCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillEntriesBg, colors.pillEntriesFg) },
+            photoCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillPhotosBg, colors.pillPhotosFg) },
+            eventCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillEventsBg, colors.pillEventsFg) },
+            workoutCount.takeIf { it > 0 }?.let { CountBadge(it.toString(), colors.pillWorkoutBg, colors.pillWorkoutFg) },
+        )
     val gap = 6.dp
     val edge = 12.dp
     val calendarSize = 18.dp
@@ -349,31 +369,43 @@ fun DaySummaryPill(
     )
     var focused by remember { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
-        fun widthOf(label: String, style: TextStyle) =
-            with(density) { measurer.measure(label, style, softWrap = false).size.width.toDp() }
+        fun widthOf(
+            label: String,
+            style: TextStyle,
+        ) = with(density) {
+            measurer
+                .measure(label, style, softWrap = false)
+                .size.width
+                .toDp()
+        }
 
         val portraitWidth = if (peopleCount == 0) 0.dp else stackedWidth(peopleCount) + gap
         val reserved = edge * 2 + calendarSize + chevronSize + gap * 2 + portraitWidth
         var remaining = maxWidth - reserved - widthOf(dayLabel, title)
-        val visibleCounts = counts.takeWhile { badge ->
-            remaining -= widthOf(badge.label, countStyle) + 14.dp + gap
-            remaining >= 0.dp
-        }
+        val visibleCounts =
+            counts.takeWhile { badge ->
+                remaining -= widthOf(badge.label, countStyle) + 14.dp + gap
+                remaining >= 0.dp
+            }
         FloatingPanel(
-            modifier = Modifier.pressScale(source)
-                .sizeIn(
-                    minWidth = KladdeSpacing.minTouchTarget,
-                    minHeight = KladdeSpacing.minTouchTarget,
-                )
-                .clip(CircleShape)
-                .onFocusChanged { focused = it.isFocused }
-                .combinedClickable(
-                    interactionSource = source, role = Role.Button, onClick = onClick, onLongClick = onLongClick, onLongClickLabel = onLongClickLabel,
-                )
-                .clearAndSetSemantics {
-                    contentDescription = accessibleSummary
-                    if (isHeading) heading()
-                },
+            modifier =
+                Modifier
+                    .pressScale(source)
+                    .sizeIn(
+                        minWidth = KladdeSpacing.minTouchTarget,
+                        minHeight = KladdeSpacing.minTouchTarget,
+                    ).clip(CircleShape)
+                    .onFocusChanged { focused = it.isFocused }
+                    .combinedClickable(
+                        interactionSource = source,
+                        role = Role.Button,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                        onLongClickLabel = onLongClickLabel,
+                    ).clearAndSetSemantics {
+                        contentDescription = accessibleSummary
+                        if (isHeading) heading()
+                    },
             shape = CircleShape,
             elevation = 3.dp,
             borderColor = if (focused) colors.accent else colors.hairline,
@@ -387,8 +419,11 @@ fun DaySummaryPill(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                if (mood == null) DesignGlyph(DesignIcon.Calendar, calendarSize, colors.mainText)
-                else MoodFaceReactive(mood, size = calendarSize, announce = false)
+                if (mood == null) {
+                    DesignGlyph(DesignIcon.Calendar, calendarSize, colors.mainText)
+                } else {
+                    MoodFaceReactive(mood, size = calendarSize, announce = false)
+                }
                 BasicText(dayLabel, Modifier.weight(1f, fill = false), title)
                 visibleCounts.forEach { badge ->
                     CompactCountBadge(badge.label, badge.background, badge.foreground)
@@ -402,7 +437,6 @@ fun DaySummaryPill(
             }
         }
     }
-
 }
 
 @Composable
@@ -427,15 +461,17 @@ fun SheetHeader(
         BasicText(
             text = title,
             modifier = it.semantics { heading() },
-            style = KladdeTheme.typography.section.copy(
-                color = colors.mainText,
-                textAlign = TextAlign.Center,
-            ),
+            style =
+                KladdeTheme.typography.section.copy(
+                    color = colors.mainText,
+                    textAlign = TextAlign.Center,
+                ),
         )
     }
-    val header = modifier
-        .fillMaxWidth()
-        .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp)
+    val header =
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp)
     if (trailing == null) {
         Box(header.sizeIn(minHeight = KladdeSpacing.minTouchTarget)) {
             label(
@@ -475,9 +511,10 @@ fun KladdeEmptyState(
 ) {
     val colors = KladdeTheme.colors
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 40.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -506,10 +543,11 @@ fun KladdeEmptyState(
 @Composable
 fun KladdeHairline(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(KladdeTheme.colors.hairline),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(KladdeTheme.colors.hairline),
     )
 }
 
@@ -522,23 +560,27 @@ fun KladdePrimaryButton(
     destructive: Boolean = false,
 ) {
     val colors = KladdeTheme.colors
-    val bg = when {
-        !enabled -> colors.chipBackground
-        destructive -> colors.destructive
-        else -> colors.accent
-    }
-    val fg = when {
-        !enabled -> colors.secondaryText
-        else -> colors.canvas
-    }
+    val bg =
+        when {
+            !enabled -> colors.chipBackground
+            destructive -> colors.destructive
+            else -> colors.accent
+        }
+    val fg =
+        when {
+            !enabled -> colors.secondaryText
+            else -> colors.canvas
+        }
     val source = remember { MutableInteractionSource() }
     Box(
-        modifier = modifier.pressScale(source, tick = true)
-            .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
-            .clip(CircleShape)
-            .background(bg)
-            .clickable(interactionSource = source, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier =
+            modifier
+                .pressScale(source, tick = true)
+                .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
+                .clip(CircleShape)
+                .background(bg)
+                .clickable(interactionSource = source, enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
@@ -564,19 +606,22 @@ fun KladdeSecondaryButton(
         label = "SecondaryPress",
     )
     Box(
-        modifier = modifier.pressScale(source, tick = true)
-            .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
-            .clip(CircleShape)
-            .matteGlass(shape = CircleShape, pressHighlight = pressHighlight)
-            .clickable(interactionSource = source, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier =
+            modifier
+                .pressScale(source, tick = true)
+                .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
+                .clip(CircleShape)
+                .matteGlass(shape = CircleShape, pressHighlight = pressHighlight)
+                .clickable(interactionSource = source, enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
             text = label,
-            style = KladdeTheme.typography.rowTitle.copy(
-                color = if (enabled) colors.mainText else colors.secondaryText,
-            ),
+            style =
+                KladdeTheme.typography.rowTitle.copy(
+                    color = if (enabled) colors.mainText else colors.secondaryText,
+                ),
         )
     }
 }
@@ -600,15 +645,19 @@ private val PressHighlightSpring = spring<Float>(dampingRatio = 0.90f, stiffness
 private val PressDownSpring = spring<Float>(dampingRatio = 0.90f, stiffness = 780f, visibilityThreshold = 0.001f)
 private val PressReleaseSpring = spring<Float>(dampingRatio = 0.90f, stiffness = 680f, visibilityThreshold = 0.001f)
 private val PressCancelSpring = spring<Float>(dampingRatio = 0.92f, stiffness = 720f, visibilityThreshold = 0.001f)
-private val SheetBackdropSpring = spring<Float>(
-    dampingRatio = 0.90f,
-    stiffness = 440f,
-    visibilityThreshold = 0.0005f,
-)
-private const val QuickTapVelocity = 16f
+private val SheetBackdropSpring =
+    spring<Float>(
+        dampingRatio = 0.90f,
+        stiffness = 440f,
+        visibilityThreshold = 0.0005f,
+    )
+private const val QUICK_TAP_VELOCITY = 16f
 
 @Composable
-internal fun Modifier.pressScale(source: MutableInteractionSource, tick: Boolean = false): Modifier {
+internal fun Modifier.pressScale(
+    source: MutableInteractionSource,
+    tick: Boolean = false,
+): Modifier {
     val reduced = KladdeTheme.reducedMotion
     val tactile = tick && LocalTactile.current
     val haptics = LocalHapticFeedback.current
@@ -620,31 +669,41 @@ internal fun Modifier.pressScale(source: MutableInteractionSource, tick: Boolean
             // Capture live velocity before cancelling so Animatable retargets without losing momentum.
             val currentVelocity = depth.velocity
             when (event) {
-                is PressInteraction.Press -> if (!reduced) {
-                    activeAnimation?.cancel()
-                    activeAnimation = launch {
-                        depth.animateTo(1f, PressDownSpring, initialVelocity = currentVelocity)
+                is PressInteraction.Press -> {
+                    if (!reduced) {
+                        activeAnimation?.cancel()
+                        activeAnimation =
+                            launch {
+                                depth.animateTo(1f, PressDownSpring, initialVelocity = currentVelocity)
+                            }
                     }
                 }
+
                 is PressInteraction.Release -> {
                     if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     if (!reduced) {
                         // Bounded velocity nudge if down/up arrive before the first frame advances.
-                        val launchVelocity = if (depth.value < 0.25f) {
-                            maxOf(currentVelocity, QuickTapVelocity * (1f - depth.value))
-                        } else {
-                            currentVelocity
-                        }
+                        val launchVelocity =
+                            if (depth.value < 0.25f) {
+                                maxOf(currentVelocity, QUICK_TAP_VELOCITY * (1f - depth.value))
+                            } else {
+                                currentVelocity
+                            }
                         activeAnimation?.cancel()
-                        activeAnimation = launch {
-                            depth.animateTo(0f, PressReleaseSpring, initialVelocity = launchVelocity)
-                        }
+                        activeAnimation =
+                            launch {
+                                depth.animateTo(0f, PressReleaseSpring, initialVelocity = launchVelocity)
+                            }
                     }
                 }
-                is PressInteraction.Cancel -> if (!reduced) {
-                    activeAnimation?.cancel()
-                    activeAnimation = launch {
-                        depth.animateTo(0f, PressCancelSpring, initialVelocity = currentVelocity)
+
+                is PressInteraction.Cancel -> {
+                    if (!reduced) {
+                        activeAnimation?.cancel()
+                        activeAnimation =
+                            launch {
+                                depth.animateTo(0f, PressCancelSpring, initialVelocity = currentVelocity)
+                            }
                     }
                 }
             }
@@ -664,8 +723,7 @@ internal val LocalSheetFraction = compositionLocalOf<MutableFloatState?> { null 
 internal val LocalTactile = compositionLocalOf { true }
 
 @Composable
-internal fun Modifier.sheetBackdropDepth(visible: Boolean): Modifier =
-    sheetBackdropDepth(visible = visible, liveFraction = null)
+internal fun Modifier.sheetBackdropDepth(visible: Boolean): Modifier = sheetBackdropDepth(visible = visible, liveFraction = null)
 
 @Composable
 internal fun Modifier.sheetBackdropDepth(

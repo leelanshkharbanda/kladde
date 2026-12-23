@@ -20,13 +20,6 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.notes.NotesRepository
 import com.kladde.app.vault.VaultSession
-import java.io.File
-import java.security.SecureRandom
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.util.UUID
-import java.util.concurrent.Executor
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -35,6 +28,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.security.SecureRandom
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.UUID
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class PersonHistoryPresentationTest {
@@ -45,20 +45,28 @@ class PersonHistoryPresentationTest {
         val historyReads = AtomicInteger()
         val bodyReads = AtomicInteger()
         val largestBodyBatch = AtomicInteger()
-        val db = Room.inMemoryDatabaseBuilder(context, KladdeDatabase::class.java)
-            .setQueryCallback({ sql, arguments ->
-                val query = sql.trimStart()
-                when {
-                    query.startsWith("SELECT e.id, e.local_day, e.minute, e.mood") -> historyReads.incrementAndGet()
-                    query.startsWith("SELECT e.id, e.body") -> {
-                        bodyReads.incrementAndGet()
-                        // Date (twice) and person are the remaining bound arguments.
-                        largestBodyBatch.accumulateAndGet(arguments.size - 3) { old, ids -> maxOf(old, ids) }
+        val db =
+            Room
+                .inMemoryDatabaseBuilder(context, KladdeDatabase::class.java)
+                .setQueryCallback({ sql, arguments ->
+                    val query = sql.trimStart()
+                    when {
+                        query.startsWith("SELECT e.id, e.local_day, e.minute, e.mood") -> {
+                            historyReads.incrementAndGet()
+                        }
+
+                        query.startsWith("SELECT e.id, e.body") -> {
+                            bodyReads.incrementAndGet()
+                            // Date (twice) and person are the remaining bound arguments.
+                            largestBodyBatch.accumulateAndGet(arguments.size - 3) { old, ids -> maxOf(old, ids) }
+                        }
+
+                        else -> {
+                            Unit
+                        }
                     }
-                    else -> Unit
-                }
-            }, Executor(Runnable::run))
-            .build()
+                }, Executor(Runnable::run))
+                .build()
         val generation = UUID.randomUUID().toString()
         val key = ByteArray(32).also(SecureRandom()::nextBytes)
         val vault = VaultSession(generation, key)
@@ -68,12 +76,22 @@ class PersonHistoryPresentationTest {
             val notes = NotesRepository(db, db.noteQueries(), vault)
             val media = runBlocking { MediaRepository.openForSession(context, db, vault) }
             val personId = runBlocking { (people.create("iris", "Iris") as PersonWriteResult.Saved).personId }
-            val rows = List(180) { i ->
-                val day = LocalDate.of(2026, 10, 21).minusDays(i.toLong())
-                val time = day.atTime(8, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
-                EntryEntity("entry-$i", "@iris Synthetic entry $i. " + "Quiet morning. ".repeat(32),
-                    time, "UTC", 0, day.toString(), 480, createdMs = time, updatedMs = time)
-            }
+            val rows =
+                List(180) { i ->
+                    val day = LocalDate.of(2026, 10, 21).minusDays(i.toLong())
+                    val time = day.atTime(8, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+                    EntryEntity(
+                        "entry-$i",
+                        "@iris Synthetic entry $i. " + "Quiet morning. ".repeat(32),
+                        time,
+                        "UTC",
+                        0,
+                        day.toString(),
+                        480,
+                        createdMs = time,
+                        updatedMs = time,
+                    )
+                }
             runBlocking {
                 db.withTransaction {
                     for (row in rows) {
@@ -87,15 +105,32 @@ class PersonHistoryPresentationTest {
             }
             var opened: String? = null
             compose.setContent {
-                if (mounted.value) KladdeTheme(darkTheme = true) {
-                    PersonDetailScreen(personId, people, media, null, {}, {}, {}, { opened = it },
-                        onAddPost = {}, privateNotes = notes, onClose = {})
+                if (mounted.value) {
+                    KladdeTheme(darkTheme = true) {
+                        PersonDetailScreen(
+                            personId,
+                            people,
+                            media,
+                            null,
+                            {},
+                            {},
+                            {},
+                            { opened = it },
+                            onAddPost = {},
+                            privateNotes = notes,
+                            onClose = {},
+                        )
+                    }
                 }
             }
+
             fun scroll(index: Int) = compose.onNodeWithTag("person-profile-list").performScrollToIndex(index)
-            fun waitFor(text: String) = compose.waitUntil(5_000) {
-                compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
-            }
+
+            fun waitFor(text: String) =
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+                }
+
             fun tab(label: Int) {
                 scroll(2)
                 compose.onNodeWithText(context.getString(label)).performClick()

@@ -17,14 +17,14 @@ import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.entries.DeleteResult
 import com.kladde.app.entries.EntriesRepository
-import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class FeedQuotePresentationTest {
@@ -32,9 +32,12 @@ class FeedQuotePresentationTest {
 
     @Test
     fun aReplyAndItsQuoteOpenDifferentIdsAndPromotionDropsOnlyTheQuote() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val root = entry("d7ef1f89-4f56-4a3b-8e54-67ba1ef4f3bd", "Synthetic parent entry", 608)
@@ -49,11 +52,17 @@ class FeedQuotePresentationTest {
             val opened = mutableListOf<String>()
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) FeedScreen(
-                        feed, position, "synthetic-thread-feed", "Me", null,
-                        actions = FeedActions(profile = {}, openEntry = { opened += it }),
-                        use24Hours = true,
-                    )
+                    if (visible.value) {
+                        FeedScreen(
+                            feed,
+                            position,
+                            "synthetic-thread-feed",
+                            "Me",
+                            null,
+                            actions = FeedActions(profile = {}, openEntry = { opened += it }),
+                            use24Hours = true,
+                        )
+                    }
                 }
             }
 
@@ -80,12 +89,30 @@ class FeedQuotePresentationTest {
         }
     }
 
-    private fun entry(id: String, body: String, minute: Int, parentId: String? = null): EntryEntity {
+    private fun entry(
+        id: String,
+        body: String,
+        minute: Int,
+        parentId: String? = null,
+    ): EntryEntity {
         val day = LocalDate.of(2026, 12, 18)
-        val instant = day.atStartOfDay().plusMinutes(minute.toLong()).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val instant =
+            day
+                .atStartOfDay()
+                .plusMinutes(minute.toLong())
+                .toInstant(ZoneOffset.UTC)
+                .toEpochMilli()
         return EntryEntity(
-            id = id, body = body, localDay = day.toString(), minute = minute, occurredMs = instant,
-            zoneId = "UTC", offsetSec = 0, parentId = parentId, createdMs = instant, updatedMs = instant,
+            id = id,
+            body = body,
+            localDay = day.toString(),
+            minute = minute,
+            occurredMs = instant,
+            zoneId = "UTC",
+            offsetSec = 0,
+            parentId = parentId,
+            createdMs = instant,
+            updatedMs = instant,
         )
     }
 }

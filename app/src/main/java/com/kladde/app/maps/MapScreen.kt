@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,11 +76,6 @@ import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.placement.formatCoordinates
-import kotlin.math.floor
-import kotlin.math.log2
-import kotlin.math.pow
-import kotlin.math.roundToInt
-import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -90,6 +86,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlin.math.floor
+import kotlin.math.log2
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * In-memory per-vault store preserving camera position and selected cluster when returning from an item.
@@ -99,12 +99,20 @@ internal class MapCameraStore {
     private val selectedClusters = mutableMapOf<MapScope, String?>()
 
     fun cameraFor(scope: MapScope): MapCamera? = cameras[scope]
-    fun saveCamera(scope: MapScope, camera: MapCamera) {
+
+    fun saveCamera(
+        scope: MapScope,
+        camera: MapCamera,
+    ) {
         cameras[scope] = camera
     }
 
     fun selectedClusterFor(scope: MapScope): String? = selectedClusters[scope]
-    fun saveSelectedCluster(scope: MapScope, clusterId: String?) {
+
+    fun saveSelectedCluster(
+        scope: MapScope,
+        clusterId: String?,
+    ) {
         selectedClusters[scope] = clusterId
     }
 
@@ -205,19 +213,22 @@ internal fun MapScreenContent(
     }
 
     val cellSize = LocalMapClusterer.cellSizeForZoom(camera.zoom)
-    val clusters = remember(loadedPoints, cellSize) {
-        LocalMapClusterer.cluster(loadedPoints, cellSize)
-    }
-    val selectedCluster = remember(clusters, selectedClusterId) {
-        clusters.firstOrNull { it.id == selectedClusterId }
-    }
+    val clusters =
+        remember(loadedPoints, cellSize) {
+            LocalMapClusterer.cluster(loadedPoints, cellSize)
+        }
+    val selectedCluster =
+        remember(clusters, selectedClusterId) {
+            clusters.firstOrNull { it.id == selectedClusterId }
+        }
 
-    val title = when (scope) {
-        MapScope.Journal -> stringResource(R.string.maps_title_journal)
-        is MapScope.Month -> stringResource(R.string.maps_title_month, scope.yearMonth)
-        is MapScope.Day -> stringResource(R.string.maps_title_day, scope.localDay)
-        is MapScope.Entry -> stringResource(R.string.maps_title_entry)
-    }
+    val title =
+        when (scope) {
+            MapScope.Journal -> stringResource(R.string.maps_title_journal)
+            is MapScope.Month -> stringResource(R.string.maps_title_month, scope.yearMonth)
+            is MapScope.Day -> stringResource(R.string.maps_title_day, scope.localDay)
+            is MapScope.Entry -> stringResource(R.string.maps_title_entry)
+        }
 
     Column(
         Modifier
@@ -313,17 +324,19 @@ internal fun MapScreenContent(
                         onSelectCluster = { selectCluster(it.id) },
                         onTileLoaded = { tileFailed = false },
                         onTileFailure = { tileFailed = true },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(18.dp))
-                            .border(1.dp, colors.controlOutline, RoundedCornerShape(18.dp)),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(18.dp))
+                                .border(1.dp, colors.controlOutline, RoundedCornerShape(18.dp)),
                     )
 
                     // Attribution stays visible above controls
                     Surface(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 10.dp, bottom = 60.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 10.dp, bottom = 60.dp),
                         shape = RoundedCornerShape(8.dp),
                         color = colors.floatingPanel(useTranslucent = true),
                     ) {
@@ -336,9 +349,10 @@ internal fun MapScreenContent(
 
                     // Accessible zoom and fit controls
                     FloatingPanel(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(10.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(10.dp),
                         shape = RoundedCornerShape(18.dp),
                         elevation = 3.dp,
                     ) {
@@ -447,35 +461,41 @@ internal fun MapCanvas(
     val latestOnTileLoaded by rememberUpdatedState(onTileLoaded)
     val latestOnTileFailure by rememberUpdatedState(onTileFailure)
     BoxWithConstraints(
-        modifier = modifier
-            .background(if (colors.isDark) Color(0xFF191A20) else Color(0xFFEFEDE6))
-            .then(
-                if (interactive) {
-                    Modifier.pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            val active = latestCamera
-                            var updated = active
-                            if (pan != Offset.Zero) {
-                                updated = MapProjection.pan(updated, pan.x, pan.y)
+        modifier =
+            modifier
+                .background(if (colors.isDark) Color(0xFF191A20) else Color(0xFFEFEDE6))
+                .then(
+                    if (interactive) {
+                        Modifier.pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val active = latestCamera
+                                var updated = active
+                                if (pan != Offset.Zero) {
+                                    updated = MapProjection.pan(updated, pan.x, pan.y)
+                                }
+                                if (zoom != 1f && zoom > 0f) {
+                                    updated = MapProjection.zoomBy(updated, log2(zoom.toDouble()).toFloat())
+                                }
+                                if (updated != active) latestOnCameraChange(updated)
                             }
-                            if (zoom != 1f && zoom > 0f) {
-                                updated = MapProjection.zoomBy(updated, log2(zoom.toDouble()).toFloat())
-                            }
-                            if (updated != active) latestOnCameraChange(updated)
                         }
-                    }
-                } else Modifier,
-            ),
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
 
         // Consent-gated tile loading: zero requests when tilesEnabled == false
-        val tileKeys = remember(camera, widthPx.toInt(), heightPx.toInt(), tileSession, tilesEnabled) {
-            if (tilesEnabled && tileSession != null) {
-                MapProjection.visibleTiles(camera, widthPx.toInt(), heightPx.toInt())
-            } else emptyList()
-        }
+        val tileKeys =
+            remember(camera, widthPx.toInt(), heightPx.toInt(), tileSession, tilesEnabled) {
+                if (tilesEnabled && tileSession != null) {
+                    MapProjection.visibleTiles(camera, widthPx.toInt(), heightPx.toInt())
+                } else {
+                    emptyList()
+                }
+            }
         LaunchedEffect(tileKeys, tilesEnabled, tileSession, cacheGeneration) {
             // MapTileSession owns the only across-viewport cache. The renderer holds the active view.
             loadedTiles.retainVisibleTiles(tileKeys)
@@ -484,46 +504,53 @@ internal fun MapCanvas(
             if (missing.isEmpty()) return@LaunchedEffect
             val limiter = Semaphore(4)
             coroutineScope {
-                missing.map { key ->
-                    async {
-                        limiter.withPermit {
-                            val result = tileSession.loadTile(key)
-                            currentCoroutineContext().ensureActive()
-                            when (result) {
-                                is TileResult.Ready -> {
-                                    loadedTiles[key] = result.bitmap
-                                    latestOnTileLoaded()
+                missing
+                    .map { key ->
+                        async {
+                            limiter.withPermit {
+                                val result = tileSession.loadTile(key)
+                                currentCoroutineContext().ensureActive()
+                                when (result) {
+                                    is TileResult.Ready -> {
+                                        loadedTiles[key] = result.bitmap
+                                        latestOnTileLoaded()
+                                    }
+
+                                    TileResult.Unavailable -> {
+                                        latestOnTileFailure()
+                                    }
                                 }
-                                TileResult.Unavailable -> latestOnTileFailure()
                             }
                         }
-                    }
-                }.awaitAll()
+                    }.awaitAll()
             }
         }
 
         Canvas(Modifier.fillMaxSize()) {
-            val drewTiles = if (tileKeys.isEmpty()) false else {
-                val z = floor(camera.zoom).toInt().coerceIn(MapProjection.MIN_ZOOM.toInt(), MapProjection.MAX_ZOOM.toInt())
-                val scale = 2.0.pow((camera.zoom - z).toDouble()).toFloat()
-                val tilePx = MapProjection.TILE_SIZE_PX * scale
-                val world = MapProjection.worldSizePx(camera.zoom)
-                val centerWorldX = MapProjection.lonToNormX(camera.centerLonE7) * world
-                val centerWorldY = MapProjection.latToNormY(camera.centerLatE7) * world
-                val fullWorldPx = (1 shl z) * tilePx
+            val drewTiles =
+                if (tileKeys.isEmpty()) {
+                    false
+                } else {
+                    val z = floor(camera.zoom).toInt().coerceIn(MapProjection.MIN_ZOOM.toInt(), MapProjection.MAX_ZOOM.toInt())
+                    val scale = 2.0.pow((camera.zoom - z).toDouble()).toFloat()
+                    val tilePx = MapProjection.TILE_SIZE_PX * scale
+                    val world = MapProjection.worldSizePx(camera.zoom)
+                    val centerWorldX = MapProjection.lonToNormX(camera.centerLonE7) * world
+                    val centerWorldY = MapProjection.latToNormY(camera.centerLatE7) * world
+                    val fullWorldPx = (1 shl z) * tilePx
 
-                loadedTiles.visitVisibleTiles(tileKeys) { key, bitmap ->
-                    var dx = key.x * tilePx - (centerWorldX - size.width / 2f).toFloat()
-                    if (dx > size.width) dx -= fullWorldPx
-                    if (dx < -tilePx) dx += fullWorldPx
-                    val dy = key.y * tilePx - (centerWorldY - size.height / 2f).toFloat()
-                    drawImage(
-                        image = bitmap,
-                        dstOffset = IntOffset(dx.roundToInt(), dy.roundToInt()),
-                        dstSize = IntSize(tilePx.roundToInt() + 1, tilePx.roundToInt() + 1),
-                    )
+                    loadedTiles.visitVisibleTiles(tileKeys) { key, bitmap ->
+                        var dx = key.x * tilePx - (centerWorldX - size.width / 2f).toFloat()
+                        if (dx > size.width) dx -= fullWorldPx
+                        if (dx < -tilePx) dx += fullWorldPx
+                        val dy = key.y * tilePx - (centerWorldY - size.height / 2f).toFloat()
+                        drawImage(
+                            image = bitmap,
+                            dstOffset = IntOffset(dx.roundToInt(), dy.roundToInt()),
+                            dstSize = IntSize(tilePx.roundToInt() + 1, tilePx.roundToInt() + 1),
+                        )
+                    }
                 }
-            }
 
             // Offline/background coordinate graticule when no raster tiles are loaded
             if (!drewTiles) {
@@ -567,30 +594,32 @@ internal fun MapCanvas(
             val posY = (halfHeight + (cluster.normY - centerNormY) * world).toFloat()
             if (posX in -48f..maxVisibleX && posY in -48f..maxVisibleY) {
                 val isSelected = cluster.id == selectedClusterId
-                val markerDescription = pluralStringResource(
-                    R.plurals.maps_cluster_description,
-                    cluster.count,
-                    cluster.count,
-                    cluster.points.first().label,
-                )
+                val markerDescription =
+                    pluralStringResource(
+                        R.plurals.maps_cluster_description,
+                        cluster.count,
+                        cluster.count,
+                        cluster.points.first().label,
+                    )
                 Box(
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (posX - markerHalfPx).roundToInt(),
-                                (posY - markerHalfPx).roundToInt(),
-                            )
-                        }
-                        .size(KladdeSpacing.minTouchTarget)
-                        .clickable(enabled = interactive, role = Role.Button) { onSelectCluster(cluster) }
-                        .semantics { contentDescription = markerDescription },
+                    modifier =
+                        Modifier
+                            .offset {
+                                IntOffset(
+                                    (posX - markerHalfPx).roundToInt(),
+                                    (posY - markerHalfPx).roundToInt(),
+                                )
+                            }.size(KladdeSpacing.minTouchTarget)
+                            .clickable(enabled = interactive, role = Role.Button) { onSelectCluster(cluster) }
+                            .semantics { contentDescription = markerDescription },
                     contentAlignment = Alignment.Center,
                 ) {
-                    val fill = when {
-                        isSelected -> colors.accent
-                        cluster.allVisits -> colors.secondaryText
-                        else -> colors.accentInk
-                    }
+                    val fill =
+                        when {
+                            isSelected -> colors.accent
+                            cluster.allVisits -> colors.secondaryText
+                            else -> colors.accentInk
+                        }
                     Box(
                         Modifier
                             .size(if (cluster.count > 1) 34.dp else 26.dp)
@@ -601,10 +630,11 @@ internal fun MapCanvas(
                     ) {
                         BasicText(
                             text = if (cluster.count > 1) cluster.count.toString() else "•",
-                            style = KladdeTheme.typography.chip.copy(
-                                color = colors.canvas,
-                                fontWeight = FontWeight.Bold,
-                            ),
+                            style =
+                                KladdeTheme.typography.chip.copy(
+                                    color = colors.canvas,
+                                    fontWeight = FontWeight.Bold,
+                                ),
                         )
                     }
                 }
@@ -622,9 +652,10 @@ private fun ClusterMemberPanel(
 ) {
     val colors = KladdeTheme.colors
     FloatingPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
         shape = RoundedCornerShape(20.dp),
         elevation = 4.dp,
     ) {
@@ -643,10 +674,11 @@ private fun ClusterMemberPanel(
                 Column(Modifier.weight(1f)) {
                     BasicText(
                         text = pluralStringResource(R.plurals.maps_cluster_count, cluster.count, cluster.count),
-                        modifier = Modifier.semantics {
-                            heading()
-                            liveRegion = LiveRegionMode.Polite
-                        },
+                        modifier =
+                            Modifier.semantics {
+                                heading()
+                                liveRegion = LiveRegionMode.Polite
+                            },
                         style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
                     )
                     formatCoordinates(cluster.centerLatE7, cluster.centerLonE7)?.let { coords ->
@@ -677,33 +709,42 @@ private fun ClusterMemberRow(
     onOpenPhoto: ((entryId: String, mediaId: String) -> Unit)? = null,
 ) {
     val colors = KladdeTheme.colors
-    val kindLabel = when (point.kind) {
-        MapPointKind.ENTRY -> stringResource(R.string.maps_kind_entry)
-        MapPointKind.PHOTO -> stringResource(R.string.maps_kind_photo)
-        MapPointKind.VISIT -> stringResource(R.string.maps_kind_visit)
-    }
+    val kindLabel =
+        when (point.kind) {
+            MapPointKind.ENTRY -> stringResource(R.string.maps_kind_entry)
+            MapPointKind.PHOTO -> stringResource(R.string.maps_kind_photo)
+            MapPointKind.VISIT -> stringResource(R.string.maps_kind_visit)
+        }
     val entryId = point.entryId
     val mediaId = point.mediaId
-    val openAction: (() -> Unit)? = when {
-        point.kind == MapPointKind.PHOTO && entryId != null && mediaId != null && onOpenPhoto != null -> {
-            { onOpenPhoto(entryId, mediaId) }
+    val openAction: (() -> Unit)? =
+        when {
+            point.kind == MapPointKind.PHOTO && entryId != null && mediaId != null && onOpenPhoto != null -> {
+                { onOpenPhoto(entryId, mediaId) }
+            }
+
+            entryId != null && onOpenEntry != null -> {
+                { onOpenEntry(entryId) }
+            }
+
+            else -> {
+                null
+            }
         }
-        entryId != null && onOpenEntry != null -> {
-            { onOpenEntry(entryId) }
-        }
-        else -> null
-    }
     val canOpen = openAction != null
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = KladdeSpacing.minTouchTarget)
-            .clip(RoundedCornerShape(12.dp))
-            .then(
-                if (openAction != null) Modifier.clickable(role = Role.Button, onClick = openAction)
-                else Modifier,
-            )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = KladdeSpacing.minTouchTarget)
+                .clip(RoundedCornerShape(12.dp))
+                .then(
+                    if (openAction != null) {
+                        Modifier.clickable(role = Role.Button, onClick = openAction)
+                    } else {
+                        Modifier
+                    },
+                ).padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -739,18 +780,20 @@ private fun ClusterTextList(
     LazyColumn(modifier = modifier) {
         items(clusters, key = { it.id }) { cluster ->
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onSelectCluster(cluster) }
-                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { onSelectCluster(cluster) }
+                        .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val coords = formatCoordinates(cluster.centerLatE7, cluster.centerLonE7).orEmpty()
                 BasicText(
                     text = "${pluralStringResource(R.plurals.maps_cluster_count, cluster.count, cluster.count)} · $coords",
-                    style = KladdeTheme.typography.rowTitle.copy(
-                        color = if (cluster.id == selectedClusterId) colors.accentInk else colors.mainText,
-                    ),
+                    style =
+                        KladdeTheme.typography.rowTitle.copy(
+                            color = if (cluster.id == selectedClusterId) colors.accentInk else colors.mainText,
+                        ),
                 )
                 cluster.points.forEach { point ->
                     ClusterMemberRow(point = point, onOpenEntry = onOpenEntry, onOpenPhoto = onOpenPhoto)
@@ -789,15 +832,16 @@ internal fun EntryPlaceMapHeader(
         return
     }
 
-    val point = remember(latE7, lonE7, label) {
-        MapPoint(
-            id = "header:$latE7:$lonE7",
-            latE7 = latE7,
-            lonE7 = lonE7,
-            label = label ?: formatCoordinates(latE7, lonE7).orEmpty(),
-            localDay = "",
-        )
-    }
+    val point =
+        remember(latE7, lonE7, label) {
+            MapPoint(
+                id = "header:$latE7:$lonE7",
+                latE7 = latE7,
+                lonE7 = lonE7,
+                label = label ?: formatCoordinates(latE7, lonE7).orEmpty(),
+                localDay = "",
+            )
+        }
     val clusters = remember(point) { LocalMapClusterer.cluster(listOf(point)) }
     val camera = remember(latE7, lonE7) { MapCamera(latE7, lonE7, 14f) }
 
@@ -865,9 +909,10 @@ internal fun DayMapHeader(
     if (!tilesEnabled || points.isEmpty()) return
 
     val camera = remember(points) { MapProjection.fitCamera(points) }
-    val clusters = remember(points, camera.zoom) {
-        LocalMapClusterer.cluster(points, LocalMapClusterer.cellSizeForZoom(camera.zoom))
-    }
+    val clusters =
+        remember(points, camera.zoom) {
+            LocalMapClusterer.cluster(points, LocalMapClusterer.cellSizeForZoom(camera.zoom))
+        }
 
     Box(
         Modifier

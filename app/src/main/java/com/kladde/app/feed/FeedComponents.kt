@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -43,8 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -75,19 +75,26 @@ import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeDottedRule
 import com.kladde.app.design.KladdeMark
 import com.kladde.app.design.KladdeSecondaryButton
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.MoodFaceReactive
 import com.kladde.app.design.moodLabelRes
+import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.tagging.TagPill
 
 @Composable
-internal fun FeedToolbar(owner: String, avatar: ImageBitmap?, actions: FeedActions, onJump: () -> Unit) {
+internal fun FeedToolbar(
+    owner: String,
+    avatar: ImageBitmap?,
+    actions: FeedActions,
+    onJump: () -> Unit,
+) {
     val colors = KladdeTheme.colors
     Box(
-        Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth()
+        Modifier
+            .widthIn(max = KladdeSpacing.maxContentWidth)
+            .fillMaxWidth()
             .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
     ) {
         FloatingIconButton(actions.profile, stringResource(R.string.feed_profile), Modifier.align(Alignment.CenterStart)) {
@@ -139,21 +146,34 @@ internal fun FeedDayHeader(
     val count = pluralStringResource(R.plurals.feed_entries_count, day.entries, day.entries)
     val photoCount = if (day.photos > 0) pluralStringResource(R.plurals.feed_photos_count, day.photos, day.photos) else null
     val spokenDay = if (label == date) date else "$label, $date"
-    val spoken = if (photoCount == null) stringResource(R.string.feed_day_summary, spokenDay, count)
-    else stringResource(R.string.feed_day_summary_photos, spokenDay, count, photoCount)
+    val spoken =
+        if (photoCount == null) {
+            stringResource(R.string.feed_day_summary, spokenDay, count)
+        } else {
+            stringResource(R.string.feed_day_summary_photos, spokenDay, count, photoCount)
+        }
 
-    Box(Modifier.fillMaxWidth().background(colors.canvas).notebookDotGrid().padding(vertical = 10.dp)) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.canvas)
+            .notebookDotGrid()
+            .padding(vertical = 10.dp),
+    ) {
         AnimatedContent(
             targetState = expanded,
-            modifier = Modifier.graphicsLayer {
-                val swell = if (reduced || pull == null || expanded) 1f else 1f + .035f * pull.progress
-                transformOrigin = TransformOrigin(origin.pivotFractionX, .5f)
-                scaleX = swell
-                scaleY = swell
-            }.clip(dayShape),
+            modifier =
+                Modifier
+                    .graphicsLayer {
+                        val swell = if (reduced || pull == null || expanded) 1f else 1f + .035f * pull.progress
+                        transformOrigin = TransformOrigin(origin.pivotFractionX, .5f)
+                        scaleX = swell
+                        scaleY = swell
+                    }.clip(dayShape),
             transitionSpec = {
-                if (reduced) (EnterTransition.None togetherWith ExitTransition.None).using(null)
-                else {
+                if (reduced) {
+                    (EnterTransition.None togetherWith ExitTransition.None).using(null)
+                } else {
                     val enter = fadeIn(dayMorphMotion) + scaleIn(dayMorphMotion, initialScale = .96f, transformOrigin = origin)
                     val exit = fadeOut(dayMorphMotion) + scaleOut(dayMorphMotion, targetScale = .96f, transformOrigin = origin)
                     (enter togetherWith exit).using(SizeTransform(clip = false) { _, _ -> dayMorphSize })
@@ -167,10 +187,17 @@ internal fun FeedDayHeader(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 BasicText(date, style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText))
-                                BasicText(stringResource(R.string.feed_day_summary, label, count),
+                                BasicText(
+                                    stringResource(R.string.feed_day_summary, label, count),
                                     modifier = Modifier.semantics { heading() },
-                                    style = KladdeTheme.typography.section.copy(color = colors.mainText))
-                                photoCount?.let { BasicText(it, style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText)) }
+                                    style = KladdeTheme.typography.section.copy(color = colors.mainText),
+                                )
+                                photoCount?.let {
+                                    BasicText(
+                                        it,
+                                        style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                                    )
+                                }
                             }
                             FloatingIconButton(toggle, stringResource(R.string.action_close)) { DesignGlyph(DesignIcon.Close) }
                         }
@@ -179,10 +206,15 @@ internal fun FeedDayHeader(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            actions.addOnDay?.let { openDay -> KladdeSecondaryButton(stringResource(R.string.feed_add_on_day), { openDay(day.day) }) }
+                            actions.addOnDay?.let { openDay ->
+                                KladdeSecondaryButton(stringResource(R.string.feed_add_on_day), { openDay(day.day) })
+                            }
                             val openDay = actions.openDay
-                            if (openDay != null) KladdeSecondaryButton(stringResource(R.string.feed_open_day), { openDay(day.day) })
-                            else KladdeSecondaryButton(stringResource(R.string.feed_jump), openJump)
+                            if (openDay != null) {
+                                KladdeSecondaryButton(stringResource(R.string.feed_open_day), { openDay(day.day) })
+                            } else {
+                                KladdeSecondaryButton(stringResource(R.string.feed_jump), openJump)
+                            }
                             actions.openDayMood?.let { open ->
                                 KladdeSecondaryButton(stringResource(R.string.mood_detail_daily), { open(day.day) })
                             }
@@ -191,18 +223,42 @@ internal fun FeedDayHeader(
                 }
             } else {
                 DaySummaryPill(
-                    dayLabel = label, entryCount = day.entries, photoCount = day.photos,
-                    accessibleSummary = spoken, isHeading = true,
+                    dayLabel = label,
+                    entryCount = day.entries,
+                    photoCount = day.photos,
+                    accessibleSummary = spoken,
+                    isHeading = true,
                     onLongClickLabel = stringResource(R.string.feed_day_options),
-                    onLongClick = { options = true }, onClick = toggle,
+                    onLongClick = { options = true },
+                    onClick = toggle,
                 )
             }
         }
-        if (options) DropdownMenu(expanded = true, onDismissRequest = { options = false }) {
-            FeedMenuItem(R.string.feed_jump) { options = false; openJump() }
-            actions.openDayMood?.let { open -> FeedMenuItem(R.string.mood_detail_daily) { options = false; open(day.day) } }
-            actions.addOnDay?.let { action -> FeedMenuItem(R.string.feed_add_on_day) { options = false; action(day.day) } }
-            actions.mapDay?.let { action -> FeedMenuItem(R.string.feed_view_map) { options = false; action(day.day) } }
+        if (options) {
+            DropdownMenu(expanded = true, onDismissRequest = { options = false }) {
+                FeedMenuItem(R.string.feed_jump) {
+                    options = false
+                    openJump()
+                }
+                actions.openDayMood?.let { open ->
+                    FeedMenuItem(R.string.mood_detail_daily) {
+                        options = false
+                        open(day.day)
+                    }
+                }
+                actions.addOnDay?.let { action ->
+                    FeedMenuItem(R.string.feed_add_on_day) {
+                        options = false
+                        action(day.day)
+                    }
+                }
+                actions.mapDay?.let { action ->
+                    FeedMenuItem(R.string.feed_view_map) {
+                        options = false
+                        action(day.day)
+                    }
+                }
+            }
         }
     }
 }
@@ -228,21 +284,28 @@ internal fun FeedEntryRow(
     val face = KladdeSpacing.feedAvatar
     val node = entry.mood?.let(colors::moodFill)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 18.dp).drawWithCache {
-            val x = if (layoutDirection == LayoutDirection.Ltr) face.toPx() / 2f else size.width - face.toPx() / 2f
-            val start = (face + 10.dp).toPx()
-            val end = (size.height - 4.dp.toPx()).coerceAtLeast(start)
-            val dash = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 4.dp.toPx()), 0f)
-            onDrawBehind {
-                if (continuesDay && end > start) {
-                    drawLine(colors.controlOutline.copy(alpha = .52f), Offset(x, start), Offset(x, end),
-                        strokeWidth = 1.15.dp.toPx(), cap = StrokeCap.Round, pathEffect = dash)
+        modifier =
+            Modifier.fillMaxWidth().padding(top = 18.dp).drawWithCache {
+                val x = if (layoutDirection == LayoutDirection.Ltr) face.toPx() / 2f else size.width - face.toPx() / 2f
+                val start = (face + 10.dp).toPx()
+                val end = (size.height - 4.dp.toPx()).coerceAtLeast(start)
+                val dash = PathEffect.dashPathEffect(floatArrayOf(2.5.dp.toPx(), 4.dp.toPx()), 0f)
+                onDrawBehind {
+                    if (continuesDay && end > start) {
+                        drawLine(
+                            colors.controlOutline.copy(alpha = .52f),
+                            Offset(x, start),
+                            Offset(x, end),
+                            strokeWidth = 1.15.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            pathEffect = dash,
+                        )
+                    }
+                    if (node != null && size.height > start) {
+                        drawCircle(node, radius = 2.8.dp.toPx(), center = Offset(x, start))
+                    }
                 }
-                if (node != null && size.height > start) {
-                    drawCircle(node, radius = 2.8.dp.toPx(), center = Offset(x, start))
-                }
-            }
-        },
+            },
         horizontalArrangement = Arrangement.spacedBy(KladdeSpacing.avatarGap),
     ) {
         Box(Modifier.padding(top = 3.dp)) { FeedAvatar(owner, avatar, face) }
@@ -256,32 +319,54 @@ internal fun FeedEntryRow(
                     BasicText(owner, style = typography.rowTitle.copy(color = colors.mainText))
                     BasicText(clock.time(entry.minute), style = typography.monoMeta.copy(color = colors.secondaryText))
                 }
-                if (onOpen != null) Box {
-                    val menuLabel = stringResource(
-                        if (entry.bookmarkedMs == null) R.string.feed_entry_options else R.string.feed_entry_options_bookmarked,
-                    )
-                    FeedIconButton(menuLabel, { options = true }) {
-                        Canvas(Modifier.size(20.dp)) {
-                            for (position in -1..1) {
-                                drawCircle(
-                                    colors.secondaryText, radius = 1.5.dp.toPx(),
-                                    center = Offset(center.x + position * 5.dp.toPx(), center.y),
-                                )
+                if (onOpen != null) {
+                    Box {
+                        val menuLabel =
+                            stringResource(
+                                if (entry.bookmarkedMs == null) R.string.feed_entry_options else R.string.feed_entry_options_bookmarked,
+                            )
+                        FeedIconButton(menuLabel, { options = true }) {
+                            Canvas(Modifier.size(20.dp)) {
+                                for (position in -1..1) {
+                                    drawCircle(
+                                        colors.secondaryText,
+                                        radius = 1.5.dp.toPx(),
+                                        center = Offset(center.x + position * 5.dp.toPx(), center.y),
+                                    )
+                                }
                             }
                         }
-                    }
-                    if (options) DropdownMenu(expanded = true, onDismissRequest = { options = false }) {
-                        FeedMenuItem(R.string.feed_open_entry) { options = false; onOpen(entry.id) }
-                        if (onEditTags != null) FeedMenuItem(R.string.tag_edit) { options = false; onEditTags(entry.id) }
+                        if (options) {
+                            DropdownMenu(expanded = true, onDismissRequest = { options = false }) {
+                                FeedMenuItem(R.string.feed_open_entry) {
+                                    options = false
+                                    onOpen(entry.id)
+                                }
+                                if (onEditTags != null) {
+                                    FeedMenuItem(R.string.tag_edit) {
+                                        options = false
+                                        onEditTags(entry.id)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
             Column(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .then(if (onOpen == null) Modifier else Modifier.clickable(
-                        role = Role.Button, onClickLabel = stringResource(R.string.feed_open_entry),
-                    ) { onOpen(entry.id) })
-                    .padding(bottom = 12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .then(
+                        if (onOpen == null) {
+                            Modifier
+                        } else {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.feed_open_entry),
+                            ) { onOpen(entry.id) }
+                        },
+                    ).padding(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (entry.body.isNotBlank()) BasicText(entry.body, style = typography.body.copy(color = colors.mainText))
@@ -311,24 +396,38 @@ internal fun FeedEntryRow(
             if (parentQuote != null) {
                 FloatingPanel(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    shape = RoundedCornerShape(18.dp), elevation = 0.dp, elevated = false, reflectedMood = null,
+                    shape = RoundedCornerShape(18.dp),
+                    elevation = 0.dp,
+                    elevated = false,
+                    reflectedMood = null,
                 ) {
                     Column(
-                        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-                            .then(if (onOpen == null) Modifier else Modifier.clickable(
-                                role = Role.Button, onClickLabel = stringResource(R.string.feed_open_entry),
-                            ) { onOpen(parentQuote.rootId) })
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = KladdeSpacing.minTouchTarget)
+                            .then(
+                                if (onOpen == null) {
+                                    Modifier
+                                } else {
+                                    Modifier.clickable(
+                                        role = Role.Button,
+                                        onClickLabel = stringResource(R.string.feed_open_entry),
+                                    ) { onOpen(parentQuote.rootId) }
+                                },
+                            ).padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             stringResource(R.string.social_original_entry),
-                            style = typography.monoMeta, color = colors.secondaryText,
+                            style = typography.monoMeta,
+                            color = colors.secondaryText,
                         )
                         Text(
                             parentQuote.body.ifBlank { stringResource(R.string.social_entry_without_text) },
-                            style = typography.body, color = colors.mainText,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            style = typography.body,
+                            color = colors.mainText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -348,21 +447,28 @@ internal fun FeedEmpty() {
         Spacer(Modifier.height(12.dp))
         BasicText(stringResource(R.string.app_name), style = KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText))
         Spacer(Modifier.height(6.dp))
-        BasicText(stringResource(R.string.feed_empty_hint),
-            style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.secondaryText, textAlign = TextAlign.Center))
+        BasicText(
+            stringResource(R.string.feed_empty_hint),
+            style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.secondaryText, textAlign = TextAlign.Center),
+        )
     }
 }
 
 @Composable
 internal fun FeedComposerEntryPoint(onClick: () -> Unit) {
     FloatingPanel(
-        Modifier.widthIn(max = 560.dp).fillMaxWidth()
+        Modifier
+            .widthIn(max = 560.dp)
+            .fillMaxWidth()
             .padding(horizontal = KladdeSpacing.composerInset, vertical = 8.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = KladdeSpacing.minTouchTarget)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -376,19 +482,34 @@ internal fun FeedComposerEntryPoint(onClick: () -> Unit) {
 }
 
 @Composable
-private fun FeedAvatar(owner: String, avatar: ImageBitmap?, size: Dp) {
+private fun FeedAvatar(
+    owner: String,
+    avatar: ImageBitmap?,
+    size: Dp,
+) {
     if (avatar == null) {
-        AvatarBadge(owner, modifier = Modifier.clearAndSetSemantics { }, size = size,
-            backgroundColor = Color(0xFFCCE6F7), textColor = Color(0xFF153B51))
+        AvatarBadge(
+            owner,
+            modifier = Modifier.clearAndSetSemantics { },
+            size = size,
+            backgroundColor = Color(0xFFCCE6F7),
+            textColor = Color(0xFF153B51),
+        )
     } else {
         Image(avatar, null, Modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
     }
 }
 
 @Composable
-private fun FeedIconButton(label: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+private fun FeedIconButton(
+    label: String,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+) {
     Box(
-        Modifier.size(KladdeSpacing.minTouchTarget).clip(CircleShape)
+        Modifier
+            .size(KladdeSpacing.minTouchTarget)
+            .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -396,6 +517,9 @@ private fun FeedIconButton(label: String, onClick: () -> Unit, icon: @Composable
 }
 
 @Composable
-private fun FeedMenuItem(label: Int, onClick: () -> Unit) {
+private fun FeedMenuItem(
+    label: Int,
+    onClick: () -> Unit,
+) {
     DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
 }

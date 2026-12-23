@@ -40,14 +40,16 @@ class ComposerTactilePresentationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent {
             KladdeTheme(reducedMotion = true) {
-                if (open.value) MoodChoiceSheet(
-                    title = context.getString(R.string.composer_mood),
-                    stagedMood = staged.value,
-                    onStage = { staged.value = it },
-                    canConfirm = true,
-                    onDone = { committed += staged.value },
-                    onCancel = { open.value = false },
-                )
+                if (open.value) {
+                    MoodChoiceSheet(
+                        title = context.getString(R.string.composer_mood),
+                        stagedMood = staged.value,
+                        onStage = { staged.value = it },
+                        canConfirm = true,
+                        onDone = { committed += staged.value },
+                        onCancel = { open.value = false },
+                    )
+                }
             }
         }
         val candidate = compose.onNodeWithText(context.getString(R.string.mood_very_good))
@@ -66,7 +68,9 @@ class ComposerTactilePresentationTest {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Box(Modifier.width(236.dp)) {
                         ComposerToolbarLayout(
-                            horizontalGap = 6.dp, verticalGap = 4.dp, progress = { 1f },
+                            horizontalGap = 6.dp,
+                            verticalGap = 4.dp,
+                            progress = { 1f },
                             left = { Box(Modifier.size(144.dp, 48.dp)) { Text("Writer tools") } },
                             shortcuts = { Box(Modifier.size(96.dp, 48.dp)) { Text("Shortcuts") } },
                             right = { Box(Modifier.size(96.dp, 48.dp)) { Text("Send") } },

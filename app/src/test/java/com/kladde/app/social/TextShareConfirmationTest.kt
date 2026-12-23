@@ -65,9 +65,10 @@ class TextShareConfirmationTest {
         TextShareConfirmation { true }.use { sharing ->
             val discarded = EntrySharePreview.TextOnly("fixture full, with omitted details")
             val approvedText = "  fixture approved — 🙂\n"
-            val current: EntrySharePreview.TextOnly = checkNotNull(
-                sharing.present(checkNotNull(sharing.request()), approvedText),
-            )
+            val current: EntrySharePreview.TextOnly =
+                checkNotNull(
+                    sharing.present(checkNotNull(sharing.request()), approvedText),
+                )
 
             assertEquals(approvedText, current.text)
             assertNull(sharing.consume(discarded))

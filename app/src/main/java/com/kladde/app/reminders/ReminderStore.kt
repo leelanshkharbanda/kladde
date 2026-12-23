@@ -22,46 +22,50 @@ internal object ReminderMirrorCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun encode(schedules: List<ReminderSchedule>): String {
-        val records = schedules.map {
-            MinimalReminderRecord(
-                id = it.id,
-                minute = it.minute,
-                weekdays = it.weekdays,
-                enabled = it.enabled,
-                revision = it.revision,
-            )
-        }
+        val records =
+            schedules.map {
+                MinimalReminderRecord(
+                    id = it.id,
+                    minute = it.minute,
+                    weekdays = it.weekdays,
+                    enabled = it.enabled,
+                    revision = it.revision,
+                )
+            }
         return json.encodeToString(records)
     }
 
     fun decode(raw: String?): List<ReminderSchedule> {
         if (raw.isNullOrBlank()) return emptyList()
-        val parsed = runCatching { json.decodeFromString<List<MinimalReminderRecord>>(raw) }
-            .getOrNull() ?: return emptyList()
-        return parsed.filter {
-            it.id.isNotBlank() &&
-                ReminderRules.isValidMinute(it.minute) &&
-                ReminderRules.isValidWeekdays(it.weekdays) &&
-                it.revision > 0
-        }.map {
-            ReminderSchedule(
-                id = it.id,
-                minute = it.minute,
-                weekdays = it.weekdays,
-                enabled = it.enabled,
-                revision = it.revision,
-                createdMs = 0L,
-                updatedMs = 0L,
-            )
-        }
+        val parsed =
+            runCatching { json.decodeFromString<List<MinimalReminderRecord>>(raw) }
+                .getOrNull() ?: return emptyList()
+        return parsed
+            .filter {
+                it.id.isNotBlank() &&
+                    ReminderRules.isValidMinute(it.minute) &&
+                    ReminderRules.isValidWeekdays(it.weekdays) &&
+                    it.revision > 0
+            }.map {
+                ReminderSchedule(
+                    id = it.id,
+                    minute = it.minute,
+                    weekdays = it.weekdays,
+                    enabled = it.enabled,
+                    revision = it.revision,
+                    createdMs = 0L,
+                    updatedMs = 0L,
+                )
+            }
     }
 }
 
-internal class ReminderScheduleMirror(context: Context) {
+internal class ReminderScheduleMirror(
+    context: Context,
+) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun loadAll(): List<ReminderSchedule> =
-        ReminderMirrorCodec.decode(prefs.getString(KEY_SCHEDULES, null))
+    fun loadAll(): List<ReminderSchedule> = ReminderMirrorCodec.decode(prefs.getString(KEY_SCHEDULES, null))
 
     fun find(id: String): ReminderSchedule? = loadAll().firstOrNull { it.id == id }
 

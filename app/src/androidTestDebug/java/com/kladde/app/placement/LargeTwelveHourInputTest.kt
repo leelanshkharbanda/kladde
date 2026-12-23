@@ -36,23 +36,25 @@ class LargeTwelveHourInputTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun germanLabelsFitAndSwitchBetweenMidnightAndNoon() =
-        verify("de", "Vormittags (AM)", "Nachmittags (PM)")
+    fun germanLabelsFitAndSwitchBetweenMidnightAndNoon() = verify("de", "Vormittags (AM)", "Nachmittags (PM)")
 
     @Test
-    fun englishLabelsFitAndSwitchBetweenMidnightAndNoon() =
-        verify("en", "Before noon (AM)", "After noon (PM)")
+    fun englishLabelsFitAndSwitchBetweenMidnightAndNoon() = verify("en", "Before noon (AM)", "After noon (PM)")
 
     @Test
-    fun spanishLabelsFitAndSwitchBetweenMidnightAndNoon() =
-        verify("es", "Antes del mediodía (a. m.)", "Después del mediodía (p. m.)")
+    fun spanishLabelsFitAndSwitchBetweenMidnightAndNoon() = verify("es", "Antes del mediodía (a. m.)", "Después del mediodía (p. m.)")
 
-    private fun verify(language: String, am: String, pm: String) {
+    private fun verify(
+        language: String,
+        am: String,
+        pm: String,
+    ) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val config = Configuration(context.resources.configuration).apply {
-            setLocales(LocaleList.forLanguageTags(language))
-            fontScale = 2f
-        }
+        val config =
+            Configuration(context.resources.configuration).apply {
+                setLocales(LocaleList.forLanguageTags(language))
+                fontScale = 2f
+            }
         val localized = context.createConfigurationContext(config)
         val input = mutableStateOf(TwelveHourInput.from(LocalTime.MIDNIGHT))
         compose.setContent {
@@ -70,12 +72,18 @@ class LargeTwelveHourInputTest {
 
         for (label in listOf(am, pm)) {
             val layout = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(label, useUnmergedTree = true).assertIsDisplayed()
+            compose
+                .onNodeWithText(label, useUnmergedTree = true)
+                .assertIsDisplayed()
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
             assertFalse("The full $language period label must fit", layout.single().hasVisualOverflow)
         }
         compose.onNodeWithText(am).assertIsSelected()
-        compose.onNodeWithText(pm).assertIsNotSelected().performClick().assertIsSelected()
+        compose
+            .onNodeWithText(pm)
+            .assertIsNotSelected()
+            .performClick()
+            .assertIsSelected()
         compose.onNodeWithText(am).assertIsNotSelected()
         compose.runOnIdle { assertEquals(LocalTime.NOON, input.value.toTimeOrNull()) }
         compose.onNodeWithText(am).performClick().assertIsSelected()

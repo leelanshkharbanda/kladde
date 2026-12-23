@@ -38,8 +38,10 @@ internal val journalShelfVerticalInset = 12.dp
 
 private val ShelfOuterShape = RoundedCornerShape(KladdeSpacing.composerCorner)
 
-internal fun Modifier.journalShelfInset() = widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth()
-    .padding(horizontal = KladdeSpacing.composerInset, vertical = journalShelfVerticalInset)
+internal fun Modifier.journalShelfInset() =
+    widthIn(max = KladdeSpacing.maxContentWidth)
+        .fillMaxWidth()
+        .padding(horizontal = KladdeSpacing.composerInset, vertical = journalShelfVerticalInset)
 
 @Composable
 internal fun JournalShelf(
@@ -52,42 +54,49 @@ internal fun JournalShelf(
 ) {
     val colors = KladdeTheme.colors
     val timeline = LocalFeedLayer.current.takeUnless { KladdeTheme.preferSolidPanels }
-    val springSize = if (!animate || KladdeTheme.reducedMotion) Modifier else Modifier.animateContentSize(
-        animationSpec = spring(dampingRatio = 1f, stiffness = 360f),
-        alignment = Alignment.BottomCenter,
-    )
-    val glowOverlay = if (focusedGlowProvider != null) {
-        val accent = colors.accent
-        Modifier.drawWithCache {
-            val outline = ShelfOuterShape.createOutline(size, layoutDirection, this)
-            val stroke = Stroke(width = 1.dp.toPx())
-            onDrawWithContent {
-                drawContent()
-                val alpha = focusedGlowProvider().coerceIn(0f, 1f)
-                if (alpha > 0.01f) {
-                    drawOutline(outline, color = accent, alpha = alpha, style = stroke)
+    val springSize =
+        if (!animate || KladdeTheme.reducedMotion) {
+            Modifier
+        } else {
+            Modifier.animateContentSize(
+                animationSpec = spring(dampingRatio = 1f, stiffness = 360f),
+                alignment = Alignment.BottomCenter,
+            )
+        }
+    val glowOverlay =
+        if (focusedGlowProvider != null) {
+            val accent = colors.accent
+            Modifier.drawWithCache {
+                val outline = ShelfOuterShape.createOutline(size, layoutDirection, this)
+                val stroke = Stroke(width = 1.dp.toPx())
+                onDrawWithContent {
+                    drawContent()
+                    val alpha = focusedGlowProvider().coerceIn(0f, 1f)
+                    if (alpha > 0.01f) {
+                        drawOutline(outline, color = accent, alpha = alpha, style = stroke)
+                    }
                 }
             }
+        } else {
+            Modifier
         }
-    } else {
-        Modifier
-    }
     Surface(
-        modifier = Modifier
-            .drawWithCache {
-                val edge = (journalShelfVerticalInset.toPx() / size.height.coerceAtLeast(1f)).coerceAtMost(.5f)
-                val fade = Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    1f - edge * 1.6f to Color.Transparent,
-                    1f - edge to colors.canvas,
-                )
-                onDrawBehind { drawRect(fade) }
-            }
-            .then(modifier)
-            .dropShadow(
-                shape = ShelfOuterShape,
-                shadow = Shadow(radius = 14.dp, color = colors.ambientShadow),
-            ),
+        modifier =
+            Modifier
+                .drawWithCache {
+                    val edge = (journalShelfVerticalInset.toPx() / size.height.coerceAtLeast(1f)).coerceAtMost(.5f)
+                    val fade =
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            1f - edge * 1.6f to Color.Transparent,
+                            1f - edge to colors.canvas,
+                        )
+                    onDrawBehind { drawRect(fade) }
+                }.then(modifier)
+                .dropShadow(
+                    shape = ShelfOuterShape,
+                    shadow = Shadow(radius = 14.dp, color = colors.ambientShadow),
+                ),
         shape = ShelfOuterShape,
         color = Color.Transparent,
         contentColor = colors.mainText,
@@ -96,23 +105,32 @@ internal fun JournalShelf(
         Box {
             if (timeline != null) FrostedTimeline(timeline, colors.canvas, Modifier.matchParentSize())
             Box(
-                Modifier.matteGlass(
-                    shape = ShelfOuterShape,
-                    accentGlow = if (focusedGlowProvider != null) 0f else focusedGlow,
-                    elevated = true,
-                    frosted = timeline != null,
-                    reflectedMood = mood,
-                ).then(glowOverlay).then(springSize),
+                Modifier
+                    .matteGlass(
+                        shape = ShelfOuterShape,
+                        accentGlow = if (focusedGlowProvider != null) 0f else focusedGlow,
+                        elevated = true,
+                        frosted = timeline != null,
+                        reflectedMood = mood,
+                    ).then(glowOverlay)
+                    .then(springSize),
             ) { content() }
         }
     }
 }
 
 @Composable
-internal fun JournalWritePrompt(label: String, icon: Boolean, onClick: () -> Unit) {
+internal fun JournalWritePrompt(
+    label: String,
+    icon: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = KladdeSpacing.minTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

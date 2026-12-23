@@ -30,7 +30,11 @@ import com.kladde.app.detail.DetailHeading
 import com.kladde.app.feed.rememberFeedClock
 
 @Composable
-internal fun EntryBookmarkMenuItem(entry: EntryEntity, enabled: Boolean, onSet: (String, Boolean) -> Unit) {
+internal fun EntryBookmarkMenuItem(
+    entry: EntryEntity,
+    enabled: Boolean,
+    onSet: (String, Boolean) -> Unit,
+) {
     val bookmarked = entry.bookmarkedMs != null
     DropdownMenuItem(
         text = { Text(bookmarkLabel(bookmarked)) },
@@ -41,7 +45,11 @@ internal fun EntryBookmarkMenuItem(entry: EntryEntity, enabled: Boolean, onSet: 
 }
 
 @Composable
-internal fun EntryBookmarkAction(entry: EntryEntity, enabled: Boolean, onSet: (String, Boolean) -> Unit) {
+internal fun EntryBookmarkAction(
+    entry: EntryEntity,
+    enabled: Boolean,
+    onSet: (String, Boolean) -> Unit,
+) {
     val bookmarked = entry.bookmarkedMs != null
     TextButton(
         onClick = { onSet(entry.id, !bookmarked) },
@@ -65,9 +73,10 @@ private fun BookmarkGlyph(bookmarked: Boolean) {
 }
 
 @Composable
-private fun bookmarkLabel(bookmarked: Boolean) = stringResource(
-    if (bookmarked) R.string.social_remove_bookmark else R.string.social_bookmark,
-)
+private fun bookmarkLabel(bookmarked: Boolean) =
+    stringResource(
+        if (bookmarked) R.string.social_remove_bookmark else R.string.social_bookmark,
+    )
 
 @Composable
 internal fun EntryThread(
@@ -83,7 +92,9 @@ internal fun EntryThread(
     @Composable
     fun Line(entry: EntryEntity) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = KladdeSpacing.minTouchTarget)
                 .clickable(enabled = enabled, role = Role.Button) { onOpenEntry(entry.id) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -108,8 +119,11 @@ internal fun EntryThread(
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DetailHeading(stringResource(R.string.social_original_entry))
             FloatingPanel(
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-                elevation = 0.dp, elevated = false, reflectedMood = null,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                elevation = 0.dp,
+                elevated = false,
+                reflectedMood = null,
             ) { Line(quote) }
         }
     } else if (thread.replies.isNotEmpty()) {

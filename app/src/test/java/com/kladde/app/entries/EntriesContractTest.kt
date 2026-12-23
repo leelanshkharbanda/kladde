@@ -62,11 +62,14 @@ class EntriesContractTest {
 
     @Test
     fun draftSerializationRetainsDirectionOfUtf16SelectionAndPendingNames() {
-        val payload = DraftPayload(
-            moment, body = "☕😀 @ana #tea", selection = TextSelection(8, 4),
-            mentions = listOf(DraftMention(DraftIdentity.Pending("ana"), TextSpan(4, 8))),
-            tags = listOf(DraftTag(DraftIdentity.Pending("tea"), false, listOf(TextSpan(9, 13)))),
-        )
+        val payload =
+            DraftPayload(
+                moment,
+                body = "☕😀 @ana #tea",
+                selection = TextSelection(8, 4),
+                mentions = listOf(DraftMention(DraftIdentity.Pending("ana"), TextSpan(4, 8))),
+                tags = listOf(DraftTag(DraftIdentity.Pending("tea"), false, listOf(TextSpan(9, 13)))),
+            )
         val recovered = Json.decodeFromString(DraftPayload.serializer(), Json.encodeToString(DraftPayload.serializer(), payload))
         assertEquals(payload, recovered)
         assertEquals(TextSelection(8, 4), recovered.selection)

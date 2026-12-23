@@ -4,11 +4,17 @@ import com.kladde.app.media.MediaSizeLimitException
 import java.io.Closeable
 import java.io.InputStream
 
-internal class PhotoBytes(initialCapacity: Int = 64 * 1024) : Closeable {
+internal class PhotoBytes(
+    initialCapacity: Int = 64 * 1024,
+) : Closeable {
     private var data = ByteArray(initialCapacity)
     private var size = 0
 
-    fun read(input: InputStream, maxBytes: Int, checkActive: () -> Unit) {
+    fun read(
+        input: InputStream,
+        maxBytes: Int,
+        checkActive: () -> Unit,
+    ) {
         require(maxBytes > 0 && data.isNotEmpty())
         while (size < maxBytes) {
             checkActive()

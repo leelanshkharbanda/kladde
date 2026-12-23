@@ -20,16 +20,16 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -58,8 +58,8 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
-import com.kladde.app.design.sheetBackdropDepth
 import com.kladde.app.design.notebookDotGrid
+import com.kladde.app.design.sheetBackdropDepth
 import com.kladde.app.tagging.EntryTagEditSheet
 import com.kladde.app.tagging.TaggingRepository
 import kotlinx.coroutines.launch
@@ -120,23 +120,34 @@ internal fun FeedScreen(
     var tagEntryId by remember(repository, generation) { mutableStateOf<String?>(null) }
     val density = LocalDensity.current
     val travel = remember(generation, density) { JournalDragTravel(with(density) { 24.dp.toPx() }) }
-    val shelfScroll = remember(shelf, pull, travel) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput) {
-                    val drag = consumed.y.takeUnless { it == 0f } ?: available.y.coerceAtLeast(0f)
-                    if (pull.offset > 0f && drag < 0f) travel.end()
-                    else travel.move(drag)?.let { shelf.collapsed = it }
+    val shelfScroll =
+        remember(shelf, pull, travel) {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (source == NestedScrollSource.UserInput) {
+                        val drag = consumed.y.takeUnless { it == 0f } ?: available.y.coerceAtLeast(0f)
+                        if (pull.offset > 0f && drag < 0f) {
+                            travel.end()
+                        } else {
+                            travel.move(drag)?.let { shelf.collapsed = it }
+                        }
+                    }
+                    return Offset.Zero
                 }
-                return Offset.Zero
-            }
 
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                travel.end()
-                return Velocity.Zero
+                override suspend fun onPostFling(
+                    consumed: Velocity,
+                    available: Velocity,
+                ): Velocity {
+                    travel.end()
+                    return Velocity.Zero
+                }
             }
         }
-    }
 
     fun currentAnchor(): FeedAnchor? {
         val current = controller.state.value
@@ -149,23 +160,33 @@ internal fun FeedScreen(
         navigate()
     }
 
-    val openEntry = remember(actions.openEntry) {
-        actions.openEntry?.let { open -> { id: String -> leaveWithAnchor { open(id) } } }
-    }
-    val openMood = remember(actions.openMood) {
-        actions.openMood?.let { open -> { id: String, day: String -> leaveWithAnchor { open(id, day) } } }
-    }
-    val openDayMood = remember(actions.openDayMood) {
-        actions.openDayMood?.let { open -> { day: String -> leaveWithAnchor { open(day) } } }
-    }
-    val openJump = remember(scope, controller) { { scope.launch { controller.openPicker() }; Unit } }
-    val toolbarActions = remember(actions) {
-        actions.copy(
-            profile = { leaveWithAnchor(actions.profile) },
-            search = actions.search?.let { search -> { leaveWithAnchor(search) } },
-            calendar = actions.calendar?.let { calendar -> { leaveWithAnchor(calendar) } },
-        )
-    }
+    val openEntry =
+        remember(actions.openEntry) {
+            actions.openEntry?.let { open -> { id: String -> leaveWithAnchor { open(id) } } }
+        }
+    val openMood =
+        remember(actions.openMood) {
+            actions.openMood?.let { open -> { id: String, day: String -> leaveWithAnchor { open(id, day) } } }
+        }
+    val openDayMood =
+        remember(actions.openDayMood) {
+            actions.openDayMood?.let { open -> { day: String -> leaveWithAnchor { open(day) } } }
+        }
+    val openJump =
+        remember(scope, controller) {
+            {
+                scope.launch { controller.openPicker() }
+                Unit
+            }
+        }
+    val toolbarActions =
+        remember(actions) {
+            actions.copy(
+                profile = { leaveWithAnchor(actions.profile) },
+                search = actions.search?.let { search -> { leaveWithAnchor(search) } },
+                calendar = actions.calendar?.let { calendar -> { leaveWithAnchor(calendar) } },
+            )
+        }
     val headerActions = remember(actions, openDayMood) { actions.copy(openDayMood = openDayMood) }
     val onEditTags = remember(tagging) { if (tagging != null) { id: String -> tagEntryId = id } else null }
 
@@ -193,7 +214,11 @@ internal fun FeedScreen(
     val older = window?.edge(FeedDirection.Older)
     LaunchedEffect(older, content.size, state.failed, visibleRevision) {
         if (older == null || state.failed != null || visibleRevision != state.scrollRevision) return@LaunchedEffect
-        snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }.collect { last ->
+        snapshotFlow {
+            list.layoutInfo.visibleItemsInfo
+                .lastOrNull()
+                ?.index ?: -1
+        }.collect { last ->
             if (last >= content.lastIndex - 3) {
                 controller.load(FeedRequest.Extend(FeedDirection.Older, older), latestAnchor)
             }
@@ -201,12 +226,17 @@ internal fun FeedScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().sheetBackdropDepth(depth.value, fraction)
-            .background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding(),
+        Modifier
+            .fillMaxSize()
+            .sheetBackdropDepth(depth.value, fraction)
+            .background(KladdeTheme.colors.canvas)
+            .notebookDotGrid()
+            .safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         FeedToolbar(
-            owner, avatar,
+            owner,
+            avatar,
             toolbarActions,
             onJump = openJump,
         )
@@ -217,7 +247,9 @@ internal fun FeedScreen(
             if (window == null) {
                 if (state.failed != null) {
                     KladdeSecondaryButton(
-                        stringResource(R.string.feed_retry), { request(FeedRequest.Refresh) }, Modifier.align(Alignment.Center),
+                        stringResource(R.string.feed_retry),
+                        { request(FeedRequest.Refresh) },
+                        Modifier.align(Alignment.Center),
                     )
                 } else {
                     CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -225,70 +257,103 @@ internal fun FeedScreen(
             } else {
                 LazyColumn(
                     state = list,
-                    modifier = Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxSize()
-                        .recordTimeline(timeline)
-                        .then(if (editor != null) Modifier.nestedScroll(shelfScroll) else Modifier)
-                        .then(if (canPull) Modifier.nestedScroll(pull) else Modifier)
-                        .graphicsLayer { translationY = if (canPull && !reduced) pull.offset else 0f }
-                        .testTag("journal-feed"),
-                    contentPadding = PaddingValues(
-                        start = KladdeSpacing.screenGutter, end = KladdeSpacing.screenGutter, bottom = 8.dp,
-                    ),
+                    modifier =
+                        Modifier
+                            .widthIn(max = KladdeSpacing.maxContentWidth)
+                            .fillMaxSize()
+                            .recordTimeline(timeline)
+                            .then(if (editor != null) Modifier.nestedScroll(shelfScroll) else Modifier)
+                            .then(if (canPull) Modifier.nestedScroll(pull) else Modifier)
+                            .graphicsLayer { translationY = if (canPull && !reduced) pull.offset else 0f }
+                            .testTag("journal-feed"),
+                    contentPadding =
+                        PaddingValues(
+                            start = KladdeSpacing.screenGutter,
+                            end = KladdeSpacing.screenGutter,
+                            bottom = 8.dp,
+                        ),
                 ) {
                     content.forEachIndexed { index, item ->
                         when (item) {
-                            FeedItem.Newer -> item(item.key, contentType = "page") {
-                                val edge = window.edge(FeedDirection.Newer)
-                                val event = edge?.let { FeedRequest.Extend(FeedDirection.Newer, it) }
-                                KladdeSecondaryButton(
-                                    stringResource(R.string.feed_load_newer), { event?.let(::request) },
-                                    Modifier.padding(vertical = 8.dp), enabled = state.pending == null,
-                                )
+                            FeedItem.Newer -> {
+                                item(item.key, contentType = "page") {
+                                    val edge = window.edge(FeedDirection.Newer)
+                                    val event = edge?.let { FeedRequest.Extend(FeedDirection.Newer, it) }
+                                    KladdeSecondaryButton(
+                                        stringResource(R.string.feed_load_newer),
+                                        { event?.let(::request) },
+                                        Modifier.padding(vertical = 8.dp),
+                                        enabled = state.pending == null,
+                                    )
+                                }
                             }
-                            is FeedItem.Header -> stickyHeader(item.key, contentType = "header") {
-                                FeedDayHeader(
-                                    item.day, clock, headerActions,
-                                    openJump, pull.takeIf { canPull && item.day.day == today },
-                                )
+
+                            is FeedItem.Header -> {
+                                stickyHeader(item.key, contentType = "header") {
+                                    FeedDayHeader(
+                                        item.day,
+                                        clock,
+                                        headerActions,
+                                        openJump,
+                                        pull.takeIf { canPull && item.day.day == today },
+                                    )
+                                }
                             }
-                            is FeedItem.Post -> item(item.key, contentType = "post") {
-                                FeedEntryRow(
-                                    item.row, owner, avatar, clock, openEntry,
-                                    continuesDay = content.getOrNull(index + 1) is FeedItem.Post,
-                                    parentQuote = window.parentQuotes[item.row.id],
-                                    onOpenMood = openMood,
-                                    tags = window.tags[item.row.id].orEmpty(),
-                                    onOpenTag = actions.openTag,
-                                    onEditTags = onEditTags,
-                                )
+
+                            is FeedItem.Post -> {
+                                item(item.key, contentType = "post") {
+                                    FeedEntryRow(
+                                        item.row,
+                                        owner,
+                                        avatar,
+                                        clock,
+                                        openEntry,
+                                        continuesDay = content.getOrNull(index + 1) is FeedItem.Post,
+                                        parentQuote = window.parentQuotes[item.row.id],
+                                        onOpenMood = openMood,
+                                        tags = window.tags[item.row.id].orEmpty(),
+                                        onOpenTag = actions.openTag,
+                                        onEditTags = onEditTags,
+                                    )
+                                }
                             }
                         }
                     }
-                    if (window.rows.isEmpty()) item("empty") {
-                        FeedEmpty()
+                    if (window.rows.isEmpty()) {
+                        item("empty") {
+                            FeedEmpty()
+                        }
                     }
-                    if (state.pending is FeedRequest.Extend) item("loading-more") {
-                        CircularProgressIndicator(Modifier.padding(12.dp))
+                    if (state.pending is FeedRequest.Extend) {
+                        item("loading-more") {
+                            CircularProgressIndicator(Modifier.padding(12.dp))
+                        }
                     }
-                    if (editor != null) item("composer-spacer", contentType = "spacer") {
-                        Spacer(Modifier.fillMaxWidth().layout { measurable, constraints ->
-                            val height = shelf.height.coerceIn(0, constraints.maxHeight)
-                            val child = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                            layout(child.width, height) { child.placeRelative(0, 0) }
-                        })
+                    if (editor != null) {
+                        item("composer-spacer", contentType = "spacer") {
+                            Spacer(
+                                Modifier.fillMaxWidth().layout { measurable, constraints ->
+                                    val height = shelf.height.coerceIn(0, constraints.maxHeight)
+                                    val child = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                                    layout(child.width, height) { child.placeRelative(0, 0) }
+                                },
+                            )
+                        }
                     }
                 }
             }
-            if (editor != null) CompositionLocalProvider(
-                LocalSheetDepth provides depth,
-                LocalSheetFraction provides fraction,
-                LocalFeedLayer provides timeline,
-            ) {
-                FeedComposerOverlay(
-                    shelf = shelf,
-                    editor = editor,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
+            if (editor != null) {
+                CompositionLocalProvider(
+                    LocalSheetDepth provides depth,
+                    LocalSheetFraction provides fraction,
+                    LocalFeedLayer provides timeline,
+                ) {
+                    FeedComposerOverlay(
+                        shelf = shelf,
+                        editor = editor,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
         }
         val failure = state.failed
@@ -298,20 +363,26 @@ internal fun FeedScreen(
         if (editor == null) actions.compose?.let { FeedComposerEntryPoint(it) }
     }
 
-    if (moodOverlay != null) CompositionLocalProvider(LocalSheetDepth provides depth, LocalSheetFraction provides fraction) {
-        moodOverlay()
+    if (moodOverlay != null) {
+        CompositionLocalProvider(LocalSheetDepth provides depth, LocalSheetFraction provides fraction) {
+            moodOverlay()
+        }
     }
     val tagTarget = tagEntryId
-    if (tagTarget != null && tagging != null) CompositionLocalProvider(
-        LocalSheetDepth provides depth,
-        LocalSheetFraction provides fraction,
-    ) {
-        EntryTagEditSheet(tagTarget, tagging) { tagEntryId = null }
+    if (tagTarget != null && tagging != null) {
+        CompositionLocalProvider(
+            LocalSheetDepth provides depth,
+            LocalSheetFraction provides fraction,
+        ) {
+            EntryTagEditSheet(tagTarget, tagging) { tagEntryId = null }
+        }
     }
 
     picker?.let { value ->
         FeedDayPicker(
-            value, clock, state.pending is FeedRequest.Jump,
+            value,
+            clock,
+            state.pending is FeedRequest.Jump,
             onClose = { if (state.pending !is FeedRequest.Jump) controller.picker.value = null },
             onRetry = { scope.launch { controller.openPicker() } },
             onDay = {
@@ -347,17 +418,25 @@ private fun FeedDayPicker(
 ) {
     KladdeChooserSheet(title = stringResource(R.string.feed_jump), onCancel = onClose) {
         when (picker) {
-            is FeedPicker.Loading -> CircularProgressIndicator()
-            FeedPicker.Failed -> KladdeSecondaryButton(stringResource(R.string.feed_retry), onRetry)
-            is FeedPicker.Ready -> if (picker.days.isEmpty()) {
-                Text(stringResource(R.string.feed_no_days))
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(picker.days, key = { it }) { day ->
-                        KladdeSecondaryButton(clock.date(day), { onDay(day) }, Modifier.fillMaxWidth(), enabled = !jumping)
+            is FeedPicker.Loading -> {
+                CircularProgressIndicator()
+            }
+
+            FeedPicker.Failed -> {
+                KladdeSecondaryButton(stringResource(R.string.feed_retry), onRetry)
+            }
+
+            is FeedPicker.Ready -> {
+                if (picker.days.isEmpty()) {
+                    Text(stringResource(R.string.feed_no_days))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(picker.days, key = { it }) { day ->
+                            KladdeSecondaryButton(clock.date(day), { onDay(day) }, Modifier.fillMaxWidth(), enabled = !jumping)
+                        }
                     }
                 }
             }

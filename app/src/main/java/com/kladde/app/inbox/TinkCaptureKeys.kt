@@ -14,12 +14,14 @@ internal object TinkCaptureKeys {
         HybridConfig.register()
         RegistryConfiguration.get()
     }
-    private val parameters = HpkeParameters.builder()
-        .setKemId(HpkeParameters.KemId.DHKEM_X25519_HKDF_SHA256)
-        .setKdfId(HpkeParameters.KdfId.HKDF_SHA256)
-        .setAeadId(HpkeParameters.AeadId.AES_256_GCM)
-        .setVariant(HpkeParameters.Variant.TINK)
-        .build()
+    private val parameters =
+        HpkeParameters
+            .builder()
+            .setKemId(HpkeParameters.KemId.DHKEM_X25519_HKDF_SHA256)
+            .setKdfId(HpkeParameters.KdfId.HKDF_SHA256)
+            .setAeadId(HpkeParameters.AeadId.AES_256_GCM)
+            .setVariant(HpkeParameters.Variant.TINK)
+            .build()
 
     /**
      * Call only while provisioning a new vault capture key. Persist the secret to the open

@@ -51,23 +51,23 @@ import androidx.compose.ui.window.DialogProperties
 import com.kladde.app.R
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.DraftPayload
 import com.kladde.app.entries.DraftPlace
 import com.kladde.app.entries.DraftStamp
 import com.kladde.app.entries.EntryMoment
 import com.kladde.app.entries.JournalDraft
-import com.kladde.app.entries.DraftId
 import com.kladde.app.feed.rememberFeedClock
 import com.kladde.app.maps.MapTileSession
 import com.kladde.app.maps.PlaceMapPickerDialog
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 private enum class DateTimeStep { DATE, TIME }
 
@@ -96,37 +96,52 @@ private fun DateTimePickerContent(
     val clock = rememberFeedClock(use24Hours)
     val largeText = LocalDensity.current.fontScale > 1.3f
     val largeTwelveHour = largeText && !clock.is24Hour
-    val placement = remember(moment) {
-        TimePlacement(
-            JournalDraft(
-                DraftStamp(DraftId("picker-preview"), 0, emptyList()),
-                DraftPayload(moment),
-            ),
-        )
-    }
+    val placement =
+        remember(moment) {
+            TimePlacement(
+                JournalDraft(
+                    DraftStamp(DraftId("picker-preview"), 0, emptyList()),
+                    DraftPayload(moment),
+                ),
+            )
+        }
     var step by remember(moment) { mutableStateOf(DateTimeStep.DATE) }
-    val dateState = rememberDatePickerState(
-        initialSelectedDateMillis = placement.day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        yearRange = minOf(placement.day.year, 1900)..maxOf(placement.day.year, 2100),
-        initialDisplayMode = if (largeText) DisplayMode.Input else DisplayMode.Picker,
-    )
-    val timeState = rememberTimePickerState(
-        initialHour = placement.time.hour,
-        initialMinute = placement.time.minute,
-        is24Hour = clock.is24Hour,
-    )
+    val dateState =
+        rememberDatePickerState(
+            initialSelectedDateMillis =
+                placement.day
+                    .atStartOfDay(ZoneOffset.UTC)
+                    .toInstant()
+                    .toEpochMilli(),
+            yearRange = minOf(placement.day.year, 1900)..maxOf(placement.day.year, 2100),
+            initialDisplayMode = if (largeText) DisplayMode.Input else DisplayMode.Picker,
+        )
+    val timeState =
+        rememberTimePickerState(
+            initialHour = placement.time.hour,
+            initialMinute = placement.time.minute,
+            is24Hour = clock.is24Hour,
+        )
     var twelveHourInput by remember(moment) { mutableStateOf(TwelveHourInput.from(placement.time)) }
-    val selectedDate = dateState.selectedDateMillis?.let {
-        Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate()
-    }
-    val selectedTime = if (largeTwelveHour) twelveHourInput.toTimeOrNull()
-        else LocalTime.of(timeState.hour, timeState.minute)
+    val selectedDate =
+        dateState.selectedDateMillis?.let {
+            Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate()
+        }
+    val selectedTime =
+        if (largeTwelveHour) {
+            twelveHourInput.toTimeOrNull()
+        } else {
+            LocalTime.of(timeState.hour, timeState.minute)
+        }
     var chosenOffset by remember(selectedDate, selectedTime) {
         mutableStateOf<ZoneOffset?>(null)
     }
-    val choice = if (selectedDate != null && selectedTime != null) {
-        placement.select(selectedDate, selectedTime, chosenOffset)
-    } else null
+    val choice =
+        if (selectedDate != null && selectedTime != null) {
+            placement.select(selectedDate, selectedTime, chosenOffset)
+        } else {
+            null
+        }
     val readyMoment = (choice as? TimeChoice.Ready)?.change?.moment
 
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -154,6 +169,7 @@ private fun DateTimePickerContent(
                             }
                         }
                     }
+
                     DateTimeStep.TIME -> {
                         Text(
                             stringResource(R.string.composer_date),
@@ -201,6 +217,7 @@ private fun DateTimePickerContent(
                                     }
                                 }
                             }
+
                             is TimeChoice.Overlap -> {
                                 Column(
                                     Modifier.padding(horizontal = 20.dp),
@@ -221,6 +238,7 @@ private fun DateTimePickerContent(
                                     }
                                 }
                             }
+
                             TimeChoice.InvalidDate -> {
                                 Text(
                                     stringResource(R.string.detail_date_invalid),
@@ -228,7 +246,10 @@ private fun DateTimePickerContent(
                                     style = KladdeTheme.typography.secondary,
                                 )
                             }
-                            is TimeChoice.Ready, null -> Unit
+
+                            is TimeChoice.Ready, null -> {
+                                Unit
+                            }
                         }
                         FlowRow(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -297,9 +318,12 @@ internal fun PlacePickerDialog(
                 )
                 currentPlace?.let { existing ->
                     placeDisplayText(existing)?.let { summary ->
-                        val text = if (isApproximatePlace(existing)) {
-                            stringResource(R.string.placement_location_with_approximate, summary)
-                        } else summary
+                        val text =
+                            if (isApproximatePlace(existing)) {
+                                stringResource(R.string.placement_location_with_approximate, summary)
+                            } else {
+                                summary
+                            }
                         Text(
                             stringResource(R.string.placement_current_place_summary, text),
                             style = KladdeTheme.typography.secondary,
@@ -322,11 +346,18 @@ internal fun PlacePickerDialog(
                                 scope.launch {
                                     try {
                                         when (val result = onRequestCurrentLocation()) {
-                                            is CurrentLocationResult.Found -> onApply(result.place)
-                                            CurrentLocationResult.PermissionRequested -> Unit
+                                            is CurrentLocationResult.Found -> {
+                                                onApply(result.place)
+                                            }
+
+                                            CurrentLocationResult.PermissionRequested -> {
+                                                Unit
+                                            }
+
                                             CurrentLocationResult.PermissionDenied -> {
                                                 locationNotice = R.string.placement_location_denied
                                             }
+
                                             CurrentLocationResult.ProviderUnavailable,
                                             CurrentLocationResult.Failed,
                                             -> {
@@ -346,8 +377,11 @@ internal fun PlacePickerDialog(
                             }
                             Text(
                                 stringResource(
-                                    if (locating) R.string.placement_finding_location
-                                    else R.string.placement_current_location,
+                                    if (locating) {
+                                        R.string.placement_finding_location
+                                    } else {
+                                        R.string.placement_current_location
+                                    },
                                 ),
                             )
                         }
@@ -370,7 +404,10 @@ internal fun PlacePickerDialog(
                 }
                 OutlinedTextField(
                     value = label,
-                    onValueChange = { label = it; validationError = null },
+                    onValueChange = {
+                        label = it
+                        validationError = null
+                    },
                     label = { Text(stringResource(R.string.placement_label_field)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -378,7 +415,10 @@ internal fun PlacePickerDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = latitude,
-                        onValueChange = { latitude = it; validationError = null },
+                        onValueChange = {
+                            latitude = it
+                            validationError = null
+                        },
                         label = { Text(stringResource(R.string.placement_latitude_field)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
@@ -386,7 +426,10 @@ internal fun PlacePickerDialog(
                     )
                     OutlinedTextField(
                         value = longitude,
-                        onValueChange = { longitude = it; validationError = null },
+                        onValueChange = {
+                            longitude = it
+                            validationError = null
+                        },
                         label = { Text(stringResource(R.string.placement_longitude_field)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
@@ -402,7 +445,8 @@ internal fun PlacePickerDialog(
                 }
                 if (onRememberLocationChange != null) {
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier
+                            .fillMaxWidth()
                             .heightIn(min = KladdeSpacing.minTouchTarget)
                             .toggleable(rememberLocationOnPost, role = Role.Switch, onValueChange = onRememberLocationChange),
                         verticalAlignment = Alignment.CenterVertically,

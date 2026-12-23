@@ -8,7 +8,10 @@ import java.io.Closeable
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-class VaultSession internal constructor(val generationId: String, dbKey: ByteArray) : Closeable {
+class VaultSession internal constructor(
+    val generationId: String,
+    dbKey: ByteArray,
+) : Closeable {
     private val dbKeyBuffer = dbKey.copyOf()
     private val resources = mutableListOf<Closeable>()
     private var database: Closeable? = null
@@ -25,14 +28,16 @@ class VaultSession internal constructor(val generationId: String, dbKey: ByteArr
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun copyDbKey(): ByteArray = synchronized(monitor) {
-        check(isOpen) { "Vault session is closed" }
-        dbKeyBuffer.copyOf()
-    }
+    fun copyDbKey(): ByteArray =
+        synchronized(monitor) {
+            check(isOpen) { "Vault session is closed" }
+            dbKeyBuffer.copyOf()
+        }
 
-    internal fun <T : Any> whileOpen(action: () -> T): T? = synchronized(monitor) {
-        if (isOpen) action() else null
-    }
+    internal fun <T : Any> whileOpen(action: () -> T): T? =
+        synchronized(monitor) {
+            if (isOpen) action() else null
+        }
 
     fun registerResource(resource: Closeable) {
         synchronized(monitor) {
@@ -72,18 +77,19 @@ class VaultSession internal constructor(val generationId: String, dbKey: ByteArr
 
     override fun close() {
         val caller = Thread.currentThread()
-        val handles = closeWait.withLock {
-            if (closeOwner === caller || closeFinished) return
-            while (closeOwner != null) {
-                closeCondition.await()
-                if (closeFinished) return
+        val handles =
+            closeWait.withLock {
+                if (closeOwner === caller || closeFinished) return
+                while (closeOwner != null) {
+                    closeCondition.await()
+                    if (closeFinished) return
+                }
+                closeOwner = caller
+                synchronized(monitor) {
+                    invalidateLocked()
+                    shutdownHandles.also { shutdownHandles = null }
+                }
             }
-            closeOwner = caller
-            synchronized(monitor) {
-                invalidateLocked()
-                shutdownHandles.also { shutdownHandles = null }
-            }
-        }
         scope.cancel()
         try {
             if (handles != null) {

@@ -30,9 +30,12 @@ class BookmarksScreenTest {
 
     @Test
     fun committedBookmarksAppearInSavedOrderAndOpenTheExactEntry() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val first = entry("d7ef1f89-4f56-4a3b-8e54-67ba1ef4f3bd", "Synthetic first bookmark")
@@ -85,10 +88,11 @@ class BookmarksScreenTest {
     @Test
     fun unavailableIsNotEmptyAndRetryCanReachTheRealEmptyPresentation() {
         var attempt = 0
-        val bookmarks = flow<List<EntryEntity>> {
-            if (attempt++ == 0) error("Synthetic source failure")
-            emit(emptyList())
-        }
+        val bookmarks =
+            flow<List<EntryEntity>> {
+                if (attempt++ == 0) error("Synthetic source failure")
+                emit(emptyList())
+            }
         var closed = false
         compose.setContent {
             KladdeTheme(reducedMotion = true) {
@@ -112,9 +116,18 @@ class BookmarksScreenTest {
 
     private fun label(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    private fun entry(id: String, body: String) = EntryEntity(
-        id = id, body = body, occurredMs = 1_796_922_600_000L, zoneId = "Europe/Berlin",
-        offsetSec = 3600, localDay = "2026-12-10", minute = 1090,
-        createdMs = 1_796_922_600_000L, updatedMs = 1_796_922_600_000L,
+    private fun entry(
+        id: String,
+        body: String,
+    ) = EntryEntity(
+        id = id,
+        body = body,
+        occurredMs = 1_796_922_600_000L,
+        zoneId = "Europe/Berlin",
+        offsetSec = 3600,
+        localDay = "2026-12-10",
+        minute = 1090,
+        createdMs = 1_796_922_600_000L,
+        updatedMs = 1_796_922_600_000L,
     )
 }

@@ -46,12 +46,13 @@ class WidgetContractTest {
         assertNull(RouteSanitizer.fromExternalAction("com.kladde.app.action.OPEN_ENTRY", null))
         assertNull(RouteSanitizer.fromExternalAction("com.kladde.app.action.OPEN_ENTRY", "../old-journal.db"))
 
-        val navigation = KladdeNavigationState().apply {
-            setPrivateVisible(true)
-            navigate(KladdeRoute.Search)
-            setPrivateVisible(false)
-            receive(checkNotNull(route))
-        }
+        val navigation =
+            KladdeNavigationState().apply {
+                setPrivateVisible(true)
+                navigate(KladdeRoute.Search)
+                setPrivateVisible(false)
+                receive(checkNotNull(route))
+            }
         assertEquals(0L, navigation.homeRevision.value)
         assertFalse(navigation.save().contains(stale))
         val restored = KladdeNavigationState(navigation.save())
@@ -68,13 +69,14 @@ class WidgetContractTest {
     }
 
     @Test fun cancellingAnUnopenedWidgetRouteKeepsThePriorDestinationAndFeedPosition() {
-        val navigation = KladdeNavigationState().apply {
-            setPrivateVisible(true)
-            navigate(KladdeRoute.Search)
-            setPrivateVisible(false)
-            receive(checkNotNull(RouteSanitizer.fromExternalAction(ExternalJournalAction.RECENT_ENTRIES, null)))
-            cancelPendingCapture()
-        }
+        val navigation =
+            KladdeNavigationState().apply {
+                setPrivateVisible(true)
+                navigate(KladdeRoute.Search)
+                setPrivateVisible(false)
+                receive(checkNotNull(RouteSanitizer.fromExternalAction(ExternalJournalAction.RECENT_ENTRIES, null)))
+                cancelPendingCapture()
+            }
         assertNull(navigation.visible.value.route)
         assertEquals(0L, navigation.homeRevision.value)
         navigation.setPrivateVisible(true)

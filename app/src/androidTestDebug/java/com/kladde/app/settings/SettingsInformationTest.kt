@@ -27,6 +27,7 @@ class SettingsInformationTest {
 
     @Test fun settingsOpensLocalShortcutHelpAndProviderNoticesWithoutChangingPreferences() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+
         fun label(id: Int) = context.getString(id)
         var changed = 0
         var exited = 0
@@ -46,10 +47,12 @@ class SettingsInformationTest {
                 )
             }
         }
+
         fun openSetting(id: Int) {
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(label(id)))
             compose.onNodeWithText(label(id)).assertIsDisplayed().performClick()
         }
+
         fun sheet(id: Int) = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, label(id)))
         openSetting(R.string.settings_shortcut_help)
         sheet(R.string.settings_shortcut_help).assertIsDisplayed()

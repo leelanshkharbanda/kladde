@@ -34,15 +34,20 @@ class MediaContractTest {
         val source = temp.newFile().also { it.writeBytes(payload) }
         val proto = TinkMediaKeys.generate()
         val store = EncryptedMediaStore(dir, generation)
-        val objectRow = source.inputStream().use {
-            store.write(it, MediaKind.IMAGE, "image/png", MediaPurpose.ATTACHMENT, TinkMediaKeys.primitive(proto))
-        }
+        val objectRow =
+            source.inputStream().use {
+                store.write(it, MediaKind.IMAGE, "image/png", MediaPurpose.ATTACHMENT, TinkMediaKeys.primitive(proto))
+            }
         assertTrue(source.delete())
         val file = File(dir, objectRow.id)
         assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains(marker.decodeToString()))
         val reopened = EncryptedMediaStore(dir, generation)
-        assertArrayEquals(payload, reopened.open(objectRow.id, MediaPurpose.ATTACHMENT, TinkMediaKeys.primitive(proto))
-            .use { it.readBytes() })
+        assertArrayEquals(
+            payload,
+            reopened
+                .open(objectRow.id, MediaPurpose.ATTACHMENT, TinkMediaKeys.primitive(proto))
+                .use { it.readBytes() },
+        )
         assertEquals("image/png", objectRow.mime)
         assertEquals(payload.size.toLong(), objectRow.byteCount)
         proto.fill(0)
@@ -60,14 +65,22 @@ class MediaContractTest {
             store.write(payload.inputStream(), MediaKind.IMAGE, "image/jpeg", MediaPurpose.ATTACHMENT, key)
         }
         assertThrows(UnsupportedMediaTypeException::class.java) {
-            store.write((byteArrayOf(0, 0, 0, 16) + "ftypisom".encodeToByteArray()).inputStream(),
-                MediaKind.AUDIO, "audio/mp4", MediaPurpose.ATTACHMENT, key)
+            store.write(
+                (byteArrayOf(0, 0, 0, 16) + "ftypisom".encodeToByteArray()).inputStream(),
+                MediaKind.AUDIO,
+                "audio/mp4",
+                MediaPurpose.ATTACHMENT,
+                key,
+            )
         }
-        val fragmented = object : ByteArrayInputStream(payload) {
-            override fun read(array: ByteArray, offset: Int, length: Int): Int =
-                super.read(array, offset, minOf(length, 2))
-
-        }
+        val fragmented =
+            object : ByteArrayInputStream(payload) {
+                override fun read(
+                    array: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ): Int = super.read(array, offset, minOf(length, 2))
+            }
         val stored = store.write(fragmented, MediaKind.IMAGE, null, MediaPurpose.ATTACHMENT, key)
         assertEquals(1, dir.listFiles()!!.size)
         assertArrayEquals(payload, store.open(stored.id, MediaPurpose.ATTACHMENT, key).use { it.readBytes() })
@@ -97,8 +110,14 @@ class MediaContractTest {
         val kept = store.write(payload.inputStream(), MediaKind.IMAGE, null, MediaPurpose.ATTACHMENT, key)
         listOf(PublishStep.STAGING, PublishStep.FILE_SYNCED, PublishStep.FILE_PUBLISHED).forEach { interruptAt ->
             assertThrows(IOException::class.java) {
-                store.write(pngHeader.inputStream(), MediaKind.IMAGE, null, MediaPurpose.ATTACHMENT, key,
-                    checkpoint = { if (it == interruptAt) throw IOException("fixture interrupted") })
+                store.write(
+                    pngHeader.inputStream(),
+                    MediaKind.IMAGE,
+                    null,
+                    MediaPurpose.ATTACHMENT,
+                    key,
+                    checkpoint = { if (it == interruptAt) throw IOException("fixture interrupted") },
+                )
             }
             val reopened = EncryptedMediaStore(dir, generation)
             assertEquals(if (interruptAt == PublishStep.FILE_PUBLISHED) 1 else 0, reopened.sweep(setOf(kept.id)))
@@ -144,15 +163,18 @@ class MediaContractTest {
         val dir = temp.newFolder()
         val key = TinkMediaKeys.primitive(TinkMediaKeys.generate())
         val store = EncryptedMediaStore(dir, generation)
-        val audioPayload = ftypBox("mp42", "isom") +
-            mp4Box("mdat", marker + ByteArray(8_192) { (it % 97).toByte() }) +
-            mp4Box("moov", trakBox("soun"))
-        val videoPayload = ftypBox("mp42", "isom") +
-            mp4Box("mdat", ByteArray(4_096)) +
-            mp4Box("moov", trakBox("vide"))
-        val muxedPayload = ftypBox("isom", "mp42") +
-            mp4Box("moov", trakBox("soun") + trakBox("vide")) +
-            mp4Box("mdat", ByteArray(256))
+        val audioPayload =
+            ftypBox("mp42", "isom") +
+                mp4Box("mdat", marker + ByteArray(8_192) { (it % 97).toByte() }) +
+                mp4Box("moov", trakBox("soun"))
+        val videoPayload =
+            ftypBox("mp42", "isom") +
+                mp4Box("mdat", ByteArray(4_096)) +
+                mp4Box("moov", trakBox("vide"))
+        val muxedPayload =
+            ftypBox("isom", "mp42") +
+                mp4Box("moov", trakBox("soun") + trakBox("vide")) +
+                mp4Box("mdat", ByteArray(256))
 
         assertThrows(UnsupportedMediaTypeException::class.java) {
             store.write(videoPayload.inputStream(), MediaKind.AUDIO, "audio/mp4", MediaPurpose.ATTACHMENT, key)
@@ -175,118 +197,151 @@ class MediaContractTest {
         val dir = temp.newFolder()
         val key = TinkMediaKeys.primitive(TinkMediaKeys.generate())
         val store = EncryptedMediaStore(dir, generation)
-        val zeroOnce = object : ByteArrayInputStream(payload) {
-            private var emittedZero = false
+        val zeroOnce =
+            object : ByteArrayInputStream(payload) {
+                private var emittedZero = false
 
-            override fun read(array: ByteArray, offset: Int, length: Int): Int {
-                if (!emittedZero) {
-                    emittedZero = true
-                    return 0
+                override fun read(
+                    array: ByteArray,
+                    offset: Int,
+                    length: Int,
+                ): Int {
+                    if (!emittedZero) {
+                        emittedZero = true
+                        return 0
+                    }
+                    return super.read(array, offset, length)
                 }
-                return super.read(array, offset, length)
             }
-        }
         val stored = store.write(zeroOnce, MediaKind.IMAGE, "image/png", MediaPurpose.ATTACHMENT, key)
         assertArrayEquals(payload, store.open(stored.id, MediaPurpose.ATTACHMENT, key).use { it.readBytes() })
     }
 
     @Test
-    fun readInMediaSessionRethrowsCancellationAndClosesLockedResult(): Unit = runBlocking {
-        val open = AtomicBoolean(true)
-        var cancellationCaught = false
-        try {
-            readInMediaSession(open::get) {
-                open.set(false)
-                throw CancellationException("caller cancelled during lock")
+    fun readInMediaSessionRethrowsCancellationAndClosesLockedResult(): Unit =
+        runBlocking {
+            val open = AtomicBoolean(true)
+            var cancellationCaught = false
+            try {
+                readInMediaSession(open::get) {
+                    open.set(false)
+                    throw CancellationException("caller cancelled during lock")
+                }
+            } catch (_: CancellationException) {
+                cancellationCaught = true
             }
-        } catch (_: CancellationException) {
-            cancellationCaught = true
-        }
-        assertTrue(cancellationCaught)
+            assertTrue(cancellationCaught)
 
-        open.set(true)
-        var closedStream = false
-        val lockedResult = readInMediaSession(open::get) {
-            open.set(false)
-            MediaReadResult.Ready(
+            open.set(true)
+            var closedStream = false
+            val lockedResult =
+                readInMediaSession(open::get) {
+                    open.set(false)
+                    MediaReadResult.Ready(
+                        object : InputStream() {
+                            override fun read(): Int = -1
+
+                            override fun close() {
+                                closedStream = true
+                            }
+                        },
+                        10L,
+                    )
+                }
+            assertEquals(MediaReadResult.Unavailable(MediaReadResult.Reason.LOCKED), lockedResult)
+            assertTrue(closedStream)
+
+            assertThrows(IllegalStateException::class.java) {
+                runBlocking {
+                    readInMediaSession({ true }) { throw IllegalStateException("real bug while open") }
+                }
+            }
+        }
+
+    @Test
+    fun verifyCompleteMediaDistinguishesLockIoExceptionFromCorruption(): Unit =
+        runBlocking {
+            val open = AtomicBoolean(true)
+            val lockDuringRead =
                 object : InputStream() {
-                    override fun read(): Int = -1
-                    override fun close() {
-                        closedStream = true
+                    override fun read(): Int = throw IOException("Vault session is closed")
+
+                    override fun read(
+                        buffer: ByteArray,
+                        offset: Int,
+                        length: Int,
+                    ): Int {
+                        open.set(false)
+                        throw IOException("Vault session is closed")
                     }
-                },
-                10L,
-            )
-        }
-        assertEquals(MediaReadResult.Unavailable(MediaReadResult.Reason.LOCKED), lockedResult)
-        assertTrue(closedStream)
+                }
+            val lockError =
+                runCatching {
+                    verifyCompleteMedia("media-1", 16L, lockDuringRead, open::get)
+                }.exceptionOrNull() as UnavailableMediaException
+            assertEquals(MediaReadResult.Reason.LOCKED, lockError.reason)
 
-        assertThrows(IllegalStateException::class.java) {
-            runBlocking {
-                readInMediaSession({ true }) { throw IllegalStateException("real bug while open") }
-            }
+            val corruptError =
+                runCatching {
+                    verifyCompleteMedia("media-2", 16L, ByteArray(4).inputStream()) { true }
+                }.exceptionOrNull() as UnavailableMediaException
+            assertEquals(MediaReadResult.Reason.UNREADABLE, corruptError.reason)
         }
-    }
 
     @Test
-    fun verifyCompleteMediaDistinguishesLockIoExceptionFromCorruption(): Unit = runBlocking {
-        val open = AtomicBoolean(true)
-        val lockDuringRead = object : InputStream() {
-            override fun read(): Int = throw IOException("Vault session is closed")
-            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-                open.set(false)
-                throw IOException("Vault session is closed")
-            }
+    fun verifyCompleteMediaReportsLockBetweenSuccessfulReads(): Unit =
+        runBlocking {
+            val open = AtomicBoolean(true)
+            var closed = false
+            val source =
+                object : InputStream() {
+                    override fun read() = error("The vault should stop verification before another read")
+
+                    override fun read(
+                        buffer: ByteArray,
+                        offset: Int,
+                        length: Int,
+                    ): Int {
+                        buffer[offset] = 5
+                        open.set(false)
+                        return 1
+                    }
+
+                    override fun close() {
+                        closed = true
+                    }
+                }
+            val failure = runCatching { verifyCompleteMedia("photo", 2L, source, open::get) }.exceptionOrNull()
+            assertTrue(failure is UnavailableMediaException)
+            assertEquals(MediaReadResult.Reason.LOCKED, (failure as UnavailableMediaException).reason)
+            assertTrue(closed)
         }
-        val lockError = runCatching {
-            verifyCompleteMedia("media-1", 16L, lockDuringRead, open::get)
-        }.exceptionOrNull() as UnavailableMediaException
-        assertEquals(MediaReadResult.Reason.LOCKED, lockError.reason)
 
-        val corruptError = runCatching {
-            verifyCompleteMedia("media-2", 16L, ByteArray(4).inputStream()) { true }
-        }.exceptionOrNull() as UnavailableMediaException
-        assertEquals(MediaReadResult.Reason.UNREADABLE, corruptError.reason)
-    }
-
-    @Test
-    fun verifyCompleteMediaReportsLockBetweenSuccessfulReads(): Unit = runBlocking {
-        val open = AtomicBoolean(true)
-        var closed = false
-        val source = object : InputStream() {
-            override fun read() = error("The vault should stop verification before another read")
-            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-                buffer[offset] = 5
-                open.set(false)
-                return 1
-            }
-
-            override fun close() {
-                closed = true
-            }
-        }
-        val failure = runCatching { verifyCompleteMedia("photo", 2L, source, open::get) }.exceptionOrNull()
-        assertTrue(failure is UnavailableMediaException)
-        assertEquals(MediaReadResult.Reason.LOCKED, (failure as UnavailableMediaException).reason)
-        assertTrue(closed)
-    }
-
-    private fun ftypBox(major: String, vararg compatible: String): ByteArray =
-        ByteBuffer.allocate(16 + compatible.size * 4).apply {
-            putInt(capacity())
-            put("ftyp".encodeToByteArray())
-            put(major.encodeToByteArray())
-            putInt(0)
-            compatible.forEach { put(it.encodeToByteArray()) }
-        }.array()
+    private fun ftypBox(
+        major: String,
+        vararg compatible: String,
+    ): ByteArray =
+        ByteBuffer
+            .allocate(16 + compatible.size * 4)
+            .apply {
+                putInt(capacity())
+                put("ftyp".encodeToByteArray())
+                put(major.encodeToByteArray())
+                putInt(0)
+                compatible.forEach { put(it.encodeToByteArray()) }
+            }.array()
 
     private fun trakBox(handlerType: String): ByteArray =
         mp4Box("trak", mp4Box("mdia", mp4Box("hdlr", ByteArray(8) + handlerType.encodeToByteArray())))
 
-    private fun mp4Box(type: String, payload: ByteArray): ByteArray =
-        ByteArrayOutputStream().apply {
-            write(ByteBuffer.allocate(4).putInt(8 + payload.size).array())
-            write(type.encodeToByteArray())
-            write(payload)
-        }.toByteArray()
+    private fun mp4Box(
+        type: String,
+        payload: ByteArray,
+    ): ByteArray =
+        ByteArrayOutputStream()
+            .apply {
+                write(ByteBuffer.allocate(4).putInt(8 + payload.size).array())
+                write(type.encodeToByteArray())
+                write(payload)
+            }.toByteArray()
 }

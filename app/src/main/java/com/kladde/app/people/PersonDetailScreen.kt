@@ -19,9 +19,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -82,21 +82,26 @@ import com.kladde.app.notes.NotesPaneState
 import com.kladde.app.notes.NotesRepository
 import com.kladde.app.notes.PrivateNotesScreen
 import com.kladde.app.settings.ownerAvatar
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collectLatest
 
 private enum class PersonDetailTab { ENTRIES, NOTES }
 
 private sealed interface PersonDetailLoad {
     data object Loading : PersonDetailLoad
+
     data object Missing : PersonDetailLoad
+
     data object Failed : PersonDetailLoad
-    data class Ready(val profile: PersonProfile) : PersonDetailLoad
+
+    data class Ready(
+        val profile: PersonProfile,
+    ) : PersonDetailLoad
 }
 
 @Composable
@@ -146,9 +151,10 @@ internal fun PersonDetailScreen(
     val avatar by ownerAvatar(media, ready?.person?.avatarId)
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val today = remember { LocalDate.now() }
-    val grid = remember(ready?.activity, today, locale) {
-        buildPersonActivityGrid(ready?.activity.orEmpty(), today, weekCount = 16, locale = locale)
-    }
+    val grid =
+        remember(ready?.activity, today, locale) {
+            buildPersonActivityGrid(ready?.activity.orEmpty(), today, weekCount = 16, locale = locale)
+        }
 
     Box(
         Modifier
@@ -159,7 +165,10 @@ internal fun PersonDetailScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         when (val state = load) {
-            PersonDetailLoad.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+            PersonDetailLoad.Loading -> {
+                CircularProgressIndicator(Modifier.align(Alignment.Center))
+            }
+
             PersonDetailLoad.Missing -> {
                 Column(
                     Modifier
@@ -182,6 +191,7 @@ internal fun PersonDetailScreen(
                     )
                 }
             }
+
             PersonDetailLoad.Failed -> {
                 Column(
                     Modifier
@@ -205,13 +215,15 @@ internal fun PersonDetailScreen(
                     TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.action_retry)) }
                 }
             }
+
             is PersonDetailLoad.Ready -> {
                 val profile = state.profile
                 val person = profile.person
                 val (avatarBg, avatarFg) = remember(person.id) { personAvatarColors(person.id) }
-                val dateFormatter = remember(locale) {
-                    DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
-                }
+                val dateFormatter =
+                    remember(locale) {
+                        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
+                    }
 
                 val profileHeader: LazyListScope.() -> Unit = {
                     item("hero") {
@@ -259,23 +271,37 @@ internal fun PersonDetailScreen(
                             modifier = Modifier.weight(1f).testTag("person-profile-list"),
                             header = profileHeader,
                         )
-                    } else PersonHistory(
-                        repository, person.id, selectedDay, entriesScroll, dateFormatter, use24Hours,
-                        onOpenEntry, Modifier.weight(1f), profileHeader,
-                    )
+                    } else {
+                        PersonHistory(
+                            repository,
+                            person.id,
+                            selectedDay,
+                            entriesScroll,
+                            dateFormatter,
+                            use24Hours,
+                            onOpenEntry,
+                            Modifier.weight(1f),
+                            profileHeader,
+                        )
+                    }
                 }
 
                 FloatingPanel(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = KladdeSpacing.screenGutter, bottom = 20.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = KladdeSpacing.screenGutter, bottom = 20.dp),
                     shape = CircleShape,
                     elevation = 4.dp,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val addSource = remember { MutableInteractionSource() }
-                        val addLabel = if (activeNotes != null) stringResource(R.string.private_notes_new)
-                            else stringResource(R.string.people_new_post, person.handle)
+                        val addLabel =
+                            if (activeNotes != null) {
+                                stringResource(R.string.private_notes_new)
+                            } else {
+                                stringResource(R.string.people_new_post, person.handle)
+                            }
                         Box(
                             Modifier
                                 .size(KladdeSpacing.minTouchTarget)
@@ -283,8 +309,7 @@ internal fun PersonDetailScreen(
                                 .clip(CircleShape)
                                 .clickable(interactionSource = addSource, role = Role.Button) {
                                     if (activeNotes != null) notesPane.addRequested = true else onAddPost(person)
-                                }
-                                .semantics { contentDescription = addLabel },
+                                }.semantics { contentDescription = addLabel },
                             contentAlignment = Alignment.Center,
                         ) {
                             DesignGlyph(DesignIcon.Add, size = 20.dp, color = colors.mainText)
@@ -298,8 +323,7 @@ internal fun PersonDetailScreen(
                                 .clip(CircleShape)
                                 .clickable(interactionSource = editSource, role = Role.Button) {
                                     editing = true
-                                }
-                                .semantics { contentDescription = editLabel },
+                                }.semantics { contentDescription = editLabel },
                             contentAlignment = Alignment.Center,
                         ) {
                             DesignGlyph(DesignIcon.Edit, size = 18.dp, color = colors.mainText)
@@ -424,10 +448,11 @@ private fun PersonHeroHeader(
             BasicText(
                 text = person.preferredLabel(),
                 modifier = Modifier.semantics { heading() },
-                style = KladdeTheme.typography.hero.copy(
-                    color = colors.mainText,
-                    textAlign = TextAlign.Center,
-                ),
+                style =
+                    KladdeTheme.typography.hero.copy(
+                        color = colors.mainText,
+                        textAlign = TextAlign.Center,
+                    ),
             )
             if (!person.displayName.isNullOrBlank()) {
                 BasicText(
@@ -479,26 +504,30 @@ private fun PersonActivityGridSection(
                             Spacer(Modifier.size(26.dp))
                         } else if (cell.entryCount > 0) {
                             val isSelected = cell.date == selectedDay
-                            val countText = pluralStringResource(
-                                R.plurals.people_entry_count,
-                                cell.entryCount,
-                                cell.entryCount,
-                            )
+                            val countText =
+                                pluralStringResource(
+                                    R.plurals.people_entry_count,
+                                    cell.entryCount,
+                                    cell.entryCount,
+                                )
                             val formattedDate = remember(cell.date, dateFormatter) { cell.date.format(dateFormatter) }
-                            val label = stringResource(
-                                R.string.people_activity_day_description,
-                                formattedDate,
-                                countText,
-                            )
+                            val label =
+                                stringResource(
+                                    R.string.people_activity_day_description,
+                                    formattedDate,
+                                    countText,
+                                )
                             Box(
                                 Modifier
                                     .size(26.dp)
                                     .clip(CircleShape)
                                     .then(
-                                        if (isSelected) Modifier.border(2.dp, colors.accent, CircleShape)
-                                        else Modifier,
-                                    )
-                                    .clickable(role = Role.Button) { onSelectDay(cell.date) }
+                                        if (isSelected) {
+                                            Modifier.border(2.dp, colors.accent, CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).clickable(role = Role.Button) { onSelectDay(cell.date) }
                                     .semantics {
                                         contentDescription = label
                                         selected = isSelected
@@ -557,9 +586,10 @@ private fun PersonActivityGridSection(
         }
         if (showDateList && grid.activeDays.isNotEmpty()) {
             FloatingPanel(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = KladdeSpacing.screenGutter),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = KladdeSpacing.screenGutter),
                 shape = RoundedCornerShape(18.dp),
                 elevation = 2.dp,
             ) {
@@ -568,11 +598,12 @@ private fun PersonActivityGridSection(
                         val parsed = remember(item.day) { runCatching { LocalDate.parse(item.day) }.getOrNull() }
                         if (parsed != null) {
                             val isSelected = parsed == selectedDay
-                            val countText = pluralStringResource(
-                                R.plurals.people_entry_count,
-                                item.entryCount,
-                                item.entryCount,
-                            )
+                            val countText =
+                                pluralStringResource(
+                                    R.plurals.people_entry_count,
+                                    item.entryCount,
+                                    item.entryCount,
+                                )
                             Row(
                                 Modifier
                                     .fillMaxWidth()
@@ -585,9 +616,10 @@ private fun PersonActivityGridSection(
                             ) {
                                 BasicText(
                                     parsed.format(dateFormatter),
-                                    style = KladdeTheme.typography.body.copy(
-                                        color = if (isSelected) colors.accentInk else colors.mainText,
-                                    ),
+                                    style =
+                                        KladdeTheme.typography.body.copy(
+                                            color = if (isSelected) colors.accentInk else colors.mainText,
+                                        ),
                                 )
                                 CompactCountBadge(
                                     countText,
@@ -638,9 +670,10 @@ private fun PersonDetailTabs(
             ) {
                 BasicText(
                     stringResource(labelRes),
-                    style = KladdeTheme.typography.rowTitle.copy(
-                        color = if (active) colors.mainText else colors.secondaryText,
-                    ),
+                    style =
+                        KladdeTheme.typography.rowTitle.copy(
+                            color = if (active) colors.mainText else colors.secondaryText,
+                        ),
                 )
             }
         }
@@ -664,7 +697,8 @@ private fun PersonHistory(
     var retry by remember(repository, personId, day) { mutableStateOf(0) }
     val result by key(repository, personId, day, retry) {
         produceState<Result<List<PersonHistoryEntry>>?>(null) {
-            repository.observeHistory(personId, day)
+            repository
+                .observeHistory(personId, day)
                 .catch { error -> value = Result.failure(error) }
                 .collect { value = Result.success(it) }
         }
@@ -681,12 +715,12 @@ private fun PersonHistory(
         }.collectLatest { ids ->
             if (bodyReadFailed) return@collectLatest
             bodies = bodies.filterKeys { it in ids }
-            repository.observeHistoryBodies(personId, day, ids)
+            repository
+                .observeHistoryBodies(personId, day, ids)
                 .catch {
                     bodies = emptyMap()
                     bodyReadFailed = true
-                }
-                .collect { bodies = it }
+                }.collect { bodies = it }
         }
     }
 
@@ -711,34 +745,46 @@ private fun PersonHistory(
         ) {
             header()
             when {
-                result == null -> item("loading-entries") {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                }
-                entries == null -> item("failed-entries") {
-                    Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.people_load_error))
-                        TextButton(onClick = { retry++ }) { Text(stringResource(R.string.action_retry)) }
+                result == null -> {
+                    item("loading-entries") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     }
                 }
-                entries.isEmpty() -> item("empty-entries") {
-                    BasicText(
-                        stringResource(R.string.people_activity_empty),
-                        style = KladdeTheme.typography.secondary.copy(
-                            color = KladdeTheme.colors.secondaryText,
-                            textAlign = TextAlign.Center,
-                        ),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
-                    )
+
+                entries == null -> {
+                    item("failed-entries") {
+                        Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.people_load_error))
+                            TextButton(onClick = { retry++ }) { Text(stringResource(R.string.action_retry)) }
+                        }
+                    }
                 }
-                else -> items(entries, key = { PERSON_HISTORY_KEY + it.id }, contentType = { "entry" }) { entry ->
-                    PersonEntryCard(
-                        entry = entry,
-                        body = bodies[entry.id],
-                        dateFormatter = dateFormatter,
-                        clock = clock,
-                        onClick = { onOpenEntry(entry.id) },
-                        modifier = Modifier.padding(horizontal = KladdeSpacing.screenGutter),
-                    )
+
+                entries.isEmpty() -> {
+                    item("empty-entries") {
+                        BasicText(
+                            stringResource(R.string.people_activity_empty),
+                            style =
+                                KladdeTheme.typography.secondary.copy(
+                                    color = KladdeTheme.colors.secondaryText,
+                                    textAlign = TextAlign.Center,
+                                ),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
+                        )
+                    }
+                }
+
+                else -> {
+                    items(entries, key = { PERSON_HISTORY_KEY + it.id }, contentType = { "entry" }) { entry ->
+                        PersonEntryCard(
+                            entry = entry,
+                            body = bodies[entry.id],
+                            dateFormatter = dateFormatter,
+                            clock = clock,
+                            onClick = { onOpenEntry(entry.id) },
+                            modifier = Modifier.padding(horizontal = KladdeSpacing.screenGutter),
+                        )
+                    }
                 }
             }
         }
@@ -758,16 +804,18 @@ private fun PersonEntryCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = KladdeTheme.colors
-    val dayText = remember(entry.localDay, dateFormatter) {
-        runCatching { LocalDate.parse(entry.localDay).format(dateFormatter) }.getOrDefault(entry.localDay)
-    }
+    val dayText =
+        remember(entry.localDay, dateFormatter) {
+            runCatching { LocalDate.parse(entry.localDay).format(dateFormatter) }.getOrDefault(entry.localDay)
+        }
     val source = remember { MutableInteractionSource() }
     FloatingPanel(
-        modifier = modifier
-            .fillMaxWidth()
-            .pressScale(source, tick = true)
-            .clip(PersonCardShape)
-            .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .pressScale(source, tick = true)
+                .clip(PersonCardShape)
+                .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
         shape = PersonCardShape,
         elevation = 2.dp,
     ) {

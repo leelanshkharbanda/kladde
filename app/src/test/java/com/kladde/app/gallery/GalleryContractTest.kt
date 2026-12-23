@@ -7,9 +7,6 @@ import com.kladde.app.day.DayRequest
 import com.kladde.app.day.DaySource
 import com.kladde.app.day.DaySourceId
 import com.kladde.app.day.DaySourceState
-import java.time.Duration
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -23,6 +20,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
 
 class GalleryContractTest {
     private val zone = ZoneId.of("America/New_York")
@@ -38,9 +38,12 @@ class GalleryContractTest {
             val start = day.window.start.toEpochMilli()
             val end = day.window.endExclusive.toEpochMilli()
             val row = GalleryRow("external_primary", 3, start, 1)
-            assertEquals(day.window.start, row.photo(day.window)?.dayRow()?.time.let {
-                (it as com.kladde.app.day.DayEventTime.At).instant
-            })
+            assertEquals(
+                day.window.start,
+                row.photo(day.window)?.dayRow()?.time.let {
+                    (it as com.kladde.app.day.DayEventTime.At).instant
+                },
+            )
             assertNull(row.copy(takenMs = start - 1).photo(day.window))
             assertNull(row.copy(takenMs = end).photo(day.window))
             assertTrue(row.copy(takenMs = end - 1).photo(day.window) != null)
@@ -56,10 +59,13 @@ class GalleryContractTest {
         val rows = listOf(GalleryRow("abcd-4321", 8, taken, 11), GalleryRow("external_primary", 8, taken, 14))
         val ready = projectGalleryPage(spring, 8, GalleryAccess.SELECTED, null, rows) as GalleryResult.Ready
         assertEquals(GalleryAccess.SELECTED, ready.access)
-        assertEquals(listOf(
-            DaySourceId(DaySource.LIBRARY_PHOTOS, "abcd-4321", "8"),
-            DaySourceId(DaySource.LIBRARY_PHOTOS, "external_primary", "8"),
-        ), ready.photos.map { it.dayRow().id })
+        assertEquals(
+            listOf(
+                DaySourceId(DaySource.LIBRARY_PHOTOS, "abcd-4321", "8"),
+                DaySourceId(DaySource.LIBRARY_PHOTOS, "external_primary", "8"),
+            ),
+            ready.photos.map { it.dayRow().id },
+        )
         assertNull(ready.next)
         assertEquals(DaySourceState.Empty, projectGalleryPage(spring, 8, GalleryAccess.SELECTED, null, emptyList()).dayState())
         assertEquals(GalleryResult.Unavailable, projectGalleryPage(spring, 8, GalleryAccess.SELECTED, null, null))
@@ -83,39 +89,41 @@ class GalleryContractTest {
     }
 
     @Test
-    fun readableRevisionBumpsReuseObserverAndPermissionLossRetiresIt() = runBlocking<Unit> {
-        val state = MutableStateFlow(SourceStatus(true, SourceAccess.READY, 1))
-        val registrations = Channel<String>(Channel.UNLIMITED)
-        val rendered = Channel<GalleryResult>(Channel.UNLIMITED)
-        val observing = launch {
-            observeGalleryPages(state, changes = {
-                flow {
-                    registrations.send("registered")
-                    try {
-                        emit(Unit)
-                        awaitCancellation()
-                    } finally {
-                        registrations.trySend("removed")
-                    }
+    fun readableRevisionBumpsReuseObserverAndPermissionLossRetiresIt() =
+        runBlocking<Unit> {
+            val state = MutableStateFlow(SourceStatus(true, SourceAccess.READY, 1))
+            val registrations = Channel<String>(Channel.UNLIMITED)
+            val rendered = Channel<GalleryResult>(Channel.UNLIMITED)
+            val observing =
+                launch {
+                    observeGalleryPages(state, changes = {
+                        flow {
+                            registrations.send("registered")
+                            try {
+                                emit(Unit)
+                                awaitCancellation()
+                            } finally {
+                                registrations.trySend("removed")
+                            }
+                        }
+                    }, load = {
+                        val access = if (state.value.access == SourceAccess.PARTIAL) GalleryAccess.SELECTED else GalleryAccess.FULL
+                        GalleryResult.Ready(access, emptyList(), null)
+                    }).collect { rendered.send(it) }
                 }
-            }, load = {
-                val access = if (state.value.access == SourceAccess.PARTIAL) GalleryAccess.SELECTED else GalleryAccess.FULL
-                GalleryResult.Ready(access, emptyList(), null)
-            }).collect { rendered.send(it) }
-        }
-        try {
-            withTimeout(3_000) {
-                assertEquals("registered", registrations.receive())
-                while (rendered.receive() != GalleryResult.Ready(GalleryAccess.FULL, emptyList(), null)) Unit
-                state.value = SourceStatus(true, SourceAccess.PARTIAL, 2)
-                while (rendered.receive() != GalleryResult.Ready(GalleryAccess.SELECTED, emptyList(), null)) Unit
-                assertFalse(registrations.tryReceive().isSuccess)
-                state.value = SourceStatus(true, SourceAccess.REVOKED, 3)
-                while (rendered.receive() != GalleryResult.Denied) Unit
-                assertEquals("removed", registrations.receive())
+            try {
+                withTimeout(3_000) {
+                    assertEquals("registered", registrations.receive())
+                    while (rendered.receive() != GalleryResult.Ready(GalleryAccess.FULL, emptyList(), null)) Unit
+                    state.value = SourceStatus(true, SourceAccess.PARTIAL, 2)
+                    while (rendered.receive() != GalleryResult.Ready(GalleryAccess.SELECTED, emptyList(), null)) Unit
+                    assertFalse(registrations.tryReceive().isSuccess)
+                    state.value = SourceStatus(true, SourceAccess.REVOKED, 3)
+                    while (rendered.receive() != GalleryResult.Denied) Unit
+                    assertEquals("removed", registrations.receive())
+                }
+            } finally {
+                observing.cancelAndJoin()
             }
-        } finally {
-            observing.cancelAndJoin()
         }
-    }
 }

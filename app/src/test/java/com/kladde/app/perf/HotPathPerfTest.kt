@@ -20,8 +20,6 @@ import com.kladde.app.search.SEARCH_SOURCES
 import com.kladde.app.search.SearchFilters
 import com.kladde.app.search.SearchRequest
 import com.kladde.app.search.statement
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -32,13 +30,28 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class HotPathPerfTest {
-    private class FakeBitmap(override val width: Int, override val height: Int) : ImageBitmap {
+    private class FakeBitmap(
+        override val width: Int,
+        override val height: Int,
+    ) : ImageBitmap {
         override val colorSpace: ColorSpace = ColorSpaces.Srgb
         override val config: ImageBitmapConfig = ImageBitmapConfig.Argb8888
         override val hasAlpha: Boolean = true
-        override fun readPixels(buffer: IntArray, startX: Int, startY: Int, width: Int, height: Int, bufferOffset: Int, stride: Int) = Unit
+
+        override fun readPixels(
+            buffer: IntArray,
+            startX: Int,
+            startY: Int,
+            width: Int,
+            height: Int,
+            bufferOffset: Int,
+            stride: Int,
+        ) = Unit
+
         override fun prepareToDraw() = Unit
     }
 
@@ -90,13 +103,15 @@ class HotPathPerfTest {
 
     @Test
     fun searchFiltersUseIndexedInSubqueriesAndCrossJoinSources() {
-        val stmt = SearchRequest(
-            filters = SearchFilters(
-                personIds = setOf("p1"),
-                tagIds = setOf("t1"),
-                bookmarkedOnly = true,
-            ),
-        ).statement()
+        val stmt =
+            SearchRequest(
+                filters =
+                    SearchFilters(
+                        personIds = setOf("p1"),
+                        tagIds = setOf("t1"),
+                        bookmarkedOnly = true,
+                    ),
+            ).statement()
         assertTrue(stmt.sql.contains("e.id IN (SELECT m.entry_id FROM mention AS m WHERE m.person_id IN (?))"))
         assertTrue(stmt.sql.contains("e.id IN (SELECT t.entry_id FROM entry_tag AS t WHERE t.tag_id IN (?))"))
         assertTrue(stmt.sql.contains("e.id IN (SELECT b.id FROM entry AS b WHERE b.bookmarked_ms IS NOT NULL)"))
@@ -126,16 +141,18 @@ class HotPathPerfTest {
     fun normalizeKeyAsciiFastPathAndNameMentionFirstWordIndex() {
         assertEquals("ana_123", JournalRules.normalizeHandleKey("  @Ana_123 "))
         assertEquals("morning-tea", JournalRules.normalizeTagKey(" #Morning-Tea  "))
-        val people = listOf(
-            MentionPerson("1", "ana", "ana", "Ana Maria", null, "ana maria"),
-            MentionPerson("2", "bob", "bob", "Bob", null, "bob"),
-        )
-        val prompts = findNameMentionPrompts(
-            body = "Met Ana Maria and Bob at the cafe with Ana later.",
-            links = emptyList(),
-            people = people,
-            key = JournalRules::normalizeKey,
-        )
+        val people =
+            listOf(
+                MentionPerson("1", "ana", "ana", "Ana Maria", null, "ana maria"),
+                MentionPerson("2", "bob", "bob", "Bob", null, "bob"),
+            )
+        val prompts =
+            findNameMentionPrompts(
+                body = "Met Ana Maria and Bob at the cafe with Ana later.",
+                links = emptyList(),
+                people = people,
+                key = JournalRules::normalizeKey,
+            )
         assertEquals(2, prompts.size)
         assertEquals("Ana Maria", "Met Ana Maria and Bob at the cafe with Ana later.".substring(prompts[0].span.start, prompts[0].span.end))
         assertEquals("Bob", "Met Ana Maria and Bob at the cafe with Ana later.".substring(prompts[1].span.start, prompts[1].span.end))
@@ -143,10 +160,11 @@ class HotPathPerfTest {
 
     @Test
     fun mapClustererPrecomputesProjectionAndAllVisits() {
-        val points = listOf(
-            MapPoint("1", 525_200_000, 134_050_000, "Berlin", "2026-05-01", MapPointKind.VISIT),
-            MapPoint("2", 525_210_000, 134_060_000, "Mitte", "2026-05-02", MapPointKind.VISIT),
-        )
+        val points =
+            listOf(
+                MapPoint("1", 525_200_000, 134_050_000, "Berlin", "2026-05-01", MapPointKind.VISIT),
+                MapPoint("2", 525_210_000, 134_060_000, "Mitte", "2026-05-02", MapPointKind.VISIT),
+            )
         val clusters = LocalMapClusterer.cluster(points, cellSizeE7 = 50_000)
         assertEquals(1, clusters.size)
         val c = clusters.single()
@@ -157,48 +175,52 @@ class HotPathPerfTest {
     }
 
     @Test
-    fun mediaReadWriteLockAllowsConcurrentReadersAndSerializesWriters() = runBlocking {
-        val lock = MediaReadWriteLock()
-        val reader1Entered = CompletableDeferred<Unit>()
-        val reader2Entered = CompletableDeferred<Unit>()
-        val releaseReaders = CompletableDeferred<Unit>()
-        val activeReaders = AtomicInteger(0)
-        val maxConcurrentReaders = AtomicInteger(0)
-        val writerRanDuringRead = AtomicBoolean(false)
+    fun mediaReadWriteLockAllowsConcurrentReadersAndSerializesWriters() =
+        runBlocking {
+            val lock = MediaReadWriteLock()
+            val reader1Entered = CompletableDeferred<Unit>()
+            val reader2Entered = CompletableDeferred<Unit>()
+            val releaseReaders = CompletableDeferred<Unit>()
+            val activeReaders = AtomicInteger(0)
+            val maxConcurrentReaders = AtomicInteger(0)
+            val writerRanDuringRead = AtomicBoolean(false)
 
-        val r1 = async {
-            lock.withRead {
-                val n = activeReaders.incrementAndGet()
-                maxConcurrentReaders.accumulateAndGet(n, ::maxOf)
-                reader1Entered.complete(Unit)
-                releaseReaders.await()
-                activeReaders.decrementAndGet()
-            }
-        }
-        val r2 = async {
-            reader1Entered.await()
-            lock.withRead {
-                val n = activeReaders.incrementAndGet()
-                maxConcurrentReaders.accumulateAndGet(n, ::maxOf)
-                reader2Entered.complete(Unit)
-                releaseReaders.await()
-                activeReaders.decrementAndGet()
-            }
-        }
-        reader2Entered.await()
-        assertEquals(2, maxConcurrentReaders.get())
+            val r1 =
+                async {
+                    lock.withRead {
+                        val n = activeReaders.incrementAndGet()
+                        maxConcurrentReaders.accumulateAndGet(n, ::maxOf)
+                        reader1Entered.complete(Unit)
+                        releaseReaders.await()
+                        activeReaders.decrementAndGet()
+                    }
+                }
+            val r2 =
+                async {
+                    reader1Entered.await()
+                    lock.withRead {
+                        val n = activeReaders.incrementAndGet()
+                        maxConcurrentReaders.accumulateAndGet(n, ::maxOf)
+                        reader2Entered.complete(Unit)
+                        releaseReaders.await()
+                        activeReaders.decrementAndGet()
+                    }
+                }
+            reader2Entered.await()
+            assertEquals(2, maxConcurrentReaders.get())
 
-        val writer = async {
-            lock.withWrite {
-                if (activeReaders.get() > 0) writerRanDuringRead.set(true)
-            }
+            val writer =
+                async {
+                    lock.withWrite {
+                        if (activeReaders.get() > 0) writerRanDuringRead.set(true)
+                    }
+                }
+            delay(20)
+            assertFalse(writer.isCompleted)
+            releaseReaders.complete(Unit)
+            r1.await()
+            r2.await()
+            writer.await()
+            assertFalse(writerRanDuringRead.get())
         }
-        delay(20)
-        assertFalse(writer.isCompleted)
-        releaseReaders.complete(Unit)
-        r1.await()
-        r2.await()
-        writer.await()
-        assertFalse(writerRanDuringRead.get())
-    }
 }

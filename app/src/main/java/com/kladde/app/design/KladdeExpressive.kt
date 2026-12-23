@@ -73,11 +73,12 @@ internal data class SegmentedOption(
     val onSelect: () -> Unit,
 )
 
-private val segmentedThumbSpring = spring<Float>(
-    dampingRatio = .90f,
-    stiffness = 500f,
-    visibilityThreshold = .001f,
-)
+private val segmentedThumbSpring =
+    spring<Float>(
+        dampingRatio = .90f,
+        stiffness = 500f,
+        visibilityThreshold = .001f,
+    )
 
 /**
  * Crisp stationery segmented toggle with a solid ink-pill thumb.
@@ -97,11 +98,12 @@ internal fun KladdeSegmentedGlassToggle(
     val haptics = LocalHapticFeedback.current
     val tactile = LocalTactile.current
     val selectedIndex = options.indexOfFirst { it.selected }.coerceAtLeast(0)
-    val slideState = animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = if (reduced) snap() else segmentedThumbSpring,
-        label = "segmented_ink_thumb",
-    )
+    val slideState =
+        animateFloatAsState(
+            targetValue = selectedIndex.toFloat(),
+            animationSpec = if (reduced) snap() else segmentedThumbSpring,
+            label = "segmented_ink_thumb",
+        )
     val trackShape = CircleShape
     val thumbShape = CircleShape
 
@@ -123,8 +125,7 @@ internal fun KladdeSegmentedGlassToggle(
                     .fillMaxHeight()
                     .graphicsLayer {
                         translationX = (if (rtl) -segmentWidthPx else segmentWidthPx) * thumbPos()
-                    }
-                    .clip(thumbShape)
+                    }.clip(thumbShape)
                     .background(colors.mainText, thumbShape),
             )
         }
@@ -157,10 +158,12 @@ internal fun KladdeSegmentedGlassToggle(
                                     option.onSelect()
                                 }
                             },
-                        )
-                        .then(
-                            if (option.stateLabel != null) Modifier.semantics { stateDescription = option.stateLabel }
-                            else Modifier,
+                        ).then(
+                            if (option.stateLabel != null) {
+                                Modifier.semantics { stateDescription = option.stateLabel }
+                            } else {
+                                Modifier
+                            },
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -219,7 +222,12 @@ internal fun KladdeSegmentedGlassToggle(
     }
 }
 
-private fun Path.setThumbRoundRect(index: Int, pos: Float, rtl: Boolean, size: Size) {
+private fun Path.setThumbRoundRect(
+    index: Int,
+    pos: Float,
+    rtl: Boolean,
+    size: Size,
+) {
     val thumbStartX = if (rtl) (index - pos) * size.width else (pos - index) * size.width
     val radiusPx = minOf(size.width, size.height) * 0.5f
     val radius = CornerRadius(radiusPx, radiusPx)
@@ -253,11 +261,12 @@ private fun SegmentedOptionContent(
         }
         BasicText(
             text = option.label,
-            style = KladdeTheme.typography.chip.copy(
-                color = fg,
-                fontWeight = weight,
-                textAlign = TextAlign.Center,
-            ),
+            style =
+                KladdeTheme.typography.chip.copy(
+                    color = fg,
+                    fontWeight = weight,
+                    textAlign = TextAlign.Center,
+                ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -288,12 +297,13 @@ internal fun WeekMoodStampStrip(
         verticalAlignment = Alignment.Bottom,
     ) {
         items.forEachIndexed { index, item ->
-            val status = when (val mark = item.mark) {
-                WeekStampMark.Unknown -> stringResource(R.string.feed_stamp_unknown)
-                WeekStampMark.Empty -> stringResource(R.string.feed_stamp_empty)
-                WeekStampMark.Unrated -> stringResource(R.string.feed_stamp_unrated)
-                is WeekStampMark.Rated -> stringResource(R.string.feed_stamp_mood, stringResource(moodLabelRes(mark.score)))
-            }
+            val status =
+                when (val mark = item.mark) {
+                    WeekStampMark.Unknown -> stringResource(R.string.feed_stamp_unknown)
+                    WeekStampMark.Empty -> stringResource(R.string.feed_stamp_empty)
+                    WeekStampMark.Unrated -> stringResource(R.string.feed_stamp_unrated)
+                    is WeekStampMark.Rated -> stringResource(R.string.feed_stamp_mood, stringResource(moodLabelRes(mark.score)))
+                }
             val summary = stringResource(R.string.feed_day_summary, item.spokenDate, status)
             Column(
                 Modifier.weight(1f).clearAndSetSemantics {
@@ -305,39 +315,53 @@ internal fun WeekMoodStampStrip(
             ) {
                 BasicText(
                     text = item.label,
-                    style = weekdayStyle.copy(
-                        color = if (item.isActive) colors.mainText else colors.tertiaryText,
-                        fontWeight = if (item.isActive) FontWeight.SemiBold else FontWeight.Medium,
-                    ),
+                    style =
+                        weekdayStyle.copy(
+                            color = if (item.isActive) colors.mainText else colors.tertiaryText,
+                            fontWeight = if (item.isActive) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
                     maxLines = 1,
                 )
                 Box(Modifier.height(22.dp), contentAlignment = Alignment.Center) {
                     when (val mark = item.mark) {
-                        is WeekStampMark.Rated -> MoodFaceReactive(mark.score, size = 20.dp, announce = false)
-                        WeekStampMark.Unrated -> Box(
-                            Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(colors.mainText),
-                        )
-                        WeekStampMark.Empty -> Box(
-                            Modifier
-                                .size(6.dp)
-                                .border(1.dp, colors.controlOutline, CircleShape),
-                        )
-                        WeekStampMark.Unknown -> Unit
+                        is WeekStampMark.Rated -> {
+                            MoodFaceReactive(mark.score, size = 20.dp, announce = false)
+                        }
+
+                        WeekStampMark.Unrated -> {
+                            Box(
+                                Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.mainText),
+                            )
+                        }
+
+                        WeekStampMark.Empty -> {
+                            Box(
+                                Modifier
+                                    .size(6.dp)
+                                    .border(1.dp, colors.controlOutline, CircleShape),
+                            )
+                        }
+
+                        WeekStampMark.Unknown -> {
+                            Unit
+                        }
                     }
                 }
-                val chipBg = when {
-                    item.isActive -> colors.mainText
-                    item.hasEntries -> colors.raisedPanel
-                    else -> colors.wash.copy(alpha = 0.65f)
-                }
-                val chipFg = when {
-                    item.isActive -> colors.canvas
-                    item.hasEntries -> colors.mainText
-                    else -> colors.tertiaryText
-                }
+                val chipBg =
+                    when {
+                        item.isActive -> colors.mainText
+                        item.hasEntries -> colors.raisedPanel
+                        else -> colors.wash.copy(alpha = 0.65f)
+                    }
+                val chipFg =
+                    when {
+                        item.isActive -> colors.canvas
+                        item.hasEntries -> colors.mainText
+                        else -> colors.tertiaryText
+                    }
                 Box(
                     Modifier
                         .sizeIn(minWidth = 26.dp, minHeight = 19.dp)
@@ -348,10 +372,11 @@ internal fun WeekMoodStampStrip(
                 ) {
                     BasicText(
                         text = item.dayNumber,
-                        style = dayNumStyle.copy(
-                            color = chipFg,
-                            fontWeight = if (item.isActive) FontWeight.Bold else FontWeight.Medium,
-                        ),
+                        style =
+                            dayNumStyle.copy(
+                                color = chipFg,
+                                fontWeight = if (item.isActive) FontWeight.Bold else FontWeight.Medium,
+                            ),
                         maxLines = 1,
                     )
                 }

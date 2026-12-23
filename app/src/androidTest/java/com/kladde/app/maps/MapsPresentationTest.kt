@@ -20,14 +20,14 @@ import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.design.KladdeTheme
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 
 class MapsPresentationTest {
     @get:Rule
@@ -35,10 +35,11 @@ class MapsPresentationTest {
 
     @Test
     fun nearbyPointsClusterAndOpenExactTwoMembers() {
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Park bench", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-            MapPoint("entry:2", 525_202_000, 134_052_000, "Tea shop", "2026-10-20", MapPointKind.ENTRY, entryId = "2"),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Park bench", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+                MapPoint("entry:2", 525_202_000, 134_052_000, "Tea shop", "2026-10-20", MapPointKind.ENTRY, entryId = "2"),
+            )
         var openedEntryId: String? = null
         rule.setContent {
             KladdeTheme {
@@ -63,11 +64,12 @@ class MapsPresentationTest {
     fun disablingOnlineMapsKeepsSelectedClusterAndThreeIdenticalMembersUsable() {
         val lat = 525_200_000
         val lon = 134_050_000
-        val points = listOf(
-            MapPoint("entry:1", lat, lon, "Morning walk", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-            MapPoint("entry:2", lat, lon, "Evening walk", "2026-10-21", MapPointKind.ENTRY, entryId = "2"),
-            MapPoint("photo:p1", lat, lon, "River photo", "2026-10-21", MapPointKind.PHOTO, entryId = "1", mediaId = "p1"),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", lat, lon, "Morning walk", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+                MapPoint("entry:2", lat, lon, "Evening walk", "2026-10-21", MapPointKind.ENTRY, entryId = "2"),
+                MapPoint("photo:p1", lat, lon, "River photo", "2026-10-21", MapPointKind.PHOTO, entryId = "1", mediaId = "p1"),
+            )
         var tilesEnabled by mutableStateOf(true)
         rule.setContent {
             KladdeTheme {
@@ -134,34 +136,44 @@ class MapsPresentationTest {
 
     @Test
     fun consentedTileSessionLoadsVisibleTilesShowsAttributionAndClearsOnRevoke() {
-        val store = object : SourceConsentStore {
-            private val enabled = mutableSetOf<JournalSource>()
-            override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
-            override suspend fun write(source: JournalSource, enabled: Boolean) {
-                if (enabled) this.enabled.add(source) else this.enabled.remove(source)
+        val store =
+            object : SourceConsentStore {
+                private val enabled = mutableSetOf<JournalSource>()
+
+                override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
+
+                override suspend fun write(
+                    source: JournalSource,
+                    enabled: Boolean,
+                ) {
+                    if (enabled) this.enabled.add(source) else this.enabled.remove(source)
+                }
             }
-        }
         val gate = runBlocking { SourceConsentGate.open(store) { SourceAccess.READY } }
         gate.setForeground(true)
-        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply {
-            eraseColor(Color.rgb(212, 228, 210))
-        }
-        val pngBytes = ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            out.toByteArray()
-        }
+        val bitmap =
+            Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(Color.rgb(212, 228, 210))
+            }
+        val pngBytes =
+            ByteArrayOutputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.toByteArray()
+            }
         val requests = AtomicInteger(0)
-        val session = MapTileSession(
-            consent = gate,
-            transport = {
-                requests.incrementAndGet()
-                pngBytes
-            },
-            decode = { decodeTileBitmap(it) ?: bitmap.asImageBitmap() },
-        )
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Station", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-        )
+        val session =
+            MapTileSession(
+                consent = gate,
+                transport = {
+                    requests.incrementAndGet()
+                    pngBytes
+                },
+                decode = { decodeTileBitmap(it) ?: bitmap.asImageBitmap() },
+            )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Station", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+            )
         rule.setContent {
             KladdeTheme {
                 MapScreen(
@@ -198,10 +210,11 @@ class MapsPresentationTest {
 
     @Test
     fun visitControlsExposeStopAndConfirmClearWithoutTouchingEntryLocations() {
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Coffee", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-            MapPoint("visit:v1", 525_210_000, 134_060_000, "Station", "2026-10-21", MapPointKind.VISIT),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Coffee", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+                MapPoint("visit:v1", 525_210_000, 134_060_000, "Station", "2026-10-21", MapPointKind.VISIT),
+            )
         var stopCalls = 0
         var clearCalls = 0
         rule.setContent {
@@ -234,9 +247,10 @@ class MapsPresentationTest {
 
     @Test
     fun dayMapHeaderStaysHiddenWhenTilesAreDisabled() {
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Home", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Home", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+            )
         rule.setContent {
             KladdeTheme {
                 DayMapHeader(points = points, tileSession = null, onOpenFullMap = {})

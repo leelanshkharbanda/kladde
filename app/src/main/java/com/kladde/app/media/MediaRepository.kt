@@ -11,8 +11,8 @@ import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.database.LinkedPhotoMetadata
 import com.kladde.app.database.MediaEntity
 import com.kladde.app.database.MediaKind
-import com.kladde.app.search.SearchIndex
 import com.kladde.app.importer.DetachedRestoreContext
+import com.kladde.app.search.SearchIndex
 import com.kladde.app.vault.VaultSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -66,11 +66,16 @@ class MediaRepository private constructor(
     private sealed interface MediaShape {
         val kind: MediaKind
 
-        data class Image(val width: Int, val height: Int) : MediaShape {
+        data class Image(
+            val width: Int,
+            val height: Int,
+        ) : MediaShape {
             override val kind = MediaKind.IMAGE
         }
 
-        data class Audio(val durationMs: Long) : MediaShape {
+        data class Audio(
+            val durationMs: Long,
+        ) : MediaShape {
             override val kind = MediaKind.AUDIO
         }
     }
@@ -80,79 +85,92 @@ class MediaRepository private constructor(
         input: InputStream,
         mime: String?,
         shape: MediaShape,
-    ): MediaEntity = tracked(input).use { source ->
-        serialized {
-            val (version, key) = currentKey()
-            val purpose = purpose(owner)
-            when (shape) {
-                is MediaShape.Image -> require(shape.width > 0 && shape.height > 0) { "Invalid image dimensions" }
-                is MediaShape.Audio -> require(shape.durationMs > 0 && purpose == MediaPurpose.ATTACHMENT) {
-                    "Invalid audio owner or duration"
-                }
-            }
-            val stored = write(source, shape.kind, mime, purpose, key, onPublishStep)
-            source.close()
-            val row = MediaEntity(
-                id = stored.id,
-                kind = shape.kind.code,
-                mime = stored.mime,
-                byteCount = stored.byteCount,
-                widthPx = (shape as? MediaShape.Image)?.width,
-                heightPx = (shape as? MediaShape.Image)?.height,
-                durationMs = (shape as? MediaShape.Audio)?.durationMs,
-                createdMs = System.currentTimeMillis(),
-                purpose = purpose.code,
-                keyVersion = version,
-            )
-            try {
-                database.withTransaction {
-                    checkOpen()
-                    if (owner is MediaOwner.Draft && database.draftDao().getById(owner.id) == null) {
-                        throw DraftMediaClosedException()
+    ): MediaEntity =
+        tracked(input).use { source ->
+            serialized {
+                val (version, key) = currentKey()
+                val purpose = purpose(owner)
+                when (shape) {
+                    is MediaShape.Image -> {
+                        require(shape.width > 0 && shape.height > 0) { "Invalid image dimensions" }
                     }
-                    media.insert(row)
-                    addReference(owner, row.id)
-                    onPublishStep(PublishStep.OWNERSHIP_WRITTEN)
+
+                    is MediaShape.Audio -> {
+                        require(shape.durationMs > 0 && purpose == MediaPurpose.ATTACHMENT) {
+                            "Invalid audio owner or duration"
+                        }
+                    }
                 }
-            } catch (missing: PersonMissingException) {
-                files.delete(stored.id)
-                throw missing
+                val stored = write(source, shape.kind, mime, purpose, key, onPublishStep)
+                source.close()
+                val row =
+                    MediaEntity(
+                        id = stored.id,
+                        kind = shape.kind.code,
+                        mime = stored.mime,
+                        byteCount = stored.byteCount,
+                        widthPx = (shape as? MediaShape.Image)?.width,
+                        heightPx = (shape as? MediaShape.Image)?.height,
+                        durationMs = (shape as? MediaShape.Audio)?.durationMs,
+                        createdMs = System.currentTimeMillis(),
+                        purpose = purpose.code,
+                        keyVersion = version,
+                    )
+                try {
+                    database.withTransaction {
+                        checkOpen()
+                        if (owner is MediaOwner.Draft && database.draftDao().getById(owner.id) == null) {
+                            throw DraftMediaClosedException()
+                        }
+                        media.insert(row)
+                        addReference(owner, row.id)
+                        onPublishStep(PublishStep.OWNERSHIP_WRITTEN)
+                    }
+                } catch (missing: PersonMissingException) {
+                    files.delete(stored.id)
+                    throw missing
+                }
+                onPublishStep(PublishStep.COMMITTED)
+                row
             }
-            onPublishStep(PublishStep.COMMITTED)
-            row
         }
-    }
 
     // Keep entry and draft writes inside this Room transaction. Calling back into media would reacquire its lock.
     suspend fun <T> withReadyAttachments(
         ids: Collection<String>,
         commit: suspend KladdeDatabase.() -> T,
-    ): T = serialized {
-        val verified = ids.toSet().map { id ->
-            val row = media.getById(id) ?: throw UnavailableMediaException(id, MediaReadResult.Reason.NO_RECORD)
-            if (row.purpose != MediaPurpose.ATTACHMENT.code) {
-                throw UnavailableMediaException(id, MediaReadResult.Reason.UNREADABLE)
-            }
-            requireComplete(row, MediaPurpose.ATTACHMENT)
-            row
-        }
-        database.withTransaction {
-            checkOpen()
-            verified.forEach { row ->
-                val current = media.getById(row.id)
-                    ?: throw UnavailableMediaException(row.id, MediaReadResult.Reason.NO_RECORD)
-                if (!files.exists(row.id)) {
-                    throw UnavailableMediaException(row.id, MediaReadResult.Reason.MISSING_FILE)
+    ): T =
+        serialized {
+            val verified =
+                ids.toSet().map { id ->
+                    val row = media.getById(id) ?: throw UnavailableMediaException(id, MediaReadResult.Reason.NO_RECORD)
+                    if (row.purpose != MediaPurpose.ATTACHMENT.code) {
+                        throw UnavailableMediaException(id, MediaReadResult.Reason.UNREADABLE)
+                    }
+                    requireComplete(row, MediaPurpose.ATTACHMENT)
+                    row
                 }
-                if (current != row) {
-                    throw UnavailableMediaException(row.id, MediaReadResult.Reason.UNREADABLE)
+            database.withTransaction {
+                checkOpen()
+                verified.forEach { row ->
+                    val current =
+                        media.getById(row.id)
+                            ?: throw UnavailableMediaException(row.id, MediaReadResult.Reason.NO_RECORD)
+                    if (!files.exists(row.id)) {
+                        throw UnavailableMediaException(row.id, MediaReadResult.Reason.MISSING_FILE)
+                    }
+                    if (current != row) {
+                        throw UnavailableMediaException(row.id, MediaReadResult.Reason.UNREADABLE)
+                    }
                 }
+                database.commit()
             }
-            database.commit()
         }
-    }
 
-    suspend fun link(owner: MediaOwner, id: String) = serialized {
+    suspend fun link(
+        owner: MediaOwner,
+        id: String,
+    ) = serialized {
         val expectedPurpose = purpose(owner)
         val row = requireNotNull(media.getById(id)) { "Media record does not exist" }
         require(row.purpose == expectedPurpose.code) { "Media purpose does not match its owner" }
@@ -166,45 +184,71 @@ class MediaRepository private constructor(
         }
     }
 
-    suspend fun unlink(owner: MediaOwner, id: String) = serialized {
+    suspend fun unlink(
+        owner: MediaOwner,
+        id: String,
+    ) = serialized {
         database.withTransaction {
             when (owner) {
                 is MediaOwner.Draft -> {
                     val old = database.draftDao().getDraftMedia(owner.id)
                     if (old.any { it.mediaId == id }) {
                         database.draftDao().clearDraftMedia(owner.id)
-                        database.draftDao().insertDraftMedia(old.filterNot { it.mediaId == id }
-                            .mapIndexed { position, item -> item.copy(position = position) })
+                        database.draftDao().insertDraftMedia(
+                            old
+                                .filterNot { it.mediaId == id }
+                                .mapIndexed { position, item -> item.copy(position = position) },
+                        )
                     }
                 }
+
                 is MediaOwner.Entry -> {
                     val old = media.getEntryMedia(owner.id)
                     if (old.any { it.mediaId == id }) {
                         media.clearEntryMedia(owner.id)
-                        media.insertEntryMedia(old.filterNot { it.mediaId == id }
-                            .mapIndexed { position, item -> item.copy(position = position) })
+                        media.insertEntryMedia(
+                            old
+                                .filterNot { it.mediaId == id }
+                                .mapIndexed { position, item -> item.copy(position = position) },
+                        )
                         if (media.getTranscript(id) != null) SearchIndex(database).refresh(owner.id)
                     }
                 }
-                MediaOwner.Profile -> if (database.peopleDao().getProfile()?.avatarId == id) {
-                    storage.setProfileAvatar(null, System.currentTimeMillis())
-                } else Unit
-                is MediaOwner.Person -> if (database.peopleDao().getPersonById(owner.id)?.avatarId == id) {
-                    storage.setPersonAvatar(owner.id, null, System.currentTimeMillis())
-                } else Unit
+
+                MediaOwner.Profile -> {
+                    if (database.peopleDao().getProfile()?.avatarId == id) {
+                        storage.setProfileAvatar(null, System.currentTimeMillis())
+                    } else {
+                        Unit
+                    }
+                }
+
+                is MediaOwner.Person -> {
+                    if (database.peopleDao().getPersonById(owner.id)?.avatarId == id) {
+                        storage.setPersonAvatar(owner.id, null, System.currentTimeMillis())
+                    } else {
+                        Unit
+                    }
+                }
             }
             Unit
         }
     }
 
-    internal suspend fun voiceDurations(ids: Collection<String>): Map<String, Long> = readInSession(emptyMap()) {
-        if (ids.isEmpty()) return@readInSession emptyMap()
-        media.getByIds(ids.toList()).mapNotNull { row ->
-            row.durationMs?.takeIf { row.kind == MediaKind.AUDIO.code }?.let { row.id to it }
-        }.toMap()
-    }
+    internal suspend fun voiceDurations(ids: Collection<String>): Map<String, Long> =
+        readInSession(emptyMap()) {
+            if (ids.isEmpty()) return@readInSession emptyMap()
+            media
+                .getByIds(ids.toList())
+                .mapNotNull { row ->
+                    row.durationMs?.takeIf { row.kind == MediaKind.AUDIO.code }?.let { row.id to it }
+                }.toMap()
+        }
 
-    internal suspend fun restoreDetachedOriginal(row: MediaEntity, input: InputStream) = tracked(input).use { source ->
+    internal suspend fun restoreDetachedOriginal(
+        row: MediaEntity,
+        input: InputStream,
+    ) = tracked(input).use { source ->
         serialized {
             check(restoreOnly) { "Restore originals may only enter detached staging" }
             check(media.getById(row.id) == null && !files.exists(row.id)) { "Restore original already exists" }
@@ -212,10 +256,20 @@ class MediaRepository private constructor(
             val purpose = MediaPurpose.entries.single { it.code == row.purpose && it != MediaPurpose.THUMBNAIL }
             val (version, key) = currentKey()
             val caller = currentCoroutineContext()
-            val stored = files.write(
-                source, kind, row.mime, purpose, key, maxBytes = row.byteCount, objectId = row.id,
-                checkActive = { caller.ensureActive(); checkOpen() },
-            )
+            val stored =
+                files.write(
+                    source,
+                    kind,
+                    row.mime,
+                    purpose,
+                    key,
+                    maxBytes = row.byteCount,
+                    objectId = row.id,
+                    checkActive = {
+                        caller.ensureActive()
+                        checkOpen()
+                    },
+                )
             try {
                 check(stored.byteCount == row.byteCount && stored.mime == row.mime) { "Unexpected original" }
                 media.insert(row.copy(keyVersion = version))
@@ -226,12 +280,14 @@ class MediaRepository private constructor(
         }
     }
 
-    suspend fun openMedia(id: String): MediaReadResult = readInSession {
-        val row = media.getById(id) ?: return@readInSession unavailable(MediaReadResult.Reason.NO_RECORD)
-        val purpose = MediaPurpose.entries.firstOrNull { it.code == row.purpose && it != MediaPurpose.THUMBNAIL }
-            ?: return@readInSession unavailable(MediaReadResult.Reason.UNREADABLE)
-        read(id, purpose, row.keyVersion, row.byteCount)
-    }
+    suspend fun openMedia(id: String): MediaReadResult =
+        readInSession {
+            val row = media.getById(id) ?: return@readInSession unavailable(MediaReadResult.Reason.NO_RECORD)
+            val purpose =
+                MediaPurpose.entries.firstOrNull { it.code == row.purpose && it != MediaPurpose.THUMBNAIL }
+                    ?: return@readInSession unavailable(MediaReadResult.Reason.UNREADABLE)
+            read(id, purpose, row.keyVersion, row.byteCount)
+        }
 
     internal suspend fun readSelectedPublishedPhoto(selected: LinkedPhotoMetadata): ByteArray? =
         readInSession<ByteArray?>(null) {
@@ -267,7 +323,11 @@ class MediaRepository private constructor(
             }
         }
 
-    suspend fun writeThumbnail(sourceId: String, input: InputStream, declaredMime: String? = null) = tracked(input).use { source ->
+    suspend fun writeThumbnail(
+        sourceId: String,
+        input: InputStream,
+        declaredMime: String? = null,
+    ) = tracked(input).use { source ->
         serialized {
             val original = requireNotNull(media.getById(sourceId))
             require(original.kind == MediaKind.IMAGE.code && files.exists(sourceId))
@@ -278,14 +338,16 @@ class MediaRepository private constructor(
         }
     }
 
-    suspend fun openThumbnail(sourceId: String): MediaReadResult = readInSession {
-        val thumb = storage.thumbnail(sourceId) ?: return@readInSession unavailable(MediaReadResult.Reason.NO_RECORD)
-        read(thumb.objectId, MediaPurpose.THUMBNAIL, thumb.keyVersion, thumb.byteCount)
-    }
+    suspend fun openThumbnail(sourceId: String): MediaReadResult =
+        readInSession {
+            val thumb = storage.thumbnail(sourceId) ?: return@readInSession unavailable(MediaReadResult.Reason.NO_RECORD)
+            read(thumb.objectId, MediaPurpose.THUMBNAIL, thumb.keyVersion, thumb.byteCount)
+        }
 
-    suspend fun rotateKey(): Int = serialized {
-        installKey(Math.addExact(currentKey().first, 1))
-    }
+    suspend fun rotateKey(): Int =
+        serialized {
+            installKey(Math.addExact(currentKey().first, 1))
+        }
 
     suspend fun <T, R> withPinnedSnapshot(
         capture: suspend KladdeDatabase.() -> MediaSnapshot<T>,
@@ -293,26 +355,28 @@ class MediaRepository private constructor(
     ): R {
         var pinned: Set<String> = emptySet()
         try {
-            val snapshot = serialized {
-                val value = database.withTransaction {
-                    val snapshot = database.capture()
-                    val ids = snapshot.mediaIds.toSet()
-                    if (ids.isNotEmpty()) {
-                        val existingRows = ids.chunked(500).sumOf { media.getByIds(it).size }
-                        if (existingRows != ids.size) {
-                            throw IOException("Snapshot contains unavailable media")
+            val snapshot =
+                serialized {
+                    val value =
+                        database.withTransaction {
+                            val snapshot = database.capture()
+                            val ids = snapshot.mediaIds.toSet()
+                            if (ids.isNotEmpty()) {
+                                val existingRows = ids.chunked(500).sumOf { media.getByIds(it).size }
+                                if (existingRows != ids.size) {
+                                    throw IOException("Snapshot contains unavailable media")
+                                }
+                                val existingFiles = files.objectIds()
+                                if (ids.any { it !in existingFiles }) {
+                                    throw IOException("Snapshot contains unavailable media")
+                                }
+                            }
+                            snapshot.copy(mediaIds = ids)
                         }
-                        val existingFiles = files.objectIds()
-                        if (ids.any { it !in existingFiles }) {
-                            throw IOException("Snapshot contains unavailable media")
-                        }
-                    }
-                    snapshot.copy(mediaIds = ids)
+                    pinned = value.mediaIds
+                    pinned.forEach { pins[it] = (pins[it] ?: 0) + 1 }
+                    value
                 }
-                pinned = value.mediaIds
-                pinned.forEach { pins[it] = (pins[it] ?: 0) + 1 }
-                value
-            }
             return consume(snapshot).also { checkOpen() }
         } finally {
             withContext(NonCancellable) {
@@ -328,20 +392,26 @@ class MediaRepository private constructor(
 
     suspend fun reconcile(): MediaReconciliation = reconcile(reportUnavailable = true)
 
-    private suspend fun reconcile(reportUnavailable: Boolean): MediaReconciliation = serialized {
-        val (owned, unavailable) = database.withTransaction {
-            media.findUnreferencedIds().filterNot(pins::containsKey).forEach { media.deleteById(it) }
-            val ids = media.getAllIds()
-            val thumbnails = storage.thumbnails().filter { thumb ->
-                files.exists(thumb.objectId).also { if (!it) storage.removeThumbnail(thumb.sourceId) }
-            }
-            val missing = if (reportUnavailable) ids.filterNot(files::exists).sorted() else emptyList()
-            (ids + thumbnails.map { it.objectId }).toSet() to missing
+    private suspend fun reconcile(reportUnavailable: Boolean): MediaReconciliation =
+        serialized {
+            val (owned, unavailable) =
+                database.withTransaction {
+                    media.findUnreferencedIds().filterNot(pins::containsKey).forEach { media.deleteById(it) }
+                    val ids = media.getAllIds()
+                    val thumbnails =
+                        storage.thumbnails().filter { thumb ->
+                            files.exists(thumb.objectId).also { if (!it) storage.removeThumbnail(thumb.sourceId) }
+                        }
+                    val missing = if (reportUnavailable) ids.filterNot(files::exists).sorted() else emptyList()
+                    (ids + thumbnails.map { it.objectId }).toSet() to missing
+                }
+            MediaReconciliation(files.sweep(owned), unavailable)
         }
-        MediaReconciliation(files.sweep(owned), unavailable)
-    }
 
-    private suspend fun addReference(owner: MediaOwner, id: String) {
+    private suspend fun addReference(
+        owner: MediaOwner,
+        id: String,
+    ) {
         when (owner) {
             is MediaOwner.Draft -> {
                 val dao = database.draftDao()
@@ -350,6 +420,7 @@ class MediaRepository private constructor(
                     dao.insertDraftMedia(listOf(DraftMediaEntity(owner.id, (links.lastOrNull()?.position ?: -1) + 1, id)))
                 }
             }
+
             is MediaOwner.Entry -> {
                 val links = media.getEntryMedia(owner.id)
                 if (links.none { it.mediaId == id }) {
@@ -357,17 +428,24 @@ class MediaRepository private constructor(
                     if (media.getTranscript(id) != null) SearchIndex(database).refresh(owner.id)
                 }
             }
-            MediaOwner.Profile -> check(storage.setProfileAvatar(id, System.currentTimeMillis()) == 1)
-            is MediaOwner.Person -> if (storage.setPersonAvatar(owner.id, id, System.currentTimeMillis()) != 1) {
-                throw PersonMissingException()
+
+            MediaOwner.Profile -> {
+                check(storage.setProfileAvatar(id, System.currentTimeMillis()) == 1)
+            }
+
+            is MediaOwner.Person -> {
+                if (storage.setPersonAvatar(owner.id, id, System.currentTimeMillis()) != 1) {
+                    throw PersonMissingException()
+                }
             }
         }
     }
 
-    private fun purpose(owner: MediaOwner): MediaPurpose = when (owner) {
-        is MediaOwner.Draft, is MediaOwner.Entry -> MediaPurpose.ATTACHMENT
-        MediaOwner.Profile, is MediaOwner.Person -> MediaPurpose.AVATAR
-    }
+    private fun purpose(owner: MediaOwner): MediaPurpose =
+        when (owner) {
+            is MediaOwner.Draft, is MediaOwner.Entry -> MediaPurpose.ATTACHMENT
+            MediaOwner.Profile, is MediaOwner.Person -> MediaPurpose.AVATAR
+        }
 
     private suspend fun write(
         input: InputStream,
@@ -384,11 +462,17 @@ class MediaRepository private constructor(
         }
     }
 
-    private fun read(id: String, purpose: MediaPurpose, version: Int, bytes: Long): MediaReadResult {
-        val key = synchronized(lifetime) {
-            if (closed || !session.isOpen) return unavailable(MediaReadResult.Reason.LOCKED)
-            keysets[version]
-        } ?: return unavailable(MediaReadResult.Reason.UNREADABLE)
+    private fun read(
+        id: String,
+        purpose: MediaPurpose,
+        version: Int,
+        bytes: Long,
+    ): MediaReadResult {
+        val key =
+            synchronized(lifetime) {
+                if (closed || !session.isOpen) return unavailable(MediaReadResult.Reason.LOCKED)
+                keysets[version]
+            } ?: return unavailable(MediaReadResult.Reason.UNREADABLE)
         if (!files.exists(id)) return unavailable(MediaReadResult.Reason.MISSING_FILE)
         return try {
             MediaReadResult.Ready(tracked(files.open(id, purpose, key)), bytes)
@@ -401,13 +485,19 @@ class MediaRepository private constructor(
         }
     }
 
-    private fun requiredReader(row: MediaEntity, purpose: MediaPurpose): InputStream =
+    private fun requiredReader(
+        row: MediaEntity,
+        purpose: MediaPurpose,
+    ): InputStream =
         when (val result = read(row.id, purpose, row.keyVersion, row.byteCount)) {
             is MediaReadResult.Ready -> result.stream
             is MediaReadResult.Unavailable -> throw UnavailableMediaException(row.id, result.reason)
         }
 
-    private suspend fun requireComplete(row: MediaEntity, purpose: MediaPurpose) {
+    private suspend fun requireComplete(
+        row: MediaEntity,
+        purpose: MediaPurpose,
+    ) {
         verifyCompleteMedia(row.id, row.byteCount, requiredReader(row, purpose), ::isOpen)
     }
 
@@ -431,11 +521,12 @@ class MediaRepository private constructor(
         return version
     }
 
-    private fun currentKey(): Pair<Int, StreamingAead> = synchronized(lifetime) {
-        checkOpen()
-        val version = keysets.keys.max()
-        version to keysets.getValue(version)
-    }
+    private fun currentKey(): Pair<Int, StreamingAead> =
+        synchronized(lifetime) {
+            checkOpen()
+            val version = keysets.keys.max()
+            version to keysets.getValue(version)
+        }
 
     private suspend fun loadKeys() {
         val stored = storage.keysets()
@@ -458,7 +549,10 @@ class MediaRepository private constructor(
 
     private fun checkOpen() = check(isOpen()) { "Vault session is closed" }
 
-    private suspend fun <T> readInSession(locked: T, block: suspend () -> T): T {
+    private suspend fun <T> readInSession(
+        locked: T,
+        block: suspend () -> T,
+    ): T {
         if (!isOpen()) return locked
         return try {
             sharedRead(block).let { if (isOpen()) it else locked }
@@ -473,24 +567,27 @@ class MediaRepository private constructor(
     private suspend fun readInSession(block: suspend () -> MediaReadResult): MediaReadResult =
         readInMediaSession(::isOpen) { sharedRead(block) }
 
-    private suspend fun <T> sharedRead(block: suspend () -> T): T = withContext(Dispatchers.IO) {
-        operations.withRead {
-            checkOpen()
-            block()
+    private suspend fun <T> sharedRead(block: suspend () -> T): T =
+        withContext(Dispatchers.IO) {
+            operations.withRead {
+                checkOpen()
+                block()
+            }
         }
-    }
 
-    private suspend fun <T> serialized(block: suspend () -> T): T = withContext(Dispatchers.IO) {
-        operations.withWrite {
-            checkOpen()
-            block()
+    private suspend fun <T> serialized(block: suspend () -> T): T =
+        withContext(Dispatchers.IO) {
+            operations.withWrite {
+                checkOpen()
+                block()
+            }
         }
-    }
 
     private fun tracked(input: InputStream): InputStream {
-        val result = SessionMediaStream(session, input) { released ->
-            synchronized(lifetime) { streams.remove(released) }
-        }
+        val result =
+            SessionMediaStream(session, input) { released ->
+                synchronized(lifetime) { streams.remove(released) }
+            }
         synchronized(lifetime) {
             if (!closed && session.isOpen) {
                 streams.add(result)
@@ -502,13 +599,14 @@ class MediaRepository private constructor(
     }
 
     override fun close() {
-        val handles = synchronized(lifetime) {
-            if (closed) return
-            closed = true
-            keysets.clear()
-            bitmaps.close()
-            streams.toList()
-        }
+        val handles =
+            synchronized(lifetime) {
+                if (closed) return
+                closed = true
+                keysets.clear()
+                bitmaps.close()
+                streams.toList()
+            }
         handles.forEach { runCatching(it::close) }
     }
 
@@ -524,14 +622,25 @@ class MediaRepository private constructor(
             }
         }
 
-        suspend fun openForSession(context: Context, database: KladdeDatabase, session: VaultSession): MediaRepository {
+        suspend fun openForSession(
+            context: Context,
+            database: KladdeDatabase,
+            session: VaultSession,
+        ): MediaRepository {
             val directory = File(context.noBackupFilesDir, "media/${session.generationId}")
             val restoreOnly = context is DetachedRestoreContext && context.generation == session.generationId
-            val repo = MediaRepository(
-                database, session, EncryptedMediaStore(directory, session.generationId, ::syncDirectory),
-                if (restoreOnly) MediaReadWriteLock() else generationLocks.computeIfAbsent(directory.absolutePath) { MediaReadWriteLock() },
-                restoreOnly,
-            )
+            val repo =
+                MediaRepository(
+                    database,
+                    session,
+                    EncryptedMediaStore(directory, session.generationId, ::syncDirectory),
+                    if (restoreOnly) {
+                        MediaReadWriteLock()
+                    } else {
+                        generationLocks.computeIfAbsent(directory.absolutePath) { MediaReadWriteLock() }
+                    },
+                    restoreOnly,
+                )
             session.registerResource(repo)
             repo.serialized { repo.loadKeys() }
             // Opening only needs cleanup. Reads and snapshots check originals when used.
@@ -566,9 +675,10 @@ internal class MediaReadWriteLock {
         }
     }
 
-    suspend fun <T> withWrite(block: suspend () -> T): T = turnstile.withLock {
-        write.withLock { block() }
-    }
+    suspend fun <T> withWrite(block: suspend () -> T): T =
+        turnstile.withLock {
+            write.withLock { block() }
+        }
 }
 
 internal suspend fun readInMediaSession(

@@ -14,12 +14,20 @@ internal class VisitSettlement(
 
 internal fun interface RecordCommittedVisits {
     /** Plan only for this authenticated cohort. The returned writer runs inside its receipt transaction. */
-    suspend fun plan(samples: List<OpenedVisitSample>, alreadyCommitted: Set<UUID>, now: Instant): VisitSettlement
+    suspend fun plan(
+        samples: List<OpenedVisitSample>,
+        alreadyCommitted: Set<UUID>,
+        now: Instant,
+    ): VisitSettlement
 }
 
 internal fun interface RecordCommittedInlineReplies {
     /** Persist finalized inline reply entries inside the same Room transaction as their capture receipts. */
-    suspend fun persist(replies: List<OpenedInlineReply>, alreadyCommitted: Set<UUID>, now: Instant): Set<UUID>
+    suspend fun persist(
+        replies: List<OpenedInlineReply>,
+        alreadyCommitted: Set<UUID>,
+        now: Instant,
+    ): Set<UUID>
 }
 
 internal class RoomCaptureWriter(
@@ -34,7 +42,9 @@ internal class RoomCaptureWriter(
         val grant = samples.first().id.grant
         if (grant.kind != CaptureKind.VISIT || grant.generation != vault.generationId ||
             samples.any { it.id.grant != grant }
-        ) return emptySet()
+        ) {
+            return emptySet()
+        }
         val operations = samples.map { it.id.operation }.toSet()
         if (operations.size != samples.size) return emptySet()
         return database.withTransaction {
@@ -63,7 +73,9 @@ internal class RoomCaptureWriter(
         val grant = replies.first().id.grant
         if (grant.kind != CaptureKind.INLINE_REPLY || grant.generation != vault.generationId ||
             replies.any { it.id.grant != grant }
-        ) return emptySet()
+        ) {
+            return emptySet()
+        }
         val operations = replies.map { it.id.operation }.toSet()
         if (operations.size != replies.size) return emptySet()
         return database.withTransaction {
@@ -85,5 +97,8 @@ internal class RoomCaptureWriter(
         }
     }
 
-    private fun receiptKey(kind: CaptureKind, id: UUID) = "${kind.key}:$id"
+    private fun receiptKey(
+        kind: CaptureKind,
+        id: UUID,
+    ) = "${kind.key}:$id"
 }

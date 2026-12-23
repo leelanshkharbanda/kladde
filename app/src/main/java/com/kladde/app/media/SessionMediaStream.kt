@@ -20,7 +20,11 @@ internal class SessionMediaStream(
         return value
     }
 
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+    override fun read(
+        buffer: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Int {
         Objects.checkFromIndexSize(offset, length, buffer.size)
         val source = active()
         if (length == 0) return 0

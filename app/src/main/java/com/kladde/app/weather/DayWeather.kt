@@ -72,9 +72,10 @@ internal fun DayWeather(
         }
     }
 
-    val placeSelection = remember(places, selectedPlaceId) {
-        resolveWeatherPlaces(places, selectedPlaceId)
-    }
+    val placeSelection =
+        remember(places, selectedPlaceId) {
+            resolveWeatherPlaces(places, selectedPlaceId)
+        }
 
     fun requestWeather(placeId: String? = selectedPlaceId) {
         if (!currentRoute() || activeJob?.isActive == true) return
@@ -84,9 +85,10 @@ internal fun DayWeather(
             session.clearCacheAndHide()
             return
         }
-        val launched = scope.launch {
-            session.load(day.date, day.zone, places, placeId)
-        }
+        val launched =
+            scope.launch {
+                session.load(day.date, day.zone, places, placeId)
+            }
         activeJob = launched
         launched.invokeOnCompletion {
             if (activeJob === launched) activeJob = null
@@ -97,7 +99,10 @@ internal fun DayWeather(
         when (state) {
             WeatherState.Hidden, WeatherState.NoLocation -> {
                 when (placeSelection) {
-                    WeatherPlaceSelection.NoLocation -> Unit
+                    WeatherPlaceSelection.NoLocation -> {
+                        Unit
+                    }
+
                     is WeatherPlaceSelection.Ambiguous -> {
                         WeatherPill(
                             state = WeatherState.AmbiguousPlace(placeSelection.places),
@@ -108,6 +113,7 @@ internal fun DayWeather(
                             },
                         )
                     }
+
                     is WeatherPlaceSelection.Single -> {
                         KladdeSecondaryButton(
                             label = stringResource(R.string.weather_show_action),
@@ -116,6 +122,7 @@ internal fun DayWeather(
                     }
                 }
             }
+
             is WeatherState.AmbiguousPlace -> {
                 WeatherPill(
                     state = state,
@@ -126,6 +133,7 @@ internal fun DayWeather(
                     },
                 )
             }
+
             is WeatherState.Loaded -> {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -138,6 +146,7 @@ internal fun DayWeather(
                     )
                 }
             }
+
             is WeatherState.Loading,
             is WeatherState.MissingData,
             is WeatherState.Offline,

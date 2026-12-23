@@ -1,11 +1,11 @@
 package com.kladde.app.day
 
 import com.kladde.app.database.EntryEntity
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class DaySourceRetryTest {
     @Test
@@ -13,19 +13,30 @@ class DaySourceRetryTest {
         val date = LocalDate.parse("2026-10-21")
         val time = Instant.parse("2026-10-21T13:00:00Z")
         val day = DayTimeline.open(date, ZoneOffset.UTC)
-        val entry = EntryEntity(
-            "shared", "Synthetic post", time.toEpochMilli(), "UTC", 0, date.toString(), 780,
-            createdMs = 1, updatedMs = 1,
-        )
+        val entry =
+            EntryEntity(
+                "shared",
+                "Synthetic post",
+                time.toEpochMilli(),
+                "UTC",
+                0,
+                date.toString(),
+                780,
+                createdMs = 1,
+                updatedMs = 1,
+            )
         val journal = DayJournal.fromSaved(day.request, DaySavedEntries(listOf(entry), emptyMap(), 0))
-        val oldEvent = DaySourceRow(
-            DaySourceId(DaySource.CALENDAR, "synthetic", "stale"),
-            DayEventTime.Span(time, time.plusSeconds(60)),
-        )
+        val oldEvent =
+            DaySourceRow(
+                DaySourceId(DaySource.CALENDAR, "synthetic", "stale"),
+                DayEventTime.Span(time, time.plusSeconds(60)),
+            )
         val newEvent = oldEvent.copy(id = oldEvent.id.copy(item = "shared"))
-        val photo = DaySourceRow(
-            DaySourceId(DaySource.LIBRARY_PHOTOS, "synthetic", "shared"), DayEventTime.At(time),
-        )
+        val photo =
+            DaySourceRow(
+                DaySourceId(DaySource.LIBRARY_PHOTOS, "synthetic", "shared"),
+                DayEventTime.At(time),
+            )
 
         val (initialCalendar, oldTicket) = day.updateJournal(journal).load(DaySource.CALENDAR)
         val (bothLoading, photoTicket) = initialCalendar.load(DaySource.LIBRARY_PHOTOS)
@@ -48,6 +59,5 @@ class DaySourceRetryTest {
         assertEquals(journal, complete.journal)
     }
 
-    private fun rows(row: DaySourceRow): DaySourceState.Ready =
-        DaySourceState.Ready(DaySourceValue.Rows(listOf(row)))
+    private fun rows(row: DaySourceRow): DaySourceState.Ready = DaySourceState.Ready(DaySourceValue.Rows(listOf(row)))
 }

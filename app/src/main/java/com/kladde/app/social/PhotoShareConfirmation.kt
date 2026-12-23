@@ -27,7 +27,9 @@ internal class PreparedSharePhoto private constructor(
         ): PreparedSharePhoto? {
             if (request.entryId != selected.entryId || request.mediaId != selected.mediaId ||
                 bytes.size.toLong() != selected.byteCount
-            ) return null
+            ) {
+                return null
+            }
             return PhotoShareSanitizer.prepare(bytes)?.let { PreparedSharePhoto(request, selected, it) }
         }
     }
@@ -38,9 +40,15 @@ internal class PhotoShareConfirmation(
     private val media: MediaDao,
     private val isCurrent: (Request) -> Boolean,
 ) : AutoCloseable {
-    class Request internal constructor(val entryId: String, val mediaId: String)
+    class Request internal constructor(
+        val entryId: String,
+        val mediaId: String,
+    )
 
-    class Preview internal constructor(val request: Request, photo: PreparedSharePhoto) {
+    class Preview internal constructor(
+        val request: Request,
+        photo: PreparedSharePhoto,
+    ) {
         internal val selected = photo.selected
         val mime: String = photo.mime
         private var image: PreparedSharePhoto? = photo
@@ -55,7 +63,9 @@ internal class PhotoShareConfirmation(
         }
     }
 
-    class Confirmed private constructor(private val photo: PreparedSharePhoto) {
+    class Confirmed private constructor(
+        private val photo: PreparedSharePhoto,
+    ) {
         val entryId: String get() = photo.selected.entryId
         val mediaId: String get() = photo.selected.mediaId
         val mime: String get() = photo.mime
@@ -67,8 +77,10 @@ internal class PhotoShareConfirmation(
         }
 
         companion object {
-            suspend fun takeFrom(owner: PhotoShareConfirmation, preview: Preview): Confirmed? =
-                owner.takeConfirmed(preview)?.let(::Confirmed)
+            suspend fun takeFrom(
+                owner: PhotoShareConfirmation,
+                preview: Preview,
+            ): Confirmed? = owner.takeConfirmed(preview)?.let(::Confirmed)
         }
     }
 
@@ -76,7 +88,10 @@ internal class PhotoShareConfirmation(
     private var displayed: Preview? = null
     private var closed = false
 
-    fun begin(entryId: String, mediaId: String): Request? {
+    fun begin(
+        entryId: String,
+        mediaId: String,
+    ): Request? {
         val request = Request(entryId, mediaId)
         if (closed || !isCurrent(request)) return null
         clear()
@@ -90,7 +105,10 @@ internal class PhotoShareConfirmation(
         return selected.takeIf { owns(request) }
     }
 
-    fun present(request: Request, photo: PreparedSharePhoto?): Preview? {
+    fun present(
+        request: Request,
+        photo: PreparedSharePhoto?,
+    ): Preview? {
         if (active !== request || displayed != null || (photo != null && photo.request !== request)) {
             photo?.clear()
             return null

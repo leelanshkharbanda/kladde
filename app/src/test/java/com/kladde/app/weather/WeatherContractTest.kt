@@ -5,9 +5,6 @@ import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.settings.TemperatureUnit
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -18,6 +15,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeatherContractTest {
@@ -30,12 +30,13 @@ class WeatherContractTest {
     fun matchesTheSavedCivilDayAndZoneWithoutInventingMissingWeather() {
         val zone = ZoneId.of("America/Los_Angeles")
         val day = LocalDate.of(2026, 11, 1)
-        val archive = """
+        val archive =
+            """
             {"timezone":"America/Los_Angeles","daily":{
                 "time":["2026-10-31","2026-11-01","2026-11-02"],
                 "temperature_2m_min":[-9.5,0,1],"temperature_2m_max":[-1,0,6],"weather_code":[71,null,0]
             }}
-        """.trimIndent()
+            """.trimIndent()
         assertEquals(HistoricalWeatherDay(0.0, 0.0, null), parseHistoricalWeatherDay(archive, day, zone))
         assertEquals(HistoricalWeatherDay(-9.5, -1.0, 71), parseHistoricalWeatherDay(archive, day.minusDays(1), zone))
         assertEquals(HistoricalWeatherDay(1.0, 6.0, 0), parseHistoricalWeatherDay(archive, day.plusDays(1), zone))
@@ -125,9 +126,10 @@ class WeatherContractTest {
         assertNull(buildOpenMeteoUrl(WeatherRequest(today.plusDays(1), berlinCoords), today))
         assertNull(buildOpenMeteoUrl(WeatherRequest(OPEN_METEO_EARLIEST_DATE.minusDays(1), berlinCoords), today))
 
-        val recentUrl = checkNotNull(
-            buildOpenMeteoUrl(WeatherRequest(today.minusDays(2), berlinCoords), today),
-        )
+        val recentUrl =
+            checkNotNull(
+                buildOpenMeteoUrl(WeatherRequest(today.minusDays(2), berlinCoords), today),
+            )
         assertEquals("https", recentUrl.scheme)
         assertEquals(OPEN_METEO_FORECAST_HOST, recentUrl.host)
         assertEquals("/v1/forecast", recentUrl.encodedPath)
@@ -142,204 +144,224 @@ class WeatherContractTest {
             recentUrl.queryParameterNames,
         )
 
-        val archiveUrl = checkNotNull(
-            buildOpenMeteoUrl(WeatherRequest(today.minusDays(10), berlinCoords), today),
-        )
+        val archiveUrl =
+            checkNotNull(
+                buildOpenMeteoUrl(WeatherRequest(today.minusDays(10), berlinCoords), today),
+            )
         assertEquals(OPEN_METEO_ARCHIVE_HOST, archiveUrl.host)
         assertEquals("/v1/archive", archiveUrl.encodedPath)
         assertEquals("auto", archiveUrl.queryParameter("timezone"))
     }
 
     @Test
-    fun neverTransmitsUnrelatedHomeZoneOrUtcAndResolvesDateLineResponses() = runTest {
-        val today = LocalDate.of(2026, 12, 21)
-        val day = today.minusDays(14)
-        val captured = mutableListOf<HttpUrl>()
-        val kiritimati = checkNotNull(CoarseCoordinates.of(1.87, -157.36))
-        val client = WeatherClient(
-            transport = { url ->
-                captured.add(url)
-                val zoneName = when (captured.size) {
-                    1 -> "Europe/Berlin"
-                    2 -> "UTC"
-                    else -> "Pacific/Kiritimati"
-                }
-                WeatherHttpResponse(
-                    200,
-                    body = """
-                        {"timezone":"$zoneName","daily":{
-                            "time":["$day"],
-                            "temperature_2m_min":[3.0],
-                            "temperature_2m_max":[9.0],
-                            "weather_code":[1]
-                        }}
-                    """.trimIndent(),
+    fun neverTransmitsUnrelatedHomeZoneOrUtcAndResolvesDateLineResponses() =
+        runTest {
+            val today = LocalDate.of(2026, 12, 21)
+            val day = today.minusDays(14)
+            val captured = mutableListOf<HttpUrl>()
+            val kiritimati = checkNotNull(CoarseCoordinates.of(1.87, -157.36))
+            val client =
+                WeatherClient(
+                    transport = { url ->
+                        captured.add(url)
+                        val zoneName =
+                            when (captured.size) {
+                                1 -> "Europe/Berlin"
+                                2 -> "UTC"
+                                else -> "Pacific/Kiritimati"
+                            }
+                        WeatherHttpResponse(
+                            200,
+                            body =
+                                """
+                                {"timezone":"$zoneName","daily":{
+                                    "time":["$day"],
+                                    "temperature_2m_min":[3.0],
+                                    "temperature_2m_max":[9.0],
+                                    "weather_code":[1]
+                                }}
+                                """.trimIndent(),
+                        )
+                    },
+                    todayProvider = { today },
                 )
-            },
-            todayProvider = { today },
-        )
 
-        // Caller's home zone is unrelated (America/New_York); outgoing query uses timezone=auto only.
-        val store = MemoryConsentStore()
-        val gate = SourceConsentGate.open(store) { SourceAccess.READY }
-        gate.setForeground(true)
-        assertTrue(gate.setEnabled(JournalSource.WEATHER, true))
-        val session = WeatherSession(gate, client)
-        try {
-            val loadedBerlin = session.load(day, ZoneId.of("America/New_York"), listOf(berlinPlace))
-            assertEquals(WeatherState.Loaded(berlinPlace, HistoricalWeatherDay(3.0, 9.0, 1)), loadedBerlin)
-            assertEquals("auto", captured[0].queryParameter("timezone"))
-            assertTrue(!captured[0].toString().contains("New_York"))
-            assertTrue(!captured[0].toString().contains("Berlin"))
-
-            // UTC-resolved place succeeds with timezone=auto.
-            val utcPlace = WeatherPlace("utc-cell", "Atlantic", checkNotNull(CoarseCoordinates.of(0.0, 0.0)))
-            val loadedUtc = session.load(day, ZoneOffset.UTC, listOf(utcPlace))
-            assertEquals(WeatherState.Loaded(utcPlace, HistoricalWeatherDay(3.0, 9.0, 1)), loadedUtc)
-            assertEquals("auto", captured[1].queryParameter("timezone"))
-
-            // International date-line place (Pacific/Kiritimati, UTC+14) viewed from Honolulu (UTC-10).
-            val linePlace = WeatherPlace("kiritimati", "Kiritimati", kiritimati)
-            val loadedLine = session.load(day, ZoneId.of("Pacific/Honolulu"), listOf(linePlace))
-            assertEquals(WeatherState.Loaded(linePlace, HistoricalWeatherDay(3.0, 9.0, 1)), loadedLine)
-            assertEquals("auto", captured[2].queryParameter("timezone"))
-            assertTrue(!captured[2].toString().contains("Honolulu"))
-            assertTrue(!captured[2].toString().contains("Kiritimati"))
-        } finally {
-            session.close()
-            gate.close()
-        }
-    }
-
-    @Test
-    fun classifiesOfflineTimeoutThrottledAndMissingDataSeparately() = runTest {
-        val today = LocalDate.of(2026, 12, 21)
-        val request = WeatherRequest(today.minusDays(10), berlinCoords)
-
-        val offline = WeatherClient(
-            transport = { WeatherHttpResponse(0, failure = WeatherTransportFailure.OFFLINE) },
-            todayProvider = { today },
-        )
-        assertEquals(WeatherFetchResult.Offline, offline.fetch(request))
-
-        val timeout = WeatherClient(
-            transport = {
-                delay(500)
-                WeatherHttpResponse(200, body = "{}")
-            },
-            todayProvider = { today },
-            timeoutMs = 20,
-        )
-        assertEquals(WeatherFetchResult.Timeout, timeout.fetch(request))
-
-        val throttled = WeatherClient(
-            transport = { WeatherHttpResponse(429) },
-            todayProvider = { today },
-        )
-        assertEquals(WeatherFetchResult.Throttled, throttled.fetch(request))
-
-        val missing = WeatherClient(
-            transport = { WeatherHttpResponse(404) },
-            todayProvider = { today },
-        )
-        assertEquals(WeatherFetchResult.MissingData, missing.fetch(request))
-
-        val unavailable = WeatherClient(
-            transport = { WeatherHttpResponse(500) },
-            todayProvider = { today },
-        )
-        assertEquals(WeatherFetchResult.Unavailable, unavailable.fetch(request))
-    }
-
-    @Test
-    fun enforcesConsentAndLocationBeforeRequestAndClearsCacheOnMidFetchRevocation() = runTest {
-        val store = MemoryConsentStore()
-        var access = SourceAccess.READY
-        val gate = SourceConsentGate.open(store) { source ->
-            if (source == JournalSource.WEATHER) access else SourceAccess.UNAVAILABLE
-        }
-        gate.setForeground(true)
-
-        val requestedUrls = mutableListOf<HttpUrl>()
-        val zone = ZoneId.of("Europe/Berlin")
-        val today = LocalDate.of(2026, 12, 21)
-        val day = today.minusDays(10)
-        val body = """
-            {"timezone":"Europe/Berlin","daily":{
-                "time":["$day"],
-                "temperature_2m_min":[-2.5],
-                "temperature_2m_max":[4.5],
-                "weather_code":[3]
-            }}
-        """.trimIndent()
-
-        var hold: CompletableDeferred<Unit>? = null
-        val started = CompletableDeferred<Unit>()
-        val client = WeatherClient(
-            transport = { url ->
-                requestedUrls.add(url)
-                hold?.let { deferred ->
-                    started.complete(Unit)
-                    deferred.await()
-                }
-                WeatherHttpResponse(200, body = body)
-            },
-            todayProvider = { today },
-        )
-
-        val session = WeatherSession(gate, client)
-        try {
-            // Disabled: no request occurs.
-            assertEquals(WeatherState.Hidden, session.load(day, zone, listOf(berlinPlace)))
-            assertTrue(requestedUrls.isEmpty())
-
-            // Enable weather consent.
+            // Caller's home zone is unrelated (America/New_York); outgoing query uses timezone=auto only.
+            val store = MemoryConsentStore()
+            val gate = SourceConsentGate.open(store) { SourceAccess.READY }
+            gate.setForeground(true)
             assertTrue(gate.setEnabled(JournalSource.WEATHER, true))
+            val session = WeatherSession(gate, client)
+            try {
+                val loadedBerlin = session.load(day, ZoneId.of("America/New_York"), listOf(berlinPlace))
+                assertEquals(WeatherState.Loaded(berlinPlace, HistoricalWeatherDay(3.0, 9.0, 1)), loadedBerlin)
+                assertEquals("auto", captured[0].queryParameter("timezone"))
+                assertTrue(!captured[0].toString().contains("New_York"))
+                assertTrue(!captured[0].toString().contains("Berlin"))
 
-            // No location: no request occurs.
-            assertEquals(WeatherState.NoLocation, session.load(day, zone, emptyList()))
-            assertTrue(requestedUrls.isEmpty())
+                // UTC-resolved place succeeds with timezone=auto.
+                val utcPlace = WeatherPlace("utc-cell", "Atlantic", checkNotNull(CoarseCoordinates.of(0.0, 0.0)))
+                val loadedUtc = session.load(day, ZoneOffset.UTC, listOf(utcPlace))
+                assertEquals(WeatherState.Loaded(utcPlace, HistoricalWeatherDay(3.0, 9.0, 1)), loadedUtc)
+                assertEquals("auto", captured[1].queryParameter("timezone"))
 
-            // Ambiguous place: no request occurs until owner picks one.
-            assertEquals(
-                WeatherState.AmbiguousPlace(listOf(berlinPlace, munichPlace)),
-                session.load(day, zone, listOf(berlinPlace, munichPlace)),
-            )
-            assertTrue(requestedUrls.isEmpty())
-
-            // Offline access: selected place stays visible, no request occurs.
-            access = SourceAccess.UNAVAILABLE
-            assertEquals(WeatherState.Offline(berlinPlace), session.load(day, zone, listOf(berlinPlace)))
-            assertTrue(requestedUrls.isEmpty())
-
-            // Online authorized fetch succeeds and is cached.
-            access = SourceAccess.READY
-            gate.refresh()
-            val expected = WeatherState.Loaded(berlinPlace, HistoricalWeatherDay(-2.5, 4.5, 3))
-            assertEquals(expected, session.load(day, zone, listOf(berlinPlace)))
-            assertEquals(expected, session.load(day, zone, listOf(berlinPlace)))
-            assertEquals(1, requestedUrls.size)
-
-            // Revoke consent mid-fetch: cache cleared, no stale weather published.
-            val midFetchGate = CompletableDeferred<Unit>()
-            hold = midFetchGate
-            val nextDay = day.minusDays(1)
-            val fetchJob = async { session.load(nextDay, zone, listOf(berlinPlace)) }
-            started.await()
-            assertTrue(gate.setEnabled(JournalSource.WEATHER, false))
-            midFetchGate.complete(Unit)
-            assertEquals(WeatherState.Hidden, fetchJob.await())
-            assertEquals(WeatherState.Hidden, session.state.value)
-        } finally {
-            session.close()
-            gate.close()
+                // International date-line place (Pacific/Kiritimati, UTC+14) viewed from Honolulu (UTC-10).
+                val linePlace = WeatherPlace("kiritimati", "Kiritimati", kiritimati)
+                val loadedLine = session.load(day, ZoneId.of("Pacific/Honolulu"), listOf(linePlace))
+                assertEquals(WeatherState.Loaded(linePlace, HistoricalWeatherDay(3.0, 9.0, 1)), loadedLine)
+                assertEquals("auto", captured[2].queryParameter("timezone"))
+                assertTrue(!captured[2].toString().contains("Honolulu"))
+                assertTrue(!captured[2].toString().contains("Kiritimati"))
+            } finally {
+                session.close()
+                gate.close()
+            }
         }
-    }
+
+    @Test
+    fun classifiesOfflineTimeoutThrottledAndMissingDataSeparately() =
+        runTest {
+            val today = LocalDate.of(2026, 12, 21)
+            val request = WeatherRequest(today.minusDays(10), berlinCoords)
+
+            val offline =
+                WeatherClient(
+                    transport = { WeatherHttpResponse(0, failure = WeatherTransportFailure.OFFLINE) },
+                    todayProvider = { today },
+                )
+            assertEquals(WeatherFetchResult.Offline, offline.fetch(request))
+
+            val timeout =
+                WeatherClient(
+                    transport = {
+                        delay(500)
+                        WeatherHttpResponse(200, body = "{}")
+                    },
+                    todayProvider = { today },
+                    timeoutMs = 20,
+                )
+            assertEquals(WeatherFetchResult.Timeout, timeout.fetch(request))
+
+            val throttled =
+                WeatherClient(
+                    transport = { WeatherHttpResponse(429) },
+                    todayProvider = { today },
+                )
+            assertEquals(WeatherFetchResult.Throttled, throttled.fetch(request))
+
+            val missing =
+                WeatherClient(
+                    transport = { WeatherHttpResponse(404) },
+                    todayProvider = { today },
+                )
+            assertEquals(WeatherFetchResult.MissingData, missing.fetch(request))
+
+            val unavailable =
+                WeatherClient(
+                    transport = { WeatherHttpResponse(500) },
+                    todayProvider = { today },
+                )
+            assertEquals(WeatherFetchResult.Unavailable, unavailable.fetch(request))
+        }
+
+    @Test
+    fun enforcesConsentAndLocationBeforeRequestAndClearsCacheOnMidFetchRevocation() =
+        runTest {
+            val store = MemoryConsentStore()
+            var access = SourceAccess.READY
+            val gate =
+                SourceConsentGate.open(store) { source ->
+                    if (source == JournalSource.WEATHER) access else SourceAccess.UNAVAILABLE
+                }
+            gate.setForeground(true)
+
+            val requestedUrls = mutableListOf<HttpUrl>()
+            val zone = ZoneId.of("Europe/Berlin")
+            val today = LocalDate.of(2026, 12, 21)
+            val day = today.minusDays(10)
+            val body =
+                """
+                {"timezone":"Europe/Berlin","daily":{
+                    "time":["$day"],
+                    "temperature_2m_min":[-2.5],
+                    "temperature_2m_max":[4.5],
+                    "weather_code":[3]
+                }}
+                """.trimIndent()
+
+            var hold: CompletableDeferred<Unit>? = null
+            val started = CompletableDeferred<Unit>()
+            val client =
+                WeatherClient(
+                    transport = { url ->
+                        requestedUrls.add(url)
+                        hold?.let { deferred ->
+                            started.complete(Unit)
+                            deferred.await()
+                        }
+                        WeatherHttpResponse(200, body = body)
+                    },
+                    todayProvider = { today },
+                )
+
+            val session = WeatherSession(gate, client)
+            try {
+                // Disabled: no request occurs.
+                assertEquals(WeatherState.Hidden, session.load(day, zone, listOf(berlinPlace)))
+                assertTrue(requestedUrls.isEmpty())
+
+                // Enable weather consent.
+                assertTrue(gate.setEnabled(JournalSource.WEATHER, true))
+
+                // No location: no request occurs.
+                assertEquals(WeatherState.NoLocation, session.load(day, zone, emptyList()))
+                assertTrue(requestedUrls.isEmpty())
+
+                // Ambiguous place: no request occurs until owner picks one.
+                assertEquals(
+                    WeatherState.AmbiguousPlace(listOf(berlinPlace, munichPlace)),
+                    session.load(day, zone, listOf(berlinPlace, munichPlace)),
+                )
+                assertTrue(requestedUrls.isEmpty())
+
+                // Offline access: selected place stays visible, no request occurs.
+                access = SourceAccess.UNAVAILABLE
+                assertEquals(WeatherState.Offline(berlinPlace), session.load(day, zone, listOf(berlinPlace)))
+                assertTrue(requestedUrls.isEmpty())
+
+                // Online authorized fetch succeeds and is cached.
+                access = SourceAccess.READY
+                gate.refresh()
+                val expected = WeatherState.Loaded(berlinPlace, HistoricalWeatherDay(-2.5, 4.5, 3))
+                assertEquals(expected, session.load(day, zone, listOf(berlinPlace)))
+                assertEquals(expected, session.load(day, zone, listOf(berlinPlace)))
+                assertEquals(1, requestedUrls.size)
+
+                // Revoke consent mid-fetch: cache cleared, no stale weather published.
+                val midFetchGate = CompletableDeferred<Unit>()
+                hold = midFetchGate
+                val nextDay = day.minusDays(1)
+                val fetchJob = async { session.load(nextDay, zone, listOf(berlinPlace)) }
+                started.await()
+                assertTrue(gate.setEnabled(JournalSource.WEATHER, false))
+                midFetchGate.complete(Unit)
+                assertEquals(WeatherState.Hidden, fetchJob.await())
+                assertEquals(WeatherState.Hidden, session.state.value)
+            } finally {
+                session.close()
+                gate.close()
+            }
+        }
 
     private class MemoryConsentStore : SourceConsentStore {
         private val enabled = mutableSetOf<JournalSource>()
+
         override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
-        override suspend fun write(source: JournalSource, enabled: Boolean) {
+
+        override suspend fun write(
+            source: JournalSource,
+            enabled: Boolean,
+        ) {
             if (enabled) this.enabled.add(source) else this.enabled.remove(source)
         }
     }

@@ -39,13 +39,18 @@ internal fun applyMentionChoice(
     )
 }
 
-internal fun activeNamePrompt(prompts: MentionPrompts, selection: TextSelection): MentionPrompt? {
+internal fun activeNamePrompt(
+    prompts: MentionPrompts,
+    selection: TextSelection,
+): MentionPrompt? {
     if (prompts.active != null || selection.anchor != selection.focus) return null
     val caret = selection.focus
     return prompts.names.firstOrNull { caret in it.span.start..it.span.end }
 }
 
-internal class ContiguousEditRange(initialBody: String) {
+internal class ContiguousEditRange(
+    initialBody: String,
+) {
     private var baseBody: String = initialBody
     private var currentBody: String = initialBody
     private var hasEdit: Boolean = false
@@ -64,7 +69,14 @@ internal class ContiguousEditRange(initialBody: String) {
         delta = 0
     }
 
-    fun record(before: String, after: String, replacedStart: Int, replacedEnd: Int, newLength: Int, singleChange: Boolean) {
+    fun record(
+        before: String,
+        after: String,
+        replacedStart: Int,
+        replacedEnd: Int,
+        newLength: Int,
+        singleChange: Boolean,
+    ) {
         if (!singleChange || before != currentBody) {
             uncertain = true
             currentBody = after
@@ -88,18 +100,25 @@ internal class ContiguousEditRange(initialBody: String) {
         currentBody = after
     }
 
-    fun replacedSpanFor(committedBody: String, after: String): TextSpan? {
+    fun replacedSpanFor(
+        committedBody: String,
+        after: String,
+    ): TextSpan? {
         if (committedBody != baseBody || after != currentBody || !hasEdit || uncertain) return null
         if (start !in 0..oldEnd || oldEnd > baseBody.length) return null
         return TextSpan(start, oldEnd)
     }
 
-    private fun mapToBase(offset: Int, isEnd: Boolean): Int = when {
-        offset <= start -> offset
-        offset >= oldEnd + delta -> offset - delta
-        isEnd -> oldEnd
-        else -> start
-    }
+    private fun mapToBase(
+        offset: Int,
+        isEnd: Boolean,
+    ): Int =
+        when {
+            offset <= start -> offset
+            offset >= oldEnd + delta -> offset - delta
+            isEnd -> oldEnd
+            else -> start
+        }
 }
 
 internal fun unchangedTextSpans(
@@ -109,19 +128,21 @@ internal fun unchangedTextSpans(
     isGraphemeBoundary: (Int) -> Boolean,
 ): (TextSpan) -> TextSpan? {
     val delta = after.length - before.length
-    val exact = replaced?.takeIf { (start, end) ->
-        start in 0..end && end <= before.length && end + delta >= start &&
-            before.regionMatches(0, after, 0, start) &&
-            before.regionMatches(end, after, end + delta, before.length - end)
-    }
+    val exact =
+        replaced?.takeIf { (start, end) ->
+            start in 0..end && end <= before.length && end + delta >= start &&
+                before.regionMatches(0, after, 0, start) &&
+                before.regionMatches(end, after, end + delta, before.length - end)
+        }
     if (exact == null && before == after) return { it }
     val (start, oldEnd) = exact ?: uncertainChange(before, after)
     return { span ->
-        val moved = when {
-            span.end <= start -> span
-            span.start >= oldEnd -> TextSpan(span.start + delta, span.end + delta)
-            else -> null
-        }
+        val moved =
+            when {
+                span.end <= start -> span
+                span.start >= oldEnd -> TextSpan(span.start + delta, span.end + delta)
+                else -> null
+            }
         moved?.takeIf { isGraphemeBoundary(it.start) && isGraphemeBoundary(it.end) }
     }
 }
@@ -130,11 +151,15 @@ internal fun retainMentions(
     body: String,
     mentions: List<DraftMention>,
     map: (TextSpan) -> TextSpan?,
-): List<DraftMention> = mentions.mapNotNull { mention ->
-    map(mention.span)?.takeIf { mentionHandleAt(body, it) != null }?.let { mention.copy(span = it) }
-}
+): List<DraftMention> =
+    mentions.mapNotNull { mention ->
+        map(mention.span)?.takeIf { mentionHandleAt(body, it) != null }?.let { mention.copy(span = it) }
+    }
 
-private fun uncertainChange(before: String, after: String): TextSpan {
+private fun uncertainChange(
+    before: String,
+    after: String,
+): TextSpan {
     val prefix = before.commonPrefixWith(after).length
     val suffixStart = before.length - before.commonSuffixWith(after).length
     val afterSuffixStart = after.length - before.length + suffixStart

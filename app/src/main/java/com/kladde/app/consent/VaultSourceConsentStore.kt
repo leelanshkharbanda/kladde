@@ -11,13 +11,17 @@ internal class VaultSourceConsentStore(
 ) : SourceConsentStore {
     private val preferences = database.preferenceDao()
 
-    override suspend fun enabled(): Set<JournalSource> = database.withTransaction {
-        check(session.isOpen)
-        val enabledKeys = preferences.keysWithValue("on").toSet()
-        JournalSource.entries.filterTo(mutableSetOf()) { key(it) in enabledKeys }
-    }
+    override suspend fun enabled(): Set<JournalSource> =
+        database.withTransaction {
+            check(session.isOpen)
+            val enabledKeys = preferences.keysWithValue("on").toSet()
+            JournalSource.entries.filterTo(mutableSetOf()) { key(it) in enabledKeys }
+        }
 
-    override suspend fun write(source: JournalSource, enabled: Boolean) {
+    override suspend fun write(
+        source: JournalSource,
+        enabled: Boolean,
+    ) {
         database.withTransaction {
             check(session.isOpen)
             preferences.put(VaultPreferenceEntity(key(source), if (enabled) "on" else "off"))

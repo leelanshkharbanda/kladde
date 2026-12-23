@@ -53,39 +53,69 @@ class NotesRelatedShareUiTest {
             val notes = db.notes
             val entries = EntriesRepository(db)
             val body = "@iris Walk from the depot"
-            val id = runBlocking {
-                val people = PeopleRepository(db, notes)
-                val person = (people.create("iris", "Iris") as PersonWriteResult.Saved).personId
-                val start = checkNotNull(entries.begin(DraftSlot.New))
-                val staged = checkNotNull(entries.autosave(
-                    start.stamp.id, 1, start.payload.copy(
-                        body = body,
-                        selection = TextSelection(body.length, body.length),
-                        mentions = listOf(DraftMention(DraftIdentity.Existing(person), TextSpan(0, 5))),
-                    ),
-                ))
-                val note = (notes.begin(person) as OpenNoteEditor.Ready).draft
-                val saved = (notes.autosave(note.id, 1, NoteEditorText("SavedNoteSentinel", TextSelection(), null)) as NoteAutosave.Saved).draft
-                check(notes.save(saved.stamp) is NoteWrite.Saved)
-                val pending = (notes.begin(person) as OpenNoteEditor.Ready).draft
-                check(notes.autosave(pending.id, 1, NoteEditorText("UnpostedNoteSentinel", TextSelection(), null)) is NoteAutosave.Saved)
-                (entries.publish(staged.stamp) as PublishResult.Published).entryId
-            }
+            val id =
+                runBlocking {
+                    val people = PeopleRepository(db, notes)
+                    val person = (people.create("iris", "Iris") as PersonWriteResult.Saved).personId
+                    val start = checkNotNull(entries.begin(DraftSlot.New))
+                    val staged =
+                        checkNotNull(
+                            entries.autosave(
+                                start.stamp.id,
+                                1,
+                                start.payload.copy(
+                                    body = body,
+                                    selection = TextSelection(body.length, body.length),
+                                    mentions = listOf(DraftMention(DraftIdentity.Existing(person), TextSpan(0, 5))),
+                                ),
+                            ),
+                        )
+                    val note = (notes.begin(person) as OpenNoteEditor.Ready).draft
+                    val saved =
+                        (
+                            notes.autosave(note.id, 1, NoteEditorText("SavedNoteSentinel", TextSelection(), null))
+                                as NoteAutosave.Saved
+                        ).draft
+                    check(notes.save(saved.stamp) is NoteWrite.Saved)
+                    val pending = (notes.begin(person) as OpenNoteEditor.Ready).draft
+                    check(
+                        notes.autosave(pending.id, 1, NoteEditorText("UnpostedNoteSentinel", TextSelection(), null))
+                            is NoteAutosave.Saved,
+                    )
+                    (entries.publish(staged.stamp) as PublishResult.Published).entryId
+                }
 
             val sent = mutableListOf<String>()
-            val host = EntryTextShareHost(isCurrent = { true }) { _, text -> sent += text; true }
+            val host =
+                EntryTextShareHost(isCurrent = { true }) { _, text ->
+                    sent += text
+                    true
+                }
             val detail = DetailRepository(db)
             val social = SocialRepository(db)
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
                     EntryDetailScreen(
-                        id, detail, entries, onClose = {}, onEdit = {},
-                        social = social, onOpenRelatedEntry = {}, textShare = host,
+                        id,
+                        detail,
+                        entries,
+                        onClose = {},
+                        onEdit = {},
+                        social = social,
+                        onOpenRelatedEntry = {},
+                        textShare = host,
                     )
                 }
             }
             val options = context.getString(R.string.feed_entry_options)
-            compose.waitUntil(8_000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(options)).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(8_000) {
+                compose
+                    .onAllNodes(
+                        androidx.compose.ui.test
+                            .hasContentDescription(options),
+                    ).fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
             compose.onNodeWithContentDescription(options).performClick()
             val preview = context.getString(R.string.social_preview_share)
             compose.onNode(hasText(preview) and hasAnyAncestor(isPopup())).performClick()

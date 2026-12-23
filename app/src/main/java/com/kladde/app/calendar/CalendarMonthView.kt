@@ -56,6 +56,9 @@ import com.kladde.app.design.MoodRing
 import com.kladde.app.design.moodLabelRes
 import com.kladde.app.mooddetail.DailyMood
 import com.kladde.app.mooddetail.MoodRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
@@ -64,14 +67,15 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
 
 internal sealed interface MonthLoad {
     data object Waiting : MonthLoad
+
     data object Failed : MonthLoad
-    data class Ready(val calendar: CalendarMonth) : MonthLoad
+
+    data class Ready(
+        val calendar: CalendarMonth,
+    ) : MonthLoad
 }
 
 @Immutable
@@ -118,16 +122,19 @@ internal fun CalendarMonthView(
     onDay: (LocalDate) -> Unit,
 ) {
     var revision by remember { mutableIntStateOf(0) }
-    val result: MonthLoad = if (preloaded != null) {
-        preloaded
-    } else {
-        val source = remember(month, moods, filters, revision) {
-            val dates = filters?.observeMonth?.invoke(month) ?: moods.observeRange(month.atDay(1), month.atEndOfMonth())
-            dates.map<Map<LocalDate, DailyMood>, MonthLoad> { MonthLoad.Ready(CalendarMonth(month, it)) }
-                .catch { emit(MonthLoad.Failed) }
+    val result: MonthLoad =
+        if (preloaded != null) {
+            preloaded
+        } else {
+            val source =
+                remember(month, moods, filters, revision) {
+                    val dates = filters?.observeMonth?.invoke(month) ?: moods.observeRange(month.atDay(1), month.atEndOfMonth())
+                    dates
+                        .map<Map<LocalDate, DailyMood>, MonthLoad> { MonthLoad.Ready(CalendarMonth(month, it)) }
+                        .catch { emit(MonthLoad.Failed) }
+                }
+            key(source) { source.collectAsState(initial = MonthLoad.Waiting).value }
         }
-        key(source) { source.collectAsState(initial = MonthLoad.Waiting).value }
-    }
     val locale = LocalConfiguration.current.locales[0]
     val colors = KladdeTheme.colors
     Column(Modifier.fillMaxWidth().padding(top = 17.dp, bottom = 14.dp)) {
@@ -153,46 +160,73 @@ internal fun CalendarMonthView(
         val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false } }
         val labels = rememberCalendarLabels()
         when (val current = result) {
-            MonthLoad.Waiting -> Text(
-                stringResource(R.string.calendar_loading),
-                Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                color = colors.secondaryText,
-                style = KladdeTheme.typography.secondary,
-            )
-            MonthLoad.Failed -> Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.calendar_not_loaded), color = colors.secondaryText)
-                KladdeSecondaryButton(stringResource(R.string.action_retry), { onRetryPreloaded?.invoke() ?: revision++ })
+            MonthLoad.Waiting -> {
+                Text(
+                    stringResource(R.string.calendar_loading),
+                    Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    color = colors.secondaryText,
+                    style = KladdeTheme.typography.secondary,
+                )
             }
-            is MonthLoad.Ready -> if (showList) {
-                for (day in month.lengthOfMonth() downTo 1) {
-                    val date = month.atDay(day)
-                    CalendarDay(
-                        date, current.calendar, today, selectedDay, fullDateFormatter, numbers, labels, list = true, onDay = onDay,
-                        modifier = calendarRevealModifier(date, reveal),
-                    )
+
+            MonthLoad.Failed -> {
+                Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                    Text(stringResource(R.string.calendar_not_loaded), color = colors.secondaryText)
+                    KladdeSecondaryButton(stringResource(R.string.action_retry), { onRetryPreloaded?.invoke() ?: revision++ })
                 }
-            } else {
-                val grid = remember(month, locale) { monthGrid(month, WeekFields.of(locale).firstDayOfWeek) }
-                Row(Modifier.fillMaxWidth()) {
-                    grid.weekdays.forEach { weekday ->
-                        val fullName = weekday.getDisplayName(TextStyle.FULL, locale)
-                        Box(Modifier.weight(1f).height(27.dp), contentAlignment = Alignment.Center) {
-                            BasicText(
-                                weekday.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
-                                Modifier.clearAndSetSemantics { contentDescription = fullName },
-                                style = KladdeTheme.typography.chip.copy(color = colors.secondaryText),
-                            )
+            }
+
+            is MonthLoad.Ready -> {
+                if (showList) {
+                    for (day in month.lengthOfMonth() downTo 1) {
+                        val date = month.atDay(day)
+                        CalendarDay(
+                            date,
+                            current.calendar,
+                            today,
+                            selectedDay,
+                            fullDateFormatter,
+                            numbers,
+                            labels,
+                            list = true,
+                            onDay = onDay,
+                            modifier = calendarRevealModifier(date, reveal),
+                        )
+                    }
+                } else {
+                    val grid = remember(month, locale) { monthGrid(month, WeekFields.of(locale).firstDayOfWeek) }
+                    Row(Modifier.fillMaxWidth()) {
+                        grid.weekdays.forEach { weekday ->
+                            val fullName = weekday.getDisplayName(TextStyle.FULL, locale)
+                            Box(Modifier.weight(1f).height(27.dp), contentAlignment = Alignment.Center) {
+                                BasicText(
+                                    weekday.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
+                                    Modifier.clearAndSetSemantics { contentDescription = fullName },
+                                    style = KladdeTheme.typography.chip.copy(color = colors.secondaryText),
+                                )
+                            }
                         }
                     }
-                }
-                grid.weeks.forEach { week ->
-                    Row(Modifier.fillMaxWidth()) {
-                        week.forEach { date ->
-                            if (date == null) Spacer(Modifier.weight(1f).height(48.dp))
-                            else CalendarDay(
-                                date, current.calendar, today, selectedDay, fullDateFormatter, numbers, labels, list = false, onDay = onDay,
-                                modifier = Modifier.weight(1f).height(48.dp).then(calendarRevealModifier(date, reveal)),
-                            )
+                    grid.weeks.forEach { week ->
+                        Row(Modifier.fillMaxWidth()) {
+                            week.forEach { date ->
+                                if (date == null) {
+                                    Spacer(Modifier.weight(1f).height(48.dp))
+                                } else {
+                                    CalendarDay(
+                                        date,
+                                        current.calendar,
+                                        today,
+                                        selectedDay,
+                                        fullDateFormatter,
+                                        numbers,
+                                        labels,
+                                        list = false,
+                                        onDay = onDay,
+                                        modifier = Modifier.weight(1f).height(48.dp).then(calendarRevealModifier(date, reveal)),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -202,7 +236,10 @@ internal fun CalendarMonthView(
 }
 
 @Composable
-private fun calendarRevealModifier(date: LocalDate, reveal: CalendarDayReveal?): Modifier {
+private fun calendarRevealModifier(
+    date: LocalDate,
+    reveal: CalendarDayReveal?,
+): Modifier {
     if (reveal == null || reveal.day != date) return Modifier
     val requester = remember(reveal) { BringIntoViewRequester() }
     val placed = remember(reveal) { CompletableDeferred<Unit>() }
@@ -245,25 +282,37 @@ private fun CalendarDay(
     val countText = postCount(count)
     val spokenDay = stringResource(R.string.calendar_day_summary, namedDate, countText, morningName, middayName, eveningName)
     val todayLabel = labels.todayLabel
-    val spokenState = when {
-        isToday && chosen -> labels.todaySelected
-        isToday -> todayLabel
-        chosen -> labels.daySelected
-        else -> null
-    }
-    val openLabel = labels.openLabel
-    val press = modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = openLabel) { onDay(date) }
-        .clearAndSetSemantics {
-            contentDescription = spokenDay
-            role = Role.Button
-            selected = chosen
-            if (spokenState != null) stateDescription = spokenState
-            if (enabled) onClick(label = openLabel) { onDay(date); true } else disabled()
+    val spokenState =
+        when {
+            isToday && chosen -> labels.todaySelected
+            isToday -> todayLabel
+            chosen -> labels.daySelected
+            else -> null
         }
+    val openLabel = labels.openLabel
+    val press =
+        modifier
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = openLabel) { onDay(date) }
+            .clearAndSetSemantics {
+                contentDescription = spokenDay
+                role = Role.Button
+                selected = chosen
+                if (spokenState != null) stateDescription = spokenState
+                if (enabled) {
+                    onClick(label = openLabel) {
+                        onDay(date)
+                        true
+                    }
+                } else {
+                    disabled()
+                }
+            }
     val ink = if (enabled) colors.mainText else colors.secondaryText.copy(alpha = .57f)
     if (list) {
         Column(
-            press.fillMaxWidth().heightIn(min = 48.dp)
+            press
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .then(if (chosen) Modifier.background(colors.chipBackground) else Modifier)
                 .padding(horizontal = 10.dp, vertical = 9.dp),
         ) {
@@ -286,8 +335,12 @@ private fun CalendarDay(
     } else {
         Box(press, contentAlignment = Alignment.Center) {
             if (chosen) {
-                Box(Modifier.size(46.dp).background(colors.chipBackground, CircleShape)
-                    .border(1.dp, colors.accent, CircleShape))
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .background(colors.chipBackground, CircleShape)
+                        .border(1.dp, colors.accent, CircleShape),
+                )
             }
             if (morning != null || midday != null || evening != null) {
                 MoodRing(morning, midday, evening, size = 40.dp, strokeWidth = 2.dp, isToday = isToday)
@@ -297,17 +350,23 @@ private fun CalendarDay(
                     Box(Modifier.size(31.dp).border(.5.dp, colors.hairline, CircleShape))
                 }
                 if (count > 0) {
-                    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)
-                        .size(4.dp).background(colors.accent, CircleShape))
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 7.dp)
+                            .size(4.dp)
+                            .background(colors.accent, CircleShape),
+                    )
                 }
             }
             val dayLabel = remember(date.dayOfMonth, numbers) { numbers.format(date.dayOfMonth) }
             BasicText(
                 dayLabel,
-                style = type.chip.copy(
-                    color = ink,
-                    fontWeight = if (isToday || chosen) FontWeight.Bold else FontWeight.Medium,
-                ),
+                style =
+                    type.chip.copy(
+                        color = ink,
+                        fontWeight = if (isToday || chosen) FontWeight.Bold else FontWeight.Medium,
+                    ),
                 maxLines = 1,
             )
         }
