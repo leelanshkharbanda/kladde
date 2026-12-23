@@ -17,6 +17,22 @@ import org.junit.Test
 
 class TaggingContractTest {
     @Test
+    fun filteringReusesChoicesOnlyWithinOneStage() {
+        val tea = TagOption("tea", "Tea", "tea", "🍵")
+        val opened = TagSelection.stage(emptyList(), listOf(tea))
+        val row = opened.choices().single()
+        assertTrue(row === opened.choices("TE").single())
+        assertTrue(opened.containsName("tEA"))
+        assertFalse(opened.containsName("te"))
+
+        val next = (opened.create("Tent") as TagCreation.Added).selection
+        assertTrue(next.containsName("Tent"))
+        assertFalse(opened.containsName("Tent"))
+        assertEquals(listOf("Tea", "Tent"), next.choices("te").map { it.name })
+        assertEquals(listOf(false, true), next.choices("te").map { it.selected })
+    }
+
+    @Test
     fun inlineTokensUseUtf16AndDoNotAttachUrlFragmentsEmailsOrEmbeddedHashes() {
         val body = "😀 (#TeA), #नमस्ते #cafe\u0301; C#word #pet.example mail@example.org(#no) " +
             "https://example.org/path(#no) example.org/#no //example.org/#no \\#escaped " +

@@ -65,7 +65,7 @@ internal fun TagChooserSheet(
         } else if (editing == null) {
             val choices = remember(active, query) { active.choices(query) }
             val proposed = tagName(query)
-            val alreadyExists = proposed != null && choices.any { tagKey(it.name) == tagKey(proposed) }
+            val alreadyExists = proposed != null && active.containsName(proposed)
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

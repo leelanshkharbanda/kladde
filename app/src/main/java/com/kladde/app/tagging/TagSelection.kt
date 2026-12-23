@@ -28,11 +28,7 @@ internal class TagSelection private constructor(
 ) {
     val tags: List<DraftTag> get() = staged.toList()
 
-    fun choices(query: String = ""): List<TagChoice> {
-        val filter = query.trim()
-        val filterKey = if (filter.isEmpty()) "" else {
-            tagName(filter)?.let(JournalRules::normalizeTagKey) ?: return emptyList()
-        }
+    private val candidates by lazy {
         val selectedIds = staged.mapTo(hashSetOf()) { it.identity }
         val existing = options.map {
             val identity = DraftIdentity.Existing(it.id)
@@ -43,9 +39,20 @@ internal class TagSelection private constructor(
             TagChoice(identity, identity.name, tag.emoji, identity in selectedIds) to
                 tagKey(identity.name)
         }
-        return (existing + pending).distinctBy { it.second }.filter { (choice, key) ->
-            filterKey in key || choice.emoji?.contains(filter) == true
-        }.sortedBy { it.second }.map { it.first }
+        (existing + pending).distinctBy { it.second }.sortedBy { it.second }
+    }
+
+    fun containsName(name: String): Boolean =
+        candidates.binarySearchBy(tagKey(name)) { it.second } >= 0
+
+    fun choices(query: String = ""): List<TagChoice> {
+        val filter = query.trim()
+        val filterKey = if (filter.isEmpty()) "" else {
+            tagName(filter)?.let(JournalRules::normalizeTagKey) ?: return emptyList()
+        }
+        return candidates.mapNotNull { (choice, key) ->
+            choice.takeIf { filterKey in key || choice.emoji?.contains(filter) == true }
+        }
     }
 
     fun toggle(choice: TagChoice): TagSelection {
