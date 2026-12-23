@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_open_title">%1$s öffnen?</string>
+    <string name="link_view_destination">Ziel ansehen</string>
+    <string name="link_open_browser">Im Browser öffnen</string>
+    <string name="link_open_unavailable">Kein Browser konnte diesen Link öffnen.</string>
+    <string name="link_preview_title">Eine Vorschau von %1$s abrufen?</string>
+    <string name="link_preview_disclosure">Diese Website kann die angeforderte Adresse, deine IP-Adresse und den Zeitpunkt der Anfrage sehen. Kladde sendet keinen umgebenden Tagebuchtext oder Cookies. Ein kleines Bild kann von derselben Website abgerufen werden.</string>
+    <string name="link_fetch_preview">Vorschau abrufen</string>
+    <string name="link_preview_loading">Vorschau wird abgerufen…</string>
+    <string name="link_preview_failed">Vorschau nicht verfügbar. Du kannst den Link weiterhin öffnen.</string>
+</resources>

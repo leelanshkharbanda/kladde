@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".design.DesignCatalogActivity" android:exported="true" />
+        <activity
+            android:name="com.kladde.app.vault.VaultFixtureActivity"
+            android:exported="false" />
+    </application>
+</manifest>

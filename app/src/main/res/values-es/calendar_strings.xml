@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Calendario</string>
+    <string name="calendar_year">Año %1$s</string>
+    <string name="calendar_pick_year">Elige un año</string>
+    <string name="calendar_year_field">Año</string>
+    <string name="calendar_year_range">Introduce un año del 1 al %1$d</string>
+    <string name="calendar_show_grid">Mostrar cuadrícula</string>
+    <string name="calendar_show_list">Mostrar lista</string>
+    <string name="calendar_filters">Filtros</string>
+    <string name="calendar_active_filters">Filtros (%1$s)</string>
+    <string name="calendar_filters_unavailable">Filtros no disponibles</string>
+    <string name="calendar_larger_text_list">La lista mantiene todas las fechas legibles con este tamaño.</string>
+    <string name="calendar_loading">Cargando este mes…</string>
+    <string name="calendar_not_loaded">No se pudo cargar este mes.</string>
+    <string name="calendar_open_day">Abrir día</string>
+    <string name="calendar_day_summary">%1$s. %2$s. Mañana: %3$s. Mediodía: %4$s. Noche: %5$s.</string>
+    <string name="calendar_morning">Mañana: %1$s</string>
+    <string name="calendar_midday">Mediodía: %1$s</string>
+    <string name="calendar_evening">Noche: %1$s</string>
+    <string name="calendar_grid_mode">Vista de cuadrícula</string>
+    <string name="calendar_list_mode">Vista de lista</string>
+    <string name="calendar_ring_legend">En sentido horario: mañana, mediodía y noche. Un punto indica entradas sin estado de ánimo.</string>
+    <string name="calendar_full_day_notice">Esta página muestra todas las entradas de esta fecha. Los filtros siguen aplicándose al calendario.</string>
+    <string name="calendar_today_selected">Hoy, seleccionado</string>
+    <string name="calendar_day_selected">Seleccionado</string>
+</resources>

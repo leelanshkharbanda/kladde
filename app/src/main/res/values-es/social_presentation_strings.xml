@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="social_reply">Responder</string>
+    <string name="social_reply_unavailable">La entrada original ya no está disponible para responder.</string>
+    <string name="social_replies">Respuestas</string>
+    <string name="social_original_entry">Entrada original</string>
+    <string name="social_entry_without_text">Entrada sin texto</string>
+    <string name="social_bookmark">Añadir marcador</string>
+    <string name="social_remove_bookmark">Quitar marcador</string>
+    <string name="social_bookmark_failed">No se pudo cambiar el marcador. Inténtalo de nuevo.</string>
+    <string name="social_thread_failed">No se pudieron cargar las respuestas.</string>
+    <string name="social_bookmarks">Marcadores</string>
+    <string name="social_bookmarks_profile_hint">Entradas guardadas</string>
+    <string name="social_bookmarks_empty">Aún no hay marcadores</string>
+    <string name="social_bookmarks_empty_hint">Abre una entrada y añade un marcador para guardarla aquí.</string>
+    <string name="social_bookmarks_failed">No se pudieron cargar los marcadores.</string>
+    <string name="social_preview_share">Vista previa para compartir</string>
+    <string name="social_share_unavailable">Este texto no está disponible para compartir.</string>
+    <string name="social_share_disclosure">Solo se compartirá el texto que se muestra aquí. Quien lo reciba puede guardar una copia.</string>
+    <string name="social_preview_photo_share">Vista previa de foto para compartir</string>
+    <string name="social_preview_photo_slot">Ver vista previa de la foto %1$d para compartir</string>
+    <string name="social_photo_share_preview_description">Foto seleccionada preparada sin metadatos de ubicación</string>
+    <string name="social_photo_share_unavailable">Esta foto no está disponible para compartir.</string>
+    <string name="social_photo_share_disclosure">Solo se compartirá esta foto, sin metadatos de ubicación. Quien la reciba puede guardar una copia.</string>
+    <string name="social_android_share_sheet">Abrir menú de Android para compartir</string>
+</resources>

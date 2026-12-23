@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="placement_date_step_next">Siguiente: hora</string>
+    <string name="placement_time_step_back">Cambiar fecha</string>
+    <string name="placement_dst_gap">Esta hora no existe en %1$s porque el reloj se adelanta. ¿Usar %2$s en su lugar?</string>
+    <string name="placement_dst_use_adjusted">Usar %1$s</string>
+    <string name="placement_place_title">Ubicación</string>
+    <string name="placement_current_location">Usar ubicación actual</string>
+    <string name="placement_finding_location">Buscando ubicación actual…</string>
+    <string name="placement_location_denied">El acceso a la ubicación está desactivado. Aún puedes introducir una etiqueta o coordenadas manualmente.</string>
+    <string name="placement_location_unavailable">La ubicación actual no está disponible. Revisa los ajustes o introduce un lugar manualmente.</string>
+    <string name="placement_location_approximate">Aproximada</string>
+    <string name="placement_location_with_approximate">%1$s (Aproximada)</string>
+    <string name="placement_select_on_map">Seleccionar en el mapa</string>
+    <string name="placement_map_unavailable">La selección en el mapa aún no está disponible. Introduce una etiqueta o coordenadas manualmente.</string>
+    <string name="placement_label_field">Etiqueta del lugar (opcional)</string>
+    <string name="placement_latitude_field">Latitud</string>
+    <string name="placement_longitude_field">Longitud</string>
+    <string name="placement_error_missing_coordinate">Introduce latitud y longitud, o deja ambas vacías.</string>
+    <string name="placement_error_invalid_latitude">Introduce una latitud entre -90 y 90.</string>
+    <string name="placement_error_invalid_longitude">Introduce una longitud entre -180 y 180.</string>
+    <string name="placement_error_empty">Introduce una etiqueta o coordenadas, o elimina la ubicación.</string>
+    <string name="placement_remove_location">Eliminar ubicación</string>
+    <string name="placement_remember_location">Recordar preferencia de ubicación para nuevas entradas</string>
+    <string name="placement_current_place_summary">Actual: %1$s</string>
+    <string name="placement_change_location">Ubicación: %1$s</string>
+    <string name="placement_add_location">Añadir ubicación</string>
+    <string name="placement_entry_date_time">Fecha y hora: %1$s</string>
+    <string name="placement_open_date_time">Editar fecha y hora: %1$s</string>
+    <string name="placement_open_place">Editar ubicación: %1$s</string>
+    <string name="placement_photo_time_without_zone">La foto no tiene zona horaria. Usa %1$s en %2$s o conserva la hora actual.</string>
+    <string name="placement_time_hour">Hora</string>
+    <string name="placement_time_minute">Minuto</string>
+    <string name="placement_time_am">Antes del mediodía (a. m.)</string>
+    <string name="placement_time_pm">Después del mediodía (p. m.)</string>
+    <string name="placement_time_out_of_range">Introduce una hora del 1 al 12 y un minuto del 0 al 59.</string>
+</resources>

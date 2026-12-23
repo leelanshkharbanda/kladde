@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_edit">Edit entry</string>
+    <string name="detail_edit_text">Entry text</string>
+    <string name="detail_save_changes">Save changes</string>
+    <string name="detail_copy">Copy text</string>
+    <string name="detail_copy_confirm">Copy</string>
+    <string name="detail_copied">Text copied</string>
+    <string name="detail_copy_error">Could not copy the text.</string>
+    <string name="detail_clipboard_label">Journal text</string>
+    <string name="detail_delete">Delete</string>
+    <string name="detail_delete_title">Delete entry?</string>
+    <string name="detail_delete_warning">This permanently deletes this entry and removes its attachments from the entry.</string>
+    <string name="detail_delete_changed">The entry or related drafts changed. Review the updated details before deleting.</string>
+    <string name="detail_checking_deletion">Checking related drafts…</string>
+    <string name="detail_deleting">Deleting entry…</string>
+    <string name="detail_deleted">Entry deleted</string>
+    <string name="detail_delete_error">Could not delete the entry. Try again.</string>
+    <string name="detail_unavailable">Entry unavailable</string>
+    <string name="detail_load_error">Could not open the entry.</string>
+    <string name="detail_time_and_zone">%1$s · %2$s</string>
+    <string name="detail_photo_slot">Photo %1$d</string>
+    <string name="detail_audio_slot">Audio attachment %1$d</string>
+    <string name="detail_unavailable_slot">Attachment %1$d unavailable</string>
+    <string name="detail_edit_conflict">The saved entry changed while you were editing. Your draft is still here.</string>
+    <string name="detail_review_changes">Review changes</string>
+    <string name="detail_save_as_new">Save as new</string>
+    <string name="detail_saved_version">Saved entry</string>
+    <string name="detail_edit_version">Your draft</string>
+    <string name="detail_change_date">Entry date: %1$s</string>
+    <string name="detail_date_invalid">The saved time cannot be kept on this date in the entry’s time zone. Choose another date.</string>
+    <plurals name="detail_deleted_drafts">
+        <item quantity="one">%d related draft will also be deleted.</item>
+        <item quantity="other">%d related drafts will also be deleted.</item>
+    </plurals>
+    <plurals name="detail_surviving_replies">
+        <item quantity="one">%d reply will be kept as its own entry.</item>
+        <item quantity="other">%d replies will be kept as separate entries.</item>
+    </plurals>
+    <string name="detail_choose_edit_offset">This time occurs twice. Choose the UTC offset.</string>
+</resources>

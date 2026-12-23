@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_title">Berechtigungen und Netzwerk</string>
+    <string name="source_intro">Optionale Zugriffe sind zunächst aus. Jede Quelle wird einzeln aktiviert.</string>
+    <string name="source_photos">Mediathekfotos</string>
+    <string name="source_photos_detail">Freigegebene Fotos erscheinen in der Tagesansicht ohne Kopie. Fotos lassen sich auch bei ausgeschalteter Quelle anhängen.</string>
+    <string name="source_calendar">Kalendertermine</string>
+    <string name="source_calendar_detail">Liest Kalendertermine, ohne sie zu ändern. Dein Tagebuch bleibt ohne Zugriff nutzbar.</string>
+    <string name="source_steps">Gesundheit: Schritte</string>
+    <string name="source_steps_detail">Liest Tagessummen aus Health Connect. Fehlende Werte bleiben unbekannt.</string>
+    <string name="source_sleep">Gesundheit: Schlaf</string>
+    <string name="source_sleep_detail">Liest Schlafdaten aus Health Connect. Stimmungen bleiben lokal und getrennt.</string>
+    <string name="source_workouts">Gesundheit: Training</string>
+    <string name="source_workouts_detail">Liest Trainingseinheiten aus Health Connect, ohne sie zu ändern.</string>
+    <string name="source_history">Gesundheit: Ältere Daten</string>
+    <string name="source_history_detail">Erlaubt ältere Daten nur für separat freigegebene Gesundheitsquellen. Ohne diese Freigabe können ältere Tage leer bleiben.</string>
+    <string name="source_visits">Ortsverlauf</string>
+    <string name="source_visits_detail">Erlaubt energiesparende Besuchserkennung. Sie kann den Standort im Hintergrund nutzen und zusätzlichen Akku verbrauchen. Ausschalten behält gespeicherte Besuche. Orte lassen sich immer manuell eingeben.</string>
+    <string name="source_maps">Online-Karten</string>
+    <string name="source_maps_detail">OpenStreetMap (tile.openstreetmap.org) kann aus Kartenanfragen den sichtbaren Bereich und die Zoomstufe ableiten und deine IP-Adresse und Anfragezeit sehen. Der öffentliche Dienst ist im Rahmen der Nutzungsrichtlinien kostenlos. Gespeicherte Orte bleiben offline verfügbar.</string>
+    <string name="source_weather">Wetter</string>
+    <string name="source_weather_detail">Auf Anfrage erhält Open-Meteo (archive-api.open-meteo.com und api.open-meteo.com) nur das ausgewählte Datum und die ungefähre Gegend (auf 0,25° gerundet). Deine Zeitzone, Route, genaue Uhrzeit oder Personen werden nicht gesendet. Serverprotokolle mit Koordinaten können bis zu 90 Tage gespeichert werden. Für die kostenlose nicht kommerzielle Nutzung gelten die Nutzungsbedingungen. Lokale Ergebnisse bleiben nur im Speicher und werden beim Deaktivieren oder Sperren gelöscht.</string>
+    <string name="source_links">Linkvorschau</string>
+    <string name="source_links_detail">Die verlinkte Website kann die angefragte Adresse und deine IP sehen. Ihre Datenschutzregeln gelten. Bestätige jede URL einzeln. Links bleiben auch ohne Vorschau nutzbar.</string>
+    <string name="source_cloud">Cloud-Transkription</string>
+    <string name="source_cloud_detail">OpenAI (api.openai.com/v1/audio/transcriptions) kann einen bestätigten Clip, das Modell, die Sprache und deinen API-Schlüssel erhalten. API-Kosten sind möglich. Ein kompromittiertes Gerät kann den Schlüssel offenlegen. Kladde maskiert ihn und löscht ihn beim Sperren. Bestätige jeden Upload. Es gibt keine automatischen Cloud-Wiederholungen.</string>
+    <string name="source_off">Aus</string>
+    <string name="source_requesting">Warten auf Android</string>
+    <string name="source_selected">Ausgewählte Fotos</string>
+    <string name="source_all_photos">Alle Fotos</string>
+    <string name="source_foreground">Nur im Vordergrund</string>
+    <string name="source_background">Vordergrund und Hintergrund erlaubt</string>
+    <string name="source_allowed">Zugriff erlaubt</string>
+    <string name="source_network_allowed">Bei Nutzung erlaubt</string>
+    <string name="source_offline">Offline</string>
+    <string name="source_unavailable">Zugriff nicht verfügbar</string>
+    <string name="source_revoked">Zugriff entzogen</string>
+    <string name="source_reselect">Fotos erneut auswählen</string>
+    <string name="source_settings">Einstellungen öffnen</string>
+    <string name="source_stop_visits">Ortsaufzeichnung beenden</string>
+    <string name="source_enable">Diese Quelle erlauben</string>
+    <string name="source_privacy">Datenschutz und Bedingungen des Anbieters</string>
+    <string name="source_open_failed">Android-Berechtigungen konnten nicht geöffnet werden.</string>
+    <string name="source_background_detail">Erlaube die Standortaufzeichnung im Hintergrund in den Android-Einstellungen über „Immer zulassen“. Du kannst den Zugriff auch auf den Vordergrund beschränken.</string>
+    <string name="source_health_privacy_title">Datenschutz für Health Connect</string>
+    <string name="source_health_privacy">Kladde kann Schritte, Schlaf und Training nur mit aktivierter Quelle und Android-Berechtigung lesen. Ältere Daten benötigen eine separate Freigabe. Kladde schreibt keine Gesundheitsdaten, liest sie nicht im Hintergrund und sendet sie nicht über das Netzwerk. Entziehe den Zugriff in Kladde oder in den Android-Einstellungen.</string>
+</resources>

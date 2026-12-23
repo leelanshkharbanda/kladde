@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_profile">Perfil</string>
+    <string name="feed_search">Buscar</string>
+    <string name="feed_jump">Ir a un día</string>
+    <string name="feed_no_days">Aún no hay días guardados.</string>
+    <string name="feed_retry">Volver a intentar</string>
+    <string name="feed_load_newer">Cargar entradas más recientes</string>
+    <string name="feed_empty_hint">Empieza con una línea sobre tu día.</string>
+    <string name="feed_day_summary">%1$s, %2$s</string>
+    <string name="feed_day_summary_photos">%1$s, %2$s, %3$s</string>
+    <string name="feed_day_options">Opciones del día</string>
+    <string name="feed_add_on_day">Añadir en este día</string>
+    <string name="feed_view_map">Ver mapa</string>
+    <string name="feed_entry_options">Opciones de la entrada</string>
+    <string name="feed_entry_options_bookmarked">Opciones de la entrada, guardada</string>
+    <string name="feed_open_entry">Abrir entrada</string>
+    <string name="feed_has_attachment">Archivo adjunto</string>
+    <string name="feed_write">Escribe una entrada…</string>
+    <plurals name="feed_entries_count">
+        <item quantity="one">%d entrada</item>
+        <item quantity="other">%d entradas</item>
+    </plurals>
+    <plurals name="feed_photos_count">
+        <item quantity="one">%d foto</item>
+        <item quantity="other">%d fotos</item>
+    </plurals>
+    <string name="feed_calendar">Calendario</string>
+    <string name="feed_open_day">Día del diario</string>
+    <string name="feed_stamp_unknown">Actividad no disponible</string>
+    <string name="feed_stamp_empty">No hay entradas</string>
+    <string name="feed_stamp_unrated">Entradas sin estado de ánimo</string>
+    <string name="feed_stamp_mood">Estado de ánimo: %1$s</string>
+</resources>

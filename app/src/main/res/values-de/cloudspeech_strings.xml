@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloudspeech_transcript_heading">Transkript</string>
+    <string name="cloudspeech_use_cloud">Cloud-Transkription verwenden</string>
+    <string name="cloudspeech_retry_online">Online-Transkription wiederholen</string>
+    <string name="cloudspeech_transcribe_again">Erneut online transkribieren</string>
+    <string name="cloudspeech_working">Wird online transkribiert…</string>
+    <string name="cloudspeech_cancelled">Cloud-Transkription abgebrochen. Deine Aufnahme bleibt abspielbar.</string>
+    <string name="cloudspeech_offline">Offline. Cloud-Transkription ist nicht verfügbar; deine Aufnahme bleibt lokal abspielbar.</string>
+    <string name="cloudspeech_confirm_title">Aufnahme online transkribieren?</string>
+    <string name="cloudspeech_confirm_clip">Ausgewählte Aufnahme: Aufnahme %1$d (%2$s, gesendet als %3$s)</string>
+    <string name="cloudspeech_confirm_provider">Anbieter: OpenAI (%1$s · Modell %2$s)</string>
+    <string name="cloudspeech_confirm_warning">Nur diese ausgewählte Aufnahme, ein generischer Dateiname, das Modell, eine optionale Sprache und dein API-Schlüssel werden über HTTPS gesendet. Für dein OpenAI-Konto können API-Kosten anfallen. Ein kompromittiertes Gerät kann den Schlüssel offenlegen. Kladde maskiert ihn, hält ihn nur für diese Sitzung im Arbeitsspeicher, löscht ihn beim Sperren und wiederholt nie automatisch.</string>
+    <string name="cloudspeech_key_label">OpenAI-API-Schlüssel (nur Sitzung)</string>
+    <string name="cloudspeech_key_active">Sitzungs-API-Schlüssel ist aktiv und wird beim Sperren gelöscht.</string>
+    <string name="cloudspeech_key_change">Schlüssel ändern</string>
+    <string name="cloudspeech_key_clear">Schlüssel löschen</string>
+    <string name="cloudspeech_confirm_send">Bestätigen und transkribieren</string>
+    <string name="cloudspeech_error_rejected_key">OpenAI hat den API-Schlüssel abgelehnt. Prüfe deinen Schlüssel und versuche es erneut. Deine Aufnahme bleibt abspielbar.</string>
+    <string name="cloudspeech_error_rate_limited">OpenAI hat das Anfragelimit erreicht. Warte kurz und versuche es erneut. Deine Aufnahme bleibt abspielbar.</string>
+    <string name="cloudspeech_error_timeout">Zeitüberschreitung bei der Cloud-Transkription. Deine Aufnahme bleibt abspielbar.</string>
+    <string name="cloudspeech_error_network">OpenAI konnte nicht erreicht werden. Prüfe deine Verbindung und versuche es erneut. Deine Aufnahme bleibt abspielbar.</string>
+    <string name="cloudspeech_error_provider">Cloud-Transkription fehlgeschlagen. Deine Aufnahme bleibt abspielbar.</string>
+</resources>

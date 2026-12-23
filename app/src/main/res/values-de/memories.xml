@@ -1,0 +1,9 @@
+<resources>
+    <string name="memories_title">An diesem Tag</string>
+    <string name="memories_profile_hint">Beiträge und Fotos aus früheren Jahren</string>
+    <string name="memories_choose_date">Datum auswählen</string>
+    <string name="memories_post">Tagebucheintrag</string>
+    <string name="memories_open_day">Tag öffnen</string>
+    <string name="memories_empty">Für dieses Datum gibt es keine Erinnerungen aus früheren Jahren.</string>
+    <string name="memories_calendar">Kalender öffnen</string>
+</resources>

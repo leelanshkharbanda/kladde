@@ -1,0 +1,31 @@
+<resources>
+    <string name="speech_queued">Transcripción en cola</string>
+    <string name="speech_working">Transcribiendo en tu dispositivo…</string>
+    <string name="speech_ready">Transcripción lista</string>
+    <string name="speech_checking">Buscando un modelo sin conexión…</string>
+    <string name="speech_recording_unavailable">Esta grabación no está disponible.</string>
+    <string name="speech_model_needed">Este modelo de idioma sin conexión no está instalado (unos %1$d MB).</string>
+    <string name="speech_model_unavailable">No se pudo abrir el modelo sin conexión.</string>
+    <string name="speech_language_unavailable">Este idioma no admite transcripción local.</string>
+    <string name="speech_another_working">Se está transcribiendo otra grabación.</string>
+    <string name="speech_interrupted">La transcripción se interrumpió.</string>
+    <string name="speech_cancelled">Transcripción cancelada.</string>
+    <string name="speech_input_unsupported">El formato de grabación no es compatible.</string>
+    <string name="speech_no_words">No se reconoció voz.</string>
+    <string name="speech_timed_out">La transcripción superó el límite de tiempo.</string>
+    <string name="speech_failed">No se pudo transcribir esta grabación.</string>
+    <string name="speech_not_started">Aún no hay transcripción.</string>
+    <string name="speech_english">Inglés</string>
+    <string name="speech_german">Alemán</string>
+    <string name="speech_manage_model">Obtener modelo sin conexión</string>
+    <string name="speech_retry">Reintentar transcripción</string>
+    <string name="speech_generate">Transcribir en el dispositivo</string>
+    <string name="speech_model_consent_title">¿Instalar el modelo sin conexión de %1$s?</string>
+    <string name="speech_model_consent_body">El archivo ocupa unos %1$d MB. Abre la descarga oficial o elige el archivo del modelo que ya tienes. Las grabaciones se quedan en tu dispositivo.</string>
+    <string name="speech_zip_mismatch">Este ZIP no coincide con el modelo verificado.</string>
+    <string name="speech_model_storage_unavailable">El espacio para el modelo no está disponible.</string>
+    <string name="speech_model_installing">Comprobando e instalando…</string>
+    <string name="speech_model_select_zip">Elegir ZIP del modelo</string>
+    <string name="speech_model_open_download">Abrir descarga oficial</string>
+    <string name="speech_browser_unavailable">No hay un navegador disponible para abrir la descarga.</string>
+</resources>

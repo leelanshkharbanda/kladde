@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="day_unavailable">No se pudo abrir este día.</string>
+    <string name="day_no_posts">No hay entradas guardadas en este día.</string>
+    <string name="day_all_day">Todo el día</string>
+    <string name="day_add">Escribir en este día</string>
+    <string name="day_map">Ver mapa</string>
+    <string name="day_previous">Día anterior</string>
+    <string name="day_next">Día siguiente</string>
+    <string name="day_weather_range">Mín. %1$s° / máx. %2$s°</string>
+    <string name="day_steps">%1$s pasos</string>
+    <string name="day_source_loading">Cargando %1$s…</string>
+    <string name="day_source_denied">No hay acceso a %1$s.</string>
+    <string name="day_source_history_unavailable">No hay datos anteriores de %1$s.</string>
+    <string name="day_source_unavailable">No se pudo cargar %1$s.</string>
+    <string name="day_external_subtitle">%1$s · %2$s</string>
+    <string name="day_source_library">Fototeca</string>
+    <string name="day_source_calendar">Calendario</string>
+    <string name="day_source_steps">Pasos</string>
+    <string name="day_source_sleep">Sueño</string>
+    <string name="day_source_workouts">Entrenamientos</string>
+    <string name="day_source_visits">Visitas</string>
+    <string name="day_source_weather">Tiempo</string>
+    <plurals name="day_owned_photos">
+        <item quantity="one">%d foto guardada</item>
+        <item quantity="other">%d fotos guardadas</item>
+    </plurals>
+    <plurals name="day_events">
+        <item quantity="one">%d evento</item>
+        <item quantity="other">%d eventos</item>
+    </plurals>
+    <plurals name="day_workouts">
+        <item quantity="one">%d entrenamiento</item>
+        <item quantity="other">%d entrenamientos</item>
+    </plurals>
+</resources>

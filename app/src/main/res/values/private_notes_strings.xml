@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="private_notes_already_editing">A different note draft is open. Resume it first.</string>
+    <string name="private_notes_blank">Enter some text first.</string>
+    <string name="private_notes_cancel">Cancel</string>
+    <string name="private_notes_categories">Categories</string>
+    <string name="private_notes_categories_scope">These categories are shared across your private profiles.</string>
+    <string name="private_notes_category">Category</string>
+    <string name="private_notes_category_add">Add category</string>
+    <string name="private_notes_category_missing">This category no longer exists. Choose another category.</string>
+    <string name="private_notes_category_name">Category name</string>
+    <string name="private_notes_category_remove">Remove category</string>
+    <string name="private_notes_category_remove_title">Remove %1$s?</string>
+    <string name="private_notes_category_removed">Category removed. Its notes are now uncategorized.</string>
+    <string name="private_notes_category_rename">Rename category</string>
+    <string name="private_notes_category_saved">Category saved.</string>
+    <string name="private_notes_category_taken">A category with that name already exists.</string>
+    <string name="private_notes_category_value">Category: %1$s</string>
+    <string name="private_notes_changed_draft">The saved draft changed. Return to Notes and reopen it to review.</string>
+    <string name="private_notes_changed_note">This note changed before the edit was saved. Your saved draft will not overwrite it.</string>
+    <string name="private_notes_close">Close</string>
+    <string name="private_notes_continue">Continue editing</string>
+    <string name="private_notes_delete">Delete note</string>
+    <string name="private_notes_delete_copy">This removes the private note. It cannot be undone.</string>
+    <string name="private_notes_delete_editor">Its saved editing draft will also be deleted.</string>
+    <string name="private_notes_delete_title">Delete this note?</string>
+    <string name="private_notes_deleted">Note deleted.</string>
+    <string name="private_notes_discard">Discard draft</string>
+    <string name="private_notes_edit">Edit note</string>
+    <string name="private_notes_empty">No private notes yet.</string>
+    <string name="private_notes_failed">Couldn’t complete the action. Try again.</string>
+    <string name="private_notes_impact_changed">The saved details changed. Review and confirm again.</string>
+    <string name="private_notes_keep">Keep draft</string>
+    <string name="private_notes_leave_copy">Keep the draft in your private journal to continue later, or discard it.</string>
+    <string name="private_notes_leave_title">Leave this editor?</string>
+    <string name="private_notes_missing">That person or note is no longer available.</string>
+    <string name="private_notes_missing_draft">This saved draft is no longer available.</string>
+    <string name="private_notes_move">Move note</string>
+    <string name="private_notes_moved">Note moved.</string>
+    <string name="private_notes_new">Add note</string>
+    <string name="private_notes_options">Note options</string>
+    <string name="private_notes_resume">Resume draft</string>
+    <string name="private_notes_retry">Try again</string>
+    <string name="private_notes_save">Save</string>
+    <string name="private_notes_saved">Note saved.</string>
+    <string name="private_notes_scope">Only visible here. Not part of journal entries or search.</string>
+    <string name="private_notes_select">Select</string>
+    <string name="private_notes_text">Note text</string>
+    <string name="private_notes_title">Private notes</string>
+    <string name="private_notes_uncategorized">Uncategorized</string>
+    <plurals name="private_notes_category_note_impact">
+        <item quantity="one">%d note will move to Uncategorized.</item>
+        <item quantity="other">%d notes will move to Uncategorized.</item>
+    </plurals>
+    <plurals name="private_notes_category_draft_impact">
+        <item quantity="one">%d saved draft will be updated and kept.</item>
+        <item quantity="other">%d saved drafts will be updated and kept.</item>
+    </plurals>
+    <string name="private_notes_move_changed">This note changed. Open Move again to review its current category.</string>
+    <string name="private_notes_person_delete_draft">This person’s saved private-note draft will also be deleted.</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="health_steps_chip">
+        <item quantity="one">%1$s Schritt</item>
+        <item quantity="other">%1$s Schritte</item>
+    </plurals>
+    <plurals name="health_workouts_chip">
+        <item quantity="one">%1$d Training</item>
+        <item quantity="other">%1$d Trainings</item>
+    </plurals>
+    <string name="health_source_label">Health Connect</string>
+    <string name="health_sleep_badge">SL</string>
+    <string name="health_workout_badge">TR</string>
+    <string name="health_woke_up">Aufgewacht</string>
+    <string name="health_slept_duration">%1$s geschlafen</string>
+    <string name="health_sleep_unknown">Schlafdauer unbekannt</string>
+    <string name="health_sleep_partial">Erfasster Schlaf %1$s · %2$s nicht erfasst</string>
+    <string name="health_duration_hours_minutes">%1$d Std., %2$d Min.</string>
+    <string name="health_duration_hours">%1$d Std.</string>
+    <string name="health_duration_minutes">%1$d Min.</string>
+    <string name="health_time_span">%1$s – %2$s</string>
+    <string name="health_workout_detail">%1$s · %2$s</string>
+    <string name="health_workout_running">Laufen</string>
+    <string name="health_workout_walking">Gehen</string>
+    <string name="health_workout_cycling">Radfahren</string>
+    <string name="health_workout_hiking">Wandern</string>
+    <string name="health_workout_swimming">Schwimmen</string>
+    <string name="health_workout_strength">Krafttraining</string>
+    <string name="health_workout_yoga">Yoga</string>
+    <string name="health_workout_generic">Training</string>
+    <string name="health_provider_unavailable">Health Connect ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="health_history_restricted">Ältere Gesundheitsdaten vor mehr als 30 Tagen erfordern eine separate Verlaufsberechtigung in Health Connect.</string>
+    <string name="health_steps_denied">Die Schrittberechtigung ist in Health Connect deaktiviert. Fehlende Summen bleiben unbekannt.</string>
+    <string name="health_sleep_denied">Die Schlafberechtigung ist in Health Connect deaktiviert. Manuelle Stimmungen bleiben getrennt.</string>
+    <string name="health_workouts_denied">Die Trainingsberechtigung ist in Health Connect deaktiviert.</string>
+    <string name="health_steps_unavailable">Schritte konnten nicht aus Health Connect gelesen werden.</string>
+    <string name="health_sleep_unavailable">Schlafdaten konnten nicht aus Health Connect gelesen werden.</string>
+    <string name="health_workouts_unavailable">Trainings konnten nicht aus Health Connect gelesen werden.</string>
+    <string name="health_open_settings">Health Connect öffnen</string>
+</resources>

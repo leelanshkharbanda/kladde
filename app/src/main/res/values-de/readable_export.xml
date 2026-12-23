@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_title">Lesbarer Export</string>
+    <string name="export_plaintext">Diese ZIP-Datei ist unverschlüsselt. Der gewählte Dateianbieter kann sie lesen oder hochladen. Sie kann Kladde nicht wiederherstellen.</string>
+    <string name="export_start">Startdatum (JJJJ-MM-TT)</string>
+    <string name="export_end">Enddatum (JJJJ-MM-TT)</string>
+    <string name="export_date_error">Gültige Daten eingeben. Der Start muss vor oder am Ende liegen.</string>
+    <string name="export_moods">Stimmungen einschließen</string>
+    <string name="export_attachments">Anhänge einschließen</string>
+    <string name="export_related_notes">Zugehörige private Notizen einschließen</string>
+    <string name="export_counts">Einträge: %1$d · Private Notizen: %2$d</string>
+    <string name="export_media_count">Anhänge: %1$d · %2$s</string>
+    <string name="export_destination">Ziel: %1$s</string>
+    <string name="export_selected_document">Gewähltes Dokument</string>
+    <string name="export_clear_destination">Ziel verwerfen</string>
+    <string name="export_choose_file">ZIP-Ziel wählen</string>
+    <string name="export_confirm">Export bestätigen</string>
+    <string name="export_review_changed">Die Auswahl hat sich geändert. Das Ziel verwerfen und eine neue Vorschau erstellen.</string>
+    <string name="export_cancelled">Export abgebrochen. Nichts wurde geschrieben.</string>
+    <string name="export_preview_failed">Export konnte nicht vorbereitet werden.</string>
+    <string name="export_picker_unavailable">Die Dateiauswahl ist nicht verfügbar.</string>
+    <string name="export_written">Export geschrieben. Diese Datei kann Kladde nicht wiederherstellen.</string>
+    <string name="export_incomplete">Export fehlgeschlagen. Die gewählte Datei könnte unvollständig sein.</string>
+    <string name="export_write_failed">Das lesbare Archiv konnte nicht geschrieben werden.</string>
+</resources>

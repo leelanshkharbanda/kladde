@@ -1,0 +1,28 @@
+<resources>
+    <string name="mood_detail_daily">Tagesstimmung</string>
+    <string name="mood_detail_recorded">Erfasste Stimmung</string>
+    <string name="mood_detail_result">Tageswert: %1$s</string>
+    <string name="mood_detail_period_result">%1$s · %2$s</string>
+    <string name="mood_detail_show_math">So wird der Wert berechnet</string>
+    <string name="mood_detail_hide_math">Berechnung ausblenden</string>
+    <string name="mood_detail_method">Jede Bewertung zählt einmal. Kladde teilt die Summe durch die Anzahl der Bewertungen und rundet bei einer Hälfte auf.</string>
+    <string name="mood_detail_no_ratings">An diesem Tag gab es keine Stimmungsbewertungen.</string>
+    <string name="mood_detail_arithmetic">%1$d ÷ %2$d ergibt gerundet %3$d</string>
+    <string name="mood_detail_contributors">Berücksichtigte Beiträge</string>
+    <string name="mood_detail_sample">%1$s · %2$s</string>
+    <string name="mood_detail_time_with_zone">%1$s (%2$s)</string>
+    <string name="mood_detail_open_entry">Beitrag öffnen</string>
+    <string name="mood_detail_morning">Morgen</string>
+    <string name="mood_detail_midday">Mittag</string>
+    <string name="mood_detail_evening">Abend</string>
+    <plurals name="mood_detail_posts">
+        <item quantity="one">%d Beitrag</item>
+        <item quantity="other">%d Beiträge</item>
+    </plurals>
+    <plurals name="mood_detail_ratings">
+        <item quantity="one">%d Bewertung</item>
+        <item quantity="other">%d Bewertungen</item>
+    </plurals>
+    <string name="mood_detail_load_failed">Stimmungen konnten nicht geladen werden.</string>
+    <string name="mood_detail_record_unavailable">Diese Stimmung ist nicht mehr diesem Tag zugeordnet.</string>
+</resources>

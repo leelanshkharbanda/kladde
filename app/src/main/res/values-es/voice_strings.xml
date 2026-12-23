@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_starting">Activando el micrófono…</string>
+    <string name="voice_recording_time">Grabando · %1$s</string>
+    <string name="voice_stop">Detener</string>
+    <string name="voice_keep">Conservar nota de voz</string>
+    <string name="voice_retry_save">Volver a guardar la nota de voz</string>
+    <string name="voice_retry_record">Volver a grabar</string>
+    <string name="voice_saving">Guardando nota de voz…</string>
+    <string name="voice_capture_failed">No se conservó ninguna grabación que se pueda reproducir. Tu borrador no ha cambiado.</string>
+    <string name="voice_interrupted">Se detuvo la grabación. Puedes reproducir y conservar lo que se grabó.</string>
+    <string name="voice_save_failed">No se pudo guardar la nota de voz. Tu borrador y las grabaciones anteriores no han cambiado.</string>
+    <string name="voice_microphone_denied">El acceso al micrófono está desactivado. Puedes seguir escribiendo y reproduciendo notas de voz.</string>
+    <string name="voice_microphone_ready">El micrófono está listo. Toca el micrófono para grabar.</string>
+    <string name="voice_play">Reproducir nota de voz</string>
+    <string name="voice_pause">Pausar nota de voz</string>
+    <string name="voice_loading">Abriendo nota de voz…</string>
+    <string name="voice_retry_play">Volver a intentar la reproducción</string>
+    <string name="voice_remove">Quitar nota de voz</string>
+    <string name="voice_seek">Posición en la nota de voz</string>
+    <string name="voice_playback_time">%1$s / %2$s</string>
+    <string name="voice_unavailable">La nota de voz no está disponible.</string>
+    <string name="voice_search_recording_match">La grabación %1$d coincide con tu búsqueda.</string>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_profile">Profil</string>
+    <string name="feed_search">Suchen</string>
+    <string name="feed_jump">Zum Tag springen</string>
+    <string name="feed_no_days">Es gibt noch keine gespeicherten Tage.</string>
+    <string name="feed_retry">Erneut versuchen</string>
+    <string name="feed_load_newer">Neuere Einträge laden</string>
+    <string name="feed_empty_hint">Beginne mit einer Zeile über deinen Tag.</string>
+    <string name="feed_day_summary">%1$s, %2$s</string>
+    <string name="feed_day_summary_photos">%1$s, %2$s, %3$s</string>
+    <string name="feed_day_options">Tagesoptionen</string>
+    <string name="feed_add_on_day">An diesem Tag hinzufügen</string>
+    <string name="feed_view_map">Karte anzeigen</string>
+    <string name="feed_entry_options">Eintragsoptionen</string>
+    <string name="feed_entry_options_bookmarked">Eintragsoptionen, als Lesezeichen gespeichert</string>
+    <string name="feed_open_entry">Eintrag öffnen</string>
+    <string name="feed_has_attachment">Anhang</string>
+    <string name="feed_write">Eintrag schreiben…</string>
+    <plurals name="feed_entries_count">
+        <item quantity="one">%d Eintrag</item>
+        <item quantity="other">%d Einträge</item>
+    </plurals>
+    <plurals name="feed_photos_count">
+        <item quantity="one">%d Foto</item>
+        <item quantity="other">%d Fotos</item>
+    </plurals>
+    <string name="feed_calendar">Kalender</string>
+    <string name="feed_open_day">Tagebuchtag</string>
+    <string name="feed_stamp_unknown">Aktivität nicht verfügbar</string>
+    <string name="feed_stamp_empty">Keine Einträge</string>
+    <string name="feed_stamp_unrated">Einträge ohne Stimmung</string>
+    <string name="feed_stamp_mood">Stimmung: %1$s</string>
+</resources>

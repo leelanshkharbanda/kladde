@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_edit">Editar entrada</string>
+    <string name="detail_edit_text">Texto de la entrada</string>
+    <string name="detail_save_changes">Guardar cambios</string>
+    <string name="detail_copy">Copiar texto</string>
+    <string name="detail_copy_confirm">Copiar</string>
+    <string name="detail_copied">Texto copiado</string>
+    <string name="detail_copy_error">No se pudo copiar el texto.</string>
+    <string name="detail_clipboard_label">Texto del diario</string>
+    <string name="detail_delete">Eliminar</string>
+    <string name="detail_delete_title">¿Eliminar la entrada?</string>
+    <string name="detail_delete_warning">La entrada se eliminará de forma permanente y sus archivos adjuntos dejarán de estar vinculados.</string>
+    <string name="detail_delete_changed">La entrada o sus borradores cambiaron. Revisa los datos antes de eliminarla.</string>
+    <string name="detail_checking_deletion">Comprobando los borradores…</string>
+    <string name="detail_deleting">Eliminando la entrada…</string>
+    <string name="detail_deleted">Entrada eliminada</string>
+    <string name="detail_delete_error">No se pudo eliminar la entrada. Inténtalo de nuevo.</string>
+    <string name="detail_unavailable">Entrada no disponible</string>
+    <string name="detail_load_error">No se pudo abrir la entrada.</string>
+    <string name="detail_time_and_zone">%1$s · %2$s</string>
+    <string name="detail_photo_slot">Foto %1$d</string>
+    <string name="detail_audio_slot">Archivo de audio %1$d</string>
+    <string name="detail_unavailable_slot">Archivo adjunto %1$d no disponible</string>
+    <string name="detail_edit_conflict">La entrada guardada cambió durante la edición. Tu borrador sigue disponible.</string>
+    <string name="detail_review_changes">Revisar cambios</string>
+    <string name="detail_save_as_new">Guardar como nueva entrada</string>
+    <string name="detail_saved_version">Entrada guardada</string>
+    <string name="detail_edit_version">Tu borrador</string>
+    <string name="detail_change_date">Fecha de la entrada: %1$s</string>
+    <string name="detail_date_invalid">La hora guardada no está disponible ese día en la zona horaria de la entrada. Elige otra fecha.</string>
+    <plurals name="detail_deleted_drafts">
+        <item quantity="one">También se eliminará %d borrador relacionado.</item>
+        <item quantity="other">También se eliminarán %d borradores relacionados.</item>
+    </plurals>
+    <plurals name="detail_surviving_replies">
+        <item quantity="one">Se conservará %d respuesta como entrada independiente.</item>
+        <item quantity="other">Se conservarán %d respuestas como entradas independientes.</item>
+    </plurals>
+    <string name="detail_choose_edit_offset">Esta hora ocurre dos veces. Elige el desfase UTC.</string>
+</resources>

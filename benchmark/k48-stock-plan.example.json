@@ -1,0 +1,49 @@
+{
+  "scenario": "k48-fixed-feed-fling-v1",
+  "environment": {
+    "api": 37,
+    "synthetic_isolated_emulator": true,
+    "avd": "kladde-k48-REPLACE",
+    "android_build": "REPLACE_FROM_VERIFIED_GUEST",
+    "refresh_millihz": 60000,
+    "thermal_status": 0,
+    "power": "USB",
+    "battery_temp_tenths_c": [310, 330]
+  },
+  "lease": {
+    "exclusive_synthetic_guest": false,
+    "serial": "REPLACE",
+    "adb_socket": "REPLACE",
+    "user_id": 0
+  },
+  "fixture": {
+    "file": "K48-SYNTH-CASE123.pgp",
+    "sha256": "REPLACE",
+    "recipe_sha256": "9f3322f2c10b70498b7cc4a754e8e835d6430043e07c9d1ee149ced2656886df",
+    "seed_log": "seed.log"
+  },
+  "targets": {
+    "trunk": {
+      "package": "com.kladde.app.k48bench.trunk",
+      "build_kind": "release-like-benchmark",
+      "revision": "REPLACE",
+      "sha256": "REPLACE",
+      "apk": "trunk.apk",
+      "restore_receipt": "trunk-restored.json"
+    },
+    "head": {
+      "package": "com.kladde.app.k48bench.head",
+      "build_kind": "release-like-benchmark",
+      "revision": "REPLACE",
+      "sha256": "REPLACE",
+      "apk": "head.apk",
+      "restore_receipt": "head-restored.json"
+    }
+  },
+  "feed": {
+    "anchor_id": "verified-10k-fixture-feed",
+    "width_px": 1080,
+    "height_px": 2400,
+    "swipe": [530, 1850, 600, 180]
+  }
+}

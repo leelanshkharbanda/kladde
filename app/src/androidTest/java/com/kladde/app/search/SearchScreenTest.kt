@@ -1,0 +1,90 @@
+package com.kladde.app.search
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kladde.app.R
+import com.kladde.app.database.KladdeDatabase
+import com.kladde.app.database.KladdeDatabaseFactory
+import com.kladde.app.design.KladdeTheme
+import com.kladde.app.entries.DraftSlot
+import com.kladde.app.entries.EntriesRepository
+import com.kladde.app.entries.EntryMoment
+import com.kladde.app.entries.PublishResult
+import com.kladde.app.vault.VaultOpenMode
+import com.kladde.app.vault.VaultSession
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class SearchScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun stagedMoodFilterCancelsAndAppliesWithoutClearingTheTypedQuery() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val session = VaultSession(UUID.randomUUID().toString(), ByteArray(32) { 33 })
+        try {
+            val database = KladdeDatabaseFactory.openForSession(context, session, VaultOpenMode.CREATE)
+            val entries = EntriesRepository(database)
+            publish(entries, "Tea near the lake", 4, "2024-02-29T08:00:00Z")
+            publish(entries, "Tea in the city", 2, "2024-02-28T08:00:00Z")
+            val state = SearchUiState(session)
+            val repository = SearchRepository(database, session)
+            compose.setContent {
+                KladdeTheme(darkTheme = true, reducedMotion = true) {
+                    SearchScreen(repository, state, SearchActions({}, {}, {}, { _, _ -> }, {}))
+                }
+            }
+            compose.onNodeWithContentDescription(context.getString(R.string.search_hint)).performTextInput("Tea")
+            waitFor("Tea near the lake")
+            waitFor("Tea in the city")
+            fun chooseMood() {
+                compose.onNodeWithText(context.getString(R.string.search_filters)).performClick()
+                val good = context.getString(R.string.mood_good)
+                compose.onNodeWithTag("search-filter-items").performScrollToNode(hasText(good))
+                compose.onNodeWithText(good).performClick()
+            }
+            chooseMood()
+            compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
+            assertEquals(SearchFilters(), state.requests.value.filters)
+            waitFor("Tea in the city")
+
+            chooseMood()
+            compose.onNodeWithText(context.getString(R.string.action_apply)).performClick()
+            waitFor("Tea near the lake")
+            compose.onNodeWithText("Tea in the city").assertDoesNotExist()
+            assertEquals(SearchRequest("Tea", SearchFilters(moods = setOf(4))), state.requests.value)
+
+            compose.onNodeWithText(context.getString(R.string.search_clear_filters)).performClick()
+            waitFor("Tea in the city")
+            compose.onNodeWithText("Tea in the city").assertIsDisplayed()
+            assertEquals(SearchRequest("Tea"), state.requests.value)
+        } finally {
+            session.close()
+            context.deleteDatabase(KladdeDatabase.fileNameForGeneration(session.generationId))
+        }
+    }
+
+    private fun waitFor(body: String) {
+        compose.waitUntil(8_000) { compose.onAllNodes(hasText(body)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private suspend fun publish(entries: EntriesRepository, body: String, mood: Int, instant: String) {
+        val moment = EntryMoment.fromInstant(Instant.parse(instant), ZoneId.of("UTC"))
+        val draft = checkNotNull(entries.begin(DraftSlot.New, moment))
+        val stamp = checkNotNull(entries.autosave(draft.stamp.id, 1, draft.payload.copy(body = body, mood = mood))).stamp
+        check(entries.publish(stamp) is PublishResult.Published)
+    }
+}

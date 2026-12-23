@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_import_partial">Some photos couldn’t be added. The others are attached.</string>
+    <string name="photo_import_none">No photos from this selection were added.</string>
+    <string name="photo_import_source_unavailable">Photo %1$d: couldn’t open the file.</string>
+    <string name="photo_import_invalid">Photo %1$d: couldn’t read it as an image.</string>
+    <string name="photo_import_too_large">Photo %1$d: the file is too large.</string>
+    <string name="photo_import_storage_unavailable">Photo %1$d: couldn’t save it.</string>
+    <string name="photo_import_retry_hint">In %1$s, choose only the failed photos again, or try a different copy.</string>
+</resources>

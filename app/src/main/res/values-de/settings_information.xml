@@ -1,0 +1,15 @@
+<resources>
+    <string name="settings_shortcuts_group">Erinnerungen und Verknüpfungen</string>
+    <string name="settings_shortcut_help">Widgets und Schnellerfassung</string>
+    <string name="settings_shortcut_widget">Füge das Kladde-Widget „%1$s“ über die Widget-Auswahl deines Startbildschirms hinzu. Die geschützten Felder zeigen keine Tagebuchtexte. Tippe auf ein Feld, um das Tagebuch nach dem Entsperren zu öffnen.</string>
+    <string name="settings_shortcut_launcher">Halte das Kladde-Symbol gedrückt und wähle „%1$s“. Um eine Kachel hinzuzufügen, bearbeite die Schnelleinstellungen von Android und füge „%1$s“ hinzu.</string>
+    <string name="settings_shortcut_unlock">„%1$s“ öffnet den Editor nach dem Entsperren und behält einen vorhandenen Entwurf. Beim Abbrechen des Entsperrens wird nichts angelegt.</string>
+    <string name="settings_online_disclosure">Optionale Online-Dienste können den sichtbaren Kartenausschnitt, ein Datum und eine grobe Region für das Wetter, einen ausgewählten Link oder eine ausgewählte Aufnahme übertragen. Einzelheiten stehen unter „%1$s“.</string>
+    <string name="settings_licenses_credits">Lizenzen und Quellen</string>
+    <string name="settings_provider_credits">Kartendaten: © OpenStreetMap-Mitwirkende. Wetter: Open-Meteo. Optionale Online-Transkription: OpenAI.</string>
+    <string name="settings_notice_geist">Lizenz der Schrift Geist</string>
+    <string name="settings_notice_sqlcipher">Lizenz von SQLCipher für Android</string>
+    <string name="settings_notice_packaged">Lizenzhinweise zu enthaltenen Bibliotheken</string>
+    <string name="settings_notice_loading">Lizenzhinweis wird geladen…</string>
+    <string name="settings_notice_missing">Dieser Lizenzhinweis ist in dieser Version nicht verfügbar.</string>
+</resources>

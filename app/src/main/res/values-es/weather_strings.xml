@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_range_chip">Mín %1$d%3$s / Máx %2$d%3$s</string>
+    <string name="weather_loaded_cd">Tiempo en %1$s: %2$s, mínima %3$d%5$s, máxima %4$d%5$s. Datos de %6$s.</string>
+    <string name="weather_choose_place">Elige lugar para el tiempo</string>
+    <string name="weather_loading_place">Cargando tiempo de %1$s</string>
+    <string name="weather_missing_place">Sin datos del tiempo para %1$s</string>
+    <string name="weather_offline_place">Sin conexión · %1$s</string>
+    <string name="weather_timeout_place">Tiempo agotado · %1$s</string>
+    <string name="weather_throttled_place">Tiempo limitado temporalmente · %1$s</string>
+    <string name="weather_unavailable_place">Tiempo no disponible · %1$s</string>
+    <string name="weather_retry">Reintentar</string>
+    <string name="weather_show_action">Mostrar tiempo</string>
+    <string name="weather_attribution_short">Datos de %1$s</string>
+    <string name="weather_condition_clear">Despejado</string>
+    <string name="weather_condition_partly_cloudy">Parcialmente nublado</string>
+    <string name="weather_condition_cloudy">Nublado</string>
+    <string name="weather_condition_fog">Niebla</string>
+    <string name="weather_condition_drizzle">Llovizna</string>
+    <string name="weather_condition_rain">Lluvia</string>
+    <string name="weather_condition_showers">Chubascos</string>
+    <string name="weather_condition_snow">Nieve</string>
+    <string name="weather_condition_thunderstorm">Tormenta</string>
+    <string name="weather_condition_unknown">Tiempo</string>
+</resources>

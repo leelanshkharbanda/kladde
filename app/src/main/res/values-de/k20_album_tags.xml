@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_tags_library">Tags</string>
+    <string name="album_tags_subtitle">Finde die Themen, die sich durch dein Tagebuch ziehen.</string>
+    <string name="album_tags_search">Tags suchen</string>
+    <string name="album_tags_add">Tag hinzufügen</string>
+    <string name="album_tags_empty">Noch keine Tags</string>
+    <string name="album_tags_empty_help">Schreibe # und ein Wort in einen Beitrag oder wähle beim Schreiben Tags aus.</string>
+    <string name="album_tags_no_matches">Keine passenden Tags</string>
+    <string name="album_tags_detail">Tag-Details</string>
+    <string name="album_tags_missing">Diesen Tag gibt es nicht mehr</string>
+    <string name="album_tags_missing_help">Geh zurück und wähle einen anderen Tag. Die ursprünglichen Beiträge sind noch in deinem Tagebuch.</string>
+    <string name="album_tags_posts">Tagebuchbeiträge</string>
+    <string name="album_tags_all_posts">Alle Daten</string>
+    <string name="album_tags_write">Mit diesem Tag schreiben</string>
+    <string name="album_tags_no_posts">Mit diesem Tag gibt es noch keine Beiträge.</string>
+    <string name="album_tags_no_posts_day">An diesem Tag gibt es keine Beiträge mit diesem Tag.</string>
+    <string name="album_tags_newer_posts">Neuere Beiträge</string>
+    <string name="album_tags_older_posts">Ältere Beiträge</string>
+    <string name="album_tags_open_post">Beitrag öffnen</string>
+    <string name="album_tags_post_date_time">%1$s · %2$s</string>
+    <string name="album_tags_back">Zurück</string>
+    <string name="album_tags_unavailable">Die Tags konnten nicht geladen werden.</string>
+    <string name="album_tags_retry">Erneut versuchen</string>
+    <string name="album_tags_activity">Aktivität</string>
+    <string name="album_tags_period">%1$s bis %2$s</string>
+    <string name="album_tags_prev_month">Einen Monat zurück</string>
+    <string name="album_tags_next_month">Einen Monat weiter</string>
+    <string name="album_tags_choose_day">Tag auswählen</string>
+    <string name="album_tags_cancel">Abbrechen</string>
+    <string name="album_tags_manage">Tag verwalten</string>
+    <string name="album_tags_rename">Tag umbenennen</string>
+    <string name="album_tags_change_emoji">Emoji ändern</string>
+    <string name="album_tags_delete">Tag entfernen…</string>
+    <string name="album_tags_name">Tag-Name</string>
+    <string name="album_tags_emoji">Emoji (optional)</string>
+    <string name="album_tags_emoji_help">Ohne Emoji wird das Tag-Symbol angezeigt.</string>
+    <string name="album_tags_exists">„%1$s“ ist schon in deiner Sammlung.</string>
+    <string name="album_tags_collision">„%1$s“ gibt es schon. Beide Tags bleiben unverändert.</string>
+    <string name="album_tags_invalid_name">Gib einen Namen für den Tag ein.</string>
+    <string name="album_tags_invalid_emoji">Gib ein einzelnes Emoji ein oder lass das Feld leer.</string>
+    <string name="album_tags_not_saved">Speichern fehlgeschlagen. Nichts wurde geändert.</string>
+    <string name="album_tags_open_existing">Vorhandenen Tag öffnen</string>
+    <string name="album_tags_save">Speichern</string>
+    <string name="album_tags_delete_title">„%1$s“ entfernen?</string>
+    <string name="album_tags_delete_failed">Das Entfernen konnte nicht bestätigt werden. Prüfe es erneut, bevor du den Tag entfernst.</string>
+    <string name="album_tags_delete_changed">Die betroffenen Beiträge oder Entwürfe haben sich geändert. Prüfe die neuen Zahlen vor dem Entfernen.</string>
+    <string name="album_tags_preserve_text">Nur der Tag und seine Verknüpfungen werden entfernt. Der ursprüngliche Text bleibt in Beiträgen und Entwürfen erhalten.</string>
+    <string name="album_tags_keep">Tag behalten</string>
+    <string name="album_tags_remove_links">Tag entfernen</string>
+    <plurals name="album_tags_post_count">
+        <item quantity="one">%d Beitrag</item>
+        <item quantity="other">%d Beiträge</item>
+    </plurals>
+    <plurals name="album_tags_days">
+        <item quantity="one">%d aktiver Tag</item>
+        <item quantity="other">%d aktive Tage</item>
+    </plurals>
+    <plurals name="album_tags_delete_posts">
+        <item quantity="one">Tag aus %d Beitrag entfernen.</item>
+        <item quantity="other">Tag aus %d Beiträgen entfernen.</item>
+    </plurals>
+    <plurals name="album_tags_delete_drafts">
+        <item quantity="one">Tag aus %d Entwurf entfernen.</item>
+        <item quantity="other">Tag aus %d Entwürfen entfernen.</item>
+    </plurals>
+</resources>

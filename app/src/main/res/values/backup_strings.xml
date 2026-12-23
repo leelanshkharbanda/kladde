@@ -1,0 +1,33 @@
+<resources>
+    <string name="backup_title">Encrypted backup</string>
+    <string name="backup_contents">Includes saved journal entries and drafts, private notes, people, tags, and originals you attached. It does not include external library items, credentials, or permissions.</string>
+    <string name="backup_snapshot_boundary">New captures received after the snapshot starts belong to the next backup.</string>
+    <string name="backup_cloud_warning">The document provider may upload the encrypted file.</string>
+    <string name="backup_passphrase_warning">Use a new passphrase of at least 16 characters. Your phone unlock cannot recover it if you forget it.</string>
+    <string name="backup_last_verified">Last verified backup: %1$s</string>
+    <string name="backup_never_verified">No verified backup yet.</string>
+    <string name="backup_pending_check_unavailable">Can’t check pending captures. No backup was written.</string>
+    <plurals name="backup_pending_count">
+        <item quantity="one">%1$d pending capture. Resolve it before creating a backup.</item>
+        <item quantity="other">%1$d pending captures. Resolve them before creating a backup.</item>
+    </plurals>
+    <string name="backup_resolve_pending">Resolve pending captures</string>
+    <string name="backup_choose_new_file">Choose a new file</string>
+    <string name="backup_destination_selected">New file selected. Enter the backup passphrase to continue.</string>
+    <string name="backup_file_name">Document: %1$s</string>
+    <string name="backup_passphrase">Passphrase</string>
+    <string name="backup_repeat_passphrase">Repeat passphrase</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_preparing">Preparing backup…</string>
+    <string name="backup_writing">Writing encrypted backup…</string>
+    <string name="backup_written_mib">%1$d MiB processed</string>
+    <string name="backup_verifying">Reopening and verifying the backup…</string>
+    <string name="backup_verified">Verified backup</string>
+    <string name="backup_failed">Backup couldn’t be written. Your previous verified backup is unchanged.</string>
+    <string name="backup_cancelled">Backup canceled.</string>
+    <string name="backup_incomplete">The new file may be incomplete. Your previous verified backup is unchanged.</string>
+    <string name="backup_delete_incomplete">Delete the incomplete file</string>
+    <string name="backup_leave_incomplete">Leave the file</string>
+    <string name="backup_incomplete_removed">Incomplete file deleted.</string>
+    <string name="backup_remove_manually">Couldn’t delete the new file. You can remove it from the document provider.</string>
+</resources>

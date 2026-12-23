@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_year">Year %1$s</string>
+    <string name="calendar_pick_year">Choose a year</string>
+    <string name="calendar_year_field">Year</string>
+    <string name="calendar_year_range">Enter a year from 1 to %1$d</string>
+    <string name="calendar_show_grid">Show grid</string>
+    <string name="calendar_show_list">Show list</string>
+    <string name="calendar_filters">Filters</string>
+    <string name="calendar_active_filters">Filters (%1$s)</string>
+    <string name="calendar_filters_unavailable">Filters unavailable</string>
+    <string name="calendar_larger_text_list">List view keeps every date readable at this size.</string>
+    <string name="calendar_loading">Loading this month…</string>
+    <string name="calendar_not_loaded">Could not load this month.</string>
+    <string name="calendar_open_day">Open day</string>
+    <string name="calendar_day_summary">%1$s. %2$s. Morning: %3$s. Midday: %4$s. Evening: %5$s.</string>
+    <string name="calendar_morning">Morning: %1$s</string>
+    <string name="calendar_midday">Midday: %1$s</string>
+    <string name="calendar_evening">Evening: %1$s</string>
+    <string name="calendar_grid_mode">Grid view</string>
+    <string name="calendar_list_mode">List view</string>
+    <string name="calendar_ring_legend">Clockwise: morning, midday, evening. A dot means entries without a mood.</string>
+    <string name="calendar_full_day_notice">This page shows all entries for this date. Filters still apply to the calendar.</string>
+    <string name="calendar_today_selected">Today, selected</string>
+    <string name="calendar_day_selected">Selected</string>
+</resources>

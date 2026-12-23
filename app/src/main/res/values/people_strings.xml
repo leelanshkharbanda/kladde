@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_title">People</string>
+    <string name="people_profile_subtitle">Directory, handles, and activity</string>
+    <string name="people_search_hint">Search name or @handle</string>
+    <string name="people_add">Add person</string>
+    <string name="people_empty_title">No people yet</string>
+    <string name="people_empty_body">Type @ followed by a handle in any entry to link a person, or add one here.</string>
+    <string name="people_no_matches">No people match this search.</string>
+    <plurals name="people_entry_count">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="people_note_count">
+        <item quantity="one">%1$d private note</item>
+        <item quantity="other">%1$d private notes</item>
+    </plurals>
+    <string name="people_edit_title">Edit person</string>
+    <string name="people_handle_label">Handle</string>
+    <string name="people_handle_hint">Letters, numbers, underscores, or single hyphens</string>
+    <string name="people_display_name_label">Display name (optional)</string>
+    <string name="people_error_invalid_handle">Enter a valid handle without spaces or @.</string>
+    <string name="people_error_handle_taken">That handle is already used by another person.</string>
+    <string name="people_open_existing">Open existing profile</string>
+    <string name="people_error_missing">This person is no longer available.</string>
+    <string name="people_error_save">Could not save changes.</string>
+    <string name="people_error_photo">Could not update the photo.</string>
+    <string name="people_choose_photo">Choose photo</string>
+    <string name="people_change_photo">Change photo</string>
+    <string name="people_remove_photo">Remove photo</string>
+    <string name="people_rotate_photo">Rotate 90°</string>
+    <string name="people_crop_zoom">Crop zoom</string>
+    <string name="people_crop_pan_x">Horizontal position</string>
+    <string name="people_crop_pan_y">Vertical position</string>
+    <string name="people_save_photo">Save photo</string>
+    <string name="people_tab_entries">Entries</string>
+    <string name="people_tab_notes">Notes</string>
+    <string name="people_activity_dates">Activity dates</string>
+    <string name="people_activity_empty">No linked entries yet.</string>
+    <string name="people_activity_day_description">%1$s: %2$s</string>
+    <string name="people_filtered_day">Showing %1$s</string>
+    <string name="people_new_post">New post mentioning @%1$s</string>
+    <string name="people_delete">Delete person</string>
+    <string name="people_delete_title">Delete %1$s?</string>
+    <string name="people_delete_body">This removes @%1$s from your people directory and unlinks mentions. Your journal entry text stays intact, and unrelated people are unaffected.</string>
+    <string name="people_delete_links_summary">Linked entries: %1$s. Notes to delete: %2$s.</string>
+    <string name="people_delete_error">Could not delete this person.</string>
+    <string name="people_not_found">This person could not be found.</string>
+    <string name="people_load_error">Could not load this person.</string>
+    <string name="people_mentions_heading">Mentioned people</string>
+</resources>

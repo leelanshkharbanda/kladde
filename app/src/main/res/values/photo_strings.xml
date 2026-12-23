@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_unavailable">Photo unavailable</string>
+    <string name="photo_unavailable_short">Unavailable</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_item_label">Photo %1$d of %2$d</string>
+    <string name="photo_open_preview">Inspect photo %1$d</string>
+    <string name="photo_camera_consent_title">Open phone camera?</string>
+    <string name="photo_camera_consent_body">Your camera app may keep a copy in your gallery. Kladde locks while the camera is open and imports the photo only if you unlock within three minutes of returning.</string>
+    <string name="photo_camera_allow">Open camera</string>
+    <string name="photo_camera_error">Couldn’t open the phone camera. You can still choose photos from your library.</string>
+    <string name="photo_metadata_title">Photo details</string>
+    <string name="photo_metadata_time_message">Use this photo’s capture time (%1$s) for the entry?</string>
+    <string name="photo_metadata_use_time">Use photo date</string>
+    <string name="photo_metadata_keep_time">Keep current date</string>
+    <string name="photo_metadata_place_message">Add this photo’s location to the entry? Coordinates stay only inside your encrypted journal.</string>
+    <string name="photo_metadata_use_place">Use photo location</string>
+    <string name="photo_metadata_skip_place">Don’t add location</string>
+</resources>

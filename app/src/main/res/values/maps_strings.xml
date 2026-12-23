@@ -1,0 +1,36 @@
+<resources>
+    <string name="maps_title_journal">Map</string>
+    <string name="maps_title_month">Map · %1$s</string>
+    <string name="maps_title_day">Map · %1$s</string>
+    <string name="maps_title_entry">Entry location</string>
+    <string name="maps_profile_subtitle">Explore saved places and clusters</string>
+    <string name="maps_loading">Loading saved places…</string>
+    <string name="maps_empty_title">No saved locations</string>
+    <string name="maps_empty_body">Attach a place to any entry to explore your journal by location.</string>
+    <string name="maps_tiles_disabled_banner">Map tiles off · showing saved places offline</string>
+    <string name="maps_tiles_unavailable_banner">Map tiles unavailable · local places remain active</string>
+    <string name="maps_offline_attribution">Offline coordinate grid · local places only</string>
+    <string name="maps_show_list">List view</string>
+    <string name="maps_show_map">Map view</string>
+    <string name="maps_zoom_in">Zoom in</string>
+    <string name="maps_zoom_out">Zoom out</string>
+    <string name="maps_fit_all">Fit all places</string>
+    <string name="maps_fit_short">Fit</string>
+    <string name="maps_kind_entry">Entry</string>
+    <string name="maps_kind_photo">Photo</string>
+    <string name="maps_kind_visit">Visit</string>
+    <string name="maps_open_item">Open</string>
+    <string name="maps_view_on_map">View on map</string>
+    <string name="maps_header_expand">Expand map</string>
+    <string name="maps_header_collapse">Collapse map</string>
+    <string name="maps_picker_title">Select on map</string>
+
+    <plurals name="maps_cluster_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="maps_cluster_description">
+        <item quantity="one">%1$d item at %2$s</item>
+        <item quantity="other">Cluster of %1$d items including %2$s</item>
+    </plurals>
+</resources>

@@ -1,0 +1,33 @@
+<resources>
+    <string name="restore_inspect_title">Comprobar una copia</string>
+    <string name="restore_inspect_body">Verifica una copia cifrada de Kladde en este dispositivo. Tu diario actual no cambiará.</string>
+    <string name="restore_inspect_choose">Elegir un archivo de copia</string>
+    <string name="restore_inspect_validate">Comprobar copia</string>
+    <string name="restore_inspect_reading">Verificando y comprobando la copia…</string>
+    <string name="restore_inspect_verified">Copia verificada. No se ha reemplazado nada.</string>
+    <string name="restore_inspect_auth">Confirma tu identidad en el dispositivo antes de comprobar la copia.</string>
+    <string name="restore_inspect_failed">No se pudo leer la copia. Comprueba la frase de contraseña o elige de nuevo el archivo original.</string>
+    <string name="restore_inspect_invalid">La copia está incompleta o contiene datos no válidos.</string>
+    <string name="restore_inspect_version">Esta versión de la copia no es compatible.</string>
+    <string name="restore_inspect_space">No hay espacio suficiente para comprobar la copia.</string>
+    <plurals name="restore_inspect_entries"><item quantity="one">%1$d entrada</item><item quantity="other">%1$d entradas</item></plurals>
+    <plurals name="restore_inspect_drafts"><item quantity="one">%1$d borrador del diario</item><item quantity="other">%1$d borradores del diario</item></plurals>
+    <plurals name="restore_inspect_people"><item quantity="one">%1$d perfil privado</item><item quantity="other">%1$d perfiles privados</item></plurals>
+    <plurals name="restore_inspect_notes"><item quantity="one">%1$d nota privada</item><item quantity="other">%1$d notas privadas</item></plurals>
+    <plurals name="restore_inspect_tags"><item quantity="one">%1$d etiqueta</item><item quantity="other">%1$d etiquetas</item></plurals>
+    <plurals name="restore_inspect_originals"><item quantity="one">%1$d original adjunto</item><item quantity="other">%1$d originales adjuntos</item></plurals>
+    <string name="restore_install_review">Revisar la restauración</string>
+    <string name="restore_install_confirm_new">Restaurar el diario</string>
+    <string name="restore_install_confirm_replace">Reemplazar el diario</string>
+    <string name="restore_install_confirm_body">No se restauran los permisos de fuentes, los recordatorios activos ni los servicios de red.</string>
+    <string name="restore_install_warning">Se reemplazará todo el diario actual. Se perderán los cambios posteriores a la copia. Puedes hacer una copia nueva primero.</string>
+    <string name="restore_install_backup_first">Hacer una copia primero</string>
+    <string name="restore_install_preparing">Preparando el diario…</string>
+    <string name="restore_install_unchanged">El diario no se ha reemplazado. Resuelve las capturas pendientes y vuelve a comprobar la copia.</string>
+    <string name="restore_install_unlock_to_verify">Desbloquea el diario para terminar de comprobar el reemplazo.</string>
+    <string name="restore_install_check_selection">Vuelve a abrir Kladde para comprobar qué diario está disponible.</string>
+    <string name="restore_install_finished">Diario restaurado</string>
+    <string name="restore_install_rolled_back">No se pudo abrir el diario restaurado. Se conservó tu diario anterior.</string>
+    <string name="restore_install_reenable">Los recordatorios, los servicios de red y las fuentes externas están desactivados. Puedes volver a activarlos en Ajustes.</string>
+    <string name="restore_install_rolled_back_new">No se pudo volver a abrir la copia. No se instaló ningún diario.</string>
+</resources>

@@ -1,0 +1,36 @@
+<resources>
+    <string name="maps_title_journal">Mapa</string>
+    <string name="maps_title_month">Mapa · %1$s</string>
+    <string name="maps_title_day">Mapa · %1$s</string>
+    <string name="maps_title_entry">Ubicación de la entrada</string>
+    <string name="maps_profile_subtitle">Explora lugares guardados y grupos</string>
+    <string name="maps_loading">Cargando lugares guardados…</string>
+    <string name="maps_empty_title">Sin ubicaciones guardadas</string>
+    <string name="maps_empty_body">Añade un lugar a cualquier entrada para explorar tu diario por ubicación.</string>
+    <string name="maps_tiles_disabled_banner">Mosaicos desactivados · lugares guardados sin conexión</string>
+    <string name="maps_tiles_unavailable_banner">Mosaicos no disponibles · los lugares locales siguen activos</string>
+    <string name="maps_offline_attribution">Cuadrícula sin conexión · solo lugares locales</string>
+    <string name="maps_show_list">Vista de lista</string>
+    <string name="maps_show_map">Vista de mapa</string>
+    <string name="maps_zoom_in">Acercar</string>
+    <string name="maps_zoom_out">Alejar</string>
+    <string name="maps_fit_all">Ajustar todos los lugares</string>
+    <string name="maps_fit_short">Ajustar</string>
+    <string name="maps_kind_entry">Entrada</string>
+    <string name="maps_kind_photo">Foto</string>
+    <string name="maps_kind_visit">Visita</string>
+    <string name="maps_open_item">Abrir</string>
+    <string name="maps_view_on_map">Ver en el mapa</string>
+    <string name="maps_header_expand">Ampliar mapa</string>
+    <string name="maps_header_collapse">Contraer mapa</string>
+    <string name="maps_picker_title">Seleccionar en el mapa</string>
+
+    <plurals name="maps_cluster_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <plurals name="maps_cluster_description">
+        <item quantity="one">%1$d elemento en %2$s</item>
+        <item quantity="other">Grupo de %1$d elementos incluido %2$s</item>
+    </plurals>
+</resources>

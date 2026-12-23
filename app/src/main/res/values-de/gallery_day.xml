@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="day_library_photo_count">
+        <item quantity="one">%1$d Mediathekfoto</item>
+        <item quantity="other">%1$d Mediathekfotos</item>
+    </plurals>
+    <string name="day_library_more">Weitere Fotos</string>
+    <string name="day_library_first">Erste Fotos</string>
+    <string name="day_library_open">Foto öffnen</string>
+    <string name="day_library_attach">Kopie anhängen</string>
+    <string name="day_library_attaching">Wird angehängt…</string>
+    <string name="day_library_other_draft">Schließe zuerst deinen Entwurf für den anderen Tag ab.</string>
+</resources>

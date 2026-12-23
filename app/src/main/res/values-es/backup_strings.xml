@@ -1,0 +1,33 @@
+<resources>
+    <string name="backup_title">Copia cifrada</string>
+    <string name="backup_contents">Incluye entradas y borradores guardados, notas privadas, personas, etiquetas y los archivos originales adjuntos. No incluye elementos de bibliotecas externas, credenciales ni permisos.</string>
+    <string name="backup_snapshot_boundary">Las capturas nuevas que lleguen después de iniciar la instantánea se incluirán en la próxima copia.</string>
+    <string name="backup_cloud_warning">El proveedor de documentos puede subir el archivo cifrado.</string>
+    <string name="backup_passphrase_warning">Usa una frase de contraseña nueva de al menos 16 caracteres. El desbloqueo del teléfono no puede recuperarla si la olvidas.</string>
+    <string name="backup_last_verified">Última copia verificada: %1$s</string>
+    <string name="backup_never_verified">Todavía no hay una copia verificada.</string>
+    <string name="backup_pending_check_unavailable">No se pueden comprobar las capturas pendientes. No se ha escrito ninguna copia.</string>
+    <plurals name="backup_pending_count">
+        <item quantity="one">%1$d captura pendiente. Resuélvela antes de crear la copia.</item>
+        <item quantity="other">%1$d capturas pendientes. Resuélvelas antes de crear la copia.</item>
+    </plurals>
+    <string name="backup_resolve_pending">Resolver capturas pendientes</string>
+    <string name="backup_choose_new_file">Elegir un archivo nuevo</string>
+    <string name="backup_destination_selected">Archivo nuevo seleccionado. Introduce la frase de contraseña de la copia.</string>
+    <string name="backup_file_name">Documento: %1$s</string>
+    <string name="backup_passphrase">Frase de contraseña</string>
+    <string name="backup_repeat_passphrase">Repite la frase de contraseña</string>
+    <string name="backup_create">Crear copia</string>
+    <string name="backup_preparing">Preparando la copia…</string>
+    <string name="backup_writing">Escribiendo la copia cifrada…</string>
+    <string name="backup_written_mib">%1$d MiB procesados</string>
+    <string name="backup_verifying">Abriendo y verificando la copia…</string>
+    <string name="backup_verified">Copia verificada</string>
+    <string name="backup_failed">No se pudo escribir la copia. Tu copia verificada anterior no ha cambiado.</string>
+    <string name="backup_cancelled">Copia cancelada.</string>
+    <string name="backup_incomplete">El archivo nuevo puede estar incompleto. Tu copia verificada anterior no ha cambiado.</string>
+    <string name="backup_delete_incomplete">Eliminar el archivo incompleto</string>
+    <string name="backup_leave_incomplete">Conservar el archivo</string>
+    <string name="backup_incomplete_removed">Se ha eliminado el archivo incompleto.</string>
+    <string name="backup_remove_manually">No se pudo eliminar el archivo nuevo. Puedes eliminarlo desde el proveedor de documentos.</string>
+</resources>

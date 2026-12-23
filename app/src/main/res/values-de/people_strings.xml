@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_title">Personen</string>
+    <string name="people_profile_subtitle">Verzeichnis, Handles und Aktivität</string>
+    <string name="people_search_hint">Name oder @Handle suchen</string>
+    <string name="people_add">Person hinzufügen</string>
+    <string name="people_empty_title">Noch keine Personen</string>
+    <string name="people_empty_body">Tippe @ gefolgt von einem Handle in einen Eintrag, um eine Person zu verknüpfen, oder füge hier eine hinzu.</string>
+    <string name="people_no_matches">Keine Person passt zu dieser Suche.</string>
+    <plurals name="people_entry_count">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <plurals name="people_note_count">
+        <item quantity="one">%1$d private Notiz</item>
+        <item quantity="other">%1$d private Notizen</item>
+    </plurals>
+    <string name="people_edit_title">Person bearbeiten</string>
+    <string name="people_handle_label">Handle</string>
+    <string name="people_handle_hint">Buchstaben, Zahlen, Unterstriche oder einzelne Bindestriche</string>
+    <string name="people_display_name_label">Anzeigename (optional)</string>
+    <string name="people_error_invalid_handle">Gib ein gültiges Handle ohne Leerzeichen oder @ ein.</string>
+    <string name="people_error_handle_taken">Dieses Handle wird bereits von einer anderen Person verwendet.</string>
+    <string name="people_open_existing">Vorhandenes Profil öffnen</string>
+    <string name="people_error_missing">Diese Person ist nicht mehr verfügbar.</string>
+    <string name="people_error_save">Änderungen konnten nicht gespeichert werden.</string>
+    <string name="people_error_photo">Das Foto konnte nicht aktualisiert werden.</string>
+    <string name="people_choose_photo">Foto auswählen</string>
+    <string name="people_change_photo">Foto ändern</string>
+    <string name="people_remove_photo">Foto entfernen</string>
+    <string name="people_rotate_photo">Um 90° drehen</string>
+    <string name="people_crop_zoom">Ausschnitt zoomen</string>
+    <string name="people_crop_pan_x">Horizontale Position</string>
+    <string name="people_crop_pan_y">Vertikale Position</string>
+    <string name="people_save_photo">Foto speichern</string>
+    <string name="people_tab_entries">Einträge</string>
+    <string name="people_tab_notes">Notizen</string>
+    <string name="people_activity_dates">Aktivitätstage</string>
+    <string name="people_activity_empty">Noch keine verknüpften Einträge.</string>
+    <string name="people_activity_day_description">%1$s: %2$s</string>
+    <string name="people_filtered_day">Zeige %1$s</string>
+    <string name="people_new_post">Neuer Eintrag mit @%1$s</string>
+    <string name="people_delete">Person löschen</string>
+    <string name="people_delete_title">%1$s löschen?</string>
+    <string name="people_delete_body">Dadurch wird @%1$s aus deinem Personenverzeichnis entfernt und Erwähnungen werden getrennt. Der Text deiner Einträge bleibt erhalten und andere Personen bleiben unverändert.</string>
+    <string name="people_delete_links_summary">Verknüpfte Einträge: %1$s. Zu löschende Notizen: %2$s.</string>
+    <string name="people_delete_error">Diese Person konnte nicht gelöscht werden.</string>
+    <string name="people_not_found">Diese Person wurde nicht gefunden.</string>
+    <string name="people_load_error">Diese Person konnte nicht geladen werden.</string>
+    <string name="people_mentions_heading">Erwähnte Personen</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloudspeech_transcript_heading">Transcripción</string>
+    <string name="cloudspeech_use_cloud">Usar transcripción en la nube</string>
+    <string name="cloudspeech_retry_online">Reintentar transcripción en línea</string>
+    <string name="cloudspeech_transcribe_again">Volver a transcribir en línea</string>
+    <string name="cloudspeech_working">Transcribiendo en línea…</string>
+    <string name="cloudspeech_cancelled">Transcripción en la nube cancelada. Tu grabación sigue disponible.</string>
+    <string name="cloudspeech_offline">Sin conexión. La transcripción en la nube no está disponible y tu grabación sigue disponible localmente.</string>
+    <string name="cloudspeech_confirm_title">¿Transcribir grabación en línea?</string>
+    <string name="cloudspeech_confirm_clip">Grabación seleccionada: Grabación %1$d (%2$s, enviada como %3$s)</string>
+    <string name="cloudspeech_confirm_provider">Proveedor: OpenAI (%1$s · modelo %2$s)</string>
+    <string name="cloudspeech_confirm_warning">Solo se envían por HTTPS esta grabación seleccionada, un nombre de archivo genérico, el modelo, el idioma opcional y tu clave de API. Se aplican tarifas de la API de OpenAI a tu cuenta. Un dispositivo comprometido puede exponer la clave. Kladde la oculta, la conserva en memoria solo durante esta sesión, la borra al bloquear y nunca reintenta automáticamente.</string>
+    <string name="cloudspeech_key_label">Clave de API de OpenAI (solo sesión)</string>
+    <string name="cloudspeech_key_active">La clave de API de sesión está activa y se borrará al bloquear.</string>
+    <string name="cloudspeech_key_change">Cambiar clave</string>
+    <string name="cloudspeech_key_clear">Borrar clave</string>
+    <string name="cloudspeech_confirm_send">Confirmar y transcribir</string>
+    <string name="cloudspeech_error_rejected_key">OpenAI rechazó la clave de API. Verifica tu clave y vuelve a intentarlo. Tu grabación sigue disponible.</string>
+    <string name="cloudspeech_error_rate_limited">OpenAI limitó la frecuencia de solicitudes. Espera y vuelve a intentarlo. Tu grabación sigue disponible.</string>
+    <string name="cloudspeech_error_timeout">Se agotó el tiempo de espera de la transcripción en la nube. Tu grabación sigue disponible.</string>
+    <string name="cloudspeech_error_network">No se pudo conectar con OpenAI. Revisa tu conexión y vuelve a intentarlo. Tu grabación sigue disponible.</string>
+    <string name="cloudspeech_error_provider">Error en la transcripción en la nube. Tu grabación sigue disponible.</string>
+</resources>

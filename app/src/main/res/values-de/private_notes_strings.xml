@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="private_notes_already_editing">Ein anderer Notizentwurf ist offen. Setze ihn zuerst fort.</string>
+    <string name="private_notes_blank">Gib zuerst etwas Text ein.</string>
+    <string name="private_notes_cancel">Abbrechen</string>
+    <string name="private_notes_categories">Kategorien</string>
+    <string name="private_notes_categories_scope">Diese Kategorien gelten für alle privaten Profile.</string>
+    <string name="private_notes_category">Kategorie</string>
+    <string name="private_notes_category_add">Kategorie hinzufügen</string>
+    <string name="private_notes_category_missing">Diese Kategorie gibt es nicht mehr. Wähle eine andere.</string>
+    <string name="private_notes_category_name">Kategoriename</string>
+    <string name="private_notes_category_remove">Kategorie entfernen</string>
+    <string name="private_notes_category_remove_title">%1$s entfernen?</string>
+    <string name="private_notes_category_removed">Kategorie entfernt. Ihre Notizen sind jetzt ohne Kategorie.</string>
+    <string name="private_notes_category_rename">Kategorie umbenennen</string>
+    <string name="private_notes_category_saved">Kategorie gespeichert.</string>
+    <string name="private_notes_category_taken">Eine Kategorie mit diesem Namen gibt es bereits.</string>
+    <string name="private_notes_category_value">Kategorie: %1$s</string>
+    <string name="private_notes_changed_draft">Der gespeicherte Entwurf hat sich geändert. Öffne ihn erneut in den Notizen.</string>
+    <string name="private_notes_changed_note">Diese Notiz wurde vor dem Speichern geändert. Dein Entwurf überschreibt sie nicht.</string>
+    <string name="private_notes_close">Schließen</string>
+    <string name="private_notes_continue">Weiter bearbeiten</string>
+    <string name="private_notes_delete">Notiz löschen</string>
+    <string name="private_notes_delete_copy">Die private Notiz wird unwiderruflich gelöscht.</string>
+    <string name="private_notes_delete_editor">Der gespeicherte Entwurf dieser Notiz wird ebenfalls gelöscht.</string>
+    <string name="private_notes_delete_title">Diese Notiz löschen?</string>
+    <string name="private_notes_deleted">Notiz gelöscht.</string>
+    <string name="private_notes_discard">Entwurf verwerfen</string>
+    <string name="private_notes_edit">Notiz bearbeiten</string>
+    <string name="private_notes_empty">Noch keine privaten Notizen.</string>
+    <string name="private_notes_failed">Die Aktion konnte nicht abgeschlossen werden. Versuche es erneut.</string>
+    <string name="private_notes_impact_changed">Die gespeicherten Angaben haben sich geändert. Prüfe und bestätige erneut.</string>
+    <string name="private_notes_keep">Entwurf behalten</string>
+    <string name="private_notes_leave_copy">Behalte den Entwurf im privaten Tagebuch für später oder verwirf ihn.</string>
+    <string name="private_notes_leave_title">Bearbeitung verlassen?</string>
+    <string name="private_notes_missing">Diese Person oder Notiz ist nicht mehr verfügbar.</string>
+    <string name="private_notes_missing_draft">Dieser gespeicherte Entwurf ist nicht mehr verfügbar.</string>
+    <string name="private_notes_move">Notiz verschieben</string>
+    <string name="private_notes_moved">Notiz verschoben.</string>
+    <string name="private_notes_new">Notiz hinzufügen</string>
+    <string name="private_notes_options">Notizoptionen</string>
+    <string name="private_notes_resume">Entwurf fortsetzen</string>
+    <string name="private_notes_retry">Erneut versuchen</string>
+    <string name="private_notes_save">Speichern</string>
+    <string name="private_notes_saved">Notiz gespeichert.</string>
+    <string name="private_notes_scope">Nur hier sichtbar. Nicht in Einträgen oder in der Suche.</string>
+    <string name="private_notes_select">Auswählen</string>
+    <string name="private_notes_text">Notiztext</string>
+    <string name="private_notes_title">Private Notizen</string>
+    <string name="private_notes_uncategorized">Ohne Kategorie</string>
+    <plurals name="private_notes_category_note_impact">
+        <item quantity="one">%d Notiz wird nach „Ohne Kategorie“ verschoben.</item>
+        <item quantity="other">%d Notizen werden nach „Ohne Kategorie“ verschoben.</item>
+    </plurals>
+    <plurals name="private_notes_category_draft_impact">
+        <item quantity="one">%d gespeicherter Entwurf wird aktualisiert und bleibt erhalten.</item>
+        <item quantity="other">%d gespeicherte Entwürfe werden aktualisiert und bleiben erhalten.</item>
+    </plurals>
+    <string name="private_notes_move_changed">Diese Notiz hat sich geändert. Öffne „Notiz verschieben“ erneut, um die aktuelle Kategorie zu prüfen.</string>
+    <string name="private_notes_person_delete_draft">Der gespeicherte Entwurf für eine private Notiz zu dieser Person wird ebenfalls gelöscht.</string>
+</resources>

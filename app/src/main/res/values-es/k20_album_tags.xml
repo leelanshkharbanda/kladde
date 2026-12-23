@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_tags_library">Etiquetas</string>
+    <string name="album_tags_subtitle">Encuentra los temas que recorren tu diario.</string>
+    <string name="album_tags_search">Buscar etiquetas</string>
+    <string name="album_tags_add">Añadir etiqueta</string>
+    <string name="album_tags_empty">Aún no hay etiquetas</string>
+    <string name="album_tags_empty_help">Escribe # seguido de una palabra en una entrada o elige Etiquetas al escribir.</string>
+    <string name="album_tags_no_matches">No hay etiquetas que coincidan</string>
+    <string name="album_tags_detail">Detalles de etiqueta</string>
+    <string name="album_tags_missing">Esta etiqueta ya no existe</string>
+    <string name="album_tags_missing_help">Vuelve atrás para elegir otra etiqueta. Las entradas originales siguen en tu diario.</string>
+    <string name="album_tags_posts">Entradas del diario</string>
+    <string name="album_tags_all_posts">Todas las fechas</string>
+    <string name="album_tags_write">Escribir con esta etiqueta</string>
+    <string name="album_tags_no_posts">Aún no hay entradas con esta etiqueta.</string>
+    <string name="album_tags_no_posts_day">No hay entradas con esta etiqueta en ese día.</string>
+    <string name="album_tags_newer_posts">Entradas más recientes</string>
+    <string name="album_tags_older_posts">Entradas más antiguas</string>
+    <string name="album_tags_open_post">Abrir entrada</string>
+    <string name="album_tags_post_date_time">%1$s · %2$s</string>
+    <string name="album_tags_back">Atrás</string>
+    <string name="album_tags_unavailable">No se pudieron cargar las etiquetas.</string>
+    <string name="album_tags_retry">Reintentar</string>
+    <string name="album_tags_activity">Actividad</string>
+    <string name="album_tags_period">De %1$s a %2$s</string>
+    <string name="album_tags_prev_month">Retroceder un mes</string>
+    <string name="album_tags_next_month">Avanzar un mes</string>
+    <string name="album_tags_choose_day">Elegir un día</string>
+    <string name="album_tags_cancel">Cancelar</string>
+    <string name="album_tags_manage">Gestionar etiqueta</string>
+    <string name="album_tags_rename">Cambiar nombre</string>
+    <string name="album_tags_change_emoji">Cambiar emoji</string>
+    <string name="album_tags_delete">Quitar etiqueta…</string>
+    <string name="album_tags_name">Nombre de etiqueta</string>
+    <string name="album_tags_emoji">Emoji (opcional)</string>
+    <string name="album_tags_emoji_help">Deja el campo vacío para usar el símbolo de etiqueta.</string>
+    <string name="album_tags_exists">«%1$s» ya está en tu colección.</string>
+    <string name="album_tags_collision">«%1$s» ya existe. No se ha cambiado ninguna etiqueta.</string>
+    <string name="album_tags_invalid_name">Escribe un nombre para esta etiqueta.</string>
+    <string name="album_tags_invalid_emoji">Escribe un solo emoji o deja el campo vacío.</string>
+    <string name="album_tags_not_saved">No se pudo guardar. No se ha cambiado nada.</string>
+    <string name="album_tags_open_existing">Abrir la etiqueta existente</string>
+    <string name="album_tags_save">Guardar</string>
+    <string name="album_tags_delete_title">¿Quitar «%1$s»?</string>
+    <string name="album_tags_delete_failed">No se pudo confirmar la acción. Vuelve a comprobar antes de quitar la etiqueta.</string>
+    <string name="album_tags_delete_changed">Han cambiado las entradas o los borradores afectados. Revisa las nuevas cifras antes de quitar la etiqueta.</string>
+    <string name="album_tags_preserve_text">Solo se eliminan la etiqueta y sus enlaces. El texto original se conserva en las entradas y los borradores.</string>
+    <string name="album_tags_keep">Conservar etiqueta</string>
+    <string name="album_tags_remove_links">Quitar etiqueta</string>
+    <plurals name="album_tags_post_count">
+        <item quantity="one">%d entrada</item>
+        <item quantity="other">%d entradas</item>
+    </plurals>
+    <plurals name="album_tags_days">
+        <item quantity="one">%d día con actividad</item>
+        <item quantity="other">%d días con actividad</item>
+    </plurals>
+    <plurals name="album_tags_delete_posts">
+        <item quantity="one">Quitar la etiqueta de %d entrada.</item>
+        <item quantity="other">Quitar la etiqueta de %d entradas.</item>
+    </plurals>
+    <plurals name="album_tags_delete_drafts">
+        <item quantity="one">Quitar la etiqueta de %d borrador.</item>
+        <item quantity="other">Quitar la etiqueta de %d borradores.</item>
+    </plurals>
+</resources>

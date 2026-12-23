@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_title">Readable export</string>
+    <string name="export_plaintext">This ZIP is not encrypted. The chosen file provider can read or upload it. It cannot restore Kladde.</string>
+    <string name="export_start">Start date (YYYY-MM-DD)</string>
+    <string name="export_end">End date (YYYY-MM-DD)</string>
+    <string name="export_date_error">Enter valid dates. The start must be on or before the end.</string>
+    <string name="export_moods">Include moods</string>
+    <string name="export_attachments">Include attachments</string>
+    <string name="export_related_notes">Include related private notes</string>
+    <string name="export_counts">Entries: %1$d · Private notes: %2$d</string>
+    <string name="export_media_count">Attachments: %1$d · %2$s</string>
+    <string name="export_destination">Destination: %1$s</string>
+    <string name="export_selected_document">Selected document</string>
+    <string name="export_clear_destination">Clear destination</string>
+    <string name="export_choose_file">Choose ZIP destination</string>
+    <string name="export_confirm">Confirm export</string>
+    <string name="export_review_changed">The selection changed. Clear the destination and make a new preview.</string>
+    <string name="export_cancelled">Export canceled. Nothing was written.</string>
+    <string name="export_preview_failed">Could not prepare this export.</string>
+    <string name="export_picker_unavailable">The file picker is not available.</string>
+    <string name="export_written">Export written. This file cannot restore Kladde.</string>
+    <string name="export_incomplete">Export failed. The selected file may be incomplete.</string>
+    <string name="export_write_failed">Could not write the readable archive.</string>
+</resources>

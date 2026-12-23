@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="health_steps_chip">
+        <item quantity="one">%1$s paso</item>
+        <item quantity="other">%1$s pasos</item>
+    </plurals>
+    <plurals name="health_workouts_chip">
+        <item quantity="one">%1$d entrenamiento</item>
+        <item quantity="other">%1$d entrenamientos</item>
+    </plurals>
+    <string name="health_source_label">Health Connect</string>
+    <string name="health_sleep_badge">SU</string>
+    <string name="health_workout_badge">EN</string>
+    <string name="health_woke_up">Despertar</string>
+    <string name="health_slept_duration">Dormido %1$s</string>
+    <string name="health_sleep_unknown">Duración del sueño desconocida</string>
+    <string name="health_sleep_partial">Sueño registrado %1$s · %2$s sin registrar</string>
+    <string name="health_duration_hours_minutes">%1$d h, %2$d min</string>
+    <string name="health_duration_hours">%1$d h</string>
+    <string name="health_duration_minutes">%1$d min</string>
+    <string name="health_time_span">%1$s – %2$s</string>
+    <string name="health_workout_detail">%1$s · %2$s</string>
+    <string name="health_workout_running">Correr</string>
+    <string name="health_workout_walking">Caminar</string>
+    <string name="health_workout_cycling">Ciclismo</string>
+    <string name="health_workout_hiking">Senderismo</string>
+    <string name="health_workout_swimming">Natación</string>
+    <string name="health_workout_strength">Entrenamiento de fuerza</string>
+    <string name="health_workout_yoga">Yoga</string>
+    <string name="health_workout_generic">Entrenamiento</string>
+    <string name="health_provider_unavailable">Health Connect no está disponible en este dispositivo.</string>
+    <string name="health_history_restricted">Los registros de salud de hace más de 30 días requieren un permiso de historial separado en Health Connect.</string>
+    <string name="health_steps_denied">El permiso de pasos está desactivado en Health Connect. Los totales faltantes siguen siendo desconocidos.</string>
+    <string name="health_sleep_denied">El permiso de sueño está desactivado en Health Connect. Los estados de ánimo manuales siguen separados.</string>
+    <string name="health_workouts_denied">El permiso de entrenamientos está desactivado en Health Connect.</string>
+    <string name="health_steps_unavailable">No se pudieron leer los pasos desde Health Connect.</string>
+    <string name="health_sleep_unavailable">No se pudo leer el sueño desde Health Connect.</string>
+    <string name="health_workouts_unavailable">No se pudieron leer los entrenamientos desde Health Connect.</string>
+    <string name="health_open_settings">Abrir Health Connect</string>
+</resources>

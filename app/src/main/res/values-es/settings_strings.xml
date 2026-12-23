@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_welcome_private">Un diario cifrado en este dispositivo. Sin cuenta ni copia automática en la nube.</string>
+    <string name="settings_welcome_backup">Guarda una copia cifrada manual para recuperar tu diario.</string>
+    <string name="settings_restore_unavailable">Esta versión no puede abrir copias de seguridad. Conserva la copia y la contraseña. Tu diario no ha cambiado.</string>
+    <string name="settings_identity_title">¿Cómo quieres firmar tus entradas?</string>
+    <string name="settings_identity_hint">El nombre y la foto son opcionales. Se guardan en tu diario.</string>
+    <string name="settings_display_name">Nombre visible</string>
+    <string name="settings_choose_photo">Elegir foto</string>
+    <string name="settings_change_photo">Cambiar foto</string>
+    <string name="settings_remove_photo">Quitar foto</string>
+    <string name="settings_open_journal">Abrir diario</string>
+    <string name="settings_empty_journal">Tu diario está vacío.</string>
+    <string name="settings_saving">Guardando…</string>
+    <string name="settings_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="settings_photo_failed">No se pudo usar esa foto. Elige otra imagen o continúa sin foto.</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_units">Unidad de temperatura</string>
+    <string name="settings_system">Predeterminado del sistema</string>
+    <string name="settings_light">Claro</string>
+    <string name="settings_dark">Oscuro</string>
+    <string name="settings_writing">Escritura</string>
+    <string name="settings_prompt_mood">Pedir el estado de ánimo al guardar</string>
+    <string name="settings_prompt_tags">Pedir etiquetas al guardar</string>
+    <string name="settings_keyboard">Mostrar atajos de teclado para @ y #</string>
+    <string name="settings_photo_time">Sugerir la fecha y la hora de la foto adjunta</string>
+    <string name="settings_remember_location">Recordar la preferencia para adjuntar la ubicación</string>
+    <string name="settings_save_haptics">Vibrar al guardar una entrada</string>
+    <string name="settings_sources">Fuentes y red</string>
+    <string name="settings_sources_off">Las fuentes automáticas y los servicios en línea están desactivados en esta versión. No necesitas acceso a fotos, al calendario, a datos de salud ni a la ubicación para usar tu diario.</string>
+    <string name="settings_data">Datos</string>
+    <string name="settings_about">Acerca de Kladde</string>
+    <string name="settings_about_local">Sin análisis, cuentas ni copias automáticas. Tu diario se queda aquí a menos que decidas compartirlo, exportarlo o guardarlo en una copia de seguridad.</string>
+    <string name="guard_restore">Restaurar copia de seguridad</string>
+    <string name="guard_profile">Perfil</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_welcome_private">An encrypted journal on this device. No account or automatic cloud copy.</string>
+    <string name="settings_welcome_backup">Keep a manual encrypted backup to recover your journal.</string>
+    <string name="settings_restore_unavailable">Backup files cannot be opened in this build. Keep your backup and passphrase. Your journal was not changed.</string>
+    <string name="settings_identity_title">How should your posts be signed?</string>
+    <string name="settings_identity_hint">A name and a photo are optional. They stay in your journal.</string>
+    <string name="settings_display_name">Display name</string>
+    <string name="settings_choose_photo">Choose photo</string>
+    <string name="settings_change_photo">Change photo</string>
+    <string name="settings_remove_photo">Remove photo</string>
+    <string name="settings_open_journal">Open journal</string>
+    <string name="settings_empty_journal">Your journal is empty.</string>
+    <string name="settings_saving">Saving…</string>
+    <string name="settings_save_failed">Could not save. Try again.</string>
+    <string name="settings_photo_failed">Could not use that photo. Choose a different image or continue without one.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_units">Temperature units</string>
+    <string name="settings_system">System default</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark</string>
+    <string name="settings_english" translatable="false">English</string>
+    <string name="settings_german" translatable="false">Deutsch</string>
+    <string name="settings_spanish" translatable="false">Español</string>
+    <string name="settings_celsius" translatable="false">Celsius (°C)</string>
+    <string name="settings_fahrenheit" translatable="false">Fahrenheit (°F)</string>
+    <string name="settings_writing">Writing</string>
+    <string name="settings_prompt_mood">Ask for a mood when saving</string>
+    <string name="settings_prompt_tags">Ask for tags when saving</string>
+    <string name="settings_keyboard">Show @ and # keyboard shortcuts</string>
+    <string name="settings_photo_time">Suggest the timestamp from the attached photo</string>
+    <string name="settings_remember_location">Remember the attach-location preference</string>
+    <string name="settings_save_haptics">Haptic feedback for taps, selections and saves</string>
+    <string name="settings_sources">Sources and network</string>
+    <string name="settings_sources_off">Automatic sources and online services are off in this build. You do not need photo library, calendar, health, or location access to use your journal.</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version" translatable="false">Kladde %1$s</string>
+    <string name="settings_about_local">No analytics, accounts, or automatic backups. Your journal stays here unless you choose to share, export, or back it up.</string>
+    <string name="guard_restore">Restore backup</string>
+    <string name="guard_profile">Profile</string>
+</resources>

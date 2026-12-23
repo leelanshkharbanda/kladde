@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_select_title">Kalender auswählen</string>
+    <string name="calendar_select_explanation">In der Tagesansicht erscheinen nur Kalender, die du hier auswählst und die in Android sichtbar sind. Standardmäßig ist keiner ausgewählt.</string>
+    <string name="calendar_select_loading">Kalender werden geladen…</string>
+    <string name="calendar_select_empty">Keine sichtbaren Kalender. Du kannst die Auswahl leer lassen.</string>
+    <string name="calendar_select_unnamed">Kalender %1$d</string>
+    <string name="calendar_select_failed">Die Auswahl konnte nicht gespeichert werden. Schließe die Liste und öffne sie erneut.</string>
+    <string name="calendar_select_unavailable">Der Kalenderzugriff ist nicht verfügbar.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloudspeech_transcript_heading">Transcript</string>
+    <string name="cloudspeech_use_cloud">Use cloud transcription</string>
+    <string name="cloudspeech_retry_online">Retry online transcription</string>
+    <string name="cloudspeech_transcribe_again">Transcribe online again</string>
+    <string name="cloudspeech_working">Transcribing online…</string>
+    <string name="cloudspeech_cancelled">Cloud transcription cancelled. Your recording stays playable.</string>
+    <string name="cloudspeech_offline">Offline. Cloud transcription is unavailable, and your recording stays playable locally.</string>
+    <string name="cloudspeech_confirm_title">Transcribe recording online?</string>
+    <string name="cloudspeech_confirm_clip">Selected clip: Recording %1$d (%2$s, sent as %3$s)</string>
+    <string name="cloudspeech_confirm_provider">Provider: OpenAI (%1$s · model %2$s)</string>
+    <string name="cloudspeech_confirm_warning">Only this selected recording, a generic filename, the model, optional language, and your API key are sent over HTTPS. OpenAI API billing applies to your account. A compromised device can expose a client-supplied key. Kladde masks it, keeps it in memory for this session only, clears it on lock, and never retries automatically.</string>
+    <string name="cloudspeech_key_label">OpenAI API key (session only)</string>
+    <string name="cloudspeech_key_active">Session API key is active and cleared on lock.</string>
+    <string name="cloudspeech_key_change">Change key</string>
+    <string name="cloudspeech_key_clear">Clear key</string>
+    <string name="cloudspeech_confirm_send">Confirm and transcribe</string>
+    <string name="cloudspeech_error_rejected_key">OpenAI rejected the API key. Check your key and retry. Your recording stays playable.</string>
+    <string name="cloudspeech_error_rate_limited">OpenAI rate-limited this request. Wait and retry. Your recording stays playable.</string>
+    <string name="cloudspeech_error_timeout">Cloud transcription timed out. Your recording stays playable.</string>
+    <string name="cloudspeech_error_network">Could not reach OpenAI. Check your connection and retry. Your recording stays playable.</string>
+    <string name="cloudspeech_error_provider">Cloud transcription failed. Your recording stays playable.</string>
+</resources>

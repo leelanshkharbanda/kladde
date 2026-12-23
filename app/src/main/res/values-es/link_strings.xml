@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_open_title">¿Abrir %1$s?</string>
+    <string name="link_view_destination">Ver destino</string>
+    <string name="link_open_browser">Abrir en el navegador</string>
+    <string name="link_open_unavailable">Ningún navegador pudo abrir este enlace.</string>
+    <string name="link_preview_title">¿Cargar una vista previa desde %1$s?</string>
+    <string name="link_preview_disclosure">Este sitio puede ver la dirección solicitada, tu dirección IP y la hora de la solicitud. Kladde no envía las cookies ni el texto del diario que rodea al enlace. Puede solicitar una imagen pequeña del mismo sitio.</string>
+    <string name="link_fetch_preview">Cargar vista previa</string>
+    <string name="link_preview_loading">Cargando vista previa…</string>
+    <string name="link_preview_failed">Vista previa no disponible. Aún puedes abrir el enlace.</string>
+</resources>

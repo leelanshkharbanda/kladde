@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_starting">Mikrofon wird gestartet…</string>
+    <string name="voice_recording_time">Aufnahme · %1$s</string>
+    <string name="voice_stop">Stoppen</string>
+    <string name="voice_keep">Sprachnotiz behalten</string>
+    <string name="voice_retry_save">Sprachnotiz erneut speichern</string>
+    <string name="voice_retry_record">Erneut aufnehmen</string>
+    <string name="voice_saving">Sprachnotiz wird gespeichert…</string>
+    <string name="voice_capture_failed">Es wurde keine abspielbare Aufnahme behalten. Dein Entwurf ist unverändert.</string>
+    <string name="voice_interrupted">Die Aufnahme wurde beendet. Du kannst den aufgenommenen Teil abspielen und behalten.</string>
+    <string name="voice_save_failed">Die Sprachnotiz konnte nicht gespeichert werden. Dein Entwurf und gespeicherte Aufnahmen sind unverändert.</string>
+    <string name="voice_microphone_denied">Der Mikrofonzugriff ist aus. Du kannst weiterhin schreiben und gespeicherte Sprachnotizen abspielen.</string>
+    <string name="voice_microphone_ready">Der Mikrofonzugriff ist bereit. Tippe zum Aufnehmen auf das Mikrofon.</string>
+    <string name="voice_play">Sprachnotiz abspielen</string>
+    <string name="voice_pause">Sprachnotiz pausieren</string>
+    <string name="voice_loading">Sprachnotiz wird geöffnet…</string>
+    <string name="voice_retry_play">Wiedergabe wiederholen</string>
+    <string name="voice_remove">Sprachnotiz entfernen</string>
+    <string name="voice_seek">Position in der Sprachnotiz</string>
+    <string name="voice_playback_time">%1$s / %2$s</string>
+    <string name="voice_unavailable">Sprachnotiz ist nicht verfügbar.</string>
+    <string name="voice_search_recording_match">Aufnahme %1$d passt zu deiner Suche.</string>
+</resources>

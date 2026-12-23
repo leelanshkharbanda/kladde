@@ -1,0 +1,15 @@
+<resources>
+    <string name="settings_shortcuts_group">Recordatorios y accesos directos</string>
+    <string name="settings_shortcut_help">Widgets y captura rápida</string>
+    <string name="settings_shortcut_widget">Añade el widget «%1$s» de Kladde desde el selector de widgets de la pantalla de inicio. Las casillas protegidas no muestran texto del diario. Toca una para abrir el diario tras desbloquearlo.</string>
+    <string name="settings_shortcut_launcher">Mantén pulsado el icono de Kladde y elige «%1$s». Para añadir un botón, edita los ajustes rápidos de Android y añade «%1$s».</string>
+    <string name="settings_shortcut_unlock">«%1$s» abre el editor después de desbloquear y conserva cualquier borrador. Si cancelas el desbloqueo, no se crea nada.</string>
+    <string name="settings_online_disclosure">Los servicios en línea opcionales pueden enviar la zona visible del mapa, una fecha y una zona aproximada para el tiempo, un enlace elegido o una grabación seleccionada. Consulta «%1$s» para más detalles.</string>
+    <string name="settings_licenses_credits">Licencias y créditos</string>
+    <string name="settings_provider_credits">Datos del mapa: © colaboradores de OpenStreetMap. Tiempo: Open-Meteo. Transcripción en línea opcional: OpenAI.</string>
+    <string name="settings_notice_geist">Licencia de la fuente Geist</string>
+    <string name="settings_notice_sqlcipher">Licencia de SQLCipher para Android</string>
+    <string name="settings_notice_packaged">Avisos de las bibliotecas incluidas</string>
+    <string name="settings_notice_loading">Cargando el aviso…</string>
+    <string name="settings_notice_missing">Este aviso no está disponible en esta versión.</string>
+</resources>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_tags_library">Tags</string>
+    <string name="album_tags_subtitle">Find the threads that run through your journal.</string>
+    <string name="album_tags_search">Search tags</string>
+    <string name="album_tags_add">Add tag</string>
+    <string name="album_tags_empty">No tags yet</string>
+    <string name="album_tags_empty_help">Type # followed by a word in a post, or choose Tags in the composer.</string>
+    <string name="album_tags_no_matches">No matching tags</string>
+    <string name="album_tags_detail">Tag details</string>
+    <string name="album_tags_missing">This tag is gone</string>
+    <string name="album_tags_missing_help">Go back to pick another tag. The original posts are still in your journal.</string>
+    <string name="album_tags_posts">Journal posts</string>
+    <string name="album_tags_all_posts">All dates</string>
+    <string name="album_tags_write">Write with this tag</string>
+    <string name="album_tags_no_posts">No posts with this tag yet.</string>
+    <string name="album_tags_no_posts_day">No posts with this tag on that day.</string>
+    <string name="album_tags_newer_posts">Newer posts</string>
+    <string name="album_tags_older_posts">Older posts</string>
+    <string name="album_tags_open_post">Open post</string>
+    <string name="album_tags_post_date_time">%1$s · %2$s</string>
+    <string name="album_tags_back">Back</string>
+    <string name="album_tags_unavailable">Tags couldn’t load.</string>
+    <string name="album_tags_retry">Try again</string>
+    <string name="album_tags_activity">Activity</string>
+    <string name="album_tags_period">%1$s to %2$s</string>
+    <string name="album_tags_prev_month">Move back one month</string>
+    <string name="album_tags_next_month">Move forward one month</string>
+    <string name="album_tags_choose_day">Choose a day</string>
+    <string name="album_tags_cancel">Cancel</string>
+    <string name="album_tags_manage">Manage tag</string>
+    <string name="album_tags_rename">Rename tag</string>
+    <string name="album_tags_change_emoji">Change emoji</string>
+    <string name="album_tags_delete">Remove tag…</string>
+    <string name="album_tags_name">Tag name</string>
+    <string name="album_tags_emoji">Emoji (optional)</string>
+    <string name="album_tags_emoji_help">Leave blank to use the tag symbol.</string>
+    <string name="album_tags_exists">“%1$s” is already in your library.</string>
+    <string name="album_tags_collision">“%1$s” already exists. Neither tag changed.</string>
+    <string name="album_tags_invalid_name">Enter a name for this tag.</string>
+    <string name="album_tags_invalid_emoji">Enter one emoji, or leave this blank.</string>
+    <string name="album_tags_not_saved">Couldn’t save. Nothing changed.</string>
+    <string name="album_tags_open_existing">Open existing tag</string>
+    <string name="album_tags_save">Save</string>
+    <string name="album_tags_delete_title">Remove “%1$s”?</string>
+    <string name="album_tags_delete_failed">Couldn’t confirm removal. Check again before removing the tag.</string>
+    <string name="album_tags_delete_changed">The affected posts or drafts changed. Review the updated counts before removing.</string>
+    <string name="album_tags_preserve_text">Only the tag and its links are removed. The original text stays in your posts and drafts.</string>
+    <string name="album_tags_keep">Keep tag</string>
+    <string name="album_tags_remove_links">Remove tag</string>
+    <plurals name="album_tags_post_count">
+        <item quantity="one">%d post</item>
+        <item quantity="other">%d posts</item>
+    </plurals>
+    <plurals name="album_tags_days">
+        <item quantity="one">%d active day</item>
+        <item quantity="other">%d active days</item>
+    </plurals>
+    <plurals name="album_tags_delete_posts">
+        <item quantity="one">Remove the tag from %d post.</item>
+        <item quantity="other">Remove the tag from %d posts.</item>
+    </plurals>
+    <plurals name="album_tags_delete_drafts">
+        <item quantity="one">Remove the tag from %d draft.</item>
+        <item quantity="other">Remove the tag from %d drafts.</item>
+    </plurals>
+</resources>

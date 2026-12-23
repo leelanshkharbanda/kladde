@@ -1,0 +1,31 @@
+<resources>
+    <string name="speech_queued">Transcript queued</string>
+    <string name="speech_working">Transcribing on your device…</string>
+    <string name="speech_ready">Transcript ready</string>
+    <string name="speech_checking">Checking for an offline model…</string>
+    <string name="speech_recording_unavailable">This recording is unavailable.</string>
+    <string name="speech_model_needed">This offline language model is not installed (about %1$d MB).</string>
+    <string name="speech_model_unavailable">The offline model could not be opened.</string>
+    <string name="speech_language_unavailable">This language is not supported for local transcription.</string>
+    <string name="speech_another_working">A different recording is being transcribed.</string>
+    <string name="speech_interrupted">Transcription was interrupted.</string>
+    <string name="speech_cancelled">Transcription canceled.</string>
+    <string name="speech_input_unsupported">This recording format is not supported.</string>
+    <string name="speech_no_words">No speech was recognized.</string>
+    <string name="speech_timed_out">Transcription timed out.</string>
+    <string name="speech_failed">This recording could not be transcribed.</string>
+    <string name="speech_not_started">No transcript yet.</string>
+    <string name="speech_english">English</string>
+    <string name="speech_german">German</string>
+    <string name="speech_manage_model">Get offline model</string>
+    <string name="speech_retry">Retry transcription</string>
+    <string name="speech_generate">Transcribe on device</string>
+    <string name="speech_model_consent_title">Install the %1$s offline model?</string>
+    <string name="speech_model_consent_body">The archive is about %1$d MB. Open the official download or choose the model file you already have. Recordings stay on your device.</string>
+    <string name="speech_zip_mismatch">This ZIP does not match the approved model.</string>
+    <string name="speech_model_storage_unavailable">Model storage is unavailable.</string>
+    <string name="speech_model_installing">Checking and installing…</string>
+    <string name="speech_model_select_zip">Choose model ZIP</string>
+    <string name="speech_model_open_download">Open official download</string>
+    <string name="speech_browser_unavailable">No browser is available to open the download.</string>
+</resources>

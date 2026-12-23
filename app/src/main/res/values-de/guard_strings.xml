@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_start">Tagebuch starten</string>
+    <string name="guard_auth_cancelled">Entsperren abgebrochen. Dein Tagebuch bleibt gesperrt.</string>
+    <string name="guard_auth_failed">Die Authentifizierung ist fehlgeschlagen. Versuche es erneut.</string>
+    <string name="guard_recovery">Tagebuch wiederherstellen</string>
+    <string name="guard_require_credential">Richte in den Android-Einstellungen eine Displaysperre ein. Deine Tagebuchdateien bleiben unverändert.</string>
+    <string name="guard_auth_unavailable">Die Android-Authentifizierung ist nicht verfügbar. Versuche es erneut.</string>
+    <string name="guard_key_unavailable">Android kann den Geräteschlüssel nicht mehr öffnen. Deine Tagebuchdateien bleiben unverändert.</string>
+    <string name="guard_open_failed">Kladde konnte das Tagebuch nicht öffnen. Deine Tagebuchdateien wurden nicht ersetzt.</string>
+    <string name="guard_security_settings">Sicherheitseinstellungen des Geräts öffnen</string>
+    <string name="guard_settings">Einstellungen</string>
+    <string name="guard_privacy">Datenschutz</string>
+    <string name="guard_lock_now">Jetzt sperren</string>
+    <string name="guard_lock_interval">Zeit bis zur automatischen Sperre</string>
+    <string name="guard_immediate">Sofort</string>
+    <string name="guard_thirty_seconds">30 Sekunden</string>
+    <string name="guard_one_minute">1 Minute</string>
+    <string name="guard_five_minutes">5 Minuten</string>
+    <string name="guard_block_screenshots">Screenshots blockieren</string>
+    <string name="guard_recents_private">In der Übersicht der letzten Apps erscheint dein Tagebuch nie. Die Daten bleiben auf diesem Gerät, bis du sie teilst oder exportierst.</string>
+    <string name="guard_composer">Neuer Eintrag</string>
+    <string name="guard_entry">Tagebucheintrag</string>
+    <string name="guard_day">Tag im Tagebuch</string>
+    <string name="guard_database_update">Aktualisiere Kladde, bevor du dieses Tagebuch öffnest. Deine Dateien bleiben unverändert.</string>
+    <string name="guard_destination_unavailable">Diese Tagebuchansicht ist in dieser Version nicht verfügbar.</string>
+</resources>

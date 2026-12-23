@@ -1,0 +1,36 @@
+<resources>
+    <string name="maps_title_journal">Karte</string>
+    <string name="maps_title_month">Karte · %1$s</string>
+    <string name="maps_title_day">Karte · %1$s</string>
+    <string name="maps_title_entry">Eintragsort</string>
+    <string name="maps_profile_subtitle">Gespeicherte Orte und Cluster erkunden</string>
+    <string name="maps_loading">Gespeicherte Orte werden geladen…</string>
+    <string name="maps_empty_title">Keine gespeicherten Orte</string>
+    <string name="maps_empty_body">Füge einem Eintrag einen Ort hinzu, um dein Tagebuch nach Orten zu erkunden.</string>
+    <string name="maps_tiles_disabled_banner">Kartenkacheln aus · gespeicherte Orte offline sichtbar</string>
+    <string name="maps_tiles_unavailable_banner">Kartenkacheln nicht verfügbar · lokale Orte bleiben aktiv</string>
+    <string name="maps_offline_attribution">Offline-Koordinatenraster · nur lokale Orte</string>
+    <string name="maps_show_list">Listenansicht</string>
+    <string name="maps_show_map">Kartenansicht</string>
+    <string name="maps_zoom_in">Vergrößern</string>
+    <string name="maps_zoom_out">Verkleinern</string>
+    <string name="maps_fit_all">Alle Orte einpassen</string>
+    <string name="maps_fit_short">Einpassen</string>
+    <string name="maps_kind_entry">Eintrag</string>
+    <string name="maps_kind_photo">Foto</string>
+    <string name="maps_kind_visit">Besuch</string>
+    <string name="maps_open_item">Öffnen</string>
+    <string name="maps_view_on_map">Auf Karte ansehen</string>
+    <string name="maps_header_expand">Karte vergrößern</string>
+    <string name="maps_header_collapse">Karte verkleinern</string>
+    <string name="maps_picker_title">Auf Karte auswählen</string>
+
+    <plurals name="maps_cluster_count">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Elemente</item>
+    </plurals>
+    <plurals name="maps_cluster_description">
+        <item quantity="one">%1$d Element bei %2$s</item>
+        <item quantity="other">Cluster aus %1$d Elementen einschließlich %2$s</item>
+    </plurals>
+</resources>

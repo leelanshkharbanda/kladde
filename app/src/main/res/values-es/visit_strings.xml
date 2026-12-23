@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_start">Iniciar visitas pasivas</string>
+    <string name="visit_status_started">Las visitas pasivas están activas. Android solo proporciona ubicaciones cuando están disponibles.</string>
+    <string name="visit_status_battery">Android limita las visitas para ahorrar batería.</string>
+    <string name="visit_status_location">La ubicación de Android no está disponible. No se recopilan visitas.</string>
+    <string name="visit_status_unavailable">El servicio de visitas no pudo completar esta acción.</string>
+    <string name="visit_history_clear">Borrar las visitas guardadas</string>
+    <string name="visit_history_clear_title">¿Borrar las visitas guardadas?</string>
+    <string name="visit_history_clear_detail">Se borrarán las visitas que ya aparecen en el diario. Las entradas y los lugares añadidos a las entradas no cambian. Detén las visitas pasivas para no recopilar nuevas visitas.</string>
+</resources>

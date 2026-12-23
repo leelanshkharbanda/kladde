@@ -1,0 +1,28 @@
+<resources>
+    <string name="mood_detail_daily">Estado de ánimo del día</string>
+    <string name="mood_detail_recorded">Estado de ánimo registrado</string>
+    <string name="mood_detail_result">Resultado del día: %1$s</string>
+    <string name="mood_detail_period_result">%1$s · %2$s</string>
+    <string name="mood_detail_show_math">Cómo se calcula</string>
+    <string name="mood_detail_hide_math">Ocultar cálculo</string>
+    <string name="mood_detail_method">Cada valoración cuenta una vez. Kladde divide la suma entre el número de valoraciones y redondea hacia arriba si el resultado está justo a la mitad.</string>
+    <string name="mood_detail_no_ratings">Ese día no se registraron valoraciones de ánimo.</string>
+    <string name="mood_detail_arithmetic">%1$d ÷ %2$d se redondea a %3$d</string>
+    <string name="mood_detail_contributors">Publicaciones que cuentan</string>
+    <string name="mood_detail_sample">%1$s · %2$s</string>
+    <string name="mood_detail_time_with_zone">%1$s (%2$s)</string>
+    <string name="mood_detail_open_entry">Abrir publicación</string>
+    <string name="mood_detail_morning">Mañana</string>
+    <string name="mood_detail_midday">Mediodía</string>
+    <string name="mood_detail_evening">Tarde y noche</string>
+    <plurals name="mood_detail_posts">
+        <item quantity="one">%d publicación</item>
+        <item quantity="other">%d publicaciones</item>
+    </plurals>
+    <plurals name="mood_detail_ratings">
+        <item quantity="one">%d valoración</item>
+        <item quantity="other">%d valoraciones</item>
+    </plurals>
+    <string name="mood_detail_load_failed">No se pudieron cargar los estados de ánimo.</string>
+    <string name="mood_detail_record_unavailable">Este estado de ánimo ya no pertenece a este día.</string>
+</resources>

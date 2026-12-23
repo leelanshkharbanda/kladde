@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalender</string>
+    <string name="calendar_year">Jahr %1$s</string>
+    <string name="calendar_pick_year">Jahr auswählen</string>
+    <string name="calendar_year_field">Jahr</string>
+    <string name="calendar_year_range">Gib ein Jahr von 1 bis %1$d ein</string>
+    <string name="calendar_show_grid">Raster anzeigen</string>
+    <string name="calendar_show_list">Liste anzeigen</string>
+    <string name="calendar_filters">Filter</string>
+    <string name="calendar_active_filters">Filter (%1$s)</string>
+    <string name="calendar_filters_unavailable">Filter nicht verfügbar</string>
+    <string name="calendar_larger_text_list">Die Listenansicht hält alle Daten bei dieser Größe lesbar.</string>
+    <string name="calendar_loading">Monat wird geladen…</string>
+    <string name="calendar_not_loaded">Dieser Monat konnte nicht geladen werden.</string>
+    <string name="calendar_open_day">Tag öffnen</string>
+    <string name="calendar_day_summary">%1$s. %2$s. Morgen: %3$s. Mittag: %4$s. Abend: %5$s.</string>
+    <string name="calendar_morning">Morgen: %1$s</string>
+    <string name="calendar_midday">Mittag: %1$s</string>
+    <string name="calendar_evening">Abend: %1$s</string>
+    <string name="calendar_grid_mode">Rasteransicht</string>
+    <string name="calendar_list_mode">Listenansicht</string>
+    <string name="calendar_ring_legend">Im Uhrzeigersinn: Morgen, Mittag, Abend. Ein Punkt zeigt Einträge ohne Stimmung.</string>
+    <string name="calendar_full_day_notice">Diese Seite zeigt alle Einträge für dieses Datum. Die Filter gelten weiterhin für den Kalender.</string>
+    <string name="calendar_today_selected">Heute, ausgewählt</string>
+    <string name="calendar_day_selected">Ausgewählt</string>
+</resources>

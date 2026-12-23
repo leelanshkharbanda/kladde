@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="social_reply">Antworten</string>
+    <string name="social_reply_unavailable">Der ursprüngliche Eintrag ist nicht mehr verfügbar.</string>
+    <string name="social_replies">Antworten</string>
+    <string name="social_original_entry">Ursprünglicher Eintrag</string>
+    <string name="social_entry_without_text">Eintrag ohne Text</string>
+    <string name="social_bookmark">Lesezeichen setzen</string>
+    <string name="social_remove_bookmark">Lesezeichen entfernen</string>
+    <string name="social_bookmark_failed">Das Lesezeichen konnte nicht geändert werden. Versuche es erneut.</string>
+    <string name="social_thread_failed">Die Antworten konnten nicht geladen werden.</string>
+    <string name="social_bookmarks">Lesezeichen</string>
+    <string name="social_bookmarks_profile_hint">Gespeicherte Einträge</string>
+    <string name="social_bookmarks_empty">Noch keine Lesezeichen</string>
+    <string name="social_bookmarks_empty_hint">Öffne einen Eintrag und setze ein Lesezeichen, damit er hier erscheint.</string>
+    <string name="social_bookmarks_failed">Die Lesezeichen konnten nicht geladen werden.</string>
+    <string name="social_preview_share">Teilen: Vorschau</string>
+    <string name="social_share_unavailable">Dieser Text kann nicht geteilt werden.</string>
+    <string name="social_share_disclosure">Nur der hier angezeigte Text wird geteilt. Empfänger können eine Kopie behalten.</string>
+    <string name="social_preview_photo_share">Foto teilen: Vorschau</string>
+    <string name="social_preview_photo_slot">Foto %1$d zum Teilen ansehen</string>
+    <string name="social_photo_share_preview_description">Ausgewähltes Foto ohne Standortdaten vorbereitet</string>
+    <string name="social_photo_share_unavailable">Dieses Foto kann nicht geteilt werden.</string>
+    <string name="social_photo_share_disclosure">Nur dieses Foto wird ohne Standortdaten geteilt. Empfänger können eine Kopie behalten.</string>
+    <string name="social_android_share_sheet">Android-Teilen-Menü öffnen</string>
+</resources>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="source_title">Permissions and network</string>
+    <string name="source_intro">Optional access is off until you turn it on. Allowing one source never allows another.</string>
+    <string name="source_photos">Library photos</string>
+    <string name="source_photos_detail">Show photos you allow in the day view without copying them. The attachment picker works even when this is off.</string>
+    <string name="source_calendar">Calendar events</string>
+    <string name="source_calendar_detail">Read calendar events without changing them. Your journal still works without access.</string>
+    <string name="source_steps">Health: Steps</string>
+    <string name="source_steps_detail">Read daily step totals from Health Connect. Missing totals stay unknown.</string>
+    <string name="source_sleep">Health: Sleep</string>
+    <string name="source_sleep_detail">Read sleep summaries from Health Connect. Mood stays local and separate.</string>
+    <string name="source_workouts">Health: Workouts</string>
+    <string name="source_workouts_detail">Read workout sessions from Health Connect without changing them.</string>
+    <string name="source_history">Health: Older records</string>
+    <string name="source_history_detail">Allow older records only for health sources you enable separately. Without it, older days may have no health data.</string>
+    <string name="source_visits">Place history</string>
+    <string name="source_visits_detail">Allow optional low-power visit detection. It can use background location and extra battery. Turning it off keeps saved visits. You can always enter a place manually.</string>
+    <string name="source_maps">Online maps</string>
+    <string name="source_maps_detail">OpenStreetMap (tile.openstreetmap.org) can infer the visible area and zoom from tile requests and see your IP address and request time. Its public tile service is free within its usage policy. Saved places still work offline.</string>
+    <string name="source_weather">Weather</string>
+    <string name="source_weather_detail">After you ask, Open-Meteo (archive-api.open-meteo.com and api.open-meteo.com) receives only the selected date and coarse area (rounded to 0.25°). It does not receive your time zone, route, exact time or people. It may keep server logs containing coordinates for up to 90 days. Free noncommercial access is subject to its terms. Local results are memory-only and cleared when turned off or locked.</string>
+    <string name="source_links">Link previews</string>
+    <string name="source_links_detail">The linked website can see the requested address and your IP. Its own privacy terms apply. Confirm each URL. Turning this off keeps links usable.</string>
+    <string name="source_cloud">Cloud transcription</string>
+    <string name="source_cloud_detail">OpenAI (api.openai.com/v1/audio/transcriptions) can receive a confirmed clip, the model, language and your API key. API charges may apply. A compromised device may expose the key. Kladde masks it, keeps it for the session only and clears it on lock. Confirm every upload. No automatic cloud retry.</string>
+    <string name="source_off">Off</string>
+    <string name="source_requesting">Waiting for Android</string>
+    <string name="source_selected">Selected photos</string>
+    <string name="source_all_photos">All photos</string>
+    <string name="source_foreground">Foreground only</string>
+    <string name="source_background">Foreground and background allowed</string>
+    <string name="source_allowed">Access allowed</string>
+    <string name="source_network_allowed">Allowed when used</string>
+    <string name="source_offline">Offline</string>
+    <string name="source_unavailable">Access unavailable</string>
+    <string name="source_revoked">Access withdrawn</string>
+    <string name="source_reselect">Select photos again</string>
+    <string name="source_settings">Open settings</string>
+    <string name="source_stop_visits">Stop recording places</string>
+    <string name="source_enable">Allow this source</string>
+    <string name="source_privacy">Provider privacy and terms</string>
+    <string name="source_open_failed">Could not open Android permission controls.</string>
+    <string name="source_background_detail">To allow recording in the background, use the location permission screen and choose the option to always allow it. You can leave access limited to the foreground.</string>
+    <string name="source_health_privacy_title">Health Connect privacy</string>
+    <string name="source_health_privacy">Kladde can read steps, sleep and workouts only when both the relevant switch and Android permission are on. Older records need separate access. Kladde does not write health data, read it in the background or send it over the network. To remove access, turn off a source in Kladde or withdraw permission in Android.</string>
+</resources>

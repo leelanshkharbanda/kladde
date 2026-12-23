@@ -1,0 +1,178 @@
+package com.kladde.app.detail
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kladde.app.R
+import com.kladde.app.composer.ComposerController
+import com.kladde.app.composer.ComposerDraftStore
+import com.kladde.app.database.EntryEntity
+import com.kladde.app.database.KladdeDatabase
+import com.kladde.app.design.KladdeTheme
+import com.kladde.app.entries.DraftId
+import com.kladde.app.entries.DraftPayload
+import com.kladde.app.entries.DraftSlot
+import com.kladde.app.entries.DraftStamp
+import com.kladde.app.entries.EntriesRepository
+import com.kladde.app.entries.EntryMoment
+import com.kladde.app.entries.JournalDraft
+import com.kladde.app.entries.PublishResult
+import com.kladde.app.settings.PortablePreferences
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class EntryEditScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun editReviewUsesTheSavedRecordAndOnlyExplicitCopyReturnsTheNewId() = withEditor { store, saved, closed ->
+        compose.onNodeWithText(label(R.string.detail_edit)).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.detail_save_as_new)).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.detail_save_changes)).performClick()
+
+        compose.onNodeWithText(label(R.string.detail_review_changes)).assertIsEnabled().performClick()
+        compose.onNodeWithText(label(R.string.detail_saved_version), useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.detail_edit_version), useUnmergedTree = true).assertIsDisplayed()
+        compose.waitUntil(8_000) {
+            compose.onAllNodesWithText(ORIGINAL, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(ORIGINAL, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.action_done)).performClick()
+        compose.onNodeWithText(label(R.string.detail_saved_version), useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(store.initial.stamp), store.normalRequests)
+            assertEquals(emptyList<DraftStamp>(), store.copyRequests)
+            assertEquals(emptyList<String>(), saved)
+        }
+
+        compose.onNodeWithText(label(R.string.detail_save_as_new)).performClick()
+        compose.waitUntil(8_000) { compose.runOnIdle { saved.isNotEmpty() } }
+        compose.runOnIdle {
+            assertEquals(listOf(store.initial.stamp), store.copyRequests)
+            assertEquals(listOf(COPY_ID), saved)
+            assertEquals(emptyList<Unit>(), closed)
+        }
+    }
+
+    @Test
+    fun cancelEditingClosesOnlyAfterTheRealDiscardConfirmation() = withEditor { store, saved, closed ->
+        compose.onNodeWithText(label(R.string.action_cancel)).performClick()
+        compose.runOnIdle {
+            assertEquals(emptyList<DraftId>(), store.discardRequests)
+            assertEquals(emptyList<Unit>(), closed)
+        }
+        compose.onNode(hasText(label(R.string.composer_discard)) and hasClickAction()).performClick()
+        compose.waitUntil(8_000) { compose.runOnIdle { closed.isNotEmpty() } }
+        compose.runOnIdle {
+            assertEquals(listOf(store.initial.stamp.id), store.discardRequests)
+            assertEquals(listOf(Unit), closed)
+            assertEquals(emptyList<String>(), saved)
+        }
+    }
+
+    private fun withEditor(
+        verify: (FixtureStore, List<String>, List<Unit>) -> Unit,
+    ) {
+        val database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java).build()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val visible = mutableStateOf(true)
+        try {
+            val instant = Instant.parse("2026-12-17T17:00:00Z")
+            val moment = EntryMoment.fromInstant(instant, ZoneOffset.UTC)
+            val timestamp = instant.toEpochMilli()
+            runBlocking {
+                database.entryDao().insert(
+                    EntryEntity(
+                        ENTRY_ID, ORIGINAL, moment.occurredMs, moment.zoneId, moment.offsetSec, moment.localDay, moment.minute,
+                        revision = SAVED_REVISION, createdMs = timestamp, updatedMs = timestamp,
+                    ),
+                )
+            }
+            val store = FixtureStore(
+                JournalDraft(DraftStamp(DraftId("synthetic-edit"), 2, emptyList()), DraftPayload(moment, body = "My revised version.")),
+            )
+            val controller = ComposerController(store, scope)
+            val entries = EntriesRepository(database)
+            runBlocking {
+                val observed = withTimeout(8_000) { entries.observeEntry(ENTRY_ID).first() }
+                assertEquals(ORIGINAL, observed?.body)
+                assertEquals(SAVED_REVISION, observed?.revision)
+            }
+            val saved = mutableListOf<String>()
+            val closed = mutableListOf<Unit>()
+            compose.setContent {
+                KladdeTheme(reducedMotion = true) {
+                    if (visible.value) EntryEditScreen(
+                        ENTRY_ID, controller, entries, PortablePreferences(),
+                        onClose = { closed += Unit }, onSaved = { saved += it },
+                    )
+                }
+            }
+
+            compose.waitUntil(8_000) { controller.state.value.editable }
+            verify(store, saved, closed)
+        } finally {
+            scope.cancel()
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            database.close()
+        }
+    }
+
+    private class FixtureStore(val initial: JournalDraft) : ComposerDraftStore {
+        override val slot = DraftSlot.Edit(ENTRY_ID)
+        val normalRequests = mutableListOf<DraftStamp>()
+        val copyRequests = mutableListOf<DraftStamp>()
+        val discardRequests = mutableListOf<DraftId>()
+
+        override suspend fun recover() = initial
+        override suspend fun begin(moment: EntryMoment) = initial
+        override suspend fun write(id: DraftId, revision: Int, payload: DraftPayload) =
+            initial.copy(stamp = initial.stamp.copy(revision = revision), payload = payload)
+        override suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>): JournalDraft? = null
+        override suspend fun discard(id: DraftId): Boolean {
+            discardRequests += id
+            return initial.stamp.id == id
+        }
+        override suspend fun publish(stamp: DraftStamp): PublishResult {
+            normalRequests += stamp
+            return PublishResult.EditConflict(ENTRY_ID, SAVED_REVISION)
+        }
+        override suspend fun publishEditAsNew(stamp: DraftStamp): PublishResult {
+            copyRequests += stamp
+            return PublishResult.Published(COPY_ID, initial.payload.moment.localDay)
+        }
+    }
+
+    private fun label(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+
+    private companion object {
+        const val ENTRY_ID = "d4fefccd-7c68-4daa-bc38-bd78e1628727"
+        const val COPY_ID = "cf8ad8e0-3dee-4292-9f04-cbca1b0e377b"
+        const val ORIGINAL = "The saved version stays in the journal."
+        const val SAVED_REVISION = 3
+    }
+}

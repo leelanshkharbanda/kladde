@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_title">Exportación legible</string>
+    <string name="export_plaintext">Este ZIP no está cifrado. El proveedor elegido puede leerlo o subirlo. No sirve para restaurar Kladde.</string>
+    <string name="export_start">Fecha inicial (AAAA-MM-DD)</string>
+    <string name="export_end">Fecha final (AAAA-MM-DD)</string>
+    <string name="export_date_error">Introduce fechas válidas. El inicio debe ser anterior o igual al fin.</string>
+    <string name="export_moods">Incluir estados de ánimo</string>
+    <string name="export_attachments">Incluir archivos adjuntos</string>
+    <string name="export_related_notes">Incluir notas privadas relacionadas</string>
+    <string name="export_counts">Entradas: %1$d · Notas privadas: %2$d</string>
+    <string name="export_media_count">Adjuntos: %1$d · %2$s</string>
+    <string name="export_destination">Destino: %1$s</string>
+    <string name="export_selected_document">Documento elegido</string>
+    <string name="export_clear_destination">Quitar destino</string>
+    <string name="export_choose_file">Elegir destino del ZIP</string>
+    <string name="export_confirm">Confirmar exportación</string>
+    <string name="export_review_changed">La selección ha cambiado. Quita el destino y crea otra vista previa.</string>
+    <string name="export_cancelled">Exportación cancelada. No se escribió nada.</string>
+    <string name="export_preview_failed">No se pudo preparar la exportación.</string>
+    <string name="export_picker_unavailable">El selector de archivos no está disponible.</string>
+    <string name="export_written">Exportación escrita. Este archivo no puede restaurar Kladde.</string>
+    <string name="export_incomplete">Falló la exportación. El archivo elegido podría estar incompleto.</string>
+    <string name="export_write_failed">No se pudo escribir el archivo legible.</string>
+</resources>

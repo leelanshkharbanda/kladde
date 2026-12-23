@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_recent_title">Neueste Einträge</string>
+    <string name="widget_recent_description">Öffne die neuesten Einträge nach dem Entsperren von Kladde.</string>
+    <string name="widget_protected_slot">Geschützt %1$d</string>
+    <string name="shortcut_new_entry_short">Neuer Eintrag</string>
+    <string name="shortcut_new_entry_long">Neuen Tagebucheintrag schreiben</string>
+</resources>

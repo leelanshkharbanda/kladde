@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_starting">Starting microphone…</string>
+    <string name="voice_recording_time">Recording · %1$s</string>
+    <string name="voice_stop">Stop</string>
+    <string name="voice_keep">Keep voice note</string>
+    <string name="voice_retry_save">Retry saving voice note</string>
+    <string name="voice_retry_record">Retry recording</string>
+    <string name="voice_saving">Saving voice note…</string>
+    <string name="voice_capture_failed">No playable recording was kept. Your draft is unchanged.</string>
+    <string name="voice_interrupted">Recording stopped. You can play and keep the part that was recorded.</string>
+    <string name="voice_save_failed">Could not save the voice note. Your draft and saved audio are unchanged.</string>
+    <string name="voice_microphone_denied">Microphone access is off. You can still write and play existing voice notes.</string>
+    <string name="voice_microphone_ready">Microphone access is ready. Tap the microphone to record.</string>
+    <string name="voice_play">Play voice note</string>
+    <string name="voice_pause">Pause voice note</string>
+    <string name="voice_loading">Opening voice note…</string>
+    <string name="voice_retry_play">Retry playback</string>
+    <string name="voice_remove">Remove voice note</string>
+    <string name="voice_seek">Voice note position</string>
+    <string name="voice_playback_time">%1$s / %2$s</string>
+    <string name="voice_unavailable">Voice note is unavailable.</string>
+    <string name="voice_search_recording_match">Recording %1$d matched your search.</string>
+</resources>

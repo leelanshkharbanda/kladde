@@ -1,0 +1,15 @@
+<resources>
+    <string name="settings_shortcuts_group">Reminders and shortcuts</string>
+    <string name="settings_shortcut_help">Widgets and quick capture</string>
+    <string name="settings_shortcut_widget">Add Kladde’s %1$s widget from your launcher’s widget picker. The protected slots do not show journal text. Tap one to open the journal after unlock.</string>
+    <string name="settings_shortcut_launcher">Press and hold the Kladde icon, then choose %1$s. To add a tile, edit Android’s Quick Settings and add %1$s.</string>
+    <string name="settings_shortcut_unlock">%1$s opens the editor after unlock and keeps any existing draft. Canceling unlock creates nothing.</string>
+    <string name="settings_online_disclosure">Optional online services can send the visible map area, a date and coarse area for weather, a chosen link, or a selected recording. See %1$s for details.</string>
+    <string name="settings_licenses_credits">Licenses and credits</string>
+    <string name="settings_provider_credits">Map data: © OpenStreetMap contributors. Weather: Open-Meteo. Optional cloud transcription: OpenAI.</string>
+    <string name="settings_notice_geist">Geist font license</string>
+    <string name="settings_notice_sqlcipher">SQLCipher for Android license</string>
+    <string name="settings_notice_packaged">Packaged library notices</string>
+    <string name="settings_notice_loading">Loading notice…</string>
+    <string name="settings_notice_missing">This notice is not available in this build.</string>
+</resources>

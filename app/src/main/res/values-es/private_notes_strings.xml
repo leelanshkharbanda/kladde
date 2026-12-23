@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="private_notes_already_editing">Ya hay otro borrador abierto. Retómalo primero.</string>
+    <string name="private_notes_blank">Escribe algo primero.</string>
+    <string name="private_notes_cancel">Cancelar</string>
+    <string name="private_notes_categories">Categorías</string>
+    <string name="private_notes_categories_scope">Estas categorías se usan en todos tus perfiles privados.</string>
+    <string name="private_notes_category">Categoría</string>
+    <string name="private_notes_category_add">Añadir categoría</string>
+    <string name="private_notes_category_missing">Esta categoría ya no existe. Elige otra.</string>
+    <string name="private_notes_category_name">Nombre de la categoría</string>
+    <string name="private_notes_category_remove">Quitar categoría</string>
+    <string name="private_notes_category_remove_title">¿Quitar %1$s?</string>
+    <string name="private_notes_category_removed">Categoría eliminada. Sus notas quedaron sin categoría.</string>
+    <string name="private_notes_category_rename">Cambiar nombre</string>
+    <string name="private_notes_category_saved">Categoría guardada.</string>
+    <string name="private_notes_category_taken">Ya existe una categoría con ese nombre.</string>
+    <string name="private_notes_category_value">Categoría: %1$s</string>
+    <string name="private_notes_changed_draft">El borrador guardado cambió. Vuelve a Notas y ábrelo para revisarlo.</string>
+    <string name="private_notes_changed_note">La nota cambió antes de guardar. Tu borrador no la sobrescribirá.</string>
+    <string name="private_notes_close">Cerrar</string>
+    <string name="private_notes_continue">Seguir editando</string>
+    <string name="private_notes_delete">Eliminar nota</string>
+    <string name="private_notes_delete_copy">La nota privada se eliminará. No se puede deshacer.</string>
+    <string name="private_notes_delete_editor">También se eliminará su borrador guardado.</string>
+    <string name="private_notes_delete_title">¿Eliminar esta nota?</string>
+    <string name="private_notes_deleted">Nota eliminada.</string>
+    <string name="private_notes_discard">Descartar borrador</string>
+    <string name="private_notes_edit">Editar nota</string>
+    <string name="private_notes_empty">Todavía no hay notas privadas.</string>
+    <string name="private_notes_failed">No se pudo completar. Inténtalo de nuevo.</string>
+    <string name="private_notes_impact_changed">Los datos guardados cambiaron. Revísalos y confirma otra vez.</string>
+    <string name="private_notes_keep">Conservar borrador</string>
+    <string name="private_notes_leave_copy">Conserva el borrador en tu diario privado para más tarde o descártalo.</string>
+    <string name="private_notes_leave_title">¿Salir de la edición?</string>
+    <string name="private_notes_missing">Esa persona o nota ya no está disponible.</string>
+    <string name="private_notes_missing_draft">Este borrador guardado ya no está disponible.</string>
+    <string name="private_notes_move">Mover nota</string>
+    <string name="private_notes_moved">Nota movida.</string>
+    <string name="private_notes_new">Añadir nota</string>
+    <string name="private_notes_options">Opciones de la nota</string>
+    <string name="private_notes_resume">Retomar borrador</string>
+    <string name="private_notes_retry">Volver a intentar</string>
+    <string name="private_notes_save">Guardar</string>
+    <string name="private_notes_saved">Nota guardada.</string>
+    <string name="private_notes_scope">Solo se ve aquí. No aparece en las entradas ni en la búsqueda.</string>
+    <string name="private_notes_select">Seleccionar</string>
+    <string name="private_notes_text">Texto de la nota</string>
+    <string name="private_notes_title">Notas privadas</string>
+    <string name="private_notes_uncategorized">Sin categoría</string>
+    <plurals name="private_notes_category_note_impact">
+        <item quantity="one">%d nota pasará a Sin categoría.</item>
+        <item quantity="other">%d notas pasarán a Sin categoría.</item>
+    </plurals>
+    <plurals name="private_notes_category_draft_impact">
+        <item quantity="one">Se actualizará y conservará %d borrador.</item>
+        <item quantity="other">Se actualizarán y conservarán %d borradores.</item>
+    </plurals>
+    <string name="private_notes_move_changed">La nota cambió. Vuelve a abrir Mover nota para revisar su categoría actual.</string>
+    <string name="private_notes_person_delete_draft">También se eliminará el borrador de nota privada guardado para esta persona.</string>
+</resources>

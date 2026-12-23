@@ -1,0 +1,327 @@
+package com.kladde.app.search
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import com.kladde.app.R
+import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.DesignIcon
+import com.kladde.app.design.KladdeSecondaryButton
+import com.kladde.app.design.KladdeSpacing
+import com.kladde.app.design.KladdeTheme
+import com.kladde.app.design.moodLabelRes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+
+internal data class SearchActions(
+    val openEntry: (String) -> Unit,
+    val openPerson: (String) -> Unit,
+    val openTag: (String) -> Unit,
+    val openRecording: (entryId: String, mediaId: String) -> Unit,
+    val close: () -> Unit,
+)
+
+private data class SearchRead(val request: SearchRequest, val result: SearchResult? = null, val failed: Boolean = false)
+
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun SearchScreen(
+    repository: SearchRepository,
+    state: SearchUiState,
+    actions: SearchActions,
+    modifier: Modifier = Modifier,
+) {
+    val unlocked by state.unlocked.collectAsState()
+    if (!unlocked) return
+    val colors = KladdeTheme.colors
+    val request by state.requests.collectAsState()
+    val directory = searchDirectoryState(repository)
+    var retry by remember { mutableIntStateOf(0) }
+    val readings = remember(repository, state, retry) {
+        state.requests
+            .debounce { req -> if (req.query.isBlank()) 0L else 150L }
+            .flatMapLatest { requested ->
+            repository.observe(requested).map { SearchRead(requested, it) }
+                .onStart { emit(SearchRead(requested)) }
+                .catch { emit(SearchRead(requested, failed = true)) }
+        }.buffer(Channel.RENDEZVOUS)
+    }
+    val current by readings.collectAsState(initial = SearchRead(request))
+    val read = current.takeIf { it.request == request } ?: SearchRead(request)
+    val result = read.result
+    val requester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var showFilters by remember { mutableStateOf(false) }
+    val close: () -> Unit = { state.leavingSearch(); actions.close() }
+
+    LaunchedEffect(requester, state) {
+        if (state.takeInitialFocus()) {
+            requester.requestFocus()
+            keyboard?.show()
+        }
+    }
+    Box(
+        modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxSize().padding(horizontal = 16.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                val back = stringResource(R.string.action_back)
+                IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = back }) {
+                    DesignGlyph(DesignIcon.Close, size = 19.dp, color = colors.secondaryText)
+                }
+                Text(
+                    stringResource(R.string.search_title),
+                    Modifier.semantics { heading() },
+                    style = KladdeTheme.typography.section, color = colors.mainText,
+                )
+            }
+            SearchField(request.query, state::query, requester, { keyboard?.hide() })
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                KladdeSecondaryButton(
+                    searchFilterLabel(request.filters.activeCount),
+                    { keyboard?.hide(); showFilters = true },
+                )
+                if (request.filters.activeCount > 0) {
+                    TextButton({ state.filters(SearchFilters()) }, Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.search_clear_filters))
+                    }
+                }
+            }
+            SearchAppliedFilters(request.filters, (directory as? SearchDirectoryState.Ready)?.directory, state::filters)
+            if (result !is SearchResult.InvalidQuery && request.query.isNotBlank() && result != null) {
+                DirectoryShortcuts(
+                    request.query, (directory as? SearchDirectoryState.Ready)?.directory,
+                    actions.openPerson, actions.openTag,
+                )
+            }
+            when {
+                read.failed -> Column {
+                    SearchStatus(R.string.search_failed)
+                    KladdeSecondaryButton(stringResource(R.string.action_retry), { retry++ })
+                }
+                result == null -> SearchStatus(R.string.search_loading)
+                result is SearchResult.InvalidQuery -> SearchStatus(searchErrorLabel(result.reason))
+                !result.hasEntries -> SearchStatus(R.string.search_no_entries)
+                result.matches.isEmpty() -> SearchStatus(R.string.search_no_matches)
+                else -> SearchResultList(repository, state, request, result.matches, actions)
+            }
+        }
+    }
+
+    if (showFilters) SearchFilterSheet(request.filters, directory, onApply = {
+        state.filters(it)
+        showFilters = false
+    }, onClose = { showFilters = false })
+}
+
+@Composable
+internal fun searchDirectoryState(repository: SearchRepository): SearchDirectoryState {
+    val directories = remember(repository) {
+        repository.observeDirectory().map<SearchDirectory, SearchDirectoryState> { SearchDirectoryState.Ready(it) }
+            .catch { emit(SearchDirectoryState.Unavailable) }
+    }
+    val current by directories.collectAsState(initial = SearchDirectoryState.Loading)
+    return current
+}
+
+@Composable
+internal fun searchFilterLabel(activeCount: Int): String =
+    if (activeCount == 0) stringResource(R.string.search_filters)
+    else stringResource(R.string.search_active_filters, activeCount)
+
+@Composable
+private fun SearchField(query: String, change: (String) -> Unit, requester: FocusRequester, onSearch: () -> Unit) {
+    val colors = KladdeTheme.colors
+    val label = stringResource(R.string.search_hint)
+    val clear = stringResource(R.string.search_clear_query)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(19.dp),
+        color = colors.raisedPanel,
+        border = BorderStroke(.5.dp, colors.hairline),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 13.dp, end = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DesignGlyph(DesignIcon.Search, size = 17.dp, color = colors.secondaryText)
+            BasicTextField(
+                value = query,
+                onValueChange = change,
+                singleLine = true,
+                cursorBrush = SolidColor(colors.accent),
+                textStyle = KladdeTheme.typography.body.copy(color = colors.mainText),
+                modifier = Modifier.weight(1f).focusRequester(requester).semantics { contentDescription = label },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                decorationBox = { input ->
+                    Box(Modifier.padding(vertical = 10.dp)) {
+                        if (query.isEmpty()) {
+                            Text(label, style = KladdeTheme.typography.body, color = colors.secondaryText)
+                        }
+                        input()
+                    }
+                },
+            )
+            if (query.isNotEmpty()) {
+                IconButton({ change("") }, Modifier.size(48.dp).semantics { contentDescription = clear }) {
+                    DesignGlyph(DesignIcon.Close, size = 16.dp, color = colors.secondaryText)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchStatus(label: Int) {
+    Text(
+        stringResource(label),
+        Modifier.padding(vertical = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        style = KladdeTheme.typography.body,
+        color = KladdeTheme.colors.secondaryText,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DirectoryShortcuts(
+    query: String,
+    directory: SearchDirectory?,
+    onPerson: (String) -> Unit,
+    onTag: (String) -> Unit,
+) {
+    val term = query.trim().trimStart('@', '#')
+    if (directory == null || term.isEmpty()) return
+    val people = remember(term, directory) {
+        directory.people.asSequence().filter { it.label.contains(term, true) || it.detail?.contains(term, true) == true }
+            .take(3).toList()
+    }
+    val tags = remember(term, directory) { directory.tags.asSequence().filter { it.label.contains(term, true) }.take(3).toList() }
+    if (people.isEmpty() && tags.isEmpty()) return
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        people.forEach {
+            TextButton({ onPerson(it.id) }, Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.search_open_person, it.personDisplay()))
+            }
+        }
+        tags.forEach {
+            TextButton({ onTag(it.id) }, Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.search_open_tag, it.label))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchAppliedFilters(filters: SearchFilters, directory: SearchDirectory?, update: (SearchFilters) -> Unit) {
+    if (filters.activeCount == 0) return
+    val people = remember(directory) { directory?.people?.associateBy(SearchFacetOption::id).orEmpty() }
+    val tags = remember(directory) { directory?.tags?.associateBy(SearchFacetOption::id).orEmpty() }
+    FlowRow(
+        Modifier.fillMaxWidth().heightIn(max = 112.dp).verticalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        filters.dates?.let { dates ->
+            val label = when {
+                dates.from != null && dates.through != null -> stringResource(R.string.search_dates_span, dates.from.toString(), dates.through.toString())
+                dates.from != null -> stringResource(R.string.search_from_applied, dates.from.toString())
+                else -> stringResource(R.string.search_through_applied, dates.through.toString())
+            }
+            RemoveSearchChip(label) { update(filters.copy(dates = null)) }
+        }
+        filters.personIds.forEach { id ->
+            RemoveSearchChip(people[id]?.personDisplay() ?: stringResource(R.string.search_people)) { update(filters.copy(personIds = filters.personIds - id)) }
+        }
+        filters.tagIds.forEach { id ->
+            RemoveSearchChip(tags[id]?.label ?: stringResource(R.string.search_tags)) { update(filters.copy(tagIds = filters.tagIds - id)) }
+        }
+        filters.moods.sorted().forEach { mood ->
+            RemoveSearchChip(stringResource(moodLabelRes(mood))) { update(filters.copy(moods = filters.moods - mood)) }
+        }
+        if (filters.bookmarkedOnly) {
+            RemoveSearchChip(stringResource(R.string.search_bookmarks)) { update(filters.copy(bookmarkedOnly = false)) }
+        }
+        filters.media.forEach { kind ->
+            RemoveSearchChip(stringResource(searchMediaLabel(kind))) { update(filters.copy(media = filters.media - kind)) }
+        }
+    }
+}
+
+@Composable
+private fun RemoveSearchChip(label: String, remove: () -> Unit) {
+    val action = stringResource(R.string.search_remove_filter, label)
+    TextButton(remove, Modifier.heightIn(min = 48.dp).semantics { contentDescription = action }) {
+        Text("× $label")
+    }
+}
+
+private fun searchErrorLabel(reason: SearchInputError): Int = when (reason) {
+    SearchInputError.NO_SEARCHABLE_TEXT -> R.string.search_type_words
+    SearchInputError.TEXT_TOO_LONG -> R.string.search_query_long
+    SearchInputError.TOO_MANY_SELECTIONS -> R.string.search_too_many
+}
+
+private fun SearchFacetOption.personDisplay(): String =
+    detail?.takeUnless { it.equals(label, ignoreCase = true) }?.let { "$label (@$it)" } ?: label

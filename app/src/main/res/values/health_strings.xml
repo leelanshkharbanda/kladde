@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="health_steps_chip">
+        <item quantity="one">%1$s step</item>
+        <item quantity="other">%1$s steps</item>
+    </plurals>
+    <plurals name="health_workouts_chip">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <string name="health_source_label">Health Connect</string>
+    <string name="health_sleep_badge">SL</string>
+    <string name="health_workout_badge">WO</string>
+    <string name="health_woke_up">Woke up</string>
+    <string name="health_slept_duration">Slept %1$s</string>
+    <string name="health_sleep_unknown">Sleep duration unknown</string>
+    <string name="health_sleep_partial">Recorded sleep %1$s · %2$s unrecorded</string>
+    <string name="health_duration_hours_minutes">%1$d hr, %2$d min</string>
+    <string name="health_duration_hours">%1$d hr</string>
+    <string name="health_duration_minutes">%1$d min</string>
+    <string name="health_time_span">%1$s – %2$s</string>
+    <string name="health_workout_detail">%1$s · %2$s</string>
+    <string name="health_workout_running">Running</string>
+    <string name="health_workout_walking">Walking</string>
+    <string name="health_workout_cycling">Cycling</string>
+    <string name="health_workout_hiking">Hiking</string>
+    <string name="health_workout_swimming">Swimming</string>
+    <string name="health_workout_strength">Strength training</string>
+    <string name="health_workout_yoga">Yoga</string>
+    <string name="health_workout_generic">Workout</string>
+    <string name="health_provider_unavailable">Health Connect is unavailable on this device.</string>
+    <string name="health_history_restricted">Older health records beyond 30 days require separate history permission in Health Connect.</string>
+    <string name="health_steps_denied">Steps permission is off in Health Connect. Missing totals stay unknown.</string>
+    <string name="health_sleep_denied">Sleep permission is off in Health Connect. Manual moods remain separate.</string>
+    <string name="health_workouts_denied">Workout permission is off in Health Connect.</string>
+    <string name="health_steps_unavailable">Steps could not be read from Health Connect.</string>
+    <string name="health_sleep_unavailable">Sleep could not be read from Health Connect.</string>
+    <string name="health_workouts_unavailable">Workouts could not be read from Health Connect.</string>
+    <string name="health_open_settings">Open Health Connect</string>
+</resources>

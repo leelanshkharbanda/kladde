@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Buscar</string>
+    <string name="search_hint">Buscar en el diario</string>
+    <string name="search_clear_query">Borrar búsqueda</string>
+    <string name="search_filters">Filtros</string>
+    <string name="search_active_filters">Filtros (%1$d)</string>
+    <string name="search_clear_filters">Borrar filtros</string>
+    <string name="search_filter_explanation">Elige cualquier valor de un grupo. Todos los grupos activos deben coincidir.</string>
+    <string name="search_dates">Fechas</string>
+    <string name="search_from_date">Desde (AAAA-MM-DD)</string>
+    <string name="search_through_date">Hasta (AAAA-MM-DD)</string>
+    <string name="search_date_error">Introduce fechas válidas y pon primero la más antigua.</string>
+    <string name="search_dates_span">%1$s a %2$s</string>
+    <string name="search_from_applied">Desde %1$s</string>
+    <string name="search_through_applied">Hasta %1$s</string>
+    <string name="search_people">Personas</string>
+    <string name="search_tags">Etiquetas</string>
+    <string name="search_group_count">%1$s (%2$d)</string>
+    <string name="search_find_choice">Buscar una opción</string>
+    <string name="search_no_choices">No hay opciones que coincidan.</string>
+    <string name="search_directory_unavailable">No se pudieron cargar las opciones.</string>
+    <string name="search_moods">Estados de ánimo</string>
+    <string name="search_media">Archivos adjuntos</string>
+    <string name="search_any_attachment">Cualquier archivo adjunto</string>
+    <string name="search_images">Imágenes</string>
+    <string name="search_audio">Grabaciones</string>
+    <string name="search_bookmarks">Solo entradas guardadas</string>
+    <string name="search_remove_filter">Quitar filtro: %1$s</string>
+    <string name="search_no_entries">Todavía no hay entradas</string>
+    <string name="search_no_matches">Sin coincidencias</string>
+    <string name="search_loading">Buscando en tu diario…</string>
+    <string name="search_failed">La búsqueda no está disponible. Inténtalo de nuevo.</string>
+    <string name="search_type_words">Introduce una letra o un número para buscar.</string>
+    <string name="search_query_long">El texto de búsqueda es demasiado largo.</string>
+    <string name="search_too_many">Selecciona menos personas o etiquetas.</string>
+    <string name="search_open_person">Abrir %1$s</string>
+    <string name="search_open_tag">Abrir etiqueta: %1$s</string>
+    <string name="search_entry_hint">Entrada del diario</string>
+    <string name="search_person_match">Abrir persona coincidente</string>
+    <string name="search_tag_match">Abrir etiqueta coincidente</string>
+    <string name="search_transcript_match">Abrir grabación coincidente</string>
+    <string name="search_recording_removed">La grabación encontrada ya no está adjunta a esta entrada.</string>
+    <string name="search_recording_unavailable">La grabación %1$d coincide. La reproducción aún no está disponible.</string>
+</resources>

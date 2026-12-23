@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Search</string>
+    <string name="search_hint">Search your journal</string>
+    <string name="search_clear_query">Clear search</string>
+    <string name="search_filters">Filters</string>
+    <string name="search_active_filters">Filters (%1$d)</string>
+    <string name="search_clear_filters">Clear filters</string>
+    <string name="search_filter_explanation">Choose any values within a group. Every active group must match.</string>
+    <string name="search_dates">Dates</string>
+    <string name="search_from_date">From (YYYY-MM-DD)</string>
+    <string name="search_through_date">Through (YYYY-MM-DD)</string>
+    <string name="search_date_error">Use a valid date and place the earlier date first.</string>
+    <string name="search_dates_span">%1$s to %2$s</string>
+    <string name="search_from_applied">From %1$s</string>
+    <string name="search_through_applied">Through %1$s</string>
+    <string name="search_people">People</string>
+    <string name="search_tags">Tags</string>
+    <string name="search_group_count">%1$s (%2$d)</string>
+    <string name="search_find_choice">Find a choice</string>
+    <string name="search_no_choices">No choices match.</string>
+    <string name="search_directory_unavailable">The choices could not be loaded.</string>
+    <string name="search_moods">Moods</string>
+    <string name="search_media">Attachments</string>
+    <string name="search_any_attachment">Any attachment</string>
+    <string name="search_images">Images</string>
+    <string name="search_audio">Recordings</string>
+    <string name="search_bookmarks">Only bookmarked entries</string>
+    <string name="search_remove_filter">Remove filter: %1$s</string>
+    <string name="search_no_entries">No entries yet</string>
+    <string name="search_no_matches">No matches</string>
+    <string name="search_loading">Looking in your journal…</string>
+    <string name="search_failed">Search is unavailable. Try again.</string>
+    <string name="search_type_words">Enter a letter or number to search.</string>
+    <string name="search_query_long">Search terms are too long.</string>
+    <string name="search_too_many">Select fewer people or tags.</string>
+    <string name="search_open_person">Open %1$s</string>
+    <string name="search_open_tag">Open tag: %1$s</string>
+    <string name="search_entry_hint">Journal entry</string>
+    <string name="search_person_match">Open matching person</string>
+    <string name="search_tag_match">Open matching tag</string>
+    <string name="search_transcript_match">Open matching recording</string>
+    <string name="search_recording_removed">The matching recording is no longer attached to this entry.</string>
+    <string name="search_recording_unavailable">Recording %1$d matched. Playback is not available yet.</string>
+</resources>

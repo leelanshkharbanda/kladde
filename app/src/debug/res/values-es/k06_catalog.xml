@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="k06_catalog">Catálogo de diseño</string>
+    <string name="k06_profile">Perfil</string>
+    <string name="k06_search">Buscar</string>
+    <string name="k06_calendar">Calendario</string>
+    <string name="k06_add">Añadir</string>
+    <string name="k06_mood">Estado de ánimo</string>
+    <string name="k06_tags">Etiquetas</string>
+    <string name="k06_voice">Grabar voz</string>
+    <string name="k06_sample_entry">Un paseo tranquilo antes de la lluvia.</string>
+    <string name="k06_day_summary">%1$s, 780 pasos, 3 entradas, 6 fotos, 1 evento, 1 entrenamiento, Alex, Lee, Mira</string>
+    <string name="k06_day">%1$d de octubre</string>
+    <string name="k06_day_today">Hoy, %1$d de octubre</string>
+    <string name="k06_empty">Aquí va tu primera línea.</string>
+</resources>

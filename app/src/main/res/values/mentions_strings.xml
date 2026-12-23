@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mentions_suggestions">Mention suggestions</string>
+    <string name="mentions_create">Create private profile @%1$s</string>
+    <string name="mentions_create_hint">Saved only when you post this entry.</string>
+    <string name="mentions_link_name">Link %1$s</string>
+    <string name="mentions_choice_a11y">%1$s, @%2$s</string>
+    <string name="mentions_empty">No matching people yet. Keep typing a handle to create one.</string>
+</resources>

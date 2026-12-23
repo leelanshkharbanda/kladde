@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_unavailable">Foto no disponible</string>
+    <string name="photo_unavailable_short">No disponible</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_item_label">Foto %1$d de %2$d</string>
+    <string name="photo_open_preview">Inspeccionar foto %1$d</string>
+    <string name="photo_camera_consent_title">¿Abrir la cámara del teléfono?</string>
+    <string name="photo_camera_consent_body">La aplicación de cámara puede guardar una copia en tu galería. Kladde se bloquea mientras la cámara está abierta y solo importa la foto si desbloqueas Kladde en los tres minutos siguientes a tu regreso.</string>
+    <string name="photo_camera_allow">Abrir cámara</string>
+    <string name="photo_camera_error">No se pudo abrir la cámara del teléfono. Aún puedes elegir fotos de tu biblioteca.</string>
+    <string name="photo_metadata_title">Detalles de la foto</string>
+    <string name="photo_metadata_time_message">¿Usar la fecha de captura de esta foto (%1$s) para la entrada?</string>
+    <string name="photo_metadata_use_time">Usar fecha de la foto</string>
+    <string name="photo_metadata_keep_time">Mantener fecha actual</string>
+    <string name="photo_metadata_place_message">¿Añadir la ubicación de esta foto a la entrada? Las coordenadas se guardan solo en tu diario cifrado.</string>
+    <string name="photo_metadata_use_place">Usar ubicación de la foto</string>
+    <string name="photo_metadata_skip_place">No añadir ubicación</string>
+</resources>

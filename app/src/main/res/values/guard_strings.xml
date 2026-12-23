@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_start">Start journal</string>
+    <string name="guard_auth_cancelled">Unlock cancelled. Your journal stays locked.</string>
+    <string name="guard_auth_failed">Authentication failed. Try again.</string>
+    <string name="guard_recovery">Journal recovery</string>
+    <string name="guard_require_credential">Set up a screen lock in Android settings. Your journal files are unchanged.</string>
+    <string name="guard_auth_unavailable">Android authentication is unavailable. Try again.</string>
+    <string name="guard_key_unavailable">Android can no longer open the device key. Your journal files are unchanged.</string>
+    <string name="guard_open_failed">Kladde could not open the journal. Your journal files were not replaced.</string>
+    <string name="guard_security_settings">Open device security settings</string>
+    <string name="guard_settings">Settings</string>
+    <string name="guard_privacy">Privacy</string>
+    <string name="guard_lock_now">Lock now</string>
+    <string name="guard_lock_interval">Automatic lock interval</string>
+    <string name="guard_immediate">Immediately</string>
+    <string name="guard_thirty_seconds">30 seconds</string>
+    <string name="guard_one_minute">1 minute</string>
+    <string name="guard_five_minutes">5 minutes</string>
+    <string name="guard_block_screenshots">Block screenshots</string>
+    <string name="guard_recents_private">Recent apps never show your journal. Journal data stays on this device unless you choose to share or export it.</string>
+    <string name="guard_composer">New entry</string>
+    <string name="guard_entry">Journal entry</string>
+    <string name="guard_day">Journal day</string>
+    <string name="guard_database_update">Update Kladde before opening this journal. Your files are unchanged.</string>
+    <string name="guard_destination_unavailable">This journal screen is not available in this build.</string>
+</resources>

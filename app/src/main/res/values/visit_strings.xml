@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_start">Start passive visits</string>
+    <string name="visit_status_started">Passive visits are on. Android supplies locations only when available.</string>
+    <string name="visit_status_battery">Android is limiting visits to save battery.</string>
+    <string name="visit_status_location">Android location is unavailable. No visits are collected.</string>
+    <string name="visit_status_unavailable">The visit service could not complete this action.</string>
+    <string name="visit_history_clear">Clear saved visits</string>
+    <string name="visit_history_clear_title">Clear saved visits?</string>
+    <string name="visit_history_clear_detail">This removes visits already shown in your journal. Entries and places you added to entries stay unchanged. Stop passive visits to stop new visits.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_select_title">Choose calendars</string>
+    <string name="calendar_select_explanation">Day Detail shows only the calendars you choose here that are still visible in Android. Nothing is selected by default.</string>
+    <string name="calendar_select_loading">Loading calendars…</string>
+    <string name="calendar_select_empty">No visible calendars. You can keep your selection empty.</string>
+    <string name="calendar_select_unnamed">Calendar %1$d</string>
+    <string name="calendar_select_failed">Could not save your selection. Close and reopen this list to try again.</string>
+    <string name="calendar_select_unavailable">Calendar access is unavailable.</string>
+</resources>

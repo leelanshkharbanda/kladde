@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="placement_date_step_next">Next: time</string>
+    <string name="placement_time_step_back">Change date</string>
+    <string name="placement_dst_gap">This time does not exist in %1$s because clocks skip forward. Use %2$s instead?</string>
+    <string name="placement_dst_use_adjusted">Use %1$s</string>
+    <string name="placement_place_title">Location</string>
+    <string name="placement_current_location">Use current location</string>
+    <string name="placement_finding_location">Finding current location…</string>
+    <string name="placement_location_denied">Location access is off. You can still enter a label or coordinates manually.</string>
+    <string name="placement_location_unavailable">Current location is unavailable. Check location settings or enter a place manually.</string>
+    <string name="placement_location_approximate">Approximate</string>
+    <string name="placement_location_with_approximate">%1$s (Approximate)</string>
+    <string name="placement_select_on_map">Select on map</string>
+    <string name="placement_map_unavailable">Map selection is not available yet. Enter a label or coordinates manually.</string>
+    <string name="placement_label_field">Place label (optional)</string>
+    <string name="placement_latitude_field">Latitude</string>
+    <string name="placement_longitude_field">Longitude</string>
+    <string name="placement_error_missing_coordinate">Enter both latitude and longitude, or leave both blank.</string>
+    <string name="placement_error_invalid_latitude">Enter a latitude between -90 and 90.</string>
+    <string name="placement_error_invalid_longitude">Enter a longitude between -180 and 180.</string>
+    <string name="placement_error_empty">Enter a label or coordinates, or remove the location.</string>
+    <string name="placement_remove_location">Remove location</string>
+    <string name="placement_remember_location">Remember location preference for new posts</string>
+    <string name="placement_current_place_summary">Current: %1$s</string>
+    <string name="placement_change_location">Location: %1$s</string>
+    <string name="placement_add_location">Add location</string>
+    <string name="placement_entry_date_time">Date and time: %1$s</string>
+    <string name="placement_open_date_time">Edit date and time: %1$s</string>
+    <string name="placement_open_place">Edit location: %1$s</string>
+    <string name="placement_photo_time_without_zone">The photo has no time zone. Use %1$s in %2$s, or keep the current time.</string>
+    <string name="placement_time_hour">Hour</string>
+    <string name="placement_time_minute">Minute</string>
+    <string name="placement_time_am">Before noon (AM)</string>
+    <string name="placement_time_pm">After noon (PM)</string>
+    <string name="placement_time_out_of_range">Enter an hour from 1 to 12 and a minute from 0 to 59.</string>
+</resources>

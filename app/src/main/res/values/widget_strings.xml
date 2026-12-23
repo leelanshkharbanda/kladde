@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_recent_title">Recent entries</string>
+    <string name="widget_recent_description">Open recent entries after unlocking Kladde.</string>
+    <string name="widget_protected_slot">Protected slot %1$d</string>
+    <string name="shortcut_new_entry_short">New entry</string>
+    <string name="shortcut_new_entry_long">Write a new journal entry</string>
+</resources>

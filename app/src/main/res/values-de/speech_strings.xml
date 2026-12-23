@@ -1,0 +1,31 @@
+<resources>
+    <string name="speech_queued">Transkript in Warteschlange</string>
+    <string name="speech_working">Transkription auf deinem Gerät läuft…</string>
+    <string name="speech_ready">Transkript fertig</string>
+    <string name="speech_checking">Suche nach dem Offline-Modell…</string>
+    <string name="speech_recording_unavailable">Diese Aufnahme ist nicht verfügbar.</string>
+    <string name="speech_model_needed">Dieses Offline-Sprachmodell ist nicht installiert (ca. %1$d MB).</string>
+    <string name="speech_model_unavailable">Das Offline-Modell konnte nicht geöffnet werden.</string>
+    <string name="speech_language_unavailable">Diese Sprache wird offline nicht unterstützt.</string>
+    <string name="speech_another_working">Eine andere Aufnahme wird transkribiert.</string>
+    <string name="speech_interrupted">Die Transkription wurde unterbrochen.</string>
+    <string name="speech_cancelled">Transkription abgebrochen.</string>
+    <string name="speech_input_unsupported">Dieses Aufnahmeformat wird nicht unterstützt.</string>
+    <string name="speech_no_words">Es wurde keine Sprache erkannt.</string>
+    <string name="speech_timed_out">Zeitlimit der Transkription erreicht.</string>
+    <string name="speech_failed">Diese Aufnahme konnte nicht transkribiert werden.</string>
+    <string name="speech_not_started">Noch kein Transkript.</string>
+    <string name="speech_english">Englisch</string>
+    <string name="speech_german">Deutsch</string>
+    <string name="speech_manage_model">Offline-Modell holen</string>
+    <string name="speech_retry">Transkription wiederholen</string>
+    <string name="speech_generate">Auf Gerät transkribieren</string>
+    <string name="speech_model_consent_title">Offline-Modell für %1$s installieren?</string>
+    <string name="speech_model_consent_body">Das Archiv ist ca. %1$d MB groß. Öffne den offiziellen Download oder wähle die vorhandene Modelldatei. Aufnahmen bleiben auf deinem Gerät.</string>
+    <string name="speech_zip_mismatch">Diese ZIP-Datei entspricht nicht dem geprüften Modell.</string>
+    <string name="speech_model_storage_unavailable">Der Modellspeicher ist nicht verfügbar.</string>
+    <string name="speech_model_installing">Modell wird geprüft und installiert…</string>
+    <string name="speech_model_select_zip">Modell-ZIP auswählen</string>
+    <string name="speech_model_open_download">Offiziellen Download öffnen</string>
+    <string name="speech_browser_unavailable">Kein Browser für den Download verfügbar.</string>
+</resources>

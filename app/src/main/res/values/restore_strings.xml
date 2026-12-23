@@ -1,0 +1,33 @@
+<resources>
+    <string name="restore_inspect_title">Check a backup</string>
+    <string name="restore_inspect_body">Verify an encrypted Kladde backup on this device. Your current journal will not change.</string>
+    <string name="restore_inspect_choose">Choose a backup file</string>
+    <string name="restore_inspect_validate">Check backup</string>
+    <string name="restore_inspect_reading">Verifying and checking the backup…</string>
+    <string name="restore_inspect_verified">Backup verified. Nothing was replaced.</string>
+    <string name="restore_inspect_auth">Device authentication is required before checking a backup.</string>
+    <string name="restore_inspect_failed">Unable to read this backup. Check the passphrase or choose the original file again.</string>
+    <string name="restore_inspect_invalid">The backup is incomplete or has invalid content.</string>
+    <string name="restore_inspect_version">This backup version is not supported.</string>
+    <string name="restore_inspect_space">Not enough space to check this backup.</string>
+    <plurals name="restore_inspect_entries"><item quantity="one">%1$d entry</item><item quantity="other">%1$d entries</item></plurals>
+    <plurals name="restore_inspect_drafts"><item quantity="one">%1$d journal draft</item><item quantity="other">%1$d journal drafts</item></plurals>
+    <plurals name="restore_inspect_people"><item quantity="one">%1$d private profile</item><item quantity="other">%1$d private profiles</item></plurals>
+    <plurals name="restore_inspect_notes"><item quantity="one">%1$d private note</item><item quantity="other">%1$d private notes</item></plurals>
+    <plurals name="restore_inspect_tags"><item quantity="one">%1$d tag</item><item quantity="other">%1$d tags</item></plurals>
+    <plurals name="restore_inspect_originals"><item quantity="one">%1$d attached original</item><item quantity="other">%1$d attached originals</item></plurals>
+    <string name="restore_install_review">Review restore</string>
+    <string name="restore_install_confirm_new">Restore journal</string>
+    <string name="restore_install_confirm_replace">Replace journal</string>
+    <string name="restore_install_confirm_body">The backup does not bring back source permissions, reminders turned on, or network services.</string>
+    <string name="restore_install_warning">This replaces the entire current journal. Changes newer than this backup will be lost. You can make a new backup first.</string>
+    <string name="restore_install_backup_first">Back up first</string>
+    <string name="restore_install_preparing">Preparing the journal…</string>
+    <string name="restore_install_unchanged">The journal was not replaced. Resolve pending captures, then check the backup again.</string>
+    <string name="restore_install_unlock_to_verify">Unlock the journal to finish checking the replacement.</string>
+    <string name="restore_install_check_selection">Reopen Kladde to check which journal is ready.</string>
+    <string name="restore_install_finished">Journal restored</string>
+    <string name="restore_install_rolled_back">The replacement could not be opened. Your previous journal was kept.</string>
+    <string name="restore_install_reenable">Reminders, network services, and external sources are off. Turn them on again in Settings if you want them.</string>
+    <string name="restore_install_rolled_back_new">The backup could not be reopened. No journal was installed.</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_edit">Eintrag bearbeiten</string>
+    <string name="detail_edit_text">Eintragstext</string>
+    <string name="detail_save_changes">Änderungen speichern</string>
+    <string name="detail_copy">Text kopieren</string>
+    <string name="detail_copy_confirm">Kopieren</string>
+    <string name="detail_copied">Text kopiert</string>
+    <string name="detail_copy_error">Der Text konnte nicht kopiert werden.</string>
+    <string name="detail_clipboard_label">Tagebuchtext</string>
+    <string name="detail_delete">Löschen</string>
+    <string name="detail_delete_title">Eintrag löschen?</string>
+    <string name="detail_delete_warning">Dieser Eintrag wird endgültig gelöscht. Seine Anhänge werden vom Eintrag entfernt.</string>
+    <string name="detail_delete_changed">Der Eintrag oder seine Entwürfe haben sich geändert. Prüfe die Angaben vor dem Löschen.</string>
+    <string name="detail_checking_deletion">Entwürfe werden geprüft…</string>
+    <string name="detail_deleting">Eintrag wird gelöscht…</string>
+    <string name="detail_deleted">Eintrag gelöscht</string>
+    <string name="detail_delete_error">Der Eintrag konnte nicht gelöscht werden. Versuche es erneut.</string>
+    <string name="detail_unavailable">Eintrag nicht verfügbar</string>
+    <string name="detail_load_error">Der Eintrag konnte nicht geöffnet werden.</string>
+    <string name="detail_time_and_zone">%1$s · %2$s</string>
+    <string name="detail_photo_slot">Foto %1$d</string>
+    <string name="detail_audio_slot">Audioanhang %1$d</string>
+    <string name="detail_unavailable_slot">Anhang %1$d nicht verfügbar</string>
+    <string name="detail_edit_conflict">Der gespeicherte Eintrag wurde geändert. Dein Entwurf ist noch vorhanden.</string>
+    <string name="detail_review_changes">Änderungen prüfen</string>
+    <string name="detail_save_as_new">Als neuen Eintrag speichern</string>
+    <string name="detail_saved_version">Gespeicherter Eintrag</string>
+    <string name="detail_edit_version">Dein Entwurf</string>
+    <string name="detail_change_date">Eintragsdatum: %1$s</string>
+    <string name="detail_date_invalid">Die gespeicherte Uhrzeit ist an diesem Datum in der Zeitzone des Eintrags nicht möglich. Wähle ein anderes Datum.</string>
+    <plurals name="detail_deleted_drafts">
+        <item quantity="one">%d zugehöriger Entwurf wird ebenfalls gelöscht.</item>
+        <item quantity="other">%d zugehörige Entwürfe werden ebenfalls gelöscht.</item>
+    </plurals>
+    <plurals name="detail_surviving_replies">
+        <item quantity="one">%d Antwort bleibt als eigener Eintrag erhalten.</item>
+        <item quantity="other">%d Antworten bleiben als eigene Einträge erhalten.</item>
+    </plurals>
+    <string name="detail_choose_edit_offset">Diese Uhrzeit kommt zweimal vor. Wähle die UTC-Abweichung.</string>
+</resources>

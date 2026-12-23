@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="people_title">Personas</string>
+    <string name="people_profile_subtitle">Directorio, identificadores y actividad</string>
+    <string name="people_search_hint">Buscar nombre o @identificador</string>
+    <string name="people_add">Añadir persona</string>
+    <string name="people_empty_title">Aún no hay personas</string>
+    <string name="people_empty_body">Escribe @ seguido de un identificador en una entrada para vincular a una persona, o añádela aquí.</string>
+    <string name="people_no_matches">Ninguna persona coincide con esta búsqueda.</string>
+    <plurals name="people_entry_count">
+        <item quantity="one">%1$d entrada</item>
+        <item quantity="other">%1$d entradas</item>
+    </plurals>
+    <plurals name="people_note_count">
+        <item quantity="one">%1$d nota privada</item>
+        <item quantity="other">%1$d notas privadas</item>
+    </plurals>
+    <string name="people_edit_title">Editar persona</string>
+    <string name="people_handle_label">Identificador</string>
+    <string name="people_handle_hint">Letras, números, guiones bajos o guiones simples</string>
+    <string name="people_display_name_label">Nombre visible (opcional)</string>
+    <string name="people_error_invalid_handle">Introduce un identificador válido sin espacios ni @.</string>
+    <string name="people_error_handle_taken">Ese identificador ya lo usa otra persona.</string>
+    <string name="people_open_existing">Abrir perfil existente</string>
+    <string name="people_error_missing">Esta persona ya no está disponible.</string>
+    <string name="people_error_save">No se pudieron guardar los cambios.</string>
+    <string name="people_error_photo">No se pudo actualizar la foto.</string>
+    <string name="people_choose_photo">Elegir foto</string>
+    <string name="people_change_photo">Cambiar foto</string>
+    <string name="people_remove_photo">Quitar foto</string>
+    <string name="people_rotate_photo">Girar 90°</string>
+    <string name="people_crop_zoom">Zoom del recorte</string>
+    <string name="people_crop_pan_x">Posición horizontal</string>
+    <string name="people_crop_pan_y">Posición vertical</string>
+    <string name="people_save_photo">Guardar foto</string>
+    <string name="people_tab_entries">Entradas</string>
+    <string name="people_tab_notes">Notas</string>
+    <string name="people_activity_dates">Fechas de actividad</string>
+    <string name="people_activity_empty">Aún no hay entradas vinculadas.</string>
+    <string name="people_activity_day_description">%1$s: %2$s</string>
+    <string name="people_filtered_day">Mostrando %1$s</string>
+    <string name="people_new_post">Nueva entrada mencionando a @%1$s</string>
+    <string name="people_delete">Eliminar persona</string>
+    <string name="people_delete_title">¿Eliminar a %1$s?</string>
+    <string name="people_delete_body">Esto quita a @%1$s de tu directorio y desvincula las menciones. El texto de tus entradas permanece intacto y las demás personas no cambian.</string>
+    <string name="people_delete_links_summary">Entradas vinculadas: %1$s. Notas que se eliminarán: %2$s.</string>
+    <string name="people_delete_error">No se pudo eliminar a esta persona.</string>
+    <string name="people_not_found">No se encontró a esta persona.</string>
+    <string name="people_load_error">No se pudo cargar a esta persona.</string>
+    <string name="people_mentions_heading">Personas mencionadas</string>
+</resources>

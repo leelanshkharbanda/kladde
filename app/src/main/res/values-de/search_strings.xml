@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Suche</string>
+    <string name="search_hint">Tagebuch durchsuchen</string>
+    <string name="search_clear_query">Suche leeren</string>
+    <string name="search_filters">Filter</string>
+    <string name="search_active_filters">Filter (%1$d)</string>
+    <string name="search_clear_filters">Filter zurücksetzen</string>
+    <string name="search_filter_explanation">Werte innerhalb einer Gruppe sind Alternativen. Alle aktiven Gruppen müssen passen.</string>
+    <string name="search_dates">Datum</string>
+    <string name="search_from_date">Von (JJJJ-MM-TT)</string>
+    <string name="search_through_date">Bis (JJJJ-MM-TT)</string>
+    <string name="search_date_error">Gib gültige Daten in zeitlicher Reihenfolge ein.</string>
+    <string name="search_dates_span">%1$s bis %2$s</string>
+    <string name="search_from_applied">Ab %1$s</string>
+    <string name="search_through_applied">Bis %1$s</string>
+    <string name="search_people">Personen</string>
+    <string name="search_tags">Schlagwörter</string>
+    <string name="search_group_count">%1$s (%2$d)</string>
+    <string name="search_find_choice">Auswahl suchen</string>
+    <string name="search_no_choices">Keine passenden Optionen.</string>
+    <string name="search_directory_unavailable">Die Optionen konnten nicht geladen werden.</string>
+    <string name="search_moods">Stimmungen</string>
+    <string name="search_media">Anhänge</string>
+    <string name="search_any_attachment">Beliebiger Anhang</string>
+    <string name="search_images">Bilder</string>
+    <string name="search_audio">Aufnahmen</string>
+    <string name="search_bookmarks">Nur Einträge mit Lesezeichen</string>
+    <string name="search_remove_filter">Filter entfernen: %1$s</string>
+    <string name="search_no_entries">Noch keine Einträge</string>
+    <string name="search_no_matches">Keine Treffer</string>
+    <string name="search_loading">Tagebuch wird durchsucht…</string>
+    <string name="search_failed">Die Suche ist nicht verfügbar. Versuche es erneut.</string>
+    <string name="search_type_words">Gib einen Buchstaben oder eine Zahl ein.</string>
+    <string name="search_query_long">Der Suchtext ist zu lang.</string>
+    <string name="search_too_many">Wähle weniger Personen oder Schlagwörter aus.</string>
+    <string name="search_open_person">%1$s öffnen</string>
+    <string name="search_open_tag">Schlagwort öffnen: %1$s</string>
+    <string name="search_entry_hint">Tagebucheintrag</string>
+    <string name="search_person_match">Passende Person öffnen</string>
+    <string name="search_tag_match">Passendes Schlagwort öffnen</string>
+    <string name="search_transcript_match">Passende Aufnahme öffnen</string>
+    <string name="search_recording_removed">Die gefundene Aufnahme ist nicht mehr an diesen Eintrag angehängt.</string>
+    <string name="search_recording_unavailable">Aufnahme %1$d passt zur Suche. Die Wiedergabe ist noch nicht verfügbar.</string>
+</resources>

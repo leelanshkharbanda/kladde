@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_unavailable">Foto nicht verfügbar</string>
+    <string name="photo_unavailable_short">Nicht verfügbar</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_item_label">Foto %1$d von %2$d</string>
+    <string name="photo_open_preview">Foto %1$d ansehen</string>
+    <string name="photo_camera_consent_title">Handykamera öffnen?</string>
+    <string name="photo_camera_consent_body">Die Kamera-App kann eine Kopie in deiner Galerie speichern. Kladde sperrt sich, solange die Kamera geöffnet ist, und importiert das Foto nur, wenn du Kladde innerhalb von drei Minuten nach der Rückkehr entsperrst.</string>
+    <string name="photo_camera_allow">Kamera öffnen</string>
+    <string name="photo_camera_error">Die Handykamera konnte nicht geöffnet werden. Du kannst weiterhin Fotos aus deiner Mediathek auswählen.</string>
+    <string name="photo_metadata_title">Fotodetails</string>
+    <string name="photo_metadata_time_message">Aufnahmezeit dieses Fotos (%1$s) für den Eintrag verwenden?</string>
+    <string name="photo_metadata_use_time">Fotodatum verwenden</string>
+    <string name="photo_metadata_keep_time">Aktuelles Datum behalten</string>
+    <string name="photo_metadata_place_message">Standort dieses Fotos zum Eintrag hinzufügen? Koordinaten bleiben nur in deinem verschlüsselten Tagebuch.</string>
+    <string name="photo_metadata_use_place">Fotostandort verwenden</string>
+    <string name="photo_metadata_skip_place">Keinen Standort hinzufügen</string>
+</resources>

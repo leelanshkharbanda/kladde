@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="profile_activity_posts">
+        <item quantity="one">%d entrada</item>
+        <item quantity="other">%d entradas</item>
+    </plurals>
+    <plurals name="profile_activity_days">
+        <item quantity="one">%d día activo</item>
+        <item quantity="other">%d días activos</item>
+    </plurals>
+    <plurals name="profile_activity_streak">
+        <item quantity="one">Racha actual: %d día</item>
+        <item quantity="other">Racha actual: %d días</item>
+    </plurals>
+    <plurals name="profile_activity_bookmarks">
+        <item quantity="one">%d marcador</item>
+        <item quantity="other">%d marcadores</item>
+    </plurals>
+    <string name="profile_activity_unavailable">La actividad no está disponible.</string>
+    <string name="profile_activity_write_first">Escribe una entrada para ver tu actividad.</string>
+    <string name="profile_statistics">Estadísticas</string>
+    <string name="profile_stats_description">Actividad de escritura mensual</string>
+    <string name="profile_stats_previous">Mes anterior</string>
+    <string name="profile_stats_next">Mes siguiente</string>
+    <string name="profile_stats_frequency">Entradas por fecha</string>
+    <string name="profile_stats_empty_month">No hay entradas este mes.</string>
+    <string name="profile_stats_day_summary">No hubo entradas en las fechas que no se muestran.</string>
+    <string name="profile_stats_mood">Distribución de estados de ánimo</string>
+    <string name="profile_stats_no_moods">No hay estados de ánimo registrados este mes.</string>
+    <string name="profile_stats_no_people">No se mencionaron personas este mes.</string>
+    <string name="profile_stats_no_tags">No se usaron etiquetas este mes.</string>
+    <string name="profile_edit_identity">Editar perfil</string>
+</resources>

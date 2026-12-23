@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mentions_suggestions">Erwähnungsvorschläge</string>
+    <string name="mentions_create">Privates Profil @%1$s erstellen</string>
+    <string name="mentions_create_hint">Wird erst beim Speichern des Eintrags angelegt.</string>
+    <string name="mentions_link_name">%1$s verknüpfen</string>
+    <string name="mentions_choice_a11y">%1$s, @%2$s</string>
+    <string name="mentions_empty">Noch keine passenden Personen. Gib einen Handle ein, um eine zu erstellen.</string>
+</resources>

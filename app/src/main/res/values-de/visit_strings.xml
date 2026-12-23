@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visit_start">Passive Besuche starten</string>
+    <string name="visit_status_started">Passive Besuche sind aktiv. Android liefert Standorte nur, wenn sie verfügbar sind.</string>
+    <string name="visit_status_battery">Android schränkt Besuche ein, um Akku zu sparen.</string>
+    <string name="visit_status_location">Android-Standortdaten sind nicht verfügbar. Es werden keine Besuche erfasst.</string>
+    <string name="visit_status_unavailable">Der Besuchsdienst konnte diese Aktion nicht abschließen.</string>
+    <string name="visit_history_clear">Gespeicherte Besuche löschen</string>
+    <string name="visit_history_clear_title">Gespeicherte Besuche löschen?</string>
+    <string name="visit_history_clear_detail">Die bereits im Tagebuch angezeigten Besuche werden entfernt. Einträge und den Einträgen hinzugefügte Orte bleiben erhalten. Beende passive Besuche, um keine neuen Besuche zu erfassen.</string>
+</resources>

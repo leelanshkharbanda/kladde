@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="placement_date_step_next">Weiter: Uhrzeit</string>
+    <string name="placement_time_step_back">Datum ändern</string>
+    <string name="placement_dst_gap">Diese Uhrzeit gibt es in %1$s nicht, weil die Uhr vorgestellt wird. Stattdessen %2$s verwenden?</string>
+    <string name="placement_dst_use_adjusted">%1$s verwenden</string>
+    <string name="placement_place_title">Ort</string>
+    <string name="placement_current_location">Aktuellen Standort verwenden</string>
+    <string name="placement_finding_location">Aktueller Standort wird ermittelt…</string>
+    <string name="placement_location_denied">Der Standortzugriff ist aus. Du kannst trotzdem eine Bezeichnung oder Koordinaten manuell eingeben.</string>
+    <string name="placement_location_unavailable">Der aktuelle Standort ist nicht verfügbar. Prüfe die Standorteinstellungen oder gib einen Ort manuell ein.</string>
+    <string name="placement_location_approximate">Ungefähr</string>
+    <string name="placement_location_with_approximate">%1$s (Ungefähr)</string>
+    <string name="placement_select_on_map">Auf Karte auswählen</string>
+    <string name="placement_map_unavailable">Die Kartenauswahl ist noch nicht verfügbar. Gib eine Bezeichnung oder Koordinaten manuell ein.</string>
+    <string name="placement_label_field">Ortsbezeichnung (optional)</string>
+    <string name="placement_latitude_field">Breitengrad</string>
+    <string name="placement_longitude_field">Längengrad</string>
+    <string name="placement_error_missing_coordinate">Gib sowohl Breiten- als auch Längengrad ein oder lass beide leer.</string>
+    <string name="placement_error_invalid_latitude">Gib einen Breitengrad zwischen -90 und 90 ein.</string>
+    <string name="placement_error_invalid_longitude">Gib einen Längengrad zwischen -180 und 180 ein.</string>
+    <string name="placement_error_empty">Gib eine Bezeichnung oder Koordinaten ein oder entferne den Ort.</string>
+    <string name="placement_remove_location">Ort entfernen</string>
+    <string name="placement_remember_location">Standort-Einstellung für neue Einträge merken</string>
+    <string name="placement_current_place_summary">Aktuell: %1$s</string>
+    <string name="placement_change_location">Ort: %1$s</string>
+    <string name="placement_add_location">Ort hinzufügen</string>
+    <string name="placement_entry_date_time">Datum und Uhrzeit: %1$s</string>
+    <string name="placement_open_date_time">Datum und Uhrzeit bearbeiten: %1$s</string>
+    <string name="placement_open_place">Ort bearbeiten: %1$s</string>
+    <string name="placement_photo_time_without_zone">Das Foto enthält keine Zeitzone. Verwende %1$s in %2$s oder behalte die aktuelle Uhrzeit.</string>
+    <string name="placement_time_hour">Stunde</string>
+    <string name="placement_time_minute">Minute</string>
+    <string name="placement_time_am">Vormittags (AM)</string>
+    <string name="placement_time_pm">Nachmittags (PM)</string>
+    <string name="placement_time_out_of_range">Gib eine Stunde von 1 bis 12 und eine Minute von 0 bis 59 ein.</string>
+</resources>

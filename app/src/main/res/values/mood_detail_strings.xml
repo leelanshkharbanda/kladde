@@ -1,0 +1,28 @@
+<resources>
+    <string name="mood_detail_daily">Daily mood</string>
+    <string name="mood_detail_recorded">Recorded mood</string>
+    <string name="mood_detail_result">Daily result: %1$s</string>
+    <string name="mood_detail_period_result">%1$s · %2$s</string>
+    <string name="mood_detail_show_math">How it’s calculated</string>
+    <string name="mood_detail_hide_math">Hide calculation</string>
+    <string name="mood_detail_method">Each rating counts once. Kladde divides their sum by the number of ratings and rounds halves up.</string>
+    <string name="mood_detail_no_ratings">There were no mood ratings that day.</string>
+    <string name="mood_detail_arithmetic">%1$d ÷ %2$d rounds to %3$d</string>
+    <string name="mood_detail_contributors">Contributing posts</string>
+    <string name="mood_detail_sample">%1$s · %2$s</string>
+    <string name="mood_detail_time_with_zone">%1$s (%2$s)</string>
+    <string name="mood_detail_open_entry">Open post</string>
+    <string name="mood_detail_morning">Morning</string>
+    <string name="mood_detail_midday">Midday</string>
+    <string name="mood_detail_evening">Evening</string>
+    <plurals name="mood_detail_posts">
+        <item quantity="one">%d post</item>
+        <item quantity="other">%d posts</item>
+    </plurals>
+    <plurals name="mood_detail_ratings">
+        <item quantity="one">%d rating</item>
+        <item quantity="other">%d ratings</item>
+    </plurals>
+    <string name="mood_detail_load_failed">Unable to load moods.</string>
+    <string name="mood_detail_record_unavailable">This mood is no longer on this day.</string>
+</resources>

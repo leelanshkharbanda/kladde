@@ -1,0 +1,33 @@
+<resources>
+    <string name="restore_inspect_title">Sicherung prüfen</string>
+    <string name="restore_inspect_body">Prüfe eine verschlüsselte Kladde-Sicherung auf diesem Gerät. Dein aktuelles Tagebuch bleibt unverändert.</string>
+    <string name="restore_inspect_choose">Sicherungsdatei auswählen</string>
+    <string name="restore_inspect_validate">Sicherung prüfen</string>
+    <string name="restore_inspect_reading">Sicherung wird überprüft…</string>
+    <string name="restore_inspect_verified">Sicherung geprüft. Nichts wurde ersetzt.</string>
+    <string name="restore_inspect_auth">Bestätige zuerst deine Identität auf diesem Gerät.</string>
+    <string name="restore_inspect_failed">Die Sicherung ist nicht lesbar. Prüfe die Passphrase oder wähle die Originaldatei erneut.</string>
+    <string name="restore_inspect_invalid">Die Sicherung ist unvollständig oder enthält ungültige Daten.</string>
+    <string name="restore_inspect_version">Diese Sicherungsversion wird nicht unterstützt.</string>
+    <string name="restore_inspect_space">Zu wenig Speicherplatz, um die Sicherung zu prüfen.</string>
+    <plurals name="restore_inspect_entries"><item quantity="one">%1$d Eintrag</item><item quantity="other">%1$d Einträge</item></plurals>
+    <plurals name="restore_inspect_drafts"><item quantity="one">%1$d Entwurf</item><item quantity="other">%1$d Entwürfe</item></plurals>
+    <plurals name="restore_inspect_people"><item quantity="one">%1$d privates Profil</item><item quantity="other">%1$d private Profile</item></plurals>
+    <plurals name="restore_inspect_notes"><item quantity="one">%1$d private Notiz</item><item quantity="other">%1$d private Notizen</item></plurals>
+    <plurals name="restore_inspect_tags"><item quantity="one">%1$d Schlagwort</item><item quantity="other">%1$d Schlagwörter</item></plurals>
+    <plurals name="restore_inspect_originals"><item quantity="one">%1$d angehängtes Original</item><item quantity="other">%1$d angehängte Originale</item></plurals>
+    <string name="restore_install_review">Wiederherstellung prüfen</string>
+    <string name="restore_install_confirm_new">Journal wiederherstellen</string>
+    <string name="restore_install_confirm_replace">Journal ersetzen</string>
+    <string name="restore_install_confirm_body">Quellenberechtigungen, aktive Erinnerungen und Netzwerkdienste werden nicht wiederhergestellt.</string>
+    <string name="restore_install_warning">Das gesamte bisherige Journal wird ersetzt. Neuere Änderungen gehen verloren. Sie können zuerst eine neue Sicherung erstellen.</string>
+    <string name="restore_install_backup_first">Zuerst sichern</string>
+    <string name="restore_install_preparing">Journal wird vorbereitet…</string>
+    <string name="restore_install_unchanged">Das Journal wurde nicht ersetzt. Klären Sie ausstehende Erfassungen und prüfen Sie die Sicherung erneut.</string>
+    <string name="restore_install_unlock_to_verify">Entsperren Sie das Journal, um die Überprüfung abzuschließen.</string>
+    <string name="restore_install_check_selection">Öffnen Sie Kladde erneut, um zu prüfen, welches Journal bereit ist.</string>
+    <string name="restore_install_finished">Journal wiederhergestellt</string>
+    <string name="restore_install_rolled_back">Das wiederhergestellte Journal konnte nicht geöffnet werden. Ihr bisheriges Journal wurde beibehalten.</string>
+    <string name="restore_install_reenable">Erinnerungen, Netzwerkdienste und externe Quellen sind deaktiviert. Bei Bedarf können Sie sie in den Einstellungen erneut aktivieren.</string>
+    <string name="restore_install_rolled_back_new">Die Sicherung konnte nicht erneut geöffnet werden. Es wurde kein Journal eingerichtet.</string>
+</resources>

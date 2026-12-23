@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_open_title">Open %1$s?</string>
+    <string name="link_view_destination">View destination</string>
+    <string name="link_open_browser">Open in browser</string>
+    <string name="link_open_unavailable">No browser could open this link.</string>
+    <string name="link_preview_title">Fetch a preview from %1$s?</string>
+    <string name="link_preview_disclosure">This site can see the requested address, your IP address, and request time. Kladde sends no surrounding journal text or cookies. It may request a small image from the same site.</string>
+    <string name="link_fetch_preview">Fetch preview</string>
+    <string name="link_preview_loading">Fetching preview…</string>
+    <string name="link_preview_failed">Preview unavailable. You can still open the link.</string>
+</resources>

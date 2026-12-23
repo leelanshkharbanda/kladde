@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mentions_suggestions">Sugerencias de mención</string>
+    <string name="mentions_create">Crear perfil privado @%1$s</string>
+    <string name="mentions_create_hint">Se guarda solo al publicar esta entrada.</string>
+    <string name="mentions_link_name">Vincular %1$s</string>
+    <string name="mentions_choice_a11y">%1$s, @%2$s</string>
+    <string name="mentions_empty">Aún no hay personas que coincidan. Sigue escribiendo un usuario para crear una.</string>
+</resources>

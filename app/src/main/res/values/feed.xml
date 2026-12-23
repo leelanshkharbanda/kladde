@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_profile">Profile</string>
+    <string name="feed_search">Search</string>
+    <string name="feed_jump">Jump to day</string>
+    <string name="feed_no_days">There are no saved days yet.</string>
+    <string name="feed_retry">Retry</string>
+    <string name="feed_load_newer">Load newer entries</string>
+    <string name="feed_empty_hint">Start with a line about your day.</string>
+    <string name="feed_day_summary">%1$s, %2$s</string>
+    <string name="feed_day_summary_photos">%1$s, %2$s, %3$s</string>
+    <string name="feed_day_options">Day options</string>
+    <string name="feed_add_on_day">Add on this day</string>
+    <string name="feed_view_map">View map</string>
+    <string name="feed_entry_options">Entry options</string>
+    <string name="feed_entry_options_bookmarked">Entry options, bookmarked</string>
+    <string name="feed_open_entry">Open entry</string>
+    <string name="feed_has_attachment">Attachment</string>
+    <string name="feed_write">Write an entry…</string>
+    <plurals name="feed_entries_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <plurals name="feed_photos_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <string name="feed_calendar">Calendar</string>
+    <string name="feed_open_day">Journal day</string>
+    <string name="feed_stamp_unknown">Activity not available</string>
+    <string name="feed_stamp_empty">No entries</string>
+    <string name="feed_stamp_unrated">Entries without a mood</string>
+    <string name="feed_stamp_mood">Mood: %1$s</string>
+</resources>

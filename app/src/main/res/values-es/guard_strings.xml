@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_start">Empezar diario</string>
+    <string name="guard_auth_cancelled">Desbloqueo cancelado. Tu diario sigue bloqueado.</string>
+    <string name="guard_auth_failed">No se pudo autenticar. Inténtalo de nuevo.</string>
+    <string name="guard_recovery">Recuperación del diario</string>
+    <string name="guard_require_credential">Configura un bloqueo de pantalla en los ajustes de Android. Los archivos del diario no han cambiado.</string>
+    <string name="guard_auth_unavailable">La autenticación de Android no está disponible. Inténtalo de nuevo.</string>
+    <string name="guard_key_unavailable">Android ya no puede abrir la clave del dispositivo. Los archivos del diario no han cambiado.</string>
+    <string name="guard_open_failed">Kladde no pudo abrir el diario. Los archivos del diario no se han reemplazado.</string>
+    <string name="guard_security_settings">Abrir los ajustes de seguridad del dispositivo</string>
+    <string name="guard_settings">Ajustes</string>
+    <string name="guard_privacy">Privacidad</string>
+    <string name="guard_lock_now">Bloquear ahora</string>
+    <string name="guard_lock_interval">Intervalo de bloqueo automático</string>
+    <string name="guard_immediate">De inmediato</string>
+    <string name="guard_thirty_seconds">30 segundos</string>
+    <string name="guard_one_minute">1 minuto</string>
+    <string name="guard_five_minutes">5 minutos</string>
+    <string name="guard_block_screenshots">Bloquear capturas de pantalla</string>
+    <string name="guard_recents_private">El diario nunca aparece en las aplicaciones recientes. Los datos se quedan en este dispositivo salvo que decidas compartirlos o exportarlos.</string>
+    <string name="guard_composer">Nueva entrada</string>
+    <string name="guard_entry">Entrada del diario</string>
+    <string name="guard_day">Día del diario</string>
+    <string name="guard_database_update">Actualiza Kladde antes de abrir este diario. Tus archivos no han cambiado.</string>
+    <string name="guard_destination_unavailable">Esta pantalla del diario no está disponible en esta versión.</string>
+</resources>

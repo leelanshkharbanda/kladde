@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="profile_activity_posts">
+        <item quantity="one">%d Beitrag</item>
+        <item quantity="other">%d Beiträge</item>
+    </plurals>
+    <plurals name="profile_activity_days">
+        <item quantity="one">%d aktiver Tag</item>
+        <item quantity="other">%d aktive Tage</item>
+    </plurals>
+    <plurals name="profile_activity_streak">
+        <item quantity="one">Aktuelle Serie: %d Tag</item>
+        <item quantity="other">Aktuelle Serie: %d Tage</item>
+    </plurals>
+    <plurals name="profile_activity_bookmarks">
+        <item quantity="one">%d Lesezeichen</item>
+        <item quantity="other">%d Lesezeichen</item>
+    </plurals>
+    <string name="profile_activity_unavailable">Aktivität kann nicht angezeigt werden.</string>
+    <string name="profile_activity_write_first">Schreibe einen Beitrag, um deine Aktivität zu starten.</string>
+    <string name="profile_statistics">Statistik</string>
+    <string name="profile_stats_description">Monatliche Schreibaktivität</string>
+    <string name="profile_stats_previous">Vorheriger Monat</string>
+    <string name="profile_stats_next">Nächster Monat</string>
+    <string name="profile_stats_frequency">Beiträge nach Datum</string>
+    <string name="profile_stats_empty_month">Keine Beiträge in diesem Monat.</string>
+    <string name="profile_stats_day_summary">An nicht aufgeführten Tagen gab es keine Beiträge.</string>
+    <string name="profile_stats_mood">Stimmungsverteilung</string>
+    <string name="profile_stats_no_moods">Keine Stimmungseinträge in diesem Monat.</string>
+    <string name="profile_stats_no_people">In diesem Monat wurden keine Personen erwähnt.</string>
+    <string name="profile_stats_no_tags">In diesem Monat wurden keine Tags verwendet.</string>
+    <string name="profile_edit_identity">Profil bearbeiten</string>
+</resources>

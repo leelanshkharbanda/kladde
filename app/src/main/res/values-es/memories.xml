@@ -1,0 +1,9 @@
+<resources>
+    <string name="memories_title">Un día como hoy</string>
+    <string name="memories_profile_hint">Entradas y fotos de años anteriores</string>
+    <string name="memories_choose_date">Elegir una fecha</string>
+    <string name="memories_post">Entrada del diario</string>
+    <string name="memories_open_day">Abrir día</string>
+    <string name="memories_empty">No hay recuerdos de años anteriores en esta fecha.</string>
+    <string name="memories_calendar">Abrir calendario</string>
+</resources>

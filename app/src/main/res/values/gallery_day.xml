@@ -1,0 +1,12 @@
+<resources>
+    <plurals name="day_library_photo_count">
+        <item quantity="one">%1$d library photo</item>
+        <item quantity="other">%1$d library photos</item>
+    </plurals>
+    <string name="day_library_more">More photos</string>
+    <string name="day_library_first">First photos</string>
+    <string name="day_library_open">Open photo</string>
+    <string name="day_library_attach">Attach a copy</string>
+    <string name="day_library_attaching">Attaching…</string>
+    <string name="day_library_other_draft">Finish your draft for the other day before attaching this photo.</string>
+</resources>

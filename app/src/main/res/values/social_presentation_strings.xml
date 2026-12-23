@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="social_reply">Reply</string>
+    <string name="social_reply_unavailable">The original entry is no longer available to reply to.</string>
+    <string name="social_replies">Replies</string>
+    <string name="social_original_entry">Original entry</string>
+    <string name="social_entry_without_text">Entry without text</string>
+    <string name="social_bookmark">Bookmark</string>
+    <string name="social_remove_bookmark">Remove bookmark</string>
+    <string name="social_bookmark_failed">Could not update the bookmark. Try again.</string>
+    <string name="social_thread_failed">Could not load the replies.</string>
+    <string name="social_bookmarks">Bookmarks</string>
+    <string name="social_bookmarks_profile_hint">Saved entries</string>
+    <string name="social_bookmarks_empty">No bookmarks yet</string>
+    <string name="social_bookmarks_empty_hint">Open an entry and choose Bookmark to save it here.</string>
+    <string name="social_bookmarks_failed">Could not load bookmarks.</string>
+    <string name="social_preview_share">Preview share</string>
+    <string name="social_share_unavailable">This text is not available to share.</string>
+    <string name="social_share_disclosure">Only the text shown here will be shared. Recipients can keep a copy.</string>
+    <string name="social_preview_photo_share">Preview photo share</string>
+    <string name="social_preview_photo_slot">Preview photo %1$d to share</string>
+    <string name="social_photo_share_preview_description">Selected photo prepared without location metadata</string>
+    <string name="social_photo_share_unavailable">This photo is not available to share.</string>
+    <string name="social_photo_share_disclosure">Only this photo will be shared, without location metadata. Recipients can keep a copy.</string>
+    <string name="social_android_share_sheet">Open Android share sheet</string>
+</resources>

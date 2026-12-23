@@ -1,0 +1,404 @@
+package com.kladde.app.photos
+
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.kladde.app.R
+import com.kladde.app.design.KladdeSpacing
+import com.kladde.app.design.KladdeTheme
+import com.kladde.app.media.MediaReadResult
+import com.kladde.app.media.MediaRepository
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+internal const val THUMBNAIL_MAX_EDGE = 512
+internal const val VIEWER_MAX_EDGE = 2048
+private const val MIN_ZOOM = 1f
+private const val DOUBLE_TAP_ZOOM = 2.5f
+private const val MAX_ZOOM = 4f
+private const val BASE_ZOOM_EPSILON = 1.01f
+
+internal sealed interface LoadedPhoto {
+    data object Loading : LoadedPhoto
+    data class Ready(val bitmap: ImageBitmap) : LoadedPhoto
+    data object Unavailable : LoadedPhoto
+}
+
+internal data class PhotoZoomState(
+    val scale: Float = MIN_ZOOM,
+    val offsetX: Float = 0f,
+    val offsetY: Float = 0f,
+) {
+    val isZoomed: Boolean get() = scale > BASE_ZOOM_EPSILON
+
+    fun toggleDoubleTap(): PhotoZoomState =
+        if (isZoomed) PhotoZoomState() else PhotoZoomState(scale = DOUBLE_TAP_ZOOM)
+
+    fun transform(zoomChange: Float, panX: Float, panY: Float, viewportWidth: Float, viewportHeight: Float): PhotoZoomState {
+        val nextScale = (scale * zoomChange).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        if (nextScale <= BASE_ZOOM_EPSILON) return PhotoZoomState()
+        val maxOffsetX = (viewportWidth * (nextScale - 1f)) / 2f
+        val maxOffsetY = (viewportHeight * (nextScale - 1f)) / 2f
+        return PhotoZoomState(
+            scale = nextScale,
+            offsetX = (offsetX + panX).coerceIn(-maxOffsetX, maxOffsetX),
+            offsetY = (offsetY + panY).coerceIn(-maxOffsetY, maxOffsetY),
+        )
+    }
+}
+
+internal fun displaySampleSize(width: Int, height: Int, maxEdge: Int): Int {
+    if (width <= 0 || height <= 0 || maxEdge <= 0) return 1
+    val largest = maxOf(width, height)
+    return if (largest <= maxEdge) 1 else ((largest - 1) / maxEdge) + 1
+}
+
+internal fun decodePhotoBytes(bytes: ByteArray, size: Int, maxEdge: Int): Bitmap? {
+    if (size <= 0 || size > bytes.size) return null
+    val source = ImageDecoder.createSource(bytes, 0, size)
+    return try {
+        ImageDecoder.decodeBitmap(source) { decoder, header, _ ->
+            val width = header.size.width
+            val height = header.size.height
+            if (width !in 1..20_000 || height !in 1..20_000 || width.toLong() * height > 64_000_000L) {
+                throw InvalidPhotoException()
+            }
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.setTargetSampleSize(displaySampleSize(width, height, maxEdge))
+            decoder.setOnPartialImageListener { false }
+        }
+    } catch (_: IOException) {
+        null
+    }
+}
+
+private fun photoCacheKey(mediaId: String, maxEdge: Int): String? =
+    if (maxEdge <= THUMBNAIL_MAX_EDGE) "p:$mediaId@$maxEdge" else null
+
+internal suspend fun loadSessionPhoto(media: MediaRepository, mediaId: String, maxEdge: Int): LoadedPhoto =
+    withContext(Dispatchers.IO) {
+        val context = currentCoroutineContext()
+        val cacheKey = photoCacheKey(mediaId, maxEdge)
+        if (cacheKey != null) {
+            media.bitmaps.get(cacheKey)?.let { return@withContext LoadedPhoto.Ready(it) }
+        }
+        try {
+            val result = media.openMedia(mediaId) as? MediaReadResult.Ready ?: return@withContext LoadedPhoto.Unavailable
+            if (result.byteCount !in 1..MAX_PHOTO_BYTES.toLong()) {
+                result.stream.close()
+                return@withContext LoadedPhoto.Unavailable
+            }
+            val bitmap = result.stream.use { input ->
+                val expected = result.byteCount.toInt()
+                val payload = ByteArray(expected)
+                var count = 0
+                while (count < expected) {
+                    context.ensureActive()
+                    val n = input.read(payload, count, expected - count)
+                    if (n <= 0) return@use null
+                    count += n
+                }
+                if (input.read() != -1) return@use null
+                context.ensureActive()
+                decodePhotoBytes(payload, count, maxEdge)
+            } ?: return@withContext LoadedPhoto.Unavailable
+            if (!context.isActiveOrNull()) {
+                bitmap.recycle()
+                context.ensureActive()
+            }
+            val image = bitmap.asImageBitmap()
+            if (cacheKey != null) media.bitmaps.put(cacheKey, image)
+            LoadedPhoto.Ready(image)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IOException) {
+            LoadedPhoto.Unavailable
+        } catch (_: IllegalStateException) {
+            LoadedPhoto.Unavailable
+        }
+    }
+
+private fun kotlin.coroutines.CoroutineContext.isActiveOrNull(): Boolean =
+    this[kotlinx.coroutines.Job]?.isActive != false
+
+@Composable
+internal fun rememberSessionPhoto(media: MediaRepository, mediaId: String, maxEdge: Int): State<LoadedPhoto> =
+    key(media, mediaId, maxEdge) {
+        val cacheKey = photoCacheKey(mediaId, maxEdge)
+        val cached = if (cacheKey != null) media.bitmaps.get(cacheKey) else null
+        val state = remember {
+            mutableStateOf<LoadedPhoto>(if (cached != null) LoadedPhoto.Ready(cached) else LoadedPhoto.Loading)
+        }
+        LaunchedEffect(Unit) {
+            if (state.value !is LoadedPhoto.Ready) {
+                state.value = loadSessionPhoto(media, mediaId, maxEdge)
+            }
+        }
+        DisposableEffect(Unit) {
+            onDispose { state.value = LoadedPhoto.Loading }
+        }
+        state
+    }
+
+@Composable
+internal fun PhotoThumbnail(
+    media: MediaRepository,
+    mediaId: String,
+    description: String,
+    size: Dp = 72.dp,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val photo by rememberSessionPhoto(media, mediaId, THUMBNAIL_MAX_EDGE)
+    val colors = KladdeTheme.colors
+    val shape = RoundedCornerShape(12.dp)
+    val clickModifier = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier.clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+    }
+    Box(
+        modifier
+            .size(size)
+            .clip(shape)
+            .background(colors.chipBackground)
+            .then(clickModifier)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        when (val current = photo) {
+            LoadedPhoto.Loading -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            is LoadedPhoto.Ready -> Image(
+                bitmap = current.bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            LoadedPhoto.Unavailable -> Text(
+                text = stringResource(R.string.photo_unavailable_short),
+                style = KladdeTheme.typography.secondary,
+                color = colors.secondaryText,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PhotoViewerDialog(
+    media: MediaRepository,
+    mediaIds: List<String>,
+    initialIndex: Int,
+    onClose: () -> Unit,
+) {
+    PhotoViewerSurface(mediaIds.size, initialIndex, onClose) { page ->
+        val mediaId = mediaIds[page]
+        rememberSessionPhoto(media, mediaId, VIEWER_MAX_EDGE).value
+    }
+}
+
+@Composable
+internal fun PhotoViewerSurface(
+    count: Int,
+    initialIndex: Int,
+    onClose: () -> Unit,
+    action: (@Composable (Int) -> Unit)? = null,
+    photoAt: @Composable (Int) -> LoadedPhoto,
+) {
+    if (count == 0) return
+    val clampedInitial = initialIndex.coerceIn(0, count - 1)
+    val pagerState = rememberPagerState(initialPage = clampedInitial) { count }
+    var currentZoom by remember { mutableStateOf(PhotoZoomState()) }
+
+    LaunchedEffect(pagerState.currentPage) {
+        currentZoom = PhotoZoomState()
+    }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            securePolicy = SecureFlagPolicy.Inherit,
+        ),
+    ) {
+        BackHandler(onBack = onClose)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .safeDrawingPadding(),
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                userScrollEnabled = !currentZoom.isZoomed,
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                val isCurrentPage = page == pagerState.currentPage
+                ZoomablePhoto(
+                    photo = photoAt(page),
+                    pageKey = page,
+                    label = stringResource(R.string.photo_viewer_item_label, page + 1, count),
+                    zoom = if (isCurrentPage) currentZoom else PhotoZoomState(),
+                    onZoomChange = { if (isCurrentPage) currentZoom = it },
+                )
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = onClose,
+                    modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
+                ) {
+                    Text(stringResource(R.string.action_close), color = Color.White)
+                }
+                Text(
+                    text = stringResource(R.string.photo_viewer_position, pagerState.currentPage + 1, count),
+                    style = KladdeTheme.typography.monoMeta,
+                    color = Color.White,
+                )
+            }
+            if (action != null) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    action(pagerState.settledPage)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoomablePhoto(
+    photo: LoadedPhoto,
+    pageKey: Int,
+    label: String,
+    zoom: PhotoZoomState,
+    onZoomChange: (PhotoZoomState) -> Unit,
+) {
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+    val latestZoom = remember { mutableStateOf(zoom) }
+    latestZoom.value = zoom
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onSizeChanged { viewport = it }
+            .pointerInput(pageKey) {
+                detectTapGestures(onDoubleTap = {
+                    onZoomChange(latestZoom.value.toggleDoubleTap())
+                })
+            }
+            .pointerInput(pageKey) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val zoomChange = event.calculateZoom()
+                        val pan = event.calculatePan()
+                        val active = latestZoom.value
+                        val multiTouch = event.changes.count { it.pressed } >= 2
+                        if (multiTouch || active.isZoomed) {
+                            val next = active.transform(
+                                zoomChange = zoomChange,
+                                panX = pan.x,
+                                panY = pan.y,
+                                viewportWidth = viewport.width.toFloat(),
+                                viewportHeight = viewport.height.toFloat(),
+                            )
+                            if (next != active) {
+                                onZoomChange(next)
+                                event.changes.forEach { change ->
+                                    if (change.positionChanged()) change.consume()
+                                }
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        when (val current = photo) {
+            LoadedPhoto.Loading -> CircularProgressIndicator(color = Color.White)
+            is LoadedPhoto.Ready -> Image(
+                bitmap = current.bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = zoom.scale
+                        scaleY = zoom.scale
+                        translationX = zoom.offsetX
+                        translationY = zoom.offsetY
+                    },
+            )
+            LoadedPhoto.Unavailable -> Text(
+                text = stringResource(R.string.photo_unavailable),
+                style = KladdeTheme.typography.body,
+                color = Color.White,
+            )
+        }
+    }
+}

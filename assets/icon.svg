@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <title>Kladde</title>
+  <rect width="108" height="108" rx="24" fill="#844650"/>
+  <g fill="none" stroke="#FFF6EC" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="3.25" d="M34.5,36.5 L31.8,37.2 Q29.8,37.7 30.2,40 L36.6,74.3 Q37,77.1 39.7,77.6 L57.4,80.2 Q60.3,80.6 61.5,78.6"/>
+    <path stroke-width="3.25" d="M44,31 L60.3,28.6 Q62,28.3 63.2,29.5 L72.9,38.4 Q74.2,39.6 74.2,41.6 L73.8,68.6 Q73.8,71.4 71,71.8 L43.3,75.4 Q40.8,75.7 40.8,73 L40.9,34.4 Q40.9,31.5 44,31 Z"/>
+    <path stroke-width="2.9" d="M61.4,29.4 L60.8,39.2 Q60.7,42.3 63.6,41.8 L73.1,40.4"/>
+    <path stroke-width="2.35" d="M56.9,38.3 L60,36.3 M64.2,45.7 L67.2,43.7"/>
+  </g>
+</svg>

@@ -1,0 +1,33 @@
+<resources>
+    <string name="backup_title">Verschlüsselte Sicherung</string>
+    <string name="backup_contents">Enthält gespeicherte Tagebucheinträge, Entwürfe, private Notizen, Personen, Schlagwörter und angehängte Originaldateien. Externe Medien, Zugangsdaten und Berechtigungen bleiben außen vor.</string>
+    <string name="backup_snapshot_boundary">Neue Erfassungen nach Beginn der Momentaufnahme gehören zur nächsten Sicherung.</string>
+    <string name="backup_cloud_warning">Der Dokumentanbieter kann die verschlüsselte Datei hochladen.</string>
+    <string name="backup_passphrase_warning">Verwende eine neue Passphrase mit mindestens 16 Zeichen. Die Geräteentsperrung kann sie nicht wiederherstellen.</string>
+    <string name="backup_last_verified">Letzte geprüfte Sicherung: %1$s</string>
+    <string name="backup_never_verified">Noch keine geprüfte Sicherung.</string>
+    <string name="backup_pending_check_unavailable">Offene Erfassungen können nicht geprüft werden. Es wurde keine Sicherung geschrieben.</string>
+    <plurals name="backup_pending_count">
+        <item quantity="one">%1$d offene Erfassung. Schließe sie vor der Sicherung ab.</item>
+        <item quantity="other">%1$d offene Erfassungen. Schließe sie vor der Sicherung ab.</item>
+    </plurals>
+    <string name="backup_resolve_pending">Offene Erfassungen abschließen</string>
+    <string name="backup_choose_new_file">Neue Datei auswählen</string>
+    <string name="backup_destination_selected">Neue Datei ausgewählt. Gib die Passphrase für die Sicherung ein.</string>
+    <string name="backup_file_name">Dokument: %1$s</string>
+    <string name="backup_passphrase">Passphrase</string>
+    <string name="backup_repeat_passphrase">Passphrase wiederholen</string>
+    <string name="backup_create">Sicherung erstellen</string>
+    <string name="backup_preparing">Sicherung wird vorbereitet…</string>
+    <string name="backup_writing">Verschlüsselte Sicherung wird geschrieben…</string>
+    <string name="backup_written_mib">%1$d MiB verarbeitet</string>
+    <string name="backup_verifying">Sicherung wird erneut geöffnet und geprüft…</string>
+    <string name="backup_verified">Sicherung geprüft</string>
+    <string name="backup_failed">Sicherung nicht geschrieben. Die letzte geprüfte Sicherung bleibt unverändert.</string>
+    <string name="backup_cancelled">Sicherung abgebrochen.</string>
+    <string name="backup_incomplete">Die neue Datei ist möglicherweise unvollständig. Die letzte geprüfte Sicherung bleibt unverändert.</string>
+    <string name="backup_delete_incomplete">Unvollständige Datei löschen</string>
+    <string name="backup_leave_incomplete">Datei behalten</string>
+    <string name="backup_incomplete_removed">Unvollständige Datei gelöscht.</string>
+    <string name="backup_remove_manually">Die neue Datei konnte nicht gelöscht werden. Entferne sie beim Dokumentanbieter.</string>
+</resources>
