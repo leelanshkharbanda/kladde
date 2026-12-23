@@ -28,8 +28,10 @@ This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) u
 Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0`:
 
 ```sh
-python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 ```
+
+The build assembles the debug instrumentation APK without running device tests.
 
 After initial dependency resolution, pass `--offline` to rebuild without network access.
 
