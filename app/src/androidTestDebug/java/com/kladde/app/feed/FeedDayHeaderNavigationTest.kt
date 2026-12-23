@@ -1,6 +1,8 @@
 package com.kladde.app.feed
 
-import android.content.res.Configuration
+import android.app.LocaleManager
+import android.os.LocaleList
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
@@ -10,8 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,7 +22,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -55,10 +56,38 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runners.model.Statement
 import org.junit.Test
 
 class FeedDayHeaderNavigationTest {
-    @get:Rule val compose = createComposeRule()
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    // Apply the locale before launching the synthetic Activity; Android popup windows create their own context.
+    @get:Rule val localized = RuleChain.outerRule(TestRule { statement, description ->
+        object : Statement() {
+            override fun evaluate() {
+                val locale = when (description.methodName) {
+                    "englishLight" -> Locale.US
+                    "germanDarkReduced" -> Locale.GERMANY
+                    "spanishLightReduced" -> Locale.forLanguageTag("es-ES")
+                    else -> error("Missing locale for ${description.methodName}")
+                }
+                val instrumentation = InstrumentationRegistry.getInstrumentation()
+                val app = instrumentation.targetContext
+                check(app.packageName == "com.kladde.app.debug")
+                val manager = checkNotNull(app.getSystemService(LocaleManager::class.java))
+                val previous = manager.applicationLocales
+                try {
+                    instrumentation.runOnMainSync { manager.applicationLocales = LocaleList(locale) }
+                    statement.evaluate()
+                } finally {
+                    instrumentation.runOnMainSync { manager.applicationLocales = previous }
+                }
+            }
+        }
+    }).around(compose)
 
     @Test fun englishLight() = checkDay(Locale.US, dark = false, reduced = false)
 
@@ -67,9 +96,13 @@ class FeedDayHeaderNavigationTest {
     @Test fun spanishLightReduced() = checkDay(Locale.forLanguageTag("es-ES"), dark = false, reduced = true)
 
     private fun checkDay(locale: Locale, dark: Boolean, reduced: Boolean) = runBlocking {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val config = Configuration(base.resources.configuration).apply { setLocale(locale); fontScale = 2f }
-        val local = base.createConfigurationContext(config)
+        compose.waitUntil(5_000) { compose.activity.resources.configuration.locales[0].language == locale.language }
+        val local = compose.activity
+        assertEquals(locale.language, local.resources.configuration.locales[0].language)
+        if (InstrumentationRegistry.getArguments().getString("feedDayNativeLargeText") == "true") {
+            assertEquals("Prepare the disposable guest's real font scale before launch", 2f,
+                local.resources.configuration.fontScale, 0.01f)
+        }
         val today = LocalDate.now()
         val checkPull = locale == Locale.GERMANY
         val day = if (checkPull) today else LocalDate.of(2024, 2, 29)
@@ -100,8 +133,7 @@ class FeedDayHeaderNavigationTest {
             var mapDay: String? = null
             compose.setContent {
                 if (showing.value) CompositionLocalProvider(
-                    LocalContext provides local, LocalConfiguration provides config,
-                    LocalDensity provides Density(LocalDensity.current.density, 2f),
+                    LocalDensity provides LocalDensity.current.let { if (it.fontScale == 2f) it else Density(it.density, 2f) },
                 ) {
                     val visible by nav.visible.collectAsState()
                     BackHandler(visible.canGoBack, nav::back)
@@ -155,12 +187,16 @@ class FeedDayHeaderNavigationTest {
                 val overflow = compose.onNodeWithContentDescription(options)
                     .assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
                 assertTrue(pill.getUnclippedBoundsInRoot().right <= overflow.getUnclippedBoundsInRoot().left)
+                val mapItem = compose.onNodeWithText(map)
                 overflow.performTouchInput { click() }
-                compose.onNodeWithText(map).assertIsDisplayed()
+                compose.waitUntil(8_000) { mapItem.isDisplayed() }
+                mapItem.assertIsDisplayed()
                 pressBack()
-                compose.onNodeWithText(map).assertDoesNotExist()
+                compose.waitUntil(8_000) { compose.onAllNodesWithText(map).fetchSemanticsNodes().isEmpty() }
+                mapItem.assertDoesNotExist()
                 pill.performTouchInput { longClick() }
-                compose.onNodeWithText(map).assertIsDisplayed().performTouchInput { click() }
+                compose.waitUntil(8_000) { mapItem.isDisplayed() }
+                mapItem.assertIsDisplayed().performTouchInput { click() }
                 compose.runOnIdle { assertEquals(day.toString(), mapDay) }
 
                 pill.performTouchInput { swipeUp() }
