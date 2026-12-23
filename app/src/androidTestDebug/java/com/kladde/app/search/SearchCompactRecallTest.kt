@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -121,7 +122,11 @@ class SearchCompactRecallTest {
                 repeat(12) {
                     if (!target.isDisplayed()) compose.onNodeWithTag("compact-recall").performTouchInput { swipeUp() }
                 }
-                compose.waitUntil(8_000) { target.isDisplayed() }
+                try {
+                    compose.waitUntil(8_000) { target.isDisplayed() }
+                } catch (timeout: ComposeTimeoutException) {
+                    throw AssertionError("A saved journal entry must remain reachable by scrolling past matching people and tags", timeout)
+                }
                 val beforeBack = target.getUnclippedBoundsInRoot().top
                 target.assertIsDisplayed().performTouchInput { click() }
                 compose.runOnIdle { assertEquals(KladdeRoute.EntryDetail(ids.first()), nav.visible.value.route) }
