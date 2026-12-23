@@ -275,6 +275,9 @@ interface MediaDao {
     @Query("SELECT * FROM media")
     suspend fun getAll(): List<MediaEntity>
 
+    @Query("SELECT id FROM media")
+    suspend fun getAllIds(): List<String>
+
     @Query("DELETE FROM media WHERE id = :id")
     suspend fun deleteById(id: String)
 

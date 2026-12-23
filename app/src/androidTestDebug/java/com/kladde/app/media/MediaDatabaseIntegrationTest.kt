@@ -175,6 +175,9 @@ class MediaDatabaseIntegrationTest {
             assertFalse(oldThumbnail.exists())
 
             assertTrue(File(fixture.mediaDir, original.id).delete())
+            fixture.closeSession()
+            db = fixture.open(VaultOpenMode.EXISTING)
+            assertEquals(listOf(original.id), db.mediaDao().getAllIds())
             assertEquals(MediaReconciliation(0, listOf(original.id)), db.media.reconcile())
             assertNotNull(db.mediaDao().getById(original.id))
             assertEquals(listOf(original.id), db.draftDao().getDraftMedia(draft.id).map { it.mediaId })

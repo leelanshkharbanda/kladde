@@ -326,14 +326,17 @@ class MediaRepository private constructor(
         }
     }
 
-    suspend fun reconcile(): MediaReconciliation = serialized {
+    suspend fun reconcile(): MediaReconciliation = reconcile(reportUnavailable = true)
+
+    private suspend fun reconcile(reportUnavailable: Boolean): MediaReconciliation = serialized {
         val (owned, unavailable) = database.withTransaction {
             media.findUnreferencedIds().filterNot(pins::containsKey).forEach { media.deleteById(it) }
-            val ids = media.getAll().map { it.id }
+            val ids = media.getAllIds()
             val thumbnails = storage.thumbnails().filter { thumb ->
                 files.exists(thumb.objectId).also { if (!it) storage.removeThumbnail(thumb.sourceId) }
             }
-            (ids + thumbnails.map { it.objectId }).toSet() to ids.filterNot(files::exists).sorted()
+            val missing = if (reportUnavailable) ids.filterNot(files::exists).sorted() else emptyList()
+            (ids + thumbnails.map { it.objectId }).toSet() to missing
         }
         MediaReconciliation(files.sweep(owned), unavailable)
     }
@@ -531,7 +534,8 @@ class MediaRepository private constructor(
             )
             session.registerResource(repo)
             repo.serialized { repo.loadKeys() }
-            repo.reconcile()
+            // Opening only needs cleanup. Reads and snapshots check originals when used.
+            repo.reconcile(reportUnavailable = false)
             return repo
         }
     }
