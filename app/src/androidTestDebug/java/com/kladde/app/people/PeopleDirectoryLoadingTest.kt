@@ -25,7 +25,7 @@ class PeopleDirectoryLoadingTest {
 
     @Test fun actualEmptyDirectoryOffersAddOnlyAfterTheFirstRead() = verify(seedPerson = false)
 
-    private fun verify(seedPerson: Boolean) = runBlocking {
+    private fun verify(seedPerson: Boolean): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val empty = context.getString(R.string.people_empty_title)
         val progress = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
