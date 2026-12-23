@@ -2651,6 +2651,12 @@ class MainActivity : FragmentActivity() {
             openCamera = { openDraftCamera(binding, route, it) },
             media = binding.database.media,
             voiceNotes = binding.voiceNotes,
+            voice = VoiceComposerControls(
+                binding.voiceCapture,
+                start = { startVoice(binding, route, controller) },
+                notice = voiceNotice,
+                discardOnExit = true,
+            ),
             cloudSpeech = binding.cloudSpeech,
             onOpenSourceSettings = {
                 if (isCurrentEntryRoute(binding, route)) {
