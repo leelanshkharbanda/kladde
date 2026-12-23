@@ -1480,6 +1480,7 @@ class MainActivity : FragmentActivity() {
                             DeliverDraftLocation(binding, route, composer)
                             ComposerBar(
                                 composer, config.portable, collapsed, availableHeight,
+                                showWritingCompanion = route == KladdeRoute.Home && pendingComposerLaunch == null,
                                 launch = if (route == KladdeRoute.Composer) {
                                     ComposerLaunch.Quick
                                 } else {

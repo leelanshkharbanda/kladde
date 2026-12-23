@@ -304,7 +304,9 @@ internal fun rememberComposerImeState(
                 cancelConfirm()
                 resetFallback()
                 val rawSettledClosed = input.rawCurrent == 0 && input.rawTarget == 0 && !rawAnimating
-                val wasClosingOrOpen = prevRawBefore > 0 || prevBefore > 0 || rawClosing || state.isClosing
+                // Insets can jump straight to zero one event before Android reports the IME hidden.
+                if (rawSettledClosed && prevRawBefore > 0) rawClosing = true
+                val wasClosingOrOpen = prevBefore > 0 || rawClosing || state.isClosing
                 if (rawSettledClosed && wasClosingOrOpen && !input.isImeVisible) {
                     scheduleDismiss(input.keepFocus)
                 } else if (rawSettledClosed && !wasClosingOrOpen) {

@@ -64,6 +64,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -183,6 +185,7 @@ internal fun ComposerBar(
     voice: VoiceComposerControls? = null,
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
+    showWritingCompanion: Boolean = false,
 ) {
     val state by controller.state.collectAsState()
     val voiceDraft = state.draftId
@@ -251,10 +254,17 @@ internal fun ComposerBar(
         state.posted == null && state.work == null && captureState == VoiceCaptureState.Idle
     val collapsed = collapseEligible && !focused && !expandForFocus
     val morphActive = collapseEligible && !collapsed
-    val sheetOwnsIme = mode != null || unavailable != null || captureState != VoiceCaptureState.Idle
+    var companion by remember(controller) { mutableStateOf(WritingCompanion.Mallow) }
+    var choosingCompanion by remember(controller, editorEpoch, showWritingCompanion) { mutableStateOf(false) }
+    val sheetOwnsIme = choosingCompanion || mode != null || unavailable != null || captureState != VoiceCaptureState.Idle
     val keepFocus = returnToEditor || expandForFocus || sheetOwnsIme
     val reduced = KladdeTheme.reducedMotion
-    val ime = rememberComposerImeState(focused, sheetOwnsIme, keepFocus, reduced) { focus.clearFocus() }
+    var questionIndex by remember(controller, editorEpoch, showWritingCompanion) { mutableStateOf<Int?>(null) }
+    fun leaveWritingFocus() {
+        if (editor.text.isEmpty()) questionIndex = null
+        focus.clearFocus()
+    }
+    val ime = rememberComposerImeState(focused, sheetOwnsIme, keepFocus, reduced, ::leaveWritingFocus)
     val latestFocused by rememberUpdatedState(focused)
     val latestSheetOwnsIme by rememberUpdatedState(sheetOwnsIme)
     val latestKeepFocus by rememberUpdatedState(keepFocus)
@@ -267,6 +277,14 @@ internal fun ComposerBar(
     val clock = rememberFeedClock(preferences.use24HourClockOverride)
 
     val currentBody = editor.text.toString()
+    val offerQuestion = showWritingCompanion && !editing && state.editable && state.day == null &&
+        !state.hasDraft && currentBody.isEmpty() && mode == null && state.problem == null && state.posted == null &&
+        captureState == VoiceCaptureState.Idle
+    val questions = if (offerQuestion || questionIndex != null) {
+        val resources = LocalResources.current
+        remember(resources, LocalConfiguration.current) { resources.getStringArray(R.array.tuck_prompts) }
+    } else null
+    val fieldLabel = if (questionIndex == null) hint else stringResource(R.string.tuck_write_here)
     val payloadBody = state.payload?.body.orEmpty()
     val bodySynced = editor.composition == null && currentBody == payloadBody
     val linkedMentions = if (bodySynced) state.payload?.mentions?.map { it.span }.orEmpty() else emptyList()
@@ -414,8 +432,8 @@ internal fun ComposerBar(
             returnToEditor = false
         }
     }
-    LaunchedEffect(expandForFocus, collapsed, mode, unavailable, state.editable) {
-        if (expandForFocus && !collapsed && mode == null && unavailable == null && state.editable) {
+    LaunchedEffect(expandForFocus, collapsed, mode, unavailable, choosingCompanion, state.editable) {
+        if (expandForFocus && !collapsed && !choosingCompanion && mode == null && unavailable == null && state.editable) {
             requester.requestFocus()
             keyboard?.show()
             expandForFocus = false
@@ -426,7 +444,7 @@ internal fun ComposerBar(
     }
     BackHandler(enabled = clearFocusOnBack) {
         commitEditor()
-        focus.clearFocus()
+        leaveWritingFocus()
     }
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.posted) {
@@ -487,40 +505,57 @@ internal fun ComposerBar(
                         }
                         val dotColor = KladdeTheme.colors.accentInk
                         val linkedTint = KladdeTheme.colors.accent.copy(alpha = if (KladdeTheme.colors.isDark) 0.24f else 0.12f)
-                        BasicTextField(
-                            state = editor,
-                            enabled = state.editable,
-                            inputTransformation = inputTracker,
-                            onTextLayout = { getResult -> textLayoutProvider = getResult },
-                            modifier = Modifier.fillMaxWidth()
-                                .heightIn(min = 48.dp, max = (availableHeight / 2).coerceAtLeast(48.dp))
-                                .focusRequester(requester)
-                                .onFocusChanged { focused = it.isFocused }
-                                .semantics { contentDescription = hint },
-                            textStyle = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText),
-                            cursorBrush = SolidColor(KladdeTheme.colors.accent),
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = true),
-                            lineLimits = TextFieldLineLimits.MultiLine(),
-                            decorator = { field ->
-                                Box(Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
-                                    if (editor.text.isEmpty()) Text(
-                                        hint, style = KladdeTheme.typography.body, color = KladdeTheme.colors.secondaryText,
-                                    )
-                                    Box(
-                                        Modifier.mentionDecorations(
-                                            layoutProvider = { textLayoutProvider?.invoke() },
-                                            body = currentBody,
-                                            dottedSpans = nameMentions.map { it.span },
-                                            dotColor = dotColor,
-                                            linkedSpans = linkedMentions,
-                                            linkedTint = linkedTint,
-                                        ),
-                                    ) {
-                                        field()
-                                    }
+                        WritingPrompt(
+                            companion = companion,
+                            offer = offerQuestion && editorInteractive,
+                            question = questionIndex?.let { questions?.getOrNull(it) },
+                            onTurn = {
+                                if (questions != null) {
+                                    questionIndex = companion.question(clock.today.toEpochDay(), questionIndex)
+                                    expandForFocus = true
                                 }
                             },
-                        )
+                            onChooseCompanion = {
+                                choosingCompanion = true
+                                keyboard?.hide()
+                            },
+                            onHide = { questionIndex = null },
+                        ) {
+                            BasicTextField(
+                                state = editor,
+                                enabled = state.editable,
+                                inputTransformation = inputTracker,
+                                onTextLayout = { getResult -> textLayoutProvider = getResult },
+                                modifier = Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp, max = (availableHeight / 2).coerceAtLeast(48.dp))
+                                    .focusRequester(requester)
+                                    .onFocusChanged { focused = it.isFocused }
+                                    .semantics { contentDescription = fieldLabel },
+                                textStyle = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText),
+                                cursorBrush = SolidColor(KladdeTheme.colors.accent),
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = true),
+                                lineLimits = TextFieldLineLimits.MultiLine(),
+                                decorator = { field ->
+                                    Box(Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+                                        if (editor.text.isEmpty()) Text(
+                                            fieldLabel, style = KladdeTheme.typography.body, color = KladdeTheme.colors.secondaryText,
+                                        )
+                                        Box(
+                                            Modifier.mentionDecorations(
+                                                layoutProvider = { textLayoutProvider?.invoke() },
+                                                body = currentBody,
+                                                dottedSpans = nameMentions.map { it.span },
+                                                dotColor = dotColor,
+                                                linkedSpans = linkedMentions,
+                                                linkedTint = linkedTint,
+                                            ),
+                                        ) {
+                                            field()
+                                        }
+                                    }
+                                },
+                            )
+                        }
                         visiblePrompt?.let { prompt ->
                             val matchedText = currentBody.substring(
                                 prompt.span.start.coerceIn(0, currentBody.length),
@@ -696,6 +731,20 @@ internal fun ComposerBar(
                 } else null,
             )
         }
+    }
+
+    if (choosingCompanion && showWritingCompanion) {
+        fun closePicker() {
+            choosingCompanion = false
+            expandForFocus = true
+        }
+        CompanionPicker(companion, onPick = { choice ->
+            if (choice != companion) {
+                companion = choice
+                questionIndex = choice.question(clock.today.toEpochDay())
+            }
+            closePicker()
+        }, onCancel = ::closePicker)
     }
 
     if (mode is ComposerPanel.Tags && unavailable == null) key(mode) {
