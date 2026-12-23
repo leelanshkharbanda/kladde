@@ -15,9 +15,16 @@ def decode(encoded):
 root = Path(__file__).resolve().parents[1]
 schema = root / "app/schemas/com.kladde.app.database.KladdeDatabase/4.json"
 source = (root / "app/src/main/java/com/kladde/app/search/SearchDocumentSql.kt").read_text()
-document_sql = {}
-for name, _, value in re.findall(r'const val (\w+) = ("""|")(.*?)\2', source, re.S):
-    document_sql[name] = re.sub(r"\$(\w+)", lambda match: document_sql[match[1]], value)
+
+
+def parse_sql(source):
+    document_sql = {}
+    for name, _, value in re.findall(r'const val (\w+) = ("""|")(.*?)\2', source, re.S):
+        document_sql[name] = re.sub(r"\$(\w+)", lambda match: document_sql[match[1]], value)
+    return document_sql
+
+
+document_sql = parse_sql(source)
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
 for table in json.loads(schema.read_text())["database"]["entities"]:
@@ -47,6 +54,46 @@ def index(id, content):
 def lookup(name):
     sql, args, _, _ = statements[name]
     return db.execute(sql, args).fetchall()
+
+
+def benchmark_excerpts(base):
+    import statistics
+    import subprocess
+    import time
+    from uuid import UUID
+
+    path = "app/src/main/java/com/kladde/app/search/SearchDocumentSql.kt"
+    previous = subprocess.check_output(["git", "show", f"{base}:{path}"], text=True)
+    queries = [parse_sql(previous)["EXCERPT_ROWS"], document_sql["EXCERPT_ROWS"]]
+    ids = [str(UUID(int=i + 1)) for i in range(10000)]
+    for i, key in enumerate(ids):
+        body = "🚆 station" + (" tea" if i % 10 == 0 else "") + (" café" if i % 500 == 0 else "")
+        entry(key, f"2026-05-{1 + i % 28:02}", i, body, None)
+        index(key, body)
+    db.commit()
+    print("SQLite", sqlite3.sqlite_version)
+    for term, visible in [('"stat*"', ids[::1200][:8]), ('"stat*"', ids[-32:]),
+                          ('"tea*"', ids[::500]), ('"café*"', ids[::500]), ('"missing*"', ids[:8])]:
+        args = [term, *visible]
+        sql = [q.replace("%IDS%", ",".join("?" for _ in visible)) for q in queries]
+        expected = db.execute(sql[0], args).fetchall()
+        assert {r[0] for r in expected} == (set() if term == '"missing*"' else set(visible))
+        assert db.execute(sql[1], args).fetchall() == expected
+        timings = [[], []]
+        for pair in range(10):
+            for side in (pair % 2, 1 - pair % 2):
+                start = time.perf_counter_ns()
+                for _ in range(20):
+                    rows = db.execute(sql[side], args).fetchall()
+                timings[side].append(round((time.perf_counter_ns() - start) / 20000, 1))
+                assert rows == expected
+        for samples in timings:
+            print(term, len(visible), "µs", samples, "median", statistics.median(samples))
+
+
+if sys.argv[1:2] == ["--benchmark"]:
+    benchmark_excerpts(sys.argv[2])
+    sys.exit()
 
 
 statements = {}
