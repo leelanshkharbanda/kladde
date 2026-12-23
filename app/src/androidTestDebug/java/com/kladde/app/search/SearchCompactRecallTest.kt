@@ -3,12 +3,16 @@ package com.kladde.app.search
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -23,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
@@ -90,8 +95,11 @@ class SearchCompactRecallTest {
                 navigate(KladdeRoute.Search)
             }
             val showing = mutableStateOf(true)
+            val imeBottom = mutableIntStateOf(0)
             compose.setContent {
                 val density = LocalDensity.current
+                val bottom = WindowInsets.ime.getBottom(density)
+                SideEffect { imeBottom.intValue = bottom }
                 if (showing.value) CompositionLocalProvider(LocalDensity provides
                     if (density.fontScale == 2f) density else Density(density.density, 2f)) {
                     KladdeTheme(reducedMotion = true) {
@@ -115,7 +123,12 @@ class SearchCompactRecallTest {
                 }
             }
             try {
-                compose.onNodeWithContentDescription(context.getString(R.string.search_hint)).performTextInput("Field")
+                val field = compose.onNodeWithContentDescription(context.getString(R.string.search_hint))
+                field.performTextInput("Field")
+                compose.waitUntil(8_000) { imeBottom.intValue > 0 }
+                // The 360 dp box models a compact available viewport. Do not subtract an actual IME a second time.
+                field.performImeAction()
+                compose.waitUntil(8_000) { imeBottom.intValue == 0 }
                 val firstShortcut = context.getString(R.string.search_open_person, "Amelia Field (@amelia-field-photography)")
                 compose.waitUntil(8_000) { compose.onAllNodesWithText(firstShortcut).fetchSemanticsNodes().size == 1 }
                 val target = compose.onNodeWithText(body)
