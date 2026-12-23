@@ -579,8 +579,8 @@ class MainActivity : FragmentActivity() {
                 LaunchedEffect(binding, language) {
                     if (language != null && ownerSettings.get() === binding && canShowPrivate()) applyLanguage(language)
                 }
-                val block = !privateVisible || data?.saving != false || privateRoute == KladdeRoute.Restore ||
-                    settings?.needsIdentity != false || settings.security.screenshotBlockingEnabled
+                val block = !privateVisible || data.saving != false || privateRoute == KladdeRoute.Restore ||
+                    settings.needsIdentity != false || settings.security.screenshotBlockingEnabled
                 LaunchedEffect(present, privateVisible, block, dark) {
                     presentWindow(present, privateVisible, block)
                     WindowCompat.getInsetsController(window, window.decorView).apply {
