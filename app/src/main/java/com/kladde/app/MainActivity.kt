@@ -199,11 +199,11 @@ import com.kladde.app.links.LinkPreviewSession
 import com.kladde.app.links.openJournalBrowser
 import com.kladde.app.maps.DayMapHeader
 import com.kladde.app.maps.MapCameraStore
-import com.kladde.app.maps.MapPoint
 import com.kladde.app.maps.MapRepository
 import com.kladde.app.maps.MapScope
 import com.kladde.app.maps.MapScreen
 import com.kladde.app.maps.MapTileSession
+import com.kladde.app.maps.observeDayMapPreview
 import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.OwnerSettingsState
 import com.kladde.app.settings.PortablePreferences
@@ -252,6 +252,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -1598,21 +1599,14 @@ class MainActivity : FragmentActivity() {
                     )
                 }
                 val timeline by sources.timeline.collectAsState()
-                val dayMapScope = remember(route.localDay) { MapScope.Day(route.localDay) }
-                val dayMapRepository = remember(binding) { MapRepository(binding.database, binding.vault) }
-                val dayMapPoints by key(binding, dayMapScope) {
-                    produceState<List<MapPoint>>(emptyList()) {
-                        try {
-                            dayMapRepository.observePoints(dayMapScope).collect { value = it }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            value = emptyList()
+                val dayMapPreview = remember(binding, route.localDay, mapTiles) {
+                    mapTiles?.let { tiles ->
+                        observeDayMapPreview(tiles.status) {
+                            MapRepository(binding.database, binding.vault).observePoints(MapScope.Day(route.localDay))
                         }
-                    }
+                    } ?: flowOf(emptyList())
                 }
-                val dayTileStatus by (mapTiles?.status ?: kotlinx.coroutines.flow.flowOf(null))
-                    .collectAsState(initial = mapTiles?.currentStatus())
+                val dayMapPoints by key(dayMapPreview) { dayMapPreview.collectAsState(initial = emptyList()) }
                 val openDayMap = { open(KladdeRoute.MapView("day", route.localDay)) }
                 DayDetailScreen(
                     timeline = journal?.getOrNull()?.let(timeline::updateJournal) ?: timeline,
@@ -1637,7 +1631,7 @@ class MainActivity : FragmentActivity() {
                     onOpenMood = ::openStoredMood,
                     onRetry = { retry++ },
                     onOpenMap = openDayMap,
-                    mapHeader = if (dayTileStatus?.access == SourceAccess.READY && dayMapPoints.isNotEmpty()) {
+                    mapHeader = if (dayMapPoints.isNotEmpty()) {
                         {
                             DayMapHeader(
                                 points = dayMapPoints,
