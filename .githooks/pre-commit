@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+MAX_FILE_BYTES=$((5 * 1024 * 1024))
+
+mapfile -d '' STAGED_FILES < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ "${#STAGED_FILES[@]}" -eq 0 ]; then
+    exit 0
+fi
+
+kotlin_changed=0
+tools_changed=0
+benchmark_changed=0
+python_files=()
+
+for file in "${STAGED_FILES[@]}"; do
+    # 1. Forbidden secret or keystore file names
+    case "$file" in
+        *.keystore|*.jks|*.p12|*.pepk|google-services.json|.env|*/.env|.env.*|*/.env.*)
+            echo "pre-commit: blocked sensitive or keystore file: $file" >&2
+            exit 1
+            ;;
+    esac
+
+    if [ ! -f "$file" ]; then
+        continue
+    fi
+
+    # 2. Large file check (> 5 MiB)
+    size="$(wc -c < "$file")"
+    if [ "$size" -gt "$MAX_FILE_BYTES" ]; then
+        echo "pre-commit: file exceeds 5 MiB limit ($size bytes): $file" >&2
+        exit 1
+    fi
+
+    # 3. Secret content scan (skip this hook script itself)
+    if [ "$file" != ".githooks/pre-commit" ]; then
+        if grep -Iq . "$file"; then
+            if grep -Enq -- \
+                '-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{36,}' \
+                "$file"; then
+                echo "pre-commit: potential secret or private key detected in $file" >&2
+                exit 1
+            fi
+        fi
+    fi
+
+    case "$file" in
+        *.kt|*.kts)
+            kotlin_changed=1
+            ;;
+        *.py)
+            python_files+=("$file")
+            ;;
+    esac
+
+    case "$file" in
+        tools/*|gradle/wrapper/*)
+            tools_changed=1
+            ;;
+        benchmark/*)
+            benchmark_changed=1
+            ;;
+    esac
+done
+
+# 4. Python syntax check and unit tests for modified Python tools
+if [ "${#python_files[@]}" -gt 0 ]; then
+    echo "pre-commit: checking Python syntax..."
+    python3 -B -m py_compile "${python_files[@]}"
+fi
+
+if [ "$tools_changed" -eq 1 ]; then
+    echo "pre-commit: running tools/test_build.py..."
+    python3 -B -m unittest discover -s tools -p test_build.py
+fi
+
+if [ "$benchmark_changed" -eq 1 ]; then
+    echo "pre-commit: running benchmark unit tests..."
+    python3 -B -m unittest discover -s benchmark -p 'test_*.py'
+fi
+
+# 5. Kotlin & Gradle Kotlin DSL formatting check
+if [ "$kotlin_changed" -eq 1 ]; then
+    echo "pre-commit: running spotlessCheck..."
+    if [ -n "${ANDROID_HOME:-}" ]; then
+        python3 tools/build.py --no-daemon spotlessCheck
+    else
+        ./gradlew --no-daemon spotlessCheck
+    fi
+fi
