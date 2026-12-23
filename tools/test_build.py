@@ -120,3 +120,21 @@ class PackagedManifestTest(unittest.TestCase):
             '<activity android:name="com.kladde.app.vault.VaultFixtureActivity" android:exported="false" />',
             debug=True,
         )
+
+    def test_resolve_release_apk_prefers_signed_and_falls_back_to_unsigned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            release_dir = Path(tmp)
+            signed = release_dir / "app-release.apk"
+            unsigned = release_dir / "app-release-unsigned.apk"
+
+            self.assertEqual(check_apk_manifests.resolve_release_apk(release_dir), unsigned)
+
+            unsigned.write_bytes(b"unsigned")
+            self.assertEqual(check_apk_manifests.resolve_release_apk(release_dir), unsigned)
+
+            signed.write_bytes(b"signed")
+            self.assertEqual(check_apk_manifests.resolve_release_apk(release_dir), signed)
+
+            unsigned.unlink()
+            self.assertEqual(check_apk_manifests.resolve_release_apk(release_dir), signed)
+

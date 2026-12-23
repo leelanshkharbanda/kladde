@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Guidance for coding agents and contributors working on **Kladde**.
+
+## Toolchain and environment
+
+- **JDK**: 17 (Temurin in CI).
+- **Android SDK**: API 37 (`platforms;android-37.0`) and Build Tools `37.0.0` (`build-tools;37.0.0`) under `ANDROID_HOME`.
+- **Gradle**: Always invoke builds via `python3 tools/build.py` (which verifies the pinned Gradle wrapper checksums and SDK prerequisites before running `./gradlew`).
+
+## Local verification commands
+
+Run these checks before opening a pull request:
+
+```sh
+python3 -B -m unittest discover -s tools -p test_build.py
+python3 -B -m unittest discover -s benchmark -p 'test_*.py'
+python3 tools/build.py :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+```
+
+- Do not weaken or remove any check in `.github/workflows/ci.yml`.
+- Local and PR builds assemble an unsigned release APK (`app-release-unsigned.apk`) by default when release signing credentials are absent.
+- `tools/check_apk_manifests.py` automatically verifies `app-release.apk` when signed output is present and falls back to `app-release-unsigned.apk` on unsigned builds.
+
+## Release tagging workflow
+
+1. Update `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
+2. Optionally trigger `.github/workflows/release.yml` via `workflow_dispatch` to run a dry-run rehearsal without publishing a GitHub Release.
+3. Push a version tag matching `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`).
+4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
+5. The `release` job builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies manifests and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
+6. Review the draft release artifacts and verification summary on GitHub before publishing.
+
+## Required GitHub Actions secrets
+
+Configure these secrets in the `release` GitHub Environment (or repository secrets):
+
+- `KEYSTORE_BASE64`: Base64-encoded release keystore file.
+- `KEYSTORE_PASSWORD`: Release keystore password.
+- `KEY_ALIAS`: Key alias inside the keystore.
+- `KEY_PASSWORD`: Password for the signing key.
+
+For local opt-in signed builds (outside Git), `app/build.gradle.kts` accepts either Gradle properties (`kladde.releaseStoreFile`, `kladde.releaseStorePassword`, `kladde.releaseKeyAlias`, `kladde.releaseKeyPassword`) or environment variables (`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). All four must be set together; partial configuration fails the build.
+
+## Local artifact verification
+
+After downloading release assets from a draft or published GitHub Release:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs app-release.apk
+gh attestation verify app-release.apk --repo leelanshkharbanda/kladde
+gh attestation verify app-release.aab --repo leelanshkharbanda/kladde
+```
+
+## Security guardrails
+
+- Never commit keystores (`*.jks`, `*.keystore`, `*.p12`, `*.pepk`), private keys, or passwords to Git.
+- Keep top-level workflow permissions read-only (`contents: read`) and scope write permissions (`contents: write`, `id-token: write`, `attestations: write`) strictly to the release publishing job.
+- Never interpolate untrusted GitHub event payloads or ref names directly inside shell `run:` commands; pass values through step `env:` variables.
+- Use distinct artifact names across workflow jobs so uploaded artifacts never overwrite each other.
