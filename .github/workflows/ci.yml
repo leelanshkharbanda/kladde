@@ -36,3 +36,15 @@ jobs:
 
       - name: Check the packaged APK manifests
         run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+
+      - name: Check the release APK transfer policy
+        run: |
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          python3 tools/check_apk_transfer_policy.py "$ANDROID_HOME/build-tools/37.0.0/aapt2" "$APK" "$SHA"
+
+      - name: Verify packaged APK native libraries and alignment
+        run: |
+          ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
+          python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/release/app-release-unsigned.apk
