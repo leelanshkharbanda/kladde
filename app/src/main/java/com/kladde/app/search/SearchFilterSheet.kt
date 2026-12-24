@@ -1,6 +1,8 @@
 package com.kladde.app.search
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,12 +13,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,16 +34,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
+import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.KladdePrimaryButton
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.moodLabelRes
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 internal sealed interface SearchDirectoryState {
     data object Loading : SearchDirectoryState
@@ -43,6 +62,7 @@ internal sealed interface SearchDirectoryState {
 }
 
 private enum class DirectoryGroup { PEOPLE, TAGS }
+private enum class DateEndpoint { FROM, THROUGH }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -56,6 +76,7 @@ internal fun SearchFilterSheet(
     var draft by remember(current) { mutableStateOf(current) }
     var from by remember(current) { mutableStateOf(current.dates?.from?.toString().orEmpty()) }
     var through by remember(current) { mutableStateOf(current.dates?.through?.toString().orEmpty()) }
+    var choosingDate by remember(current) { mutableStateOf<DateEndpoint?>(null) }
     var expanded by remember { mutableStateOf<DirectoryGroup?>(null) }
     var find by remember { mutableStateOf("") }
     val dates = remember(from, through) { parseSearchDates(from, through) }
@@ -95,21 +116,14 @@ internal fun SearchFilterSheet(
             ) {
                 item("dates") {
                     FilterHeading(R.string.search_dates)
-                    OutlinedTextField(
-                        from,
-                        { if (it.length <= 10) from = it },
-                        Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.search_from_date)) },
-                        singleLine = true,
-                        isError = dates.isFailure,
+                    SearchDateField(
+                        stringResource(R.string.recall_date_from), from, { from = it }, dates.isFailure,
+                        onPick = { choosingDate = DateEndpoint.FROM },
                     )
-                    OutlinedTextField(
-                        through,
-                        { if (it.length <= 10) through = it },
-                        Modifier.fillMaxWidth().padding(top = 6.dp),
-                        label = { Text(stringResource(R.string.search_through_date)) },
-                        singleLine = true,
-                        isError = dates.isFailure,
+                    SearchDateField(
+                        stringResource(R.string.recall_date_through), through, { through = it }, dates.isFailure,
+                        modifier = Modifier.padding(top = 6.dp),
+                        onPick = { choosingDate = DateEndpoint.THROUGH },
                     )
                     if (dates.isFailure) Text(
                         stringResource(R.string.search_date_error), color = colors.destructive,
@@ -121,14 +135,28 @@ internal fun SearchFilterSheet(
                     item(group.name) {
                         val groupName = stringResource(if (people) R.string.search_people else R.string.search_tags)
                         val selectedCount = if (people) draft.personIds.size else draft.tagIds.size
-                        TextButton({
-                            expanded = if (expanded == group) null else group
-                            find = ""
-                        }, Modifier.heightIn(min = 48.dp)) {
+                        val isExpanded = expanded == group
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .clickable(role = Role.Button) {
+                                    expanded = if (isExpanded) null else group
+                                    find = ""
+                                }
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Text(
                                 if (selectedCount == 0) groupName
                                 else stringResource(R.string.search_group_count, groupName, selectedCount),
+                                Modifier.weight(1f),
+                                style = KladdeTheme.typography.rowTitle,
+                                color = if (selectedCount > 0) colors.accentInk else colors.mainText,
                             )
+                            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                            Box(Modifier.rotate(if (!isExpanded) 0f else if (rtl) -90f else 90f)) {
+                                DesignGlyph(DesignIcon.Chevron, size = 18.dp, color = colors.secondaryText)
+                            }
                         }
                     }
                     if (expanded == group) {
@@ -195,6 +223,64 @@ internal fun SearchFilterSheet(
                 )
             }
         }
+    }
+    choosingDate?.let { endpoint ->
+        val existing = if (endpoint == DateEndpoint.FROM) from else through
+        val date = remember(existing) {
+            runCatching { LocalDate.parse(existing.trim()) }.getOrNull()?.takeIf { it.year in 1..9999 }
+        }
+        SearchDatePicker(date, onClose = { choosingDate = null }) { selected ->
+            if (endpoint == DateEndpoint.FROM) from = selected.toString() else through = selected.toString()
+            choosingDate = null
+        }
+    }
+}
+
+@Composable
+private fun SearchDateField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    invalid: Boolean,
+    modifier: Modifier = Modifier,
+    onPick: () -> Unit,
+) {
+    OutlinedTextField(
+        value, { if (it.length <= 10) onValueChange(it) }, modifier.fillMaxWidth(),
+        label = { Text(label) },
+        placeholder = { Text(stringResource(R.string.recall_date_format)) },
+        trailingIcon = {
+            val pick = stringResource(R.string.recall_pick_date, label)
+            IconButton(onPick, Modifier.semantics { contentDescription = pick }) {
+                DesignGlyph(DesignIcon.Calendar, size = 20.dp, color = KladdeTheme.colors.secondaryText)
+            }
+        },
+        singleLine = true,
+        isError = invalid,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SearchDatePicker(date: LocalDate?, onClose: () -> Unit, onChoose: (LocalDate) -> Unit) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        yearRange = minOf(date?.year ?: 1900, 1900)..maxOf(date?.year ?: 2100, 2100),
+        initialDisplayMode = if (LocalDensity.current.fontScale > 1.3f) DisplayMode.Input else DisplayMode.Picker,
+    )
+    DatePickerDialog(
+        onDismissRequest = onClose,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    state.selectedDateMillis?.let { onChoose(Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate()) }
+                },
+                enabled = state.selectedDateMillis != null,
+            ) { Text(stringResource(R.string.action_done)) }
+        },
+        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.action_cancel)) } },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) { DatePicker(state = state) }
     }
 }
 

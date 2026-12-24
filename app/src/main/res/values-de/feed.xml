@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="feed_title">Tagebuch</string>
     <string name="feed_profile">Profil</string>
     <string name="feed_search">Suchen</string>
     <string name="feed_jump">Zum Tag springen</string>
@@ -31,4 +32,8 @@
     <string name="feed_stamp_empty">Keine Einträge</string>
     <string name="feed_stamp_unrated">Einträge ohne Stimmung</string>
     <string name="feed_stamp_mood">Stimmung: %1$s</string>
+    <plurals name="feed_voice_count">
+        <item quantity="one">%d Sprachnotiz</item>
+        <item quantity="other">%d Sprachnotizen</item>
+    </plurals>
 </resources>
