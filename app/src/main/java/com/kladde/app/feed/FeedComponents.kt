@@ -13,9 +13,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -83,47 +88,108 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.MoodFaceReactive
 import com.kladde.app.design.moodLabelRes
+import com.kladde.app.design.pressScale
 import com.kladde.app.tagging.TagPill
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FeedToolbar(owner: String, avatar: ImageBitmap?, actions: FeedActions, onJump: () -> Unit) {
-    val colors = KladdeTheme.colors
-    Row(
-        Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth()
-            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    val profile: @Composable () -> Unit = {
         FloatingIconButton(actions.profile, stringResource(R.string.feed_profile)) {
             FeedAvatar(owner, avatar, 36.dp)
         }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(
-                stringResource(R.string.feed_title),
-                Modifier.semantics { heading() },
-                style = KladdeTheme.typography.section.copy(color = colors.mainText, textAlign = TextAlign.Center),
-            )
-            val jump = stringResource(R.string.feed_jump)
-            Box(
-                Modifier.sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
-                    .clickable(role = Role.Button, onClick = onJump)
-                    .semantics { contentDescription = jump }
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
+    }
+    val title: @Composable () -> Unit = {
+        BasicText(
+            stringResource(R.string.feed_title),
+            Modifier.semantics { heading() },
+            style = KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText),
+        )
+    }
+    BoxWithConstraints(
+        Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth()
+            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
+    ) {
+        if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.3f) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    profile()
+                    FeedRecallButtons(actions)
+                }
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    title()
+                    FeedJumpButton(onJump)
+                }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                BasicText(jump, style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText, textAlign = TextAlign.Center))
+                profile()
+                Column(Modifier.weight(1f)) {
+                    title()
+                    FeedJumpButton(onJump)
+                }
+                FeedRecallButtons(actions)
             }
         }
-        if (actions.search != null || actions.calendar != null) {
-            FloatingPanel(shape = CircleShape, elevation = 2.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    actions.search?.let { action ->
-                        FeedIconButton(stringResource(R.string.feed_search), action) { DesignGlyph(DesignIcon.Search) }
-                    }
-                    actions.calendar?.let { action ->
-                        FeedIconButton(stringResource(R.string.feed_calendar), action) { DesignGlyph(DesignIcon.Calendar) }
-                    }
+    }
+}
+
+@Composable
+private fun FeedRecallButtons(actions: FeedActions) {
+    if (actions.search != null || actions.calendar != null) {
+        FloatingPanel(shape = CircleShape, elevation = 2.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                actions.search?.let { action ->
+                    FeedIconButton(stringResource(R.string.feed_search), action) { DesignGlyph(DesignIcon.Search) }
                 }
+                actions.calendar?.let { action ->
+                    FeedIconButton(stringResource(R.string.feed_calendar), action) { DesignGlyph(DesignIcon.Calendar) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedJumpButton(onJump: () -> Unit) {
+    val colors = KladdeTheme.colors
+    val label = stringResource(R.string.feed_jump)
+    val source = remember { MutableInteractionSource() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
+        Modifier.sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
+            .pressScale(source)
+            .clip(CircleShape)
+            .clickable(interactionSource = source, role = Role.Button, onClick = onJump)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier.background(colors.chipBackground, CircleShape)
+                .border(1.dp, colors.controlOutline, CircleShape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            BasicText(
+                label,
+                Modifier.weight(1f, fill = false),
+                style = KladdeTheme.typography.chip.copy(color = colors.mainText),
+            )
+            Box(Modifier.rotate(if (rtl) -90f else 90f)) {
+                DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
             }
         }
     }

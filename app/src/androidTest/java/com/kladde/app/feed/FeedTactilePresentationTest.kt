@@ -29,6 +29,7 @@ import com.kladde.app.design.KladdeTheme
 import java.time.LocalDate
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +60,30 @@ class FeedTactilePresentationTest {
     }
 
     @Test
+    fun ordinaryToolbarAnchorsItsDateControlToTheTitleWithoutOverlappingNavigation() {
+        var jumps = 0
+        compose.setContent {
+            KladdeTheme(reducedMotion = true) {
+                Box(Modifier.width(393.dp)) {
+                    FeedToolbar("Robin", null, FeedActions(profile = {}, search = {}, calendar = {}), onJump = { jumps++ })
+                }
+            }
+        }
+        val title = compose.onNodeWithText("Journal").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val jump = compose.onNodeWithContentDescription("Jump to day")
+            .assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        val date = jump.fetchSemanticsNode().boundsInRoot
+        val profile = compose.onNodeWithContentDescription("Profile").fetchSemanticsNode().boundsInRoot
+        val search = compose.onNodeWithContentDescription("Search").fetchSemanticsNode().boundsInRoot
+        assertEquals(title.left, date.left, 1f)
+        assertTrue(title.bottom <= date.top)
+        assertTrue(profile.right <= title.left && date.right <= search.left)
+        captureSyntheticFixture("feed-toolbar-ordinary")
+        jump.performClick()
+        compose.runOnIdle { assertEquals(1, jumps) }
+    }
+
+    @Test
     fun compactToolbarShowsJournalAndKeepsEveryActionReachableAtLargeText() {
         val tapped = mutableListOf<String>()
         compose.setContent {
@@ -73,8 +98,10 @@ class FeedTactilePresentationTest {
                 }
             }
         }
-        compose.onNodeWithText("Journal").assertIsDisplayed()
+        val title = compose.onNodeWithText("Journal").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         compose.onNodeWithText("Jump to day", useUnmergedTree = true).assertIsDisplayed()
+        val date = compose.onNodeWithContentDescription("Jump to day").fetchSemanticsNode().boundsInRoot
+        assertTrue(title.right <= date.left || title.bottom <= date.top)
         captureSyntheticFixture("feed-toolbar-large")
         listOf("Profile", "Search", "Calendar", "Jump to day").forEach {
             compose.onNodeWithContentDescription(it).assertIsDisplayed()
