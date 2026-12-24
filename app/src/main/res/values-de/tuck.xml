@@ -1,0 +1,30 @@
+<resources>
+    <string name="tuck_prompt_button">Idee</string>
+    <string name="tuck_another_button">Weitere</string>
+    <string name="tuck_ask">Eine Schreibidee holen</string>
+    <string name="tuck_another">Eine weitere Schreibidee holen</string>
+    <string name="tuck_hide">Schreibidee ausblenden</string>
+    <string name="tuck_write_here">Hier schreiben</string>
+    <string name="companion_choose">Begleitung wählen</string>
+    <string name="companion_session">Jede Figur stellt eine andere Art von Frage. Die Auswahl gilt für diese Schreibsitzung.</string>
+    <string name="companion_notice">Kleine Details</string>
+    <string name="companion_make">Wofür du dir Zeit nimmst</string>
+    <string name="companion_recall">Zurückblicken</string>
+    <string name="companion_mix">Von allem etwas</string>
+    <string-array name="tuck_prompts">
+        <item>Welches Geräusch von heute möchtest du festhalten?</item>
+        <item>Was ist dir beim Warten aufgefallen?</item>
+        <item>Wo hast du zweimal hingeschaut?</item>
+        <item>Welche Kleinigkeit hat heute geklappt?</item>
+        <item>Was wäre auf einem Foto von deinem Tag zu sehen?</item>
+        <item>Welcher Satz von heute ist dir im Kopf geblieben?</item>
+        <item>Wofür hast du heute einen Umweg genommen?</item>
+        <item>Was war an einem vertrauten Ort anders?</item>
+        <item>Worüber lohnt sich ein zweiter Satz?</item>
+        <item>Wofür hast du dir Zeit genommen?</item>
+        <item>Was hat dich heute überrascht?</item>
+        <item>Worüber hast du zuletzt gelacht?</item>
+        <item>Was würdest du jemandem von heute erzählen?</item>
+        <item>Was hast du heute nicht zu Ende gebracht?</item>
+    </string-array>
+</resources>
