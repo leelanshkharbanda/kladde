@@ -16,7 +16,8 @@ SCHEMA = Path("app/schemas/com.kladde.app.database.KladdeDatabase/4.json")
 
 def statement(source):
     size = re.search(r"const val PAGE_SIZE = (\d+)", source)[1]
-    return source.split('val ENTRIES = """')[1].split('"""')[0].replace("$PAGE_SIZE", size)
+    sql = re.search(r'val ENTRIES\s*=\s*"""(.*?)"""', source, re.S)[1]
+    return sql.replace("$PAGE_SIZE", size)
 
 
 def fixture():

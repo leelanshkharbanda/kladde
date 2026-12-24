@@ -40,6 +40,27 @@ class SearchUiContractTest {
     }
 
     @Test
+    fun pendingScrolledSearchAvoidsTopControlsButFreshAndResolvedStatesKeepThem() {
+        val request = SearchRequest("Field")
+        val sameRequestRead = SearchRead(request)
+        val scrolled = SearchPosition(4, 19)
+        assertFalse(sameRequestRead.showControls(scrolled))
+        assertFalse(sameRequestRead.showControls(SearchPosition(0, 40)))
+        assertTrue(sameRequestRead.showControls(SearchPosition()))
+
+        assertTrue(SearchRead(request, failed = true).showControls(scrolled))
+        assertTrue(SearchRead(request, SearchResult.Unfiltered(emptyList())).showControls(scrolled))
+        assertTrue(
+            SearchRead(request, SearchResult.Filtered(emptyList(), hasEntries = true, activeCount = 1))
+                .showControls(scrolled),
+        )
+        assertTrue(
+            SearchRead(request, SearchResult.InvalidQuery(SearchInputError.NO_SEARCHABLE_TEXT, true))
+                .showControls(scrolled),
+        )
+    }
+
+    @Test
     fun unlockedPositionBelongsToOneRequestAndLockClearsEveryCriterion() {
         val vault = VaultSession("synthetic-session", ByteArray(32))
         val ui = SearchUiState(vault)

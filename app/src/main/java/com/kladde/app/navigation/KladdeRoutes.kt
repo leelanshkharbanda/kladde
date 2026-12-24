@@ -110,6 +110,12 @@ sealed interface KladdeRoute {
     data object DesignCatalog : KladdeRoute
 }
 
+internal fun KladdeRoute?.blocksScreenshots(allowJournalScreenshots: Boolean): Boolean =
+    when (this) {
+        null, KladdeRoute.Backup, KladdeRoute.Restore -> true
+        else -> !allowJournalScreenshots
+    }
+
 internal object ExternalJournalAction {
     const val NEW_ENTRY = "com.kladde.app.action.NEW_ENTRY"
     const val RECENT_ENTRIES = "com.kladde.app.action.RECENT_ENTRIES"

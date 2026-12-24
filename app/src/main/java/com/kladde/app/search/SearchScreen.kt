@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -72,11 +73,13 @@ internal data class SearchActions(
     val close: () -> Unit,
 )
 
-private data class SearchRead(
+internal data class SearchRead(
     val request: SearchRequest,
     val result: SearchResult? = null,
     val failed: Boolean = false,
-)
+) {
+    fun showControls(position: SearchPosition): Boolean = result != null || failed || position == SearchPosition()
+}
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class, ExperimentalLayoutApi::class)
 @Composable
@@ -143,59 +146,69 @@ internal fun SearchScreen(
                 )
             }
             SearchField(request.query, state::query, requester, { keyboard?.hide() })
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                KladdeSecondaryButton(
-                    searchFilterLabel(request.filters.activeCount),
-                    {
-                        keyboard?.hide()
-                        showFilters = true
-                    },
-                )
-                if (request.filters.activeCount > 0) {
-                    TextButton({ state.filters(SearchFilters()) }, Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.search_clear_filters))
+            val controls: @Composable () -> Unit = {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KladdeSecondaryButton(
+                        searchFilterLabel(request.filters.activeCount),
+                        {
+                            keyboard?.hide()
+                            showFilters = true
+                        },
+                    )
+                    if (request.filters.activeCount > 0) {
+                        TextButton({ state.filters(SearchFilters()) }, Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.search_clear_filters))
+                        }
                     }
                 }
+                SearchAppliedFilters(request.filters, (directory as? SearchDirectoryState.Ready)?.directory, state::filters)
+                if (result !is SearchResult.InvalidQuery && request.query.isNotBlank() && result != null) {
+                    DirectoryShortcuts(
+                        request.query,
+                        (directory as? SearchDirectoryState.Ready)?.directory,
+                        actions.openPerson,
+                        actions.openTag,
+                    )
+                }
             }
-            SearchAppliedFilters(request.filters, (directory as? SearchDirectoryState.Ready)?.directory, state::filters)
-            if (result !is SearchResult.InvalidQuery && request.query.isNotBlank() && result != null) {
-                DirectoryShortcuts(
-                    request.query,
-                    (directory as? SearchDirectoryState.Ready)?.directory,
-                    actions.openPerson,
-                    actions.openTag,
-                )
-            }
-            when {
-                read.failed -> {
-                    Column {
-                        SearchStatus(R.string.search_failed)
-                        KladdeSecondaryButton(stringResource(R.string.action_retry), { retry++ })
+            if (result != null && result.matches.isNotEmpty()) {
+                SearchResultList(repository, state, request, result.matches, actions, Modifier.weight(1f)) {
+                    controls()
+                    SearchSectionHeading(
+                        pluralStringResource(R.plurals.search_journal_entry_count, result.matches.size, result.matches.size),
+                    )
+                }
+            } else {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    if (read.showControls(state.position(request))) controls()
+                    when {
+                        read.failed -> {
+                            Column {
+                                SearchStatus(R.string.search_failed)
+                                KladdeSecondaryButton(stringResource(R.string.action_retry), { retry++ })
+                            }
+                        }
+
+                        result == null -> {
+                            SearchStatus(R.string.search_loading)
+                        }
+
+                        result is SearchResult.InvalidQuery -> {
+                            SearchStatus(searchErrorLabel(result.reason))
+                        }
+
+                        !result.hasEntries -> {
+                            SearchStatus(R.string.search_no_entries)
+                        }
+
+                        else -> {
+                            SearchStatus(R.string.search_no_matches)
+                        }
                     }
-                }
-
-                result == null -> {
-                    SearchStatus(R.string.search_loading)
-                }
-
-                result is SearchResult.InvalidQuery -> {
-                    SearchStatus(searchErrorLabel(result.reason))
-                }
-
-                !result.hasEntries -> {
-                    SearchStatus(R.string.search_no_entries)
-                }
-
-                result.matches.isEmpty() -> {
-                    SearchStatus(R.string.search_no_matches)
-                }
-
-                else -> {
-                    SearchResultList(repository, state, request, result.matches, actions)
                 }
             }
         }
@@ -289,6 +302,16 @@ private fun SearchStatus(label: Int) {
     )
 }
 
+@Composable
+private fun SearchSectionHeading(label: String) {
+    Text(
+        label,
+        Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+        style = KladdeTheme.typography.rowTitle,
+        color = KladdeTheme.colors.mainText,
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DirectoryShortcuts(
@@ -316,6 +339,7 @@ private fun DirectoryShortcuts(
                 .toList()
         }
     if (people.isEmpty() && tags.isEmpty()) return
+    SearchSectionHeading(stringResource(R.string.search_directory_matches))
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         people.forEach {
             TextButton({ onPerson(it.id) }, Modifier.heightIn(min = 48.dp)) {

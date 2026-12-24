@@ -87,6 +87,7 @@ import com.kladde.app.design.moodLabelRes
 import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.TextSpan
 import com.kladde.app.feed.rememberFeedClock
+import com.kladde.app.maps.MapTileSession
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.mentions.ContiguousEditRange
 import com.kladde.app.mentions.MentionChoice
@@ -197,7 +198,7 @@ internal fun ComposerBar(
     media: MediaRepository? = null,
     editing: Boolean = false,
     onRequestCurrentLocation: (suspend () -> CurrentLocationResult)? = null,
-    onSelectOnMap: (() -> Unit)? = null,
+    mapTiles: MapTileSession? = null,
     onRememberLocationChange: ((Boolean) -> Unit)? = null,
     tagging: TaggingRepository? = null,
     people: List<MentionPerson> = emptyList(),
@@ -962,7 +963,7 @@ internal fun ComposerBar(
             onApplyPlace = controller::applyManualPlace,
             onRememberLocationChange = onRememberLocationChange,
             onRequestCurrentLocation = onRequestCurrentLocation,
-            onSelectOnMap = onSelectOnMap,
+            mapTiles = mapTiles,
             onClose = {
                 unavailable = null
                 controller.show(null)

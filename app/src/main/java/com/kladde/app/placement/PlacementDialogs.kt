@@ -281,7 +281,6 @@ internal fun PlacePickerDialog(
     rememberLocationOnPost: Boolean,
     onRememberLocationChange: ((Boolean) -> Unit)? = null,
     onRequestCurrentLocation: (suspend () -> CurrentLocationResult)? = null,
-    onSelectOnMap: (() -> Unit)? = null,
     mapTiles: MapTileSession? = null,
     initialNotice: Int? = null,
     onCancel: () -> Unit,
@@ -388,9 +387,7 @@ internal fun PlacePickerDialog(
                     }
                     TextButton(
                         enabled = !locating,
-                        onClick = {
-                            if (onSelectOnMap != null) onSelectOnMap() else pickingOnMap = true
-                        },
+                        onClick = { pickingOnMap = true },
                     ) {
                         Text(stringResource(R.string.placement_select_on_map))
                     }

@@ -1,6 +1,7 @@
 """Compare the pinned originals and paged media records on Room v4. Pass a base ref to time both."""
 import json
 import random
+import re
 import sqlite3
 import statistics
 import subprocess
@@ -15,16 +16,20 @@ SCHEMA = Path("app/schemas/com.kladde.app.database.KladdeDatabase/4.json")
 
 def queries(source):
     def constant(name):
-        return source.split(f'const val {name} = """')[1].split('"""')[0]
+        return re.search(rf'const val {name}\s*=\s*"""(.*?)"""', source, re.S)[1]
 
     refs = constant("BACKUP_REFERENCED_IDS")
     pins = constant("OWNED_ORIGINALS").replace("$BACKUP_REFERENCED_IDS", refs)
     def page(kind, table):
-        plan = source.split(f'BackupCollection.{kind} to BackupRecordPlan("{table}", "')[1]
-        fields, rest = plan.split('",', 1)
+        match = re.search(
+            rf'BackupCollection\.{kind}\s+to\s+BackupRecordPlan\(\s*"{table}",\s*"([^"]+)",\s*(?://[^\n]*\n\s*)*("[^"]*"(?:\s*\+\s*"[^"]*")*)',
+            source,
+            re.S,
+        )
+        fields, predicate_expr = match.group(1), match.group(2)
         parts = [field.split(":") for field in fields.split()]
         columns = ",".join(field[2] if len(field) == 3 else field[0] for field in parts)
-        predicate = rest.split('"')[1].replace("$BACKUP_REFERENCED_IDS", refs)
+        predicate = "".join(re.findall(r'"([^"]*)"', predicate_expr)).replace("$BACKUP_REFERENCED_IDS", refs)
         return f"SELECT rowid,{columns} FROM {table} WHERE rowid > ? {predicate} ORDER BY rowid LIMIT 256"
 
     return pins, page("Media", "media"), page("Transcript", "transcript")
