@@ -1,6 +1,17 @@
 package com.kladde.app.feed
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +52,30 @@ class FeedTactilePresentationTest {
     }
 
     @Test
+    fun compactToolbarShowsJournalAndKeepsEveryActionReachableAtLargeText() {
+        val tapped = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                KladdeTheme(reducedMotion = true) {
+                    Box(Modifier.width(320.dp)) {
+                        FeedToolbar("Robin", null, FeedActions(
+                            profile = { tapped += "profile" }, search = { tapped += "search" },
+                            calendar = { tapped += "calendar" },
+                        ), onJump = { tapped += "jump" })
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Journal").assertIsDisplayed()
+        compose.onNodeWithText("Jump to day", useUnmergedTree = true).assertIsDisplayed()
+        listOf("Profile", "Search", "Calendar", "Jump to day").forEach {
+            compose.onNodeWithContentDescription(it).assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
+        }
+        compose.runOnIdle { assertEquals(listOf("profile", "search", "calendar", "jump"), tapped) }
+    }
+
+    @Test
     fun realEntryTextAndMenuUseTheSameStableId() {
         val id = "3a9554e6-a5ec-4a34-85cb-54a9b3ac9e06"
         val row = EntryEntity(
@@ -66,4 +101,56 @@ class FeedTactilePresentationTest {
         compose.onNodeWithText("Bookmark").assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(id, id), opened) }
     }
+
+    @Test fun mediaLabelsAndSavedIndicatorDescribeActualEntryWithoutNewActions() {
+        val row = EntryEntity(
+            id = "mixed",
+            body = "A journal moment",
+            occurredMs = 1792562700000,
+            zoneId = "UTC",
+            offsetSec = 0,
+            localDay = "2026-10-21",
+            minute = 435,
+            bookmarkedMs = 12L,
+            createdMs = 1792562700000,
+            updatedMs = 1792562700000,
+        )
+        val entry = mutableStateOf(row)
+        val counts = mutableStateOf<FeedAttachmentCounts?>(FeedAttachmentCounts(row.id, 2, 1, 0))
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            KladdeTheme(reducedMotion = true) {
+                FeedEntryRow(entry.value, "Robin", null, clock, { opened += it },
+                    continuesDay = false, attachments = counts.value)
+            }
+        }
+        compose.onNodeWithText("2 photos · 1 voice note", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("feed-saved-mark").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Entry options, bookmarked").assertIsDisplayed()
+        compose.onNodeWithText(row.body).performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(row.id), opened)
+            entry.value = row.copy(body = "", mood = 4, bookmarkedMs = null)
+            counts.value = FeedAttachmentCounts(row.id, 0, 1, 0)
+        }
+        compose.onNodeWithText("1 voice note", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("feed-saved-mark").assertDoesNotExist()
+        compose.runOnIdle {
+            entry.value = row.copy(body = "", mood = null)
+            counts.value = FeedAttachmentCounts(row.id, 1, 0, 0)
+        }
+        compose.onNodeWithText("1 photo", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Attachment", useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle { counts.value = FeedAttachmentCounts(row.id, 0, 0, 1) }
+        compose.onNodeWithText("Attachment", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnIdle {
+            entry.value = row.copy(bookmarkedMs = null)
+            counts.value = null
+        }
+        compose.onNodeWithText("1 photo", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Attachment", useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle { entry.value = row.copy(body = "", bookmarkedMs = null) }
+        compose.onNodeWithText("Attachment", useUnmergedTree = true).assertIsDisplayed()
+    }
+
 }
