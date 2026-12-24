@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.kladde.app.R
 import com.kladde.app.audio.voiceTime
 import com.kladde.app.consent.SourceAccess
@@ -246,6 +248,7 @@ internal fun CloudTranscriptControls(
         val canConfirm = !submitting && (!needsKeyInput || keyDraft.isNotBlank())
         AlertDialog(
             onDismissRequest = ::dismissDialog,
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
             title = {
                 Text(
                     stringResource(R.string.cloudspeech_confirm_title),

@@ -13,6 +13,7 @@ import com.kladde.app.R
 import com.kladde.app.design.MoodChoiceSheet
 import com.kladde.app.entries.DraftPlace
 import com.kladde.app.entries.EntryMoment
+import com.kladde.app.maps.MapTileSession
 import com.kladde.app.placement.CurrentLocationResult
 import com.kladde.app.placement.DateTimePickerDialog
 import com.kladde.app.placement.PlacePickerDialog
@@ -44,7 +45,7 @@ internal fun ComposerDialogs(
     onApplyPlace: ((DraftPlace?) -> Unit)? = null,
     onRememberLocationChange: ((Boolean) -> Unit)? = null,
     onRequestCurrentLocation: (suspend () -> CurrentLocationResult)? = null,
-    onSelectOnMap: (() -> Unit)? = null,
+    mapTiles: MapTileSession? = null,
 ) {
     if (unavailable != null) {
         AlertDialog(
@@ -96,7 +97,7 @@ internal fun ComposerDialogs(
                     rememberLocationOnPost = rememberLocationOnPost,
                     onRememberLocationChange = onRememberLocationChange,
                     onRequestCurrentLocation = onRequestCurrentLocation,
-                    onSelectOnMap = onSelectOnMap,
+                    mapTiles = mapTiles,
                     initialNotice = placeNotice,
                     onCancel = onClose,
                     onApply = onApplyPlace,

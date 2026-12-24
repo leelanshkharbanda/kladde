@@ -5,7 +5,7 @@ Record one immutable build ID, the fixture revision and the test environment. Ke
 ## Prepare evidence
 
 1. Use an isolated Android 17 emulator with a test credential. Use a disposable physical profile for vendor-specific tests. Never clear, reset or uninstall a personal journal. Keep keys, real entries and health records out of captures, logs and Git.
-2. Run `./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug` using the checked-in Gradle wrapper from a clean checkout. Run `./gradlew :app:connectedDebugAndroidTest` against one identified disposable target. Save the task summary, test results and device serial alias.
+2. Run the [local verification suite](#local-verification) from a clean checkout. Run `python3 tools/build.py :app:connectedDebugAndroidTest` against one identified disposable target. Save the task summary, test results and device serial alias.
 3. Add deterministic tests for that ticket's listed predicates. Exercise real UI through Compose tests and UI Automator for system sheets. Use instrumented activities and Android test reports for nonvisual storage cases. A debug fixture must use the same production repository or adapter path. Fakes cannot establish device compatibility.
 4. Capture only synthetic content. For example run `adb exec-out screencap -p > K11-caret.png` against the fixture device. Show the before state, action and actual outcome. Keep screen protection enabled for the independent privacy run. Capture a redacted device test summary when a protected or nonvisual result cannot be shown directly.
 5. Place evidence under a private artifact directory named by task and commit. Include the commands, expected result, observed result, pass or fail, skipped checks and cause, screenshots, clips, trace files and test logs. Link the artifacts from the implementation PR. A screenshot of a blank secure window does not verify the layout.
@@ -67,9 +67,9 @@ Require the [privacy tests](privacy.md), [schema invariants](data.md), visual ch
 Tagged releases are built, verified, signed, attested, and staged as draft GitHub Releases by `.github/workflows/release.yml`.
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`, merge to `main`, and verify `.github/workflows/ci.yml` passes.
-2. Optionally run the **Android Release** workflow manually (`workflow_dispatch`) for a dry-run rehearsal without publishing a GitHub Release.
+2. Optionally run the **Android Release** workflow manually (`workflow_dispatch`) to rehearse the build without creating a GitHub Release. The rehearsal uses signing only when all four secrets are configured.
 3. Create and push an annotated or lightweight tag matching `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`).
-4. The `verify` job runs `tools/test_build.py`, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleRelease`, and `tools/check_apk_manifests.py` with read-only permissions.
+4. The `verify` job runs the [local verification suite](#local-verification) with read-only permissions.
 5. The `release` job targets the `release` GitHub Environment (configure required reviewers in repository settings to enforce manual approval before secrets are exposed), signs `:app:assembleRelease` and `:app:bundleRelease`, runs `tools/check_apk_manifests.py` and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and creates a **draft** GitHub Release with generated release notes and the verification summary.
 6. Review the draft release notes, signer fingerprint, checksums, and update rehearsal before publishing.
 
@@ -87,8 +87,8 @@ Configure these secrets on the `release` GitHub Environment (or repository secre
 Run the local build and manifest verification suite without signing keys (produces `app-release-unsigned.apk`):
 
 ```sh
-python3 -B -m unittest discover -s tools -p test_build.py
-python3 tools/build.py :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+python3 -B tools/run_python_tests.py
+python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 ```
 

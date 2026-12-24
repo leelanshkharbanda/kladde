@@ -125,6 +125,10 @@ internal fun KladdeRoute.paneTitleRes(): Int = when (this) {
     KladdeRoute.DesignCatalog -> R.string.pane_title_design_catalog
 }
 
+internal fun KladdeRoute?.blocksScreenshots(allowJournalScreenshots: Boolean): Boolean = when (this) {
+    null, KladdeRoute.Backup, KladdeRoute.Restore -> true
+    else -> !allowJournalScreenshots
+}
 
 internal object ExternalJournalAction {
     const val NEW_ENTRY = "com.kladde.app.action.NEW_ENTRY"
