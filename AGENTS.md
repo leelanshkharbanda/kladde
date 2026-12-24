@@ -12,6 +12,8 @@ Guidance for coding agents and contributors working on **Kladde**.
 
 Run these local verification commands from the repository root to match `.github/workflows/ci.yml`:
 
+In `.github/workflows/ci.yml`, Android CI runs two parallel worker jobs on 16 GB `ubuntu-latest` runners—`debug-and-test` (Python tests, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, and debug APK manifest checks) and `release-build` (`:app:assembleRelease` and release APK manifest checks)—with a 4 GB Gradle heap (`-Xmx4g -XX:MaxMetaspaceSize=1g`) and `--configuration-cache`, aggregated by the `verify` status check job. Local builds keep the conservative 2 GB default in `gradle.properties`.
+
 ### Python test suites
 
 ```sh
@@ -41,6 +43,7 @@ After initial dependency resolution, pass `--offline` to rebuild without network
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 ```
 
+- Pass `--variant debug`, `--variant release`, or `--variant all` (the default) to validate a single APK variant or both APKs; CI worker jobs pass `--variant debug` and `--variant release` respectively, while local runs and `.github/workflows/release.yml` validate both variants by default.
 - Do not weaken or remove any check in `.github/workflows/ci.yml`.
 - Local and PR builds assemble an unsigned release APK (`app-release-unsigned.apk`) by default when release signing credentials are absent.
 - `tools/check_apk_manifests.py` automatically verifies `app-release.apk` when signed output is present and falls back to `app-release-unsigned.apk` on unsigned builds.

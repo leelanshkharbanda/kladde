@@ -138,3 +138,159 @@ class PackagedManifestTest(unittest.TestCase):
             unsigned.unlink()
             self.assertEqual(check_apk_manifests.resolve_release_apk(release_dir), signed)
 
+    def test_select_variants_filters_debug_release_and_all(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk_root = Path(tmp)
+            debug_apk = apk_root / "debug" / "app-debug.apk"
+            release_apk = apk_root / "release" / "app-release-unsigned.apk"
+
+            self.assertEqual(
+                check_apk_manifests.select_variants("all", apk_root),
+                (
+                    ("debug", debug_apk, ".debug"),
+                    ("release", release_apk, ""),
+                ),
+            )
+            self.assertEqual(
+                check_apk_manifests.select_variants("debug", apk_root),
+                (("debug", debug_apk, ".debug"),),
+            )
+            self.assertEqual(
+                check_apk_manifests.select_variants("release", apk_root),
+                (("release", release_apk, ""),),
+            )
+            with self.assertRaises(ValueError):
+                check_apk_manifests.select_variants("invalid", apk_root)
+
+
+@unittest.skipIf(os.name == "nt", "The fixture uses a POSIX apkanalyzer stub.")
+class CheckApkManifestsCliTest(unittest.TestCase):
+    def setUp(self):
+        fixture = tempfile.TemporaryDirectory()
+        self.addCleanup(fixture.cleanup)
+        self.root = Path(fixture.name)
+        self.debug_apk = self.root / "app/build/outputs/apk/debug/app-debug.apk"
+        self.release_apk = self.root / "app/build/outputs/apk/release/app-release-unsigned.apk"
+        self.debug_apk.parent.mkdir(parents=True)
+        self.release_apk.parent.mkdir(parents=True)
+        self.debug_apk.write_bytes(b"debug-apk")
+        self.release_apk.write_bytes(b"release-apk")
+
+        self.invocations_log = self.root / "apkanalyzer.log"
+        self.apkanalyzer = self.root / "apkanalyzer"
+        self.apkanalyzer.write_text(
+            "#!/bin/sh\n"
+            "set -eu\n"
+            'if [ "$1" != "manifest" ] || [ "$2" != "print" ]; then exit 2; fi\n'
+            'if [ ! -f "$3" ]; then echo "missing apk: $3" >&2; exit 1; fi\n'
+            f'printf "%s\\n" "$3" >> "{self.invocations_log}"\n'
+            'case "$3" in\n'
+            '  *app-debug.apk)\n'
+            '    cat <<\'XML\'\n'
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.kladde.app.debug" android:compileSdkVersion="37">\n'
+            '  <uses-sdk android:minSdkVersion="37" android:targetSdkVersion="37" />\n'
+            '  <application android:allowBackup="false" android:debuggable="true">\n'
+            '    <activity android:name="com.kladde.app.MainActivity" android:exported="true">\n'
+            '      <intent-filter>\n'
+            '        <action android:name="android.intent.action.MAIN" />\n'
+            '        <category android:name="android.intent.category.LAUNCHER" />\n'
+            '      </intent-filter>\n'
+            '    </activity>\n'
+            '  </application>\n'
+            '</manifest>\n'
+            'XML\n'
+            '    ;;\n'
+            '  *app-release*.apk)\n'
+            '    cat <<\'XML\'\n'
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.kladde.app" android:compileSdkVersion="37">\n'
+            '  <uses-sdk android:minSdkVersion="37" android:targetSdkVersion="37" />\n'
+            '  <application android:allowBackup="false" android:debuggable="false">\n'
+            '    <activity android:name="com.kladde.app.MainActivity" android:exported="true">\n'
+            '      <intent-filter>\n'
+            '        <action android:name="android.intent.action.MAIN" />\n'
+            '        <category android:name="android.intent.category.LAUNCHER" />\n'
+            '      </intent-filter>\n'
+            '    </activity>\n'
+            '  </application>\n'
+            '</manifest>\n'
+            'XML\n'
+            '    ;;\n'
+            '  *) echo "unexpected apk: $3" >&2; exit 1 ;;\n'
+            'esac\n'
+        )
+        self.apkanalyzer.chmod(0o755)
+
+    def run_cli(self, *args):
+        if self.invocations_log.exists():
+            self.invocations_log.unlink()
+        return subprocess.run(
+            [sys.executable, str(ROOT / "tools/check_apk_manifests.py"), *args],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+
+    def inspected_apks(self):
+        if not self.invocations_log.exists():
+            return []
+        return self.invocations_log.read_text().splitlines()
+
+    def test_default_checks_both_debug_and_release_apks(self):
+        result = self.run_cli(str(self.apkanalyzer))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.inspected_apks(),
+            [
+                "app/build/outputs/apk/debug/app-debug.apk",
+                "app/build/outputs/apk/release/app-release-unsigned.apk",
+            ],
+        )
+        self.assertIn("com.kladde.app.debug: PASS:", result.stdout)
+        self.assertIn("com.kladde.app: PASS:", result.stdout)
+
+    def test_variant_all_checks_both_apks(self):
+        result = self.run_cli("--variant", "all", str(self.apkanalyzer))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.inspected_apks(),
+            [
+                "app/build/outputs/apk/debug/app-debug.apk",
+                "app/build/outputs/apk/release/app-release-unsigned.apk",
+            ],
+        )
+
+    def test_variant_debug_checks_only_debug_apk(self):
+        self.release_apk.unlink()
+        for cli_args in (
+            ("--variant", "debug", str(self.apkanalyzer)),
+            (str(self.apkanalyzer), "--variant", "debug"),
+        ):
+            with self.subTest(cli_args=cli_args):
+                result = self.run_cli(*cli_args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.inspected_apks(), ["app/build/outputs/apk/debug/app-debug.apk"])
+                self.assertIn("com.kladde.app.debug: PASS:", result.stdout)
+                self.assertNotIn("com.kladde.app: PASS:", result.stdout)
+
+    def test_variant_release_checks_only_release_apk(self):
+        self.debug_apk.unlink()
+        for cli_args in (
+            ("--variant", "release", str(self.apkanalyzer)),
+            (str(self.apkanalyzer), "--variant", "release"),
+        ):
+            with self.subTest(cli_args=cli_args):
+                result = self.run_cli(*cli_args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    self.inspected_apks(),
+                    ["app/build/outputs/apk/release/app-release-unsigned.apk"],
+                )
+                self.assertIn("com.kladde.app: PASS:", result.stdout)
+                self.assertNotIn("com.kladde.app.debug: PASS:", result.stdout)
+
+    def test_invalid_variant_is_rejected(self):
+        result = self.run_cli("--variant", "staging", str(self.apkanalyzer))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("invalid choice: 'staging'", result.stderr)
+        self.assertEqual(self.inspected_apks(), [])
+
