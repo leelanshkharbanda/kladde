@@ -35,6 +35,7 @@ fun KladdeChooserSheet(
     title: String,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    expressivePaper: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val depth = LocalSheetDepth.current
@@ -54,7 +55,7 @@ fun KladdeChooserSheet(
         modifier = modifier.semantics { paneTitle = title },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = KladdeSpacing.sheetCorner, topEnd = KladdeSpacing.sheetCorner),
-        containerColor = KladdeTheme.colors.canvas,
+        containerColor = if (expressivePaper) KladdeTheme.colors.canvas else KladdeTheme.colors.raisedPanel,
         contentColor = KladdeTheme.colors.mainText,
         dragHandle = {
             Box(
@@ -67,7 +68,7 @@ fun KladdeChooserSheet(
             Modifier
                 .fillMaxWidth()
                 .trackSheetFraction()
-                .notebookDotGrid(),
+                .then(if (expressivePaper) Modifier.notebookDotGrid() else Modifier),
         ) {
             SheetHeader(title = title, onClose = onCancel, closeLabel = stringResource(R.string.action_cancel))
             Column(
@@ -114,7 +115,7 @@ fun MoodChoiceSheet(
     clearLabel: String? = stringResource(R.string.action_clear),
     promptActions: @Composable () -> Unit = {},
 ) {
-    KladdeChooserSheet(title, onCancel, modifier) {
+    KladdeChooserSheet(title, onCancel, modifier, expressivePaper = true) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             MoodChoices(stagedMood, onStage)
         }

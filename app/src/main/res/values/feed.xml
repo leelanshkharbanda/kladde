@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="feed_title">Journal</string>
     <string name="feed_profile">Profile</string>
     <string name="feed_search">Search</string>
     <string name="feed_jump">Jump to day</string>
@@ -31,4 +32,8 @@
     <string name="feed_stamp_empty">No entries</string>
     <string name="feed_stamp_unrated">Entries without a mood</string>
     <string name="feed_stamp_mood">Mood: %1$s</string>
+    <plurals name="feed_voice_count">
+        <item quantity="one">%d voice note</item>
+        <item quantity="other">%d voice notes</item>
+    </plurals>
 </resources>
