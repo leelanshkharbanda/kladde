@@ -76,7 +76,6 @@ import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.placement.formatCoordinates
 import kotlin.math.floor
-import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import androidx.compose.runtime.rememberUpdatedState
@@ -309,7 +308,7 @@ internal fun MapScreenContent(
                         tilesEnabled = tilesEnabled,
                         tileSession = tileSession,
                         cacheGeneration = cacheGeneration,
-                        onCameraChange = ::updateCamera,
+                        onCameraGesture = { focus, pan, zoom -> updateCamera(camera.afterGesture(focus, pan, zoom)) },
                         onSelectCluster = { selectCluster(it.id) },
                         onTileLoaded = { tileFailed = false },
                         onTileFailure = { tileFailed = true },
@@ -422,6 +421,9 @@ private fun MapControlButton(
     }
 }
 
+private fun MapCamera.afterGesture(focus: Offset, pan: Offset, zoom: Float): MapCamera =
+    MapProjection.transform(this, focus.x, focus.y, pan.x, pan.y, zoom)
+
 @Composable
 internal fun MapCanvas(
     camera: MapCamera,
@@ -430,11 +432,10 @@ internal fun MapCanvas(
     tilesEnabled: Boolean,
     tileSession: MapTileSession?,
     cacheGeneration: Long,
-    onCameraChange: (MapCamera) -> Unit,
+    onCameraGesture: ((Offset, Offset, Float) -> Unit)? = null,
     onSelectCluster: (MapCluster) -> Unit,
     onTileLoaded: () -> Unit = {},
     onTileFailure: () -> Unit = {},
-    interactive: Boolean = true,
     showCenterCrosshair: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -442,26 +443,20 @@ internal fun MapCanvas(
     val gridColor = colors.hairline
     val loadedTiles = remember(tileSession, tilesEnabled, cacheGeneration) { mutableStateMapOf<TileKey, ImageBitmap>() }
 
-    val latestCamera by rememberUpdatedState(camera)
-    val latestOnCameraChange by rememberUpdatedState(onCameraChange)
+    val latestOnCameraGesture by rememberUpdatedState(onCameraGesture)
     val latestOnTileLoaded by rememberUpdatedState(onTileLoaded)
     val latestOnTileFailure by rememberUpdatedState(onTileFailure)
     BoxWithConstraints(
         modifier = modifier
             .background(if (colors.isDark) Color(0xFF191A20) else Color(0xFFEFEDE6))
             .then(
-                if (interactive) {
+                if (onCameraGesture != null) {
                     Modifier.pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            val active = latestCamera
-                            var updated = active
-                            if (pan != Offset.Zero) {
-                                updated = MapProjection.pan(updated, pan.x, pan.y)
+                        detectTransformGestures { centroid, pan, zoom, _ ->
+                            if (pan != Offset.Zero || zoom != 1f) {
+                                val focus = centroid - Offset(size.width / 2f, size.height / 2f)
+                                latestOnCameraGesture?.invoke(focus, pan, zoom)
                             }
-                            if (zoom != 1f && zoom > 0f) {
-                                updated = MapProjection.zoomBy(updated, log2(zoom.toDouble()).toFloat())
-                            }
-                            if (updated != active) latestOnCameraChange(updated)
                         }
                     }
                 } else Modifier,
@@ -582,7 +577,7 @@ internal fun MapCanvas(
                             )
                         }
                         .size(KladdeSpacing.minTouchTarget)
-                        .clickable(enabled = interactive, role = Role.Button) { onSelectCluster(cluster) }
+                        .clickable(enabled = onCameraGesture != null, role = Role.Button) { onSelectCluster(cluster) }
                         .semantics { contentDescription = markerDescription },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -816,9 +811,7 @@ internal fun EntryPlaceMapHeader(
                 tilesEnabled = true,
                 tileSession = tileSession,
                 cacheGeneration = cacheGeneration,
-                onCameraChange = {},
                 onSelectCluster = { onOpenFullMap?.invoke() },
-                interactive = false,
                 modifier = Modifier.fillMaxSize(),
             )
             Surface(
@@ -883,9 +876,7 @@ internal fun DayMapHeader(
             tilesEnabled = true,
             tileSession = tileSession,
             cacheGeneration = cacheGeneration,
-            onCameraChange = {},
             onSelectCluster = { onOpenFullMap() },
-            interactive = false,
             modifier = Modifier.fillMaxSize(),
         )
         Box(
@@ -966,7 +957,7 @@ internal fun PlaceMapPickerDialog(
                         tilesEnabled = tilesEnabled,
                         tileSession = tileSession,
                         cacheGeneration = cacheGeneration,
-                        onCameraChange = { camera = it },
+                        onCameraGesture = { focus, pan, zoom -> camera = camera.afterGesture(focus, pan, zoom) },
                         onSelectCluster = {},
                         showCenterCrosshair = true,
                         modifier = Modifier.fillMaxSize(),
