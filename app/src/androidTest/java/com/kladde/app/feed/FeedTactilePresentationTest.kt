@@ -17,6 +17,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import android.graphics.Bitmap
+import java.io.File
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.design.KladdeTheme
 import java.time.LocalDate
@@ -68,6 +71,7 @@ class FeedTactilePresentationTest {
         }
         compose.onNodeWithText("Journal").assertIsDisplayed()
         compose.onNodeWithText("Jump to day", useUnmergedTree = true).assertIsDisplayed()
+        captureSyntheticFixture("feed-toolbar-large")
         listOf("Profile", "Search", "Calendar", "Jump to day").forEach {
             compose.onNodeWithContentDescription(it).assertIsDisplayed()
                 .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
@@ -127,6 +131,7 @@ class FeedTactilePresentationTest {
         compose.onNodeWithText("2 photos · 1 voice note", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("feed-saved-mark").assertIsDisplayed()
         compose.onNodeWithContentDescription("Entry options, bookmarked").assertIsDisplayed()
+        captureSyntheticFixture("feed-mixed-saved")
         compose.onNodeWithText(row.body).performClick()
         compose.runOnIdle {
             assertEquals(listOf(row.id), opened)
@@ -140,6 +145,7 @@ class FeedTactilePresentationTest {
             counts.value = FeedAttachmentCounts(row.id, 1, 0, 0)
         }
         compose.onNodeWithText("1 photo", useUnmergedTree = true).assertIsDisplayed()
+        captureSyntheticFixture("feed-photo-only")
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { counts.value = FeedAttachmentCounts(row.id, 0, 0, 1) }
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertIsDisplayed()
@@ -151,6 +157,21 @@ class FeedTactilePresentationTest {
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { entry.value = row.copy(body = "", bookmarkedMs = null) }
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private fun captureSyntheticFixture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("publicEvidenceCapture") != "true") return
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val folder = File(instrumentation.targetContext.filesDir, "public_interface_evidence").apply { mkdirs() }
+        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try {
+            File(folder, "$name.png").outputStream().use {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            bitmap.recycle()
+        }
     }
 
 }
