@@ -5,6 +5,9 @@
     <string name="maps_title_entry">Ubicación de la entrada</string>
     <string name="maps_profile_subtitle">Explora lugares guardados y grupos</string>
     <string name="maps_loading">Cargando lugares guardados…</string>
+    <string name="maps_read_failed">No se pudieron cargar los lugares guardados</string>
+    <string name="maps_read_failed_detail">Intenta volver a leer los lugares guardados. No se ha cambiado el diario.</string>
+    <string name="maps_tiles_off">Mosaicos del mapa desactivados</string>
     <string name="maps_empty_title">Sin ubicaciones guardadas</string>
     <string name="maps_empty_body">Añade un lugar a cualquier entrada para explorar tu diario por ubicación.</string>
     <string name="maps_tiles_disabled_banner">Mosaicos desactivados · lugares guardados sin conexión</string>
