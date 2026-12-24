@@ -1,13 +1,10 @@
 package com.kladde.app.settings
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,16 +62,14 @@ import com.kladde.app.design.avatarInitial
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingPanel
+import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeMark
 import com.kladde.app.design.KladdePrimaryButton
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
-import com.kladde.app.design.KladdeSprings
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.notebookDotGrid
-import com.kladde.app.design.pressScale
-import com.kladde.app.design.staggeredEntrance
 import com.kladde.app.profile.ProfileDayCount
 import com.kladde.app.profile.ProfileFrequencyGraph
 import com.kladde.app.profile.ProfileOverview
@@ -228,11 +223,8 @@ internal fun OwnerProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.staggeredEntrance(0)) {
-                    OwnerAvatar(owner.name, avatar)
-                }
+                OwnerAvatar(owner.name, avatar)
                 Column(
-                    Modifier.staggeredEntrance(1),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -256,70 +248,68 @@ internal fun OwnerProfileScreen(
                 }
                 if (onActivityDay != null) ProfileFrequencyGraph(frequency, onActivityDay)
                 Spacer(Modifier.height(6.dp))
-                if (onPeople != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.people_title),
-                        subtitle = stringResource(R.string.people_profile_subtitle),
-                        icon = DesignIcon.Profile,
-                        index = 2,
-                        onClick = onPeople,
-                    )
+                FloatingPanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    elevation = 2.dp,
+                ) {
+                    Column {
+                        if (onPeople != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.people_title),
+                                subtitle = stringResource(R.string.people_profile_subtitle),
+                                icon = DesignIcon.Profile,
+                                onClick = onPeople,
+                            )
+                        }
+                        if (onTags != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.album_tags_library),
+                                subtitle = stringResource(R.string.album_tags_subtitle),
+                                icon = DesignIcon.Tag,
+                                onClick = onTags,
+                            )
+                        }
+                        ProfileLink(
+                            title = stringResource(R.string.social_bookmarks),
+                            subtitle = stringResource(R.string.social_bookmarks_profile_hint),
+                            icon = DesignIcon.Bookmark,
+                            onClick = onBookmarks,
+                        )
+                        if (onMap != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.maps_title_journal),
+                                subtitle = stringResource(R.string.maps_profile_subtitle),
+                                icon = DesignIcon.Grid,
+                                onClick = onMap,
+                            )
+                        }
+                        if (onStatistics != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.profile_statistics),
+                                subtitle = stringResource(R.string.profile_stats_description),
+                                icon = DesignIcon.List,
+                                onClick = onStatistics,
+                            )
+                        }
+                        if (onMemories != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.memories_title),
+                                subtitle = stringResource(R.string.memories_profile_hint),
+                                icon = DesignIcon.Calendar,
+                                onClick = onMemories,
+                            )
+                        }
+                        KladdeHairline(Modifier.padding(horizontal = KladdeSpacing.screenGutter))
+                        ProfileLink(
+                            title = stringResource(R.string.guard_settings),
+                            subtitle = listOf(R.string.settings_appearance, R.string.settings_writing, R.string.guard_privacy)
+                                .map { stringResource(it) }.joinToString(" · "),
+                            icon = DesignIcon.Sliders,
+                            onClick = onSettings,
+                        )
+                    }
                 }
-                val nextIndex = if (onPeople == null) 2 else 3
-                if (onTags != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.album_tags_library),
-                        subtitle = stringResource(R.string.album_tags_subtitle),
-                        icon = DesignIcon.Tag,
-                        index = nextIndex,
-                        onClick = onTags,
-                    )
-                }
-                ProfileActionCard(
-                    title = stringResource(R.string.social_bookmarks),
-                    subtitle = stringResource(R.string.social_bookmarks_profile_hint),
-                    icon = DesignIcon.Bookmark,
-                    index = nextIndex + if (onTags != null) 1 else 0,
-                    onClick = onBookmarks,
-                )
-                val mapIndex = nextIndex + if (onTags != null) 2 else 1
-                if (onMap != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.maps_title_journal),
-                        subtitle = stringResource(R.string.maps_profile_subtitle),
-                        icon = DesignIcon.Grid,
-                        index = mapIndex,
-                        onClick = onMap,
-                    )
-                }
-                val statisticsIndex = mapIndex + if (onMap != null) 1 else 0
-                if (onStatistics != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.profile_statistics),
-                        subtitle = stringResource(R.string.profile_stats_description),
-                        icon = DesignIcon.List,
-                        index = statisticsIndex,
-                        onClick = onStatistics,
-                    )
-                }
-                val memoriesIndex = statisticsIndex + if (onStatistics != null) 1 else 0
-                if (onMemories != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.memories_title),
-                        subtitle = stringResource(R.string.memories_profile_hint),
-                        icon = DesignIcon.Calendar,
-                        index = memoriesIndex,
-                        onClick = onMemories,
-                    )
-                }
-                ProfileActionCard(
-                    title = stringResource(R.string.guard_settings),
-                    subtitle = listOf(R.string.settings_appearance, R.string.settings_writing, R.string.guard_privacy)
-                        .map { stringResource(it) }.joinToString(" · "),
-                    icon = DesignIcon.Sliders,
-                    index = memoriesIndex + if (onMemories != null) 1 else 0,
-                    onClick = onSettings,
-                )
             }
         }
     }
@@ -349,53 +339,26 @@ private fun ProfilePublishedActivity(overview: ProfileOverview) {
 }
 
 @Composable
-private fun ProfileActionCard(
+private fun ProfileLink(
     title: String,
     subtitle: String,
     icon: DesignIcon,
-    index: Int,
     onClick: () -> Unit,
 ) {
     val colors = KladdeTheme.colors
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val highlight by animateFloatAsState(
-        if (pressed && !KladdeTheme.reducedMotion) 1f else 0f,
-        KladdeSprings.snappy,
-        label = "ProfileCardPress",
-    )
-    val shape = RoundedCornerShape(22.dp)
-    FloatingPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .staggeredEntrance(index)
-            .pressScale(source, tick = true)
-            .clip(shape)
-            .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
-        shape = shape,
-        elevation = 2.dp,
-        pressHighlight = highlight,
-        elevated = false,
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape)
-                    .background(colors.chipBackground)
-                    .border(1.dp, colors.controlOutline, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                DesignGlyph(icon, size = 18.dp, color = colors.mainText)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                BasicText(title, style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText))
-                BasicText(subtitle, style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText))
-            }
-            DesignGlyph(DesignIcon.Chevron, size = 15.dp, color = colors.secondaryText)
+        DesignGlyph(icon, size = 20.dp, color = colors.secondaryText)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            BasicText(title, style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText))
+            BasicText(subtitle, style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText))
         }
+        DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
     }
 }
 

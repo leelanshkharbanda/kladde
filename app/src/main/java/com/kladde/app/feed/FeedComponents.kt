@@ -190,19 +190,29 @@ internal fun FeedDayHeader(
                     }
                 }
             } else {
-                DaySummaryPill(
-                    dayLabel = label, entryCount = day.entries, photoCount = day.photos,
-                    accessibleSummary = spoken, isHeading = true,
-                    onLongClickLabel = stringResource(R.string.feed_day_options),
-                    onLongClick = { options = true }, onClick = toggle,
-                )
+                val optionsLabel = stringResource(R.string.feed_day_options)
+                Row(
+                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DaySummaryPill(
+                        dayLabel = label, entryCount = day.entries, photoCount = day.photos,
+                        modifier = Modifier.weight(1f, fill = false),
+                        accessibleSummary = spoken, isHeading = true,
+                        onLongClickLabel = optionsLabel, onLongClick = { options = true },
+                        onClick = { actions.openDay?.invoke(day.day) ?: toggle() },
+                    )
+                    Box {
+                        FeedOverflowButton(optionsLabel) { options = true }
+                        if (options) DropdownMenu(expanded = true, onDismissRequest = { options = false }) {
+                            FeedMenuItem(R.string.feed_jump) { options = false; openJump() }
+                            actions.openDayMood?.let { open -> FeedMenuItem(R.string.mood_detail_daily) { options = false; open(day.day) } }
+                            actions.addOnDay?.let { add -> FeedMenuItem(R.string.feed_add_on_day) { options = false; add(day.day) } }
+                            actions.mapDay?.let { map -> FeedMenuItem(R.string.feed_view_map) { options = false; map(day.day) } }
+                        }
+                    }
+                }
             }
-        }
-        if (options) DropdownMenu(expanded = true, onDismissRequest = { options = false }) {
-            FeedMenuItem(R.string.feed_jump) { options = false; openJump() }
-            actions.openDayMood?.let { open -> FeedMenuItem(R.string.mood_detail_daily) { options = false; open(day.day) } }
-            actions.addOnDay?.let { action -> FeedMenuItem(R.string.feed_add_on_day) { options = false; action(day.day) } }
-            actions.mapDay?.let { action -> FeedMenuItem(R.string.feed_view_map) { options = false; action(day.day) } }
         }
     }
 }
@@ -260,16 +270,7 @@ internal fun FeedEntryRow(
                     val menuLabel = stringResource(
                         if (entry.bookmarkedMs == null) R.string.feed_entry_options else R.string.feed_entry_options_bookmarked,
                     )
-                    FeedIconButton(menuLabel, { options = true }) {
-                        Canvas(Modifier.size(20.dp)) {
-                            for (position in -1..1) {
-                                drawCircle(
-                                    colors.secondaryText, radius = 1.5.dp.toPx(),
-                                    center = Offset(center.x + position * 5.dp.toPx(), center.y),
-                                )
-                            }
-                        }
-                    }
+                    FeedOverflowButton(menuLabel) { options = true }
                     if (options) DropdownMenu(expanded = true, onDismissRequest = { options = false }) {
                         FeedMenuItem(R.string.feed_open_entry) { options = false; onOpen(entry.id) }
                         if (onEditTags != null) FeedMenuItem(R.string.tag_edit) { options = false; onEditTags(entry.id) }
@@ -382,6 +383,18 @@ private fun FeedAvatar(owner: String, avatar: ImageBitmap?, size: Dp) {
             backgroundColor = Color(0xFFCCE6F7), textColor = Color(0xFF153B51))
     } else {
         Image(avatar, null, Modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
+    }
+}
+
+@Composable
+private fun FeedOverflowButton(label: String, onClick: () -> Unit) {
+    val color = KladdeTheme.colors.secondaryText
+    FeedIconButton(label, onClick) {
+        Canvas(Modifier.size(20.dp)) {
+            for (position in -1..1) {
+                drawCircle(color, radius = 1.5.dp.toPx(), center = Offset(center.x + position * 5.dp.toPx(), center.y))
+            }
+        }
     }
 }
 
