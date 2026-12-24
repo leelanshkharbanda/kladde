@@ -105,7 +105,7 @@ internal fun SettingsScreen(
                     Choice(R.string.settings_units, portable.resolvedTemperatureUnit(), unitChoices, enabled) {
                         onUpdatePortable(portable.copy(temperatureUnit = it.code))
                     }
-                    KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                    KladdeHairline(Modifier.padding(horizontal = 16.dp))
                     Toggle(R.string.settings_solid_panels, portable.preferSolidPanels, enabled) {
                         onUpdatePortable(portable.copy(preferSolidPanels = it))
                     }
