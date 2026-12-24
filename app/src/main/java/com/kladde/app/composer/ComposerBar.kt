@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -503,8 +504,11 @@ internal fun ComposerBar(
                                     R.string.composer_moment, clock.date(moment.localDay), clock.time(moment.minute),
                                 )
                                 val momentDescription = stringResource(R.string.placement_open_date_time, momentLabel)
+                                val displayMoment = if (!backdated && !editing && state.payload?.manualTime != true) {
+                                    stringResource(R.string.composer_moment, stringResource(R.string.label_today), clock.time(moment.minute))
+                                } else momentLabel
                                 ComposerMomentPill(
-                                    momentLabel,
+                                    displayMoment,
                                     modifier = Modifier.semantics { contentDescription = momentDescription },
                                     onClick = if (state.editable) ({ show(ComposerPanel.DateTime) }) else null,
                                 )
@@ -677,6 +681,7 @@ internal fun ComposerBar(
                                             TextButton(
                                                 enabled = state.editable && chromeInteractive,
                                                 modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+                                                colors = ButtonDefaults.textButtonColors(contentColor = KladdeTheme.colors.mainText),
                                                 onClick = { insertToken(token) },
                                             ) { Text(token, style = KladdeTheme.typography.monoMeta) }
                                         }
