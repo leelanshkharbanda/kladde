@@ -59,8 +59,8 @@ jobs:
       - name: Run Python test suites
         run: python3 -B tools/run_python_tests.py
 
-      - name: Run lint, unit tests, and assemble debug and release APKs
-        run: python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+      - name: Run lint and unit tests, then assemble app and test APKs
+        run: python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 
       - name: Check the packaged APK manifests
         run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"

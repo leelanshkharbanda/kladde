@@ -75,7 +75,6 @@ import com.kladde.app.backup.newBackupDocumentIntent
 import com.kladde.app.calendar.SearchFilteredCalendar
 import com.kladde.app.reminders.InlineReplyGrantMirror
 import com.kladde.app.reminders.ReminderInlineCapture
-import com.kladde.app.reminders.ReminderRepository
 import com.kladde.app.reminders.ReminderScheduler
 import com.kladde.app.reminders.RemindersScreen
 import com.kladde.app.reminders.RemindersScreenState
@@ -163,6 +162,7 @@ import com.kladde.app.navigation.KladdeGuardHost
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
+import com.kladde.app.navigation.blocksScreenshots
 import com.kladde.app.people.PendingAvatarCrop
 import com.kladde.app.people.PeopleDirectoryScreen
 import com.kladde.app.people.PeopleRepository
@@ -199,11 +199,11 @@ import com.kladde.app.links.LinkPreviewSession
 import com.kladde.app.links.openJournalBrowser
 import com.kladde.app.maps.DayMapHeader
 import com.kladde.app.maps.MapCameraStore
-import com.kladde.app.maps.MapPoint
 import com.kladde.app.maps.MapRepository
 import com.kladde.app.maps.MapScope
 import com.kladde.app.maps.MapScreen
 import com.kladde.app.maps.MapTileSession
+import com.kladde.app.maps.observeDayMapPreview
 import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.OwnerSettingsState
 import com.kladde.app.settings.PortablePreferences
@@ -252,6 +252,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -448,6 +449,15 @@ class MainActivity : FragmentActivity() {
                     initialInlineRepliesEnabled = inlineRepliesEnabled,
                 )
                 ownerSettings.set(binding)
+                session.scope.launch {
+                    try {
+                        binding.reminders.syncCurrent()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // A reminder scheduling failure must not block access to the journal.
+                    }
+                }
                 val visitsEnabled = sourceConsent.status(JournalSource.VISITS).enabled
                 if (!inlineRepliesEnabled) {
                     InlineReplyGrantMirror.credentialProtected(applicationContext)?.clear()
@@ -579,8 +589,9 @@ class MainActivity : FragmentActivity() {
                 LaunchedEffect(binding, language) {
                     if (language != null && ownerSettings.get() === binding && canShowPrivate()) applyLanguage(language)
                 }
-                val block = !privateVisible || data?.saving != false || privateRoute == KladdeRoute.Restore ||
-                    settings?.needsIdentity != false || settings.security.screenshotBlockingEnabled
+                val allowJournalScreenshots = data?.saving == false && settings?.needsIdentity == false &&
+                    !settings.security.screenshotBlockingEnabled
+                val block = privateRoute.blocksScreenshots(allowJournalScreenshots)
                 LaunchedEffect(present, privateVisible, block, dark) {
                     presentWindow(present, privateVisible, block)
                     WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -1096,6 +1107,8 @@ class MainActivity : FragmentActivity() {
     private fun chooseDraftPhotos(binding: OwnerSettingsSession, route: KladdeRoute, draftId: DraftId): Boolean {
         if (pickedDraftPhotos != null || !isCurrentEntryRoute(binding, route)) return false
         val generation = binding.vault.generationId
+        val placeholder = (route == KladdeRoute.Home || route == KladdeRoute.Composer) &&
+            binding.newComposer.isNewPhotoPlaceholder(draftId)
         val request = PhotoIntake(binding.database, binding.vault).begin(draftId, PhotoSource.PICKER) ?: return false
         val launched = openPrivatePicker(PhotoPicker.intent()) { result ->
             val active = ownerSettings.get()
@@ -1104,8 +1117,12 @@ class MainActivity : FragmentActivity() {
                 return@openPrivatePicker
             }
             val selected = PhotoPicker.selected(result.resultCode, result.data)
-            if (selected.isEmpty()) request.cancel()
-            else pickedDraftPhotos = PickedDraftPhotos(active, route, request, DraftPhotoInput.Library(selected))
+            if (selected.isEmpty()) {
+                request.cancel()
+                if (placeholder) active.newComposer.cancelPhotoPlaceholder(draftId)
+            } else {
+                pickedDraftPhotos = PickedDraftPhotos(active, route, request, DraftPhotoInput.Library(selected))
+            }
         }
         if (!launched) request.cancel()
         return launched
@@ -1510,6 +1527,7 @@ class MainActivity : FragmentActivity() {
                                         }
                                     }
                                 },
+                                mapTiles = mapTiles,
                                 tagging = tagging,
                                 people = people,
                                 loadAvatar = loadAvatar,
@@ -1598,21 +1616,14 @@ class MainActivity : FragmentActivity() {
                     )
                 }
                 val timeline by sources.timeline.collectAsState()
-                val dayMapScope = remember(route.localDay) { MapScope.Day(route.localDay) }
-                val dayMapRepository = remember(binding) { MapRepository(binding.database, binding.vault) }
-                val dayMapPoints by key(binding, dayMapScope) {
-                    produceState<List<MapPoint>>(emptyList()) {
-                        try {
-                            dayMapRepository.observePoints(dayMapScope).collect { value = it }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            value = emptyList()
+                val dayMapPreview = remember(binding, route.localDay, mapTiles) {
+                    mapTiles?.let { tiles ->
+                        observeDayMapPreview(tiles.status) {
+                            MapRepository(binding.database, binding.vault).observePoints(MapScope.Day(route.localDay))
                         }
-                    }
+                    } ?: flowOf(emptyList())
                 }
-                val dayTileStatus by (mapTiles?.status ?: kotlinx.coroutines.flow.flowOf(null))
-                    .collectAsState(initial = mapTiles?.currentStatus())
+                val dayMapPoints by key(dayMapPreview) { dayMapPreview.collectAsState(initial = emptyList()) }
                 val openDayMap = { open(KladdeRoute.MapView("day", route.localDay)) }
                 DayDetailScreen(
                     timeline = journal?.getOrNull()?.let(timeline::updateJournal) ?: timeline,
@@ -1637,7 +1648,7 @@ class MainActivity : FragmentActivity() {
                     onOpenMood = ::openStoredMood,
                     onRetry = { retry++ },
                     onOpenMap = openDayMap,
-                    mapHeader = if (dayTileStatus?.access == SourceAccess.READY && dayMapPoints.isNotEmpty()) {
+                    mapHeader = if (dayMapPoints.isNotEmpty()) {
                         {
                             DayMapHeader(
                                 points = dayMapPoints,
@@ -1842,11 +1853,11 @@ class MainActivity : FragmentActivity() {
                 return
             }
             is KladdeRoute.EntryEdit -> {
-                key(binding, route) { EditDestination(route, binding, config.portable) }
+                key(binding, route) { EditDestination(route, binding, config.portable, mapTiles) }
                 return
             }
             is KladdeRoute.EntryReply -> {
-                key(binding, route) { ReplyDestination(route, binding, config.portable) }
+                key(binding, route) { ReplyDestination(route, binding, config.portable, mapTiles) }
                 return
             }
             KladdeRoute.Settings -> {
@@ -1935,14 +1946,7 @@ class MainActivity : FragmentActivity() {
             KladdeRoute.RemindersSettings -> {
                 key(binding) {
                     val scope = rememberCoroutineScope()
-                    val repository = remember(binding) {
-                        ReminderRepository(
-                            dao = binding.database.daySourceDao(),
-                            onSynced = { previous, current ->
-                                ReminderScheduler.syncSchedules(applicationContext, previous, current)
-                            },
-                        )
-                    }
+                    val repository = binding.reminders
                     val schedules by repository.observeReminders().collectAsState(initial = emptyList())
                     val inlineEnabled by binding.inlineRepliesEnabled.collectAsState()
                     val inboxSession by remember(binding) {
@@ -1959,9 +1963,6 @@ class MainActivity : FragmentActivity() {
                     val decodeInlineFailures by binding.inlineReplies.failedDecodeCount.collectAsState()
                     var busy by remember { mutableStateOf(false) }
                     var error by remember { mutableStateOf<Int?>(null) }
-                    LaunchedEffect(repository) {
-                        runCatching { repository.syncCurrent() }
-                    }
                     RemindersScreen(
                         state = RemindersScreenState(
                             schedules = schedules,
@@ -2617,6 +2618,7 @@ class MainActivity : FragmentActivity() {
         route: KladdeRoute.EntryEdit,
         binding: OwnerSettingsSession,
         preferences: PortablePreferences,
+        mapTiles: MapTileSession?,
     ) {
         val entries = remember(binding) { EntriesRepository(binding.database) }
         val scope = rememberEntryComposerScope(binding, route)
@@ -2647,6 +2649,7 @@ class MainActivity : FragmentActivity() {
             route.entryId, controller, entries, preferences,
             onClose = { finish() }, onSaved = { finish(it) },
             tagging = remember(binding) { TaggingRepository(binding.database) },
+            mapTiles = mapTiles,
             openLibrary = { chooseDraftPhotos(binding, route, it) },
             openCamera = { openDraftCamera(binding, route, it) },
             media = binding.database.media,
@@ -2675,6 +2678,7 @@ class MainActivity : FragmentActivity() {
         route: KladdeRoute.EntryReply,
         binding: OwnerSettingsSession,
         preferences: PortablePreferences,
+        mapTiles: MapTileSession?,
     ) {
         val entries = remember(binding) { EntriesRepository(binding.database) }
         EntryReplyScreen(
@@ -2714,6 +2718,7 @@ class MainActivity : FragmentActivity() {
                 ),
                 people = people, loadAvatar = loadAvatar,
                 tagging = remember(binding) { TaggingRepository(binding.database) },
+                mapTiles = mapTiles,
             )
         }
     }

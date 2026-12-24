@@ -106,10 +106,15 @@ jobs:
 
       - name: Assemble release APK and Android App Bundle
         env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: python3 tools/build.py --no-daemon :app:assembleDebug :app:assembleRelease :app:bundleRelease
+        run: |
+          if [ "$SIGNED" != "true" ]; then
+            unset KEYSTORE_FILE KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD
+          fi
+          python3 tools/build.py --no-daemon :app:assembleDebug :app:assembleRelease :app:bundleRelease
 
       - name: Check the packaged APK manifests
         run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
