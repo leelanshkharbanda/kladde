@@ -8,8 +8,6 @@
     <string name="search_clear_filters">Clear filters</string>
     <string name="search_filter_explanation">Choose any values within a group. Every active group must match.</string>
     <string name="search_dates">Dates</string>
-    <string name="search_from_date">From (YYYY-MM-DD)</string>
-    <string name="search_through_date">Through (YYYY-MM-DD)</string>
     <string name="search_date_error">Use a valid date and place the earlier date first.</string>
     <string name="search_dates_span">%1$s to %2$s</string>
     <string name="search_from_applied">From %1$s</string>
