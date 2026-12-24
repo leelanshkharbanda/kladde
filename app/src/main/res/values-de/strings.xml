@@ -76,4 +76,10 @@
     <string name="tag_load_error">Tags konnten nicht geladen werden.</string>
     <string name="tag_save_error">Tags konnten nicht gespeichert werden.</string>
     <string name="tag_changed">Der Beitrag wurde geändert. Öffne die Tags erneut.</string>
+    <string name="composer_group_attachments">Anhänge</string>
+    <string name="composer_group_details">Eintragsdetails</string>
+    <string name="composer_group_draft">Entwurf</string>
+    <string name="composer_take_photo">Foto aufnehmen</string>
+    <string name="composer_choose_photos">Fotos auswählen</string>
+    <string name="composer_save_without_prompts">Ohne Abfragen speichern</string>
 </resources>

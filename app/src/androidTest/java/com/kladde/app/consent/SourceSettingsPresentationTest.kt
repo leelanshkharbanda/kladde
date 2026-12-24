@@ -2,9 +2,17 @@ package com.kladde.app.consent
 
 import android.Manifest.permission.READ_CALENDAR
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollAction
@@ -13,10 +21,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
+import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -28,6 +40,66 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SourceSettingsPresentationTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun groupedSourcesRetainIndependentControlAndVisibleStatusAtDoubleTextSizeInRtl() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configuration(context.resources.configuration).apply { setLocale(Locale.GERMAN) }
+        val german = context.createConfigurationContext(config)
+        val states = JournalSource.entries.associateWith {
+            if (it == JournalSource.PHOTOS) SourceStatus(true, SourceAccess.PARTIAL, 1)
+            else SourceStatus(false, SourceAccess.DISABLED, 0)
+        }
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalConfiguration provides config, LocalContext provides german,
+                LocalDensity provides Density(LocalDensity.current.density, 2f),
+                LocalLayoutDirection provides LayoutDirection.Rtl,
+            ) {
+                KladdeTheme(darkTheme = true, reducedMotion = true) {
+                    SourceSettingsScreen(
+                        states, false, null,
+                        onChange = { _, _ -> error("Reading permissions must not change consent") },
+                        onRequest = { error("Reading permissions must not request access") },
+                        onSettings = { error("Reading permissions must not launch Android settings") },
+                        onClose = {},
+                    )
+                }
+            }
+        }
+        val list = compose.onNode(hasScrollAction())
+        for (group in listOf(
+            R.string.source_group_device, R.string.source_group_health,
+            R.string.source_group_location, R.string.source_group_online,
+        )) {
+            list.performScrollToNode(hasText(german.getString(group)))
+            compose.onNodeWithText(german.getString(group)).assertIsDisplayed()
+        }
+        val sources = listOf(
+            R.string.source_photos to R.string.source_photos_detail,
+            R.string.source_calendar to R.string.source_calendar_detail,
+            R.string.source_steps to R.string.source_steps_detail,
+            R.string.source_sleep to R.string.source_sleep_detail,
+            R.string.source_workouts to R.string.source_workouts_detail,
+            R.string.source_history to R.string.source_history_detail,
+            R.string.source_visits to R.string.source_visits_detail,
+            R.string.source_maps to R.string.source_maps_detail,
+            R.string.source_weather to R.string.source_weather_detail,
+            R.string.source_links to R.string.source_links_detail,
+            R.string.source_cloud to R.string.source_cloud_detail,
+        )
+        for ((name, detail) in sources) {
+            val photo = name == R.string.source_photos
+            val status = if (photo) R.string.source_selected else R.string.source_off
+            val control = hasText(german.getString(name)) and hasText(german.getString(status))
+            list.performScrollToNode(control)
+            val row = compose.onNode(control).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            if (photo) row.assertIsOn() else row.assertIsOff()
+            val disclosure = german.getString(detail)
+            list.performScrollToNode(hasText(disclosure))
+            compose.onNodeWithText(disclosure).assertIsDisplayed()
+        }
+
+    }
 
     @Test fun androidGrantDoesNotEnableCalendarAndWeatherRequiresSeparateConfirmation() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

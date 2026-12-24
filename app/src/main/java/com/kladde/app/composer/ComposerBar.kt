@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -184,6 +186,7 @@ internal fun ComposerBar(
     voice: VoiceComposerControls? = null,
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
+    registerPristineCheck: (((() -> Boolean)?) -> Unit)? = null,
 ) {
     val state by controller.state.collectAsState()
     val voiceDraft = state.draftId
@@ -254,6 +257,20 @@ internal fun ComposerBar(
     val morphActive = collapseEligible && !collapsed
     val sheetOwnsIme = mode != null || unavailable != null || captureState != VoiceCaptureState.Idle
     val keepFocus = returnToEditor || expandForFocus || sheetOwnsIme
+    if (registerPristineCheck != null) {
+        val check by rememberUpdatedState<() -> Boolean>({
+            val latest = controller.state.value
+            val payload = latest.payload
+            editing && latest.editorEpoch == editorEpoch && payload != null &&
+                editor.composition == null && editor.snapshot() == ComposerText(payload.body, payload.selection) &&
+                !focused && !returnToEditor && !expandForFocus && unavailable == null && viewerIndex == null &&
+                (voice?.capture?.state?.value?.forDraft(latest.draftId) ?: VoiceCaptureState.Idle) == VoiceCaptureState.Idle
+        })
+        DisposableEffect(controller, editor, registerPristineCheck) {
+            registerPristineCheck { check() }
+            onDispose { registerPristineCheck(null) }
+        }
+    }
     val reduced = KladdeTheme.reducedMotion
     val ime = rememberComposerImeState(focused, sheetOwnsIme, keepFocus, reduced) { focus.clearFocus() }
     val latestFocused by rememberUpdatedState(focused)
@@ -430,12 +447,20 @@ internal fun ComposerBar(
         focus.clearFocus()
     }
     val haptics = LocalHapticFeedback.current
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(state.posted) {
         val posted = state.posted ?: return@LaunchedEffect
         focus.clearFocus()
         if (preferences.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         if (posted.localDay == LocalDate.now().toString()) {
-            delay(2_800)
+            val timeout = if (openEntry != null) {
+                accessibility?.calculateRecommendedTimeoutMillis(
+                    originalTimeoutMillis = 5_000,
+                    containsText = true,
+                    containsControls = true,
+                ) ?: 5_000L
+            } else 2_800L
+            delay(timeout)
             controller.clearReceipt()
         }
     }
@@ -479,8 +504,11 @@ internal fun ComposerBar(
                                     R.string.composer_moment, clock.date(moment.localDay), clock.time(moment.minute),
                                 )
                                 val momentDescription = stringResource(R.string.placement_open_date_time, momentLabel)
+                                val displayMoment = if (!backdated && !editing && state.payload?.manualTime != true) {
+                                    stringResource(R.string.composer_moment, stringResource(R.string.label_today), clock.time(moment.minute))
+                                } else momentLabel
                                 ComposerMomentPill(
-                                    momentLabel,
+                                    displayMoment,
                                     modifier = Modifier.semantics { contentDescription = momentDescription },
                                     onClick = if (state.editable) ({ show(ComposerPanel.DateTime) }) else null,
                                 )
@@ -653,6 +681,7 @@ internal fun ComposerBar(
                                             TextButton(
                                                 enabled = state.editable && chromeInteractive,
                                                 modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+                                                colors = ButtonDefaults.textButtonColors(contentColor = KladdeTheme.colors.mainText),
                                                 onClick = { insertToken(token) },
                                             ) { Text(token, style = KladdeTheme.typography.monoMeta) }
                                         }
@@ -860,7 +889,7 @@ private fun ComposerStatus(state: ComposerState, controller: ComposerController,
                 Text(stringResource(if (retryable) R.string.feed_retry else R.string.composer_dismiss))
             }
         }
-        if (openEntry != null) state.posted?.takeIf { it.localDay != LocalDate.now().toString() }?.let {
+        if (openEntry != null) state.posted?.let {
             TextButton(onClick = { controller.clearReceipt(); openEntry(it.entryId) }) {
                 Text(stringResource(R.string.composer_view_entry))
             }

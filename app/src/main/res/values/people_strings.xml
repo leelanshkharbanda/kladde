@@ -48,4 +48,8 @@
     <string name="people_not_found">This person could not be found.</string>
     <string name="people_load_error">Could not load this person.</string>
     <string name="people_mentions_heading">Mentioned people</string>
+    <string name="people_write_entry">Write entry</string>
+    <string name="people_hide_activity_dates">Hide activity dates</string>
+    <string name="people_show_activity_grid">Show activity grid</string>
+    <string name="people_hide_activity_grid">Hide activity grid</string>
 </resources>

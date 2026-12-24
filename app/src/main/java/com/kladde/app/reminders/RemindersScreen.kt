@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeChooserSheet
-import com.kladde.app.design.KladdeDottedRule
+import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdePrimaryButton
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
@@ -58,7 +58,6 @@ import com.kladde.app.design.LocalSheetFraction
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.kladdeFocusRing
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.pressScale
 import com.kladde.app.design.sheetBackdropDepth
 import com.kladde.app.design.staggeredEntrance
@@ -105,7 +104,6 @@ internal fun RemindersScreen(
                 .fillMaxSize()
                 .sheetBackdropDepth(sheetDepth.value, sheetFraction)
                 .background(KladdeTheme.colors.canvas)
-                .notebookDotGrid()
                 .safeDrawingPadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
@@ -128,28 +126,6 @@ internal fun RemindersScreen(
                         stringResource(R.string.reminder_inexact_note),
                         style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
                     )
-
-                    if (!state.inlineCaptureAvailable) {
-                        FloatingPanel(
-                            modifier = Modifier.fillMaxWidth().staggeredEntrance(0),
-                            shape = RoundedCornerShape(18.dp),
-                            elevation = 1.dp,
-                        ) {
-                            BasicText(
-                                stringResource(R.string.reminder_inline_unavailable),
-                                Modifier.padding(16.dp),
-                                style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
-                            )
-                        }
-                    } else {
-                        InlineCapturePanel(
-                            enabled = state.inlineCaptureEnabled,
-                            interactive = !state.busy,
-                            pendingCount = state.pendingInlineCount,
-                            failedCount = state.failedInlineCount,
-                            onToggle = onToggleInlineCapture,
-                        )
-                    }
 
                     state.error?.let { message ->
                         BasicText(
@@ -175,20 +151,13 @@ internal fun RemindersScreen(
                     )
 
                     if (state.schedules.isEmpty()) {
-                        FloatingPanel(
-                            modifier = Modifier.fillMaxWidth().staggeredEntrance(1),
-                            shape = RoundedCornerShape(22.dp),
-                            elevation = 2.dp,
-                        ) {
-                            BasicText(
-                                stringResource(R.string.reminder_empty),
-                                Modifier.padding(18.dp),
-                                style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.secondaryText),
-                            )
-                        }
+                        BasicText(
+                            stringResource(R.string.reminder_empty),
+                            style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
+                        )
                     } else {
                         BasicText(
-                            stringResource(R.string.reminder_list_heading).uppercase(),
+                            stringResource(R.string.reminder_list_heading),
                             Modifier.padding(start = 6.dp).semantics { heading() },
                             style = KladdeTheme.typography.monoMeta.copy(color = KladdeTheme.colors.secondaryText),
                         )
@@ -200,7 +169,7 @@ internal fun RemindersScreen(
                             Column(Modifier.fillMaxWidth()) {
                                 state.schedules.forEachIndexed { index, schedule ->
                                     if (index > 0) {
-                                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                                     }
                                     ReminderRow(
                                         schedule = schedule,
@@ -225,6 +194,29 @@ internal fun RemindersScreen(
                                 }
                             }
                         }
+                    }
+
+                    KladdeHairline()
+                    if (!state.inlineCaptureAvailable) {
+                        FloatingPanel(
+                            modifier = Modifier.fillMaxWidth().staggeredEntrance(0),
+                            shape = RoundedCornerShape(18.dp),
+                            elevation = 1.dp,
+                        ) {
+                            BasicText(
+                                stringResource(R.string.reminder_inline_unavailable),
+                                Modifier.padding(16.dp),
+                                style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
+                            )
+                        }
+                    } else {
+                        InlineCapturePanel(
+                            enabled = state.inlineCaptureEnabled,
+                            interactive = !state.busy,
+                            pendingCount = state.pendingInlineCount,
+                            failedCount = state.failedInlineCount,
+                            onToggle = onToggleInlineCapture,
+                        )
                     }
 
                     Spacer(Modifier.height(16.dp))
