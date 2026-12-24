@@ -2,19 +2,24 @@ package com.kladde.app.maps
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
@@ -22,6 +27,7 @@ import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.design.KladdeTheme
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -37,6 +43,16 @@ import org.junit.Test
 class MapsPresentationTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun captureSyntheticRead(name: String) {
+        val args = InstrumentationRegistry.getArguments()
+        if (args.getString("kladdeMapReadEvidence") != "disposable" ||
+            !Build.PRODUCT.startsWith("sdk_") || Build.VERSION.SDK_INT != 37
+        ) return
+        val dir = File(rule.activity.filesDir, "map_local_read_evidence").apply { mkdirs() }
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
 
     @Test
     fun nearbyPointsClusterAndOpenExactTwoMembers() {
@@ -184,6 +200,11 @@ class MapsPresentationTest {
             rule.onNodeWithText("synthetic local failure").assertDoesNotExist()
         }
         val dayTitle = rule.activity.getString(R.string.maps_title_day, "2026-10-21")
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(hasText(label(R.string.maps_read_failed)) or hasText(label(R.string.maps_empty_title)))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        captureSyntheticRead("01-first-read.png")
         assertFailed()
         rule.onNodeWithText(dayTitle).assertIsDisplayed()
         assertEquals(1, attempts.get())
@@ -193,22 +214,27 @@ class MapsPresentationTest {
         rule.onNodeWithText(label(R.string.maps_read_failed)).assertDoesNotExist()
         rule.onNodeWithText(label(R.string.maps_empty_title)).assertDoesNotExist()
         assertEquals(2, attempts.get())
+        captureSyntheticRead("02-retry-loading.png")
 
         allowEmpty.complete(Unit)
         awaitText(label(R.string.maps_empty_title))
         rule.onNodeWithText(label(R.string.maps_empty_title)).assertIsDisplayed()
         rule.onNodeWithText(label(R.string.action_retry)).assertDoesNotExist()
+        captureSyntheticRead("03-true-empty.png")
 
         allowPoint.complete(Unit)
         awaitText(label(R.string.maps_show_list))
         rule.onNodeWithText(label(R.string.maps_show_list)).performClick()
-        rule.onNodeWithText("Recovered place").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Recovered place").assertIsDisplayed()
+        captureSyntheticRead("04-recovered-list.png")
+        rule.onNodeWithText("Recovered place").performClick()
         assertEquals("recovered", opened)
         rule.onNodeWithText(dayTitle).assertIsDisplayed()
 
         failAfterPoint.complete(Unit)
         assertFailed()
         rule.onNodeWithText("Recovered place").assertDoesNotExist()
+        captureSyntheticRead("05-subsequent-read-failure.png")
         rule.onNodeWithText(label(R.string.action_retry)).performClick()
         awaitText(label(R.string.maps_empty_title))
         rule.onNodeWithText(label(R.string.maps_empty_title)).assertIsDisplayed()
