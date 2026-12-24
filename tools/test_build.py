@@ -138,6 +138,29 @@ class PackagedManifestTest(unittest.TestCase):
             unsigned.unlink()
             self.assertEqual(check_apk_manifests.resolve_release_apk(release_dir), signed)
 
+    def test_select_targets_supports_all_debug_and_release_variants(self):
+        self.assertEqual(
+            [v for v, _, _ in check_apk_manifests.select_targets("all")],
+            ["debug", "release"],
+        )
+        self.assertEqual(
+            [v for v, _, _ in check_apk_manifests.select_targets("debug")],
+            ["debug"],
+        )
+        self.assertEqual(
+            [v for v, _, _ in check_apk_manifests.select_targets("release")],
+            ["release"],
+        )
+
+    def test_parse_args_defaults_to_all_and_accepts_variant_flag(self):
+        default_args = check_apk_manifests.parse_args(["/usr/bin/apkanalyzer"])
+        self.assertEqual(default_args.variant, "all")
+        self.assertEqual(default_args.apkanalyzer, "/usr/bin/apkanalyzer")
+
+        debug_args = check_apk_manifests.parse_args(["--variant", "debug", "/usr/bin/apkanalyzer"])
+        self.assertEqual(debug_args.variant, "debug")
+        self.assertEqual(debug_args.apkanalyzer, "/usr/bin/apkanalyzer")
+
     def test_select_variants_filters_debug_release_and_all(self):
         with tempfile.TemporaryDirectory() as tmp:
             apk_root = Path(tmp)

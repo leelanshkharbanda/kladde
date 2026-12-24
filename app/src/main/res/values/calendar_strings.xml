@@ -20,7 +20,7 @@
     <string name="calendar_evening">Evening: %1$s</string>
     <string name="calendar_grid_mode">Grid view</string>
     <string name="calendar_list_mode">List view</string>
-    <string name="calendar_ring_legend">Clockwise: morning, midday, evening. A dot means entries without a mood.</string>
+    <string name="calendar_ring_legend">Morning, midday, evening (clockwise). Dot: entries without mood.</string>
     <string name="calendar_full_day_notice">This page shows all entries for this date. Filters still apply to the calendar.</string>
     <string name="calendar_today_selected">Today, selected</string>
     <string name="calendar_day_selected">Selected</string>

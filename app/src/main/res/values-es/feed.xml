@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="feed_title">Diario</string>
     <string name="feed_profile">Perfil</string>
     <string name="feed_search">Buscar</string>
     <string name="feed_jump">Ir a un día</string>
@@ -31,4 +32,9 @@
     <string name="feed_stamp_empty">No hay entradas</string>
     <string name="feed_stamp_unrated">Entradas sin estado de ánimo</string>
     <string name="feed_stamp_mood">Estado de ánimo: %1$s</string>
+    <plurals name="feed_voice_count">
+        <item quantity="one">%d nota de voz</item>
+        <item quantity="many">%d notas de voz</item>
+        <item quantity="other">%d notas de voz</item>
+    </plurals>
 </resources>

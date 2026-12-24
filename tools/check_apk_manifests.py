@@ -86,27 +86,30 @@ def parse_args(argv=None):
         "--variant",
         choices=VARIANT_CHOICES,
         default="all",
-        help="APK variant to validate (default: all).",
+        help="APK variant(s) to validate (default: all).",
     )
     return parser.parse_args(argv)
 
 
-def select_variants(variant, apk_root=Path("app/build/outputs/apk")):
+def select_targets(variant="all", apk_root=Path("app/build/outputs/apk")):
     apk_root = Path(apk_root)
-    all_variants = {
+    targets = {
         "debug": ("debug", apk_root / "debug" / "app-debug.apk", ".debug"),
         "release": ("release", resolve_release_apk(apk_root / "release"), ""),
     }
     if variant == "all":
-        return (all_variants["debug"], all_variants["release"])
-    if variant in all_variants:
-        return (all_variants[variant],)
+        return (targets["debug"], targets["release"])
+    if variant in targets:
+        return (targets[variant],)
     raise ValueError(f"Unsupported variant: {variant}")
+
+
+select_variants = select_targets
 
 
 def main(argv=None):
     args = parse_args(argv)
-    for variant, apk, suffix in select_variants(args.variant):
+    for variant, apk, suffix in select_targets(args.variant):
         manifest = ET.fromstring(
             subprocess.check_output([args.apkanalyzer, "manifest", "print", str(apk)])
         )

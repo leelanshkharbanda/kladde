@@ -6,6 +6,8 @@ import com.kladde.app.database.EntryEntity
 
 internal data class FeedDaySummary(val day: String, val entries: Int, val photos: Int)
 
+internal data class FeedAttachmentCounts(val entryId: String, val photos: Int, val voiceNotes: Int, val other: Int)
+
 internal data class FeedTag(val entryId: String, val tagId: String, val name: String, val emoji: String?)
 
 internal data class FeedParentQuote(val replyId: String, val rootId: String, val body: String)
@@ -45,6 +47,19 @@ internal interface FeedDao {
         WHERE reply.id IN (:replyIds) AND root.parent_id IS NULL
         """)
     suspend fun parentQuotes(replyIds: List<String>): List<FeedParentQuote>
+
+    @Query("""
+        SELECT link.entry_id AS entryId,
+               SUM(CASE WHEN media.kind = 'image' THEN 1 ELSE 0 END) AS photos,
+               SUM(CASE WHEN media.kind = 'audio' THEN 1 ELSE 0 END) AS voiceNotes,
+               SUM(CASE WHEN media.kind IS NULL OR media.kind NOT IN ('image', 'audio')
+                   THEN 1 ELSE 0 END) AS other
+        FROM entry_media AS link
+        LEFT JOIN media ON media.id = link.media_id AND media.purpose = 'attachment'
+        WHERE link.entry_id IN (:entryIds)
+        GROUP BY link.entry_id
+        """)
+    suspend fun attachmentCounts(entryIds: List<String>): List<FeedAttachmentCounts>
 
     @Query("""
         SELECT link.entry_id AS entryId, tag.id AS tagId, tag.name AS name, tag.emoji AS emoji

@@ -10,14 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-env:
-  GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
-
 jobs:
-  debug-and-test:
+  verify-debug:
+    name: Verify debug, lint, and tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -53,7 +51,7 @@ jobs:
         run: python3 -B tools/run_python_tests.py
 
       - name: Run lint, unit tests, and assemble debug app and test APKs
-        run: python3 tools/build.py --no-daemon --configuration-cache "-Dorg.gradle.jvmargs=${GRADLE_OPTS}" :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+        run: python3 tools/build.py :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: Check the packaged debug APK manifest
         run: python3 tools/check_apk_manifests.py --variant debug "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
@@ -63,7 +61,8 @@ jobs:
           ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
           python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/debug/app-debug.apk
 
-  release-build:
+  verify-release:
+    name: Verify release APK and policies
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -96,7 +95,7 @@ jobs:
           fi
 
       - name: Assemble release APK
-        run: python3 tools/build.py --no-daemon --configuration-cache "-Dorg.gradle.jvmargs=${GRADLE_OPTS}" :app:assembleRelease
+        run: python3 tools/build.py :app:assembleRelease
 
       - name: Check the packaged release APK manifest
         run: python3 tools/check_apk_manifests.py --variant release "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
@@ -113,18 +112,18 @@ jobs:
           python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/release/app-release-unsigned.apk
 
   verify:
-    needs: [debug-and-test, release-build]
+    needs: [verify-debug, verify-release]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Verify upstream jobs succeeded
         env:
-          DEBUG_AND_TEST_RESULT: ${{ needs.debug-and-test.result }}
-          RELEASE_BUILD_RESULT: ${{ needs.release-build.result }}
+          VERIFY_DEBUG_RESULT: ${{ needs.verify-debug.result }}
+          VERIFY_RELEASE_RESULT: ${{ needs.verify-release.result }}
         run: |
-          echo "debug-and-test: ${DEBUG_AND_TEST_RESULT}"
-          echo "release-build: ${RELEASE_BUILD_RESULT}"
-          if [ "${DEBUG_AND_TEST_RESULT}" != "success" ] || [ "${RELEASE_BUILD_RESULT}" != "success" ]; then
+          echo "verify-debug: ${VERIFY_DEBUG_RESULT}"
+          echo "verify-release: ${VERIFY_RELEASE_RESULT}"
+          if [ "${VERIFY_DEBUG_RESULT}" != "success" ] || [ "${VERIFY_RELEASE_RESULT}" != "success" ]; then
             echo "::error::One or more required CI jobs did not succeed."
             exit 1
           fi

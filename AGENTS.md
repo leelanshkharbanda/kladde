@@ -12,7 +12,7 @@ Guidance for coding agents and contributors working on **Kladde**.
 
 Run these local verification commands from the repository root to match `.github/workflows/ci.yml`:
 
-In `.github/workflows/ci.yml`, Android CI runs two parallel worker jobs on 16 GB `ubuntu-latest` runners—`debug-and-test` (Python tests, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, debug APK manifest checks, and debug APK alignment checks) and `release-build` (`:app:assembleRelease`, release APK manifest checks, release APK transfer policy checks, and release APK alignment checks)—with a 4 GB Gradle heap (`-Xmx4g -XX:MaxMetaspaceSize=1g`) and `--configuration-cache`, aggregated by the `verify` status check job. Local builds keep the conservative 2 GB default in `gradle.properties`.
+In `.github/workflows/ci.yml`, Android CI runs two parallel worker jobs on `ubuntu-latest` runners—`verify-debug` (Python tests, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, debug APK manifest checks, and debug APK alignment checks) and `verify-release` (`:app:assembleRelease`, release APK manifest checks, release APK transfer policy checks, and release APK alignment checks)—aggregated by the `verify` status check job. Shared Gradle tuning (4 GB Gradle heap with ParallelGC, 3 GB Kotlin daemon, and parallel configuration cache) lives in `gradle.properties`.
 
 ### Python test suites
 
@@ -30,7 +30,7 @@ This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) u
 Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0`:
 
 ```sh
-python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+python3 tools/build.py :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 ```
 
 The build assembles the debug instrumentation APK without running device tests. For instrumented tests on an isolated API 37 emulator, run `./gradlew :app:connectedDebugAndroidTest`.
