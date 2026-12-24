@@ -2,6 +2,7 @@ package com.kladde.app.calendar
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,13 +50,16 @@ import com.kladde.app.vault.VaultSession
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.format.TextStyle
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -63,6 +67,55 @@ class CalendarAndroidTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val leap = LocalDate.of(2024, 2, 29)
+
+    @Test
+    fun loadingGridReservesTheNextMonthPositionWithoutInventingClickableDays() = runBlocking {
+        withCalendarDatabase { database, _ ->
+            val december = YearMonth.of(2026, 12)
+            val november = december.minusMonths(1)
+            val today = december.atEndOfMonth()
+            val state = mutableStateOf<MonthLoad>(MonthLoad.Waiting)
+            val locale = context.resources.configuration.locales[0]
+            val previousMonth = november.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+            val landing = december.atDay(15)
+            val landingLabel = summary(landing, 0, R.string.mood_none)
+            var opened: LocalDate? = null
+            var retries = 0
+            val moods = MoodRepository(database.moodDao())
+            compose.setContent {
+                KladdeTheme(reducedMotion = true) {
+                    Column {
+                        CalendarMonthView(
+                            december, moods, null, today, null, false, null,
+                            preloaded = state.value, onRetryPreloaded = { retries++ },
+                            onDay = { opened = it },
+                        )
+                        CalendarMonthView(
+                            november, moods, null, today, null, false, null,
+                            preloaded = MonthLoad.Waiting, onDay = { opened = it },
+                        )
+                    }
+                }
+            }
+            compose.onNodeWithContentDescription(landingLabel).assertDoesNotExist()
+            val nextHeading = compose.onNodeWithText(previousMonth)
+            nextHeading.assertIsDisplayed()
+            val loadingY = nextHeading.fetchSemanticsNode().boundsInRoot.top
+            compose.runOnIdle {
+                assertNull(opened)
+                state.value = MonthLoad.Ready(CalendarMonth(december, emptyMap()))
+            }
+            assertEquals(loadingY, nextHeading.fetchSemanticsNode().boundsInRoot.top, 1f)
+            compose.onNodeWithContentDescription(landingLabel).assertIsDisplayed().performClick()
+            compose.runOnIdle {
+                assertEquals(landing, opened)
+                state.value = MonthLoad.Failed
+            }
+            compose.onNodeWithContentDescription(landingLabel).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.action_retry)).assertIsDisplayed().performClick()
+            compose.runOnIdle { assertEquals(1, retries) }
+        }
+    }
 
     @Test
     fun realStoredLeapDaySurvivesListSwitchAndMidnight() = runBlocking {
