@@ -1099,6 +1099,8 @@ class MainActivity : FragmentActivity() {
     private fun chooseDraftPhotos(binding: OwnerSettingsSession, route: KladdeRoute, draftId: DraftId): Boolean {
         if (pickedDraftPhotos != null || !isCurrentEntryRoute(binding, route)) return false
         val generation = binding.vault.generationId
+        val placeholder = (route == KladdeRoute.Home || route == KladdeRoute.Composer) &&
+            binding.newComposer.isNewPhotoPlaceholder(draftId)
         val request = PhotoIntake(binding.database, binding.vault).begin(draftId, PhotoSource.PICKER) ?: return false
         val launched = openPrivatePicker(PhotoPicker.intent()) { result ->
             val active = ownerSettings.get()
@@ -1107,8 +1109,12 @@ class MainActivity : FragmentActivity() {
                 return@openPrivatePicker
             }
             val selected = PhotoPicker.selected(result.resultCode, result.data)
-            if (selected.isEmpty()) request.cancel()
-            else pickedDraftPhotos = PickedDraftPhotos(active, route, request, DraftPhotoInput.Library(selected))
+            if (selected.isEmpty()) {
+                request.cancel()
+                if (placeholder) active.newComposer.cancelPhotoPlaceholder(draftId)
+            } else {
+                pickedDraftPhotos = PickedDraftPhotos(active, route, request, DraftPhotoInput.Library(selected))
+            }
         }
         if (!launched) request.cancel()
         return launched

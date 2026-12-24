@@ -28,6 +28,7 @@ internal interface ComposerDraftStore {
     suspend fun begin(moment: EntryMoment): JournalDraft?
     suspend fun write(id: DraftId, revision: Int, payload: DraftPayload): JournalDraft?
     suspend fun discard(id: DraftId): Boolean
+    suspend fun discardUnusedPhotoDraft(id: DraftId): Boolean = false
     suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>): JournalDraft?
     suspend fun publish(stamp: DraftStamp): PublishResult
     suspend fun publishEditAsNew(stamp: DraftStamp): PublishResult = PublishResult.DraftClosed
@@ -42,6 +43,7 @@ internal class VaultComposerDrafts(
     override suspend fun write(id: DraftId, revision: Int, payload: DraftPayload) =
         entries.autosave(id, revision, payload)
     override suspend fun discard(id: DraftId) = entries.discard(id)
+    override suspend fun discardUnusedPhotoDraft(id: DraftId) = entries.discardUnusedPhotoDraft(id)
     override suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>) =
         entries.orderAttachments(stamp, orderedIds)
     override suspend fun publish(stamp: DraftStamp) = entries.publish(stamp)
