@@ -144,8 +144,10 @@ internal fun FeedScreen(
         return content.visibleAnchor(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
     }
 
+    // A local function reference compares equal even when its captured content changes.
+    val latestAnchor by rememberUpdatedState { currentAnchor() }
     fun leaveWithAnchor(navigate: () -> Unit) {
-        position.save(generation, currentAnchor())
+        position.save(generation, latestAnchor())
         navigate()
     }
 
@@ -173,7 +175,6 @@ internal fun FeedScreen(
         scope.launch { controller.load(event, ::currentAnchor) }
     }
 
-    val latestAnchor by rememberUpdatedState(::currentAnchor)
     LaunchedEffect(controller, generation) {
         repository.changes.collect { controller.load(FeedRequest.Refresh, latestAnchor) }
     }
