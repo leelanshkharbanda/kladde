@@ -467,7 +467,7 @@ internal fun EntryDetailScreen(
                                             onClick = { menu = false; action = data.copyText?.let { DetailAction.Copy(it) } },
                                         )
                                         if (thread != null && onReply != null) DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.social_reply)) },
+                                            text = { Text(stringResource(R.string.social_add_follow_up)) },
                                             enabled = action == null,
                                             onClick = {
                                                 menu = false
@@ -536,6 +536,19 @@ internal fun EntryDetailScreen(
                         mapTiles = mapTiles,
                         onOpenMap = onOpenMap?.takeIf { action == null },
                     )
+                    if (thread != null && onReply != null) {
+                        TextButton(
+                            onClick = { onReply(thread.root.id) },
+                            enabled = action == null,
+                            modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
+                        ) {
+                            Text(
+                                stringResource(R.string.social_add_follow_up),
+                                style = KladdeTheme.typography.secondary,
+                                color = if (action == null) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
+                            )
+                        }
+                    }
                     TagPills(
                         entryTags,
                         onOpen = if (action != null) null else onOpenTag ?: tagging?.let { { _ -> action = DetailAction.Tags } },
@@ -653,15 +666,12 @@ internal fun EntryDetailContent(
         reflectedMood = null,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BasicText(
-                    timeStamp.uppercase(locale),
-                    style = type.monoMeta.copy(color = colors.secondaryText),
-                )
-                DetailHeading(day)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                BasicText(day, Modifier.semantics { heading() }, style = type.rowTitle.copy(color = colors.mainText))
+                BasicText(timeStamp, style = type.secondary.copy(color = colors.secondaryText))
                 if (entry.mood != null || data.placeLabel != null) {
                     FlowRow(
                         modifier = Modifier.padding(top = 2.dp),

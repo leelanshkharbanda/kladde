@@ -23,4 +23,5 @@
     <string name="social_photo_share_unavailable">This photo is not available to share.</string>
     <string name="social_photo_share_disclosure">Only this photo will be shared, without location metadata. Recipients can keep a copy.</string>
     <string name="social_android_share_sheet">Open Android share sheet</string>
+    <string name="social_add_follow_up">Add follow-up</string>
 </resources>
