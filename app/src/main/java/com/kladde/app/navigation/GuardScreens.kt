@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.design.KladdeMark
 import com.kladde.app.design.KladdePrimaryButton
+import com.kladde.app.design.KladdeScreenContainer
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
@@ -47,22 +49,44 @@ internal fun KladdeGuardHost(
     showRestore: Boolean = false,
     onOpenRestore: () -> Unit = {},
     onCloseRestore: () -> Unit = {},
-    restoreDestination: @Composable () -> Unit = { RestoreBackupEntry(onCloseRestore) },
+    restoreDestination: @Composable () -> Unit = {
+        key("guard_restore") {
+            KladdeScreenContainer(title = stringResource(R.string.guard_restore)) {
+                RestoreBackupEntry(onCloseRestore)
+            }
+        }
+    },
     privateDestination: @Composable (KladdeRoute) -> Unit,
 ) {
     when {
         !present -> PrivacyCurtain()
-        presentationFailed -> CredentialLayout(stringResource(R.string.guard_recovery)) {
-            Notice(stringResource(R.string.guard_open_failed))
-            KladdePrimaryButton(label = stringResource(R.string.action_retry), onClick = onRetry)
+        presentationFailed -> key("guard_presentation_failed") {
+            KladdeScreenContainer(title = stringResource(R.string.guard_recovery)) {
+                CredentialLayout(stringResource(R.string.guard_recovery)) {
+                    Notice(stringResource(R.string.guard_open_failed))
+                    KladdePrimaryButton(label = stringResource(R.string.action_retry), onClick = onRetry)
+                }
+            }
         }
         showRestore && (vaultState is VaultState.New || vaultState is VaultState.RecoveryRequired) ->
             restoreDestination()
-        vaultState is VaultState.New -> WelcomeScreen(onStart, onOpenRestore)
-        vaultState is VaultState.Locked -> LockScreen(vaultState.lastError, onUnlock)
-        vaultState is VaultState.RecoveryRequired -> RecoveryScreen(
-            vaultState.reason, vaultState.canRetry, onRetry, onSecuritySettings, onOpenRestore,
-        )
+        vaultState is VaultState.New -> key("guard_welcome") {
+            KladdeScreenContainer(title = stringResource(R.string.guard_welcome_pane_title)) {
+                WelcomeScreen(onStart, onOpenRestore)
+            }
+        }
+        vaultState is VaultState.Locked -> key("guard_locked") {
+            KladdeScreenContainer(title = stringResource(R.string.guard_locked_pane_title)) {
+                LockScreen(vaultState.lastError, onUnlock)
+            }
+        }
+        vaultState is VaultState.RecoveryRequired -> key("guard_recovery") {
+            KladdeScreenContainer(title = stringResource(R.string.guard_recovery)) {
+                RecoveryScreen(
+                    vaultState.reason, vaultState.canRetry, onRetry, onSecuritySettings, onOpenRestore,
+                )
+            }
+        }
         vaultState is VaultState.Open && privateRoute != null -> privateDestination(privateRoute)
         else -> PrivacyCurtain()
     }

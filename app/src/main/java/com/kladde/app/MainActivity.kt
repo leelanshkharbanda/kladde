@@ -90,6 +90,7 @@ import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceSettingsScreen
 import com.kladde.app.consent.VaultSourceConsentStore
 import com.kladde.app.database.KladdeDatabaseFactory
+import com.kladde.app.database.ProfileEntity
 import com.kladde.app.day.DayDetailScreen
 import com.kladde.app.weather.DayWeather
 import com.kladde.app.day.DayJournal
@@ -113,6 +114,7 @@ import com.kladde.app.health.HealthAvailabilityNotices
 import com.kladde.app.health.rememberDayHealthLane
 import com.kladde.app.design.KladdeDarkColors
 import com.kladde.app.design.KladdeLightColors
+import com.kladde.app.design.KladdeScreenContainer
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.detail.EntryDetailScreen
@@ -163,6 +165,7 @@ import com.kladde.app.navigation.KladdeGuardHost
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
+import com.kladde.app.navigation.paneTitleRes
 import com.kladde.app.people.PendingAvatarCrop
 import com.kladde.app.people.PeopleDirectoryScreen
 import com.kladde.app.people.PeopleRepository
@@ -1379,19 +1382,65 @@ class MainActivity : FragmentActivity() {
         val owner = config.owner
         val defaultName = stringResource(R.string.label_me)
         if (config.needsIdentity || owner == null) {
-            val avatar by ownerAvatar(binding.database.media, owner?.avatarId)
-            OwnerIdentitySetupScreen(
-                owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
-                onComplete = { name -> editSettings { it.repository.completeOnboarding(name, defaultName) } },
-                onChoosePhoto = ::chooseOwnerPhoto,
-                onRemovePhoto = {
-                    owner?.avatarId?.let { id ->
-                        editSettings(failure = R.string.settings_photo_failed) { it.database.media.unlink(MediaOwner.Profile, id) }
-                    }
-                },
-            )
+            key("owner_identity_setup") {
+                KladdeScreenContainer(title = stringResource(R.string.settings_identity_title)) {
+                    val avatar by ownerAvatar(binding.database.media, owner?.avatarId)
+                    OwnerIdentitySetupScreen(
+                        owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
+                        onComplete = { name -> editSettings { it.repository.completeOnboarding(name, defaultName) } },
+                        onChoosePhoto = ::chooseOwnerPhoto,
+                        onRemovePhoto = {
+                            owner?.avatarId?.let { id ->
+                                editSettings(failure = R.string.settings_photo_failed) { it.database.media.unlink(MediaOwner.Profile, id) }
+                            }
+                        },
+                    )
+                }
+            }
             return
         }
+        var editingProfileIdentity by remember(binding, route) { mutableStateOf<Any?>(null) }
+        val isEditingProfile = route == KladdeRoute.Profile && editingProfileIdentity != null
+        val paneKey: Any = if (isEditingProfile) "profile_edit_identity" else route
+        val paneTitleRes = if (isEditingProfile) R.string.profile_edit_identity else route.paneTitleRes()
+        key(paneKey) {
+            KladdeScreenContainer(title = stringResource(paneTitleRes)) {
+                PrivateRouteContent(
+                    route = route,
+                    binding = binding,
+                    data = data,
+                    owner = owner,
+                    defaultName = defaultName,
+                    feedPosition = feedPosition,
+                    profileScroll = profileScroll,
+                    tagNavigation = tagNavigation,
+                    statisticsPosition = statisticsPosition,
+                    mapCameras = mapCameras,
+                    mapTiles = mapTiles,
+                    editingProfileIdentity = editingProfileIdentity,
+                    onEditingProfileIdentityChange = { editingProfileIdentity = it },
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun PrivateRouteContent(
+        route: KladdeRoute,
+        binding: OwnerSettingsSession,
+        data: OwnerSettingsState,
+        owner: ProfileEntity,
+        defaultName: String,
+        feedPosition: FeedPosition,
+        profileScroll: ScrollState,
+        tagNavigation: AlbumTagNavigationState,
+        statisticsPosition: StatisticsPosition,
+        mapCameras: MapCameraStore,
+        mapTiles: MapTileSession?,
+        editingProfileIdentity: Any?,
+        onEditingProfileIdentityChange: (Any?) -> Unit,
+    ) {
+        val config = data.settings
         fun openSavedHistory(filters: SearchFilters) {
             if (!isCurrentEntryRoute(binding, route)) return
             binding.search.openWithFilters(filters)
@@ -2122,15 +2171,14 @@ class MainActivity : FragmentActivity() {
                 val civilDay = rememberFeedClock(config.portable.use24HourClockOverride).today
                 val month = YearMonth.from(civilDay)
                 val profileScope = rememberCoroutineScope()
-                var editingIdentity by remember(binding, route) { mutableStateOf<Any?>(null) }
-                val currentEditor = editingIdentity
+                val currentEditor = editingProfileIdentity
                 if (currentEditor != null) {
-                    fun currentEdit() = profileScope.isActive && isCurrentEntryRoute(binding, route) && editingIdentity === currentEditor
-                    BackHandler { editingIdentity = null }
+                    fun currentEdit() = profileScope.isActive && isCurrentEntryRoute(binding, route) && editingProfileIdentity === currentEditor
+                    BackHandler { onEditingProfileIdentityChange(null) }
                     OwnerIdentitySetupScreen(
                         owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
                         onComplete = { name ->
-                            if (currentEdit()) editSettings(afterSaving = { if (currentEdit()) editingIdentity = null }) {
+                            if (currentEdit()) editSettings(afterSaving = { if (currentEdit()) onEditingProfileIdentityChange(null) }) {
                                 it.repository.ensureOwnerProfile(name, defaultName)
                             }
                         },
@@ -2156,7 +2204,7 @@ class MainActivity : FragmentActivity() {
                                 }
                             }
                         },
-                        onClose = { editingIdentity = null },
+                        onClose = { onEditingProfileIdentityChange(null) },
                     )
                     return
                 }
@@ -2193,7 +2241,7 @@ class MainActivity : FragmentActivity() {
                     onActivityDay = { day -> openSavedHistory(SearchFilters(dates = SearchDates(day, day))) },
                     onEditIdentity = {
                         if (isCurrentEntryRoute(binding, route)) {
-                            editingIdentity = Any()
+                            onEditingProfileIdentityChange(Any())
                             photoPickerUnavailable = false
                         }
                     },
@@ -2526,31 +2574,35 @@ class MainActivity : FragmentActivity() {
 
     @Composable
     private fun PublicRestoreDestination() {
-        RestorePreviewScreen(
-            restoreDocument,
-            choose = {
-                if (!foregroundReady || publicRestoreState() == null || publicRestorePickerPending ||
-                    waitingPublicRestore != null || restoreAuthentication?.isActive == true
-                ) false else {
-                    restoreAuthenticationError = false
-                    publicRestorePickerPending = true
-                    try {
-                        publicRestorePicker.launch(restoreDocumentIntent())
-                        true
-                    } catch (_: ActivityNotFoundException) {
-                        publicRestorePickerPending = false
-                        false
-                    } catch (_: SecurityException) {
-                        publicRestorePickerPending = false
-                        false
-                    }
-                }
-            },
-            close = ::closePublicRestore,
-            isCurrent = { foregroundReady && publicRestoreState() != null },
-            authenticationError = restoreAuthenticationError,
-            replacement = restoreActions(firstJournal = publicRestoreState() == VaultState.New),
-        )
+        key("public_restore") {
+            KladdeScreenContainer(title = stringResource(R.string.restore_inspect_title)) {
+                RestorePreviewScreen(
+                    restoreDocument,
+                    choose = {
+                        if (!foregroundReady || publicRestoreState() == null || publicRestorePickerPending ||
+                            waitingPublicRestore != null || restoreAuthentication?.isActive == true
+                        ) false else {
+                            restoreAuthenticationError = false
+                            publicRestorePickerPending = true
+                            try {
+                                publicRestorePicker.launch(restoreDocumentIntent())
+                                true
+                            } catch (_: ActivityNotFoundException) {
+                                publicRestorePickerPending = false
+                                false
+                            } catch (_: SecurityException) {
+                                publicRestorePickerPending = false
+                                false
+                            }
+                        }
+                    },
+                    close = ::closePublicRestore,
+                    isCurrent = { foregroundReady && publicRestoreState() != null },
+                    authenticationError = restoreAuthenticationError,
+                    replacement = restoreActions(firstJournal = publicRestoreState() == VaultState.New),
+                )
+            }
+        }
     }
 
     private fun restoreActions(firstJournal: Boolean, backUpFirst: (() -> Unit)? = null) =
