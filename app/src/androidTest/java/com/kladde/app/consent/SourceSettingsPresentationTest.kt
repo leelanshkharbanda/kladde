@@ -27,6 +27,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SourceSettingsPresentationTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
     @Test fun androidGrantDoesNotEnableCalendarAndWeatherRequiresSeparateConfirmation() {

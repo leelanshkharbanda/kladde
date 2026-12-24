@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FeedTactilePresentationTest {
+    @Suppress("DEPRECATION")
     @get:Rule
     val compose = createComposeRule()
 

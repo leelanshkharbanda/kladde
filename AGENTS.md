@@ -1,32 +1,91 @@
-# Kladde Agent & Contributor Guidelines
+# AGENTS.md
 
-## Strict Build, Lint, and Warning Policy
+Guidance for coding agents and contributors working on **Kladde**.
+
+## Toolchain and environment
+
+- **JDK**: 17 (Temurin in CI).
+- **Android SDK**: API 37 (`platforms;android-37.0`) and Build Tools `37.0.0` (`build-tools;37.0.0`) under `ANDROID_HOME`.
+- **Gradle**: Always invoke builds via `python3 tools/build.py` (which verifies the pinned Gradle wrapper checksums and SDK prerequisites before running `./gradlew`).
+
+## Strict lint and compiler warning policy
 
 `app/build.gradle.kts` enforces strict static checks:
 
 - **Kotlin compiler warnings**: `kotlin.compilerOptions.allWarningsAsErrors = true` — all Kotlin compiler warnings fail compilation.
 - **Android Lint**: `android.lint.warningsAsErrors = true`, `abortOnError = true`, and `checkReleaseBuilds = true`, with pre-existing findings tracked in `app/lint-baseline.xml` — any new Android Lint warning or error fails the build. Do not disable lint checks or expand `app/lint-baseline.xml` to hide newly introduced warnings.
 
-## Local Verification Commands
+## Local verification commands
 
-Before opening or updating a pull request, run the full Android CI verification suite locally (matching `.github/workflows/ci.yml`):
+Run these local verification commands from the repository root to match `.github/workflows/ci.yml`:
 
-1. **Build preflight tests**:
-   ```bash
-   python3 -B -m unittest discover -s tools -p test_build.py
-   ```
+### Python test suites
 
-2. **Strict lint, unit tests, and debug + release APK assembly**:
-   ```bash
-   python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
-   ```
+```sh
+python3 -B tools/run_python_tests.py
+```
 
-3. **Packaged APK manifest verification**:
-   ```bash
-   python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-   ```
+This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) under `tools/` and `benchmark/`, then executes the standalone Room v4 SQL verification scripts (`tools/test_export_paging.py` and `tools/test_backup_media_sql.py`) from the repository root.
 
-### Prerequisites
+- Keep any new `test_*.py` modules under `tools/` or `benchmark/` import-safe (guard CLI or `sys.stdin` execution behind `if __name__ == "__main__":`, as in `tools/test_search_sql.py`) so `unittest` discovery never blocks or mutates state at import time.
+- Do not add emulator-dependent scripts (such as `tools/run-k02-emulator.sh`, `tools/run-k04-emulator.sh`, or `tools/verify-k02-apk.py`) to `tools/run_python_tests.py`.
 
-- JDK 17 (`libs.versions.jdk`)
-- Android SDK with `platforms;android-37.0` and `build-tools;37.0.0` installed under `$ANDROID_HOME`
+### Android Gradle build, lint, and unit tests
+
+Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0`:
+
+```sh
+python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+```
+
+The build assembles the debug instrumentation APK without running device tests.
+
+After initial dependency resolution, pass `--offline` to rebuild without network access.
+
+### Packaged APK manifest checks
+
+```sh
+python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+```
+
+- Do not weaken or remove any check in `.github/workflows/ci.yml`.
+- Local and PR builds assemble an unsigned release APK (`app-release-unsigned.apk`) by default when release signing credentials are absent.
+- `tools/check_apk_manifests.py` automatically verifies `app-release.apk` when signed output is present and falls back to `app-release-unsigned.apk` on unsigned builds.
+
+## Release tagging workflow
+
+1. Update `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
+2. Optionally trigger `.github/workflows/release.yml` via `workflow_dispatch` to rehearse the build without creating a GitHub Release. The rehearsal uses signing only when all four secrets are configured.
+3. Push a version tag matching `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`).
+4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
+5. The `release` job builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies manifests and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
+6. Review the draft release artifacts and verification summary on GitHub before publishing.
+
+## Required GitHub Actions secrets
+
+Configure these secrets in the `release` GitHub Environment (or repository secrets):
+
+- `KEYSTORE_BASE64`: Base64-encoded release keystore file.
+- `KEYSTORE_PASSWORD`: Release keystore password.
+- `KEY_ALIAS`: Key alias inside the keystore.
+- `KEY_PASSWORD`: Password for the signing key.
+
+For local opt-in signed builds (outside Git), `app/build.gradle.kts` accepts either Gradle properties (`kladde.releaseStoreFile`, `kladde.releaseStorePassword`, `kladde.releaseKeyAlias`, `kladde.releaseKeyPassword`) or environment variables (`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). All four must be set together; partial configuration fails the build.
+
+## Local artifact verification
+
+After downloading release assets from a draft or published GitHub Release:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs app-release.apk
+gh attestation verify app-release.apk --repo leelanshkharbanda/kladde
+gh attestation verify app-release.aab --repo leelanshkharbanda/kladde
+```
+
+## Security guardrails
+
+- Never commit keystores (`*.jks`, `*.keystore`, `*.p12`, `*.pepk`), private keys, or passwords to Git.
+- Keep top-level workflow permissions read-only (`contents: read`) and scope write permissions (`contents: write`, `id-token: write`, `attestations: write`) strictly to the release publishing job.
+- Never interpolate untrusted GitHub event payloads or ref names directly inside shell `run:` commands; pass values through step `env:` variables.
+- Use distinct artifact names across workflow jobs so uploaded artifacts never overwrite each other.

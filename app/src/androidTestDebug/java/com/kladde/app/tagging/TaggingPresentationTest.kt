@@ -39,6 +39,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TaggingPresentationTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private fun label(id: Int) = context.getString(id)

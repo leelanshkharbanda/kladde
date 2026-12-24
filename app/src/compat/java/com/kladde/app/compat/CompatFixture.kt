@@ -14,6 +14,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import org.bouncycastle.openpgp.api.MessageEncryptionMechanism
 import org.pgpainless.PGPainless
 import org.pgpainless.algorithm.SymmetricKeyAlgorithm
 import org.pgpainless.decryption_verification.ConsumerOptions
@@ -85,7 +86,9 @@ class CompatFixture(private val context: Context) {
             check(db.dao().insert(CompatEntryEntity(content = material.sample)) == 1L)
         }
         val handle = newMediaKey()
-        mediaKey.writeBytes(TinkProtoKeysetFormat.serializeKeyset(handle, InsecureSecretKeyAccess.get()))
+        mediaKey.writeBytes(
+            TinkProtoKeysetFormat.serializeKeyset(handle, InsecureSecretKeyAccess.get(), RegistryConfiguration.get()),
+        )
         stream(handle).newEncryptingStream(media.outputStream(), ASSOCIATED_DATA).use(material::write)
         writeArchive(material)
     }
@@ -165,7 +168,11 @@ class CompatFixture(private val context: Context) {
     private fun readMedia(
         associatedData: ByteArray,
         material: FixtureMaterial,
-        handle: KeysetHandle = TinkProtoKeysetFormat.parseKeyset(mediaKey.readBytes(), InsecureSecretKeyAccess.get()),
+        handle: KeysetHandle = TinkProtoKeysetFormat.parseKeyset(
+            mediaKey.readBytes(),
+            InsecureSecretKeyAccess.get(),
+            RegistryConfiguration.get(),
+        ),
     ) {
         media.inputStream().use { file ->
             stream(handle).newDecryptingStream(file, associatedData).use(material::read)
@@ -179,7 +186,9 @@ class CompatFixture(private val context: Context) {
             archive.outputStream().use { file ->
                 val encryption = EncryptionOptions.encryptCommunications(api)
                     .addMessagePassphrase(passphrase)
-                    .overrideEncryptionAlgorithm(SymmetricKeyAlgorithm.AES_256)
+                    .overrideEncryptionMechanism(
+                        MessageEncryptionMechanism.integrityProtected(SymmetricKeyAlgorithm.AES_256.algorithmId),
+                    )
                 val options = ProducerOptions.encrypt(encryption).setAsciiArmor(false)
                 val encrypted = api.generateMessage().onOutputStream(file).withOptions(options)
                 ZipOutputStream(encrypted).use { zip ->

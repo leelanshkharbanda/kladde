@@ -33,6 +33,7 @@ import java.time.LocalTime
 
 @RunWith(AndroidJUnit4::class)
 class LargeTwelveHourInputTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
     @Test

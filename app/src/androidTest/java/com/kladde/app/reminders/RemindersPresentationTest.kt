@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class RemindersPresentationTest {
+    @Suppress("DEPRECATION")
     @get:Rule
     val compose = createComposeRule()
 

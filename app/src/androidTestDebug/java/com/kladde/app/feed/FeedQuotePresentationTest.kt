@@ -28,6 +28,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FeedQuotePresentationTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
     @Test

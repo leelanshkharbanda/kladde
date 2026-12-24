@@ -34,6 +34,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PhotoReorderPresentationTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
     @Test

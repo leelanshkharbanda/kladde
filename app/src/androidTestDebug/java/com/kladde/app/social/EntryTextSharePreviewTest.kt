@@ -32,6 +32,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EntryTextSharePreviewTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
     @Test

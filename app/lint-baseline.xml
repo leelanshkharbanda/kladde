@@ -257,17 +257,6 @@
     <issue
         id="MissingQuantity"
         message="For locale &quot;es&quot; (Spanish) the following quantity should also be defined: `many`"
-        errorLine1="    &lt;plurals name=&quot;calendar_event_count&quot;>"
-        errorLine2="    ^">
-        <location
-            file="src/main/res/values-es/events_strings.xml"
-            line="3"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="MissingQuantity"
-        message="For locale &quot;es&quot; (Spanish) the following quantity should also be defined: `many`"
         errorLine1="    &lt;plurals name=&quot;feed_entries_count&quot;>"
         errorLine2="    ^">
         <location

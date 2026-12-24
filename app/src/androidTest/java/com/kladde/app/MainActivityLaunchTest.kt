@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityLaunchTest {
+    @Suppress("DEPRECATION")
     @get:Rule
     val composeRule = createEmptyComposeRule()
 

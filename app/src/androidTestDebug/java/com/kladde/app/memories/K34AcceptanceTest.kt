@@ -103,8 +103,8 @@ class K34AcceptanceTest {
     private fun memoryStore(initial: Set<JournalSource> = emptySet()) = object : SourceConsentStore {
         private val enabled = initial.toMutableSet()
         override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
-        override suspend fun write(source: JournalSource, value: Boolean) {
-            if (value) enabled += source else enabled -= source
+        override suspend fun write(source: JournalSource, enabled: Boolean) {
+            if (enabled) this.enabled += source else this.enabled -= source
         }
     }
 
@@ -615,7 +615,7 @@ class K34AcceptanceTest {
             assertNotNull("Expected MediaStore query to return the EXIF-dated synthetic photo", loadedPage)
             if (uri != null && loadedPage != null) {
                 val photos = AnniversaryPhotos(gate.status(JournalSource.PHOTOS).revision, loading = false).apply {
-                    publish(loadedPage!!)
+                    publish(loadedPage)
                 }
                 gate.onInvalidate(JournalSource.PHOTOS, photos::clear)
                 val posts = listOf(AnniversaryPostRow(prior.toString(), "e-real", "Journal survives revocation", 1))

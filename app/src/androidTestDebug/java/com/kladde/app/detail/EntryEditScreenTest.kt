@@ -1,12 +1,14 @@
 package com.kladde.app.detail
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -17,6 +19,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.composer.ComposerController
 import com.kladde.app.composer.ComposerDraftStore
+import com.kladde.app.consent.JournalSource
+import com.kladde.app.consent.SourceAccess
+import com.kladde.app.consent.SourceConsentGate
+import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.KladdeTheme
@@ -28,9 +34,12 @@ import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.EntryMoment
 import com.kladde.app.entries.JournalDraft
 import com.kladde.app.entries.PublishResult
+import com.kladde.app.maps.MapTilePolicy
+import com.kladde.app.maps.MapTileSession
 import com.kladde.app.settings.PortablePreferences
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,12 +48,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EntryEditScreenTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
     @Test
@@ -93,7 +104,51 @@ class EntryEditScreenTest {
         }
     }
 
+    @Test
+    fun placePickerUsesVisibleTilesOnlyWhileOnlineMapsAreEnabled() {
+        val store = object : SourceConsentStore {
+            private val sources = mutableSetOf<JournalSource>()
+            override suspend fun enabled(): Set<JournalSource> = sources.toSet()
+            override suspend fun write(source: JournalSource, enabled: Boolean) {
+                if (enabled) sources.add(source) else sources.remove(source)
+            }
+        }
+        val gate = runBlocking { SourceConsentGate.open(store) { SourceAccess.READY } }
+        gate.setForeground(true)
+        val requests = AtomicInteger()
+        val tile = ImageBitmap(8, 8)
+        val session = MapTileSession(gate, transport = {
+            requests.incrementAndGet()
+            byteArrayOf(1)
+        }, decode = { tile })
+        val offline = label(R.string.maps_offline_attribution)
+        try {
+            withEditor(mapTiles = session) { _, _, _ ->
+                compose.onNodeWithText(label(R.string.placement_add_location)).performScrollTo().performClick()
+                compose.onNodeWithText(label(R.string.placement_select_on_map)).performClick()
+                compose.onNodeWithText(offline).assertIsDisplayed()
+                assertEquals(0, requests.get())
+
+                runBlocking { assertTrue(gate.setEnabled(JournalSource.MAPS, true)) }
+                compose.waitUntil(8_000) { requests.get() > 0 && session.cachedTileCount() > 0 }
+                compose.onNodeWithText(MapTilePolicy.ATTRIBUTION).assertIsDisplayed()
+
+                runBlocking { assertTrue(gate.setEnabled(JournalSource.MAPS, false)) }
+                compose.onNodeWithText(offline).assertIsDisplayed()
+                val countAfterRevoke = requests.get()
+                compose.onNodeWithContentDescription(label(R.string.maps_zoom_in)).performClick()
+                compose.waitForIdle()
+                assertEquals(0, session.cachedTileCount())
+                assertEquals(countAfterRevoke, requests.get())
+            }
+        } finally {
+            session.close()
+            gate.close()
+        }
+    }
+
     private fun withEditor(
+        mapTiles: MapTileSession? = null,
         verify: (FixtureStore, List<String>, List<Unit>) -> Unit,
     ) {
         val database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java).build()
@@ -127,7 +182,7 @@ class EntryEditScreenTest {
                 KladdeTheme(reducedMotion = true) {
                     if (visible.value) EntryEditScreen(
                         ENTRY_ID, controller, entries, PortablePreferences(),
-                        onClose = { closed += Unit }, onSaved = { saved += it },
+                        onClose = { closed += Unit }, onSaved = { saved += it }, mapTiles = mapTiles,
                     )
                 }
             }

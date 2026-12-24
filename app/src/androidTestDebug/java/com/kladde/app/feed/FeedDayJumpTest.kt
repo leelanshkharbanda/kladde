@@ -38,6 +38,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FeedDayJumpTest {
+    @Suppress("DEPRECATION")
     @get:Rule val compose = createComposeRule()
 
     private val generation = "synthetic-day-jump"

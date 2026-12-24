@@ -100,6 +100,7 @@ class EntryEditKeyboardClearanceTest {
             compose.runOnUiThread {
                 // Match MainActivity and its manifest in the existing test Activity only.
                 host.enableEdgeToEdge()
+                @Suppress("DEPRECATION")
                 host.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             }
             compose.setContent {

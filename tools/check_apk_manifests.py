@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the manifests packaged in the debug and release APKs."""
 
+from pathlib import Path
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -8,6 +9,14 @@ import xml.etree.ElementTree as ET
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 APP_ID = "com.kladde.app"
+
+
+def resolve_release_apk(release_dir=Path("app/build/outputs/apk/release")):
+    release_dir = Path(release_dir)
+    signed = release_dir / "app-release.apk"
+    if signed.is_file():
+        return signed
+    return release_dir / "app-release-unsigned.apk"
 
 
 def verify(manifest, package, debuggable):
@@ -72,10 +81,9 @@ if __name__ == "__main__":
         raise SystemExit("usage: check_apk_manifests.py <apkanalyzer>")
 
     apkanalyzer = sys.argv[1]
-    for variant, filename, suffix in (
-        ("debug", "app-debug.apk", ".debug"),
-        ("release", "app-release-unsigned.apk", ""),
+    for variant, apk, suffix in (
+        ("debug", Path("app/build/outputs/apk/debug/app-debug.apk"), ".debug"),
+        ("release", resolve_release_apk(), ""),
     ):
-        apk = f"app/build/outputs/apk/{variant}/{filename}"
-        manifest = ET.fromstring(subprocess.check_output([apkanalyzer, "manifest", "print", apk]))
+        manifest = ET.fromstring(subprocess.check_output([apkanalyzer, "manifest", "print", str(apk)]))
         verify(manifest, APP_ID + suffix, debuggable=(variant == "debug"))

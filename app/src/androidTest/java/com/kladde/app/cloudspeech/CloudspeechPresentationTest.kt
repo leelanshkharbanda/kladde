@@ -1,5 +1,7 @@
 package com.kladde.app.cloudspeech
 
+import android.view.WindowManager
+import android.view.inspector.WindowInspector
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -82,8 +84,14 @@ class CloudspeechPresentationTest {
                     )
                 }
             }
+            val hostWindows = compose.runOnIdle { WindowInspector.getGlobalWindowViews().toSet() }
             compose.onNodeWithText("Use cloud transcription").performClick()
             compose.onNodeWithText("Transcribe recording online?").assertIsDisplayed()
+            compose.runOnIdle {
+                val dialog = WindowInspector.getGlobalWindowViews().single { it !in hostWindows }
+                val flags = (dialog.layoutParams as WindowManager.LayoutParams).flags
+                assertTrue(flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+            }
             compose.onNode(hasText("Confirm and transcribe") and hasAnyAncestor(isDialog())).assertIsNotEnabled()
             compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
             assertEquals(0, sent.get())
