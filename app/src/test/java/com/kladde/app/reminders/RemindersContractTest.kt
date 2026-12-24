@@ -4,11 +4,16 @@ import com.kladde.app.database.DaySourceDao
 import com.kladde.app.database.ReminderEntity
 import com.kladde.app.database.VisitEntity
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -78,16 +83,12 @@ class RemindersContractTest {
     fun twoSchedulesStayDistinctAndEditingReplacesOnlyOneRevision() =
         runBlocking {
             val dao = FakeDaySourceDao()
-            var syncedPrevious = emptyList<ReminderSchedule>()
             var syncedCurrent = emptyList<ReminderSchedule>()
             var counter = 0
             val repo =
                 ReminderRepository(
                     dao = dao,
-                    onSynced = { prev, curr ->
-                        syncedPrevious = prev
-                        syncedCurrent = curr
-                    },
+                    onSynced = { syncedCurrent = it },
                     nowMs = { 1000L },
                     newId = { "rem-${++counter}" },
                 )
@@ -119,8 +120,7 @@ class RemindersContractTest {
             assertFalse(ReminderRules.shouldFire(editedMorning, morning.id, revision = 1))
             assertTrue(ReminderRules.shouldFire(editedMorning, morning.id, revision = 2))
             assertTrue(ReminderRules.shouldFire(reloadedEvening, evening.id, revision = 1))
-            assertEquals(2, syncedPrevious.size)
-            assertEquals(2, syncedCurrent.size)
+            assertEquals(listOf(editedMorning, evening), syncedCurrent.sortedBy { it.minute })
         }
 
     @Test
@@ -172,8 +172,8 @@ class RemindersContractTest {
         assertFalse(ReminderRules.shouldFire(disabled, disabled.id, disabled.revision))
 
         val encoded = ReminderMirrorCodec.encode(listOf(active, disabled))
-        assertFalse(encoded.contains("entry"))
-        assertFalse(encoded.contains("body"))
+        val keys = Json.parseToJsonElement(encoded).jsonArray.map { it.jsonObject.keys }
+        assertEquals(List(2) { setOf("id", "minute", "weekdays", "enabled", "revision") }, keys)
 
         val decoded = ReminderMirrorCodec.decode(encoded)
         assertEquals(2, decoded.size)
@@ -248,13 +248,276 @@ class RemindersContractTest {
             assertNull(repo.delete("missing-id"))
         }
 
+    @Test(timeout = 5_000)
+    fun leavingAfterRoomCommitsAnEditStillSchedulesTheNewTime() =
+        runBlocking {
+            val reminders = InterruptedReminders()
+            val edited = launch { reminders.repository.save("target", 540, 0x7F, enabled = true) }
+            reminders.committed.await()
+            edited.cancel()
+            reminders.release.complete(Unit)
+            edited.join()
+
+            assertEquals(
+                540,
+                reminders.rows
+                    .getAllReminders()
+                    .first { it.id == "target" }
+                    .minute,
+            )
+            assertEquals(listOf(1260), reminders.deliver("target" to 1, "unrelated" to 1))
+            assertEquals(listOf(540, 1260), reminders.deliver("target" to 2, "unrelated" to 1))
+        }
+
+    @Test(timeout = 5_000)
+    fun leavingAfterRoomCommitsADisableDoesNotDeliverTheOldReminder() =
+        runBlocking {
+            val reminders = InterruptedReminders()
+            val disabled = launch { reminders.repository.setEnabled("target", enabled = false) }
+            reminders.committed.await()
+            disabled.cancel()
+            reminders.release.complete(Unit)
+            disabled.join()
+
+            assertEquals(
+                0,
+                reminders.rows
+                    .getAllReminders()
+                    .first { it.id == "target" }
+                    .enabled,
+            )
+            assertEquals(listOf(1260), reminders.deliver("target" to 1, "target" to 2, "unrelated" to 1))
+        }
+
+    @Test(timeout = 5_000)
+    fun leavingAfterRoomCommitsADeleteDoesNotDeliverTheOldReminder() =
+        runBlocking {
+            val reminders = InterruptedReminders()
+            val deleted = launch { reminders.repository.delete("target") }
+            reminders.committed.await()
+            deleted.cancel()
+            reminders.release.complete(Unit)
+            deleted.join()
+
+            assertEquals(listOf("unrelated"), reminders.rows.getAllReminders().map { it.id })
+            assertEquals(listOf(1260), reminders.deliver("target" to 1, "unrelated" to 1))
+        }
+
+    @Test(timeout = 5_000)
+    fun leavingBeforeReadingTheSchedulePreservesAnExistingReminder() =
+        runBlocking {
+            val reminders = InterruptedReminders(pauseRead = true)
+            val pending = launch { reminders.repository.save("target", 540, 0x7F, enabled = true) }
+            reminders.readStarted.await()
+            pending.cancelAndJoin()
+
+            assertEquals(
+                480,
+                reminders.rows
+                    .getAllReminders()
+                    .first { it.id == "target" }
+                    .minute,
+            )
+            assertEquals(listOf(480, 1260), reminders.deliver("target" to 1, "unrelated" to 1))
+        }
+
+    @Test
+    fun aFailedWriteLeavesTheOldReminderAndItsUnrelatedNeighborActive() =
+        runBlocking {
+            val reminders = InterruptedReminders(failWrite = true)
+            assertTrue(runCatching { reminders.repository.save("target", 540, 0x7F, enabled = true) }.isFailure)
+            assertEquals(listOf(480, 1260), reminders.deliver("target" to 1, "target" to 2, "unrelated" to 1))
+        }
+
+    @Test(timeout = 5_000)
+    fun editsAfterReturningToSettingsRetainBothCommittedSchedules() =
+        runBlocking {
+            val reminders = InterruptedReminders()
+            val first = launch { reminders.repository.save("target", 540, 0x7F, enabled = true) }
+            reminders.committed.await()
+            first.cancel()
+            val second = launch { reminders.repository.save("unrelated", 1320, 0x7F, enabled = true) }
+            yield()
+            reminders.release.complete(Unit)
+            first.join()
+            second.join()
+
+            assertEquals(listOf(540, 1320), reminders.deliver("target" to 1, "target" to 2, "unrelated" to 1, "unrelated" to 2))
+        }
+
+    @Test
+    fun openingTheVaultRepairsOnlyAnOutdatedReminder() =
+        runBlocking {
+            val reminders = InterruptedReminders()
+            reminders.rows.upsertReminder(ReminderEntity("target", 540, 0x7F, 1, 2, 1L, 2L))
+            assertEquals(listOf(480, 1260), reminders.deliver("target" to 1, "target" to 2, "unrelated" to 1))
+
+            reminders.repository.syncCurrent()
+            assertEquals(listOf(540, 1260), reminders.deliver("target" to 1, "target" to 2, "unrelated" to 1))
+            assertEquals(1, reminders.mirrorWrites)
+            assertEquals(listOf("target" to 1), reminders.cancelled)
+            assertEquals(listOf("target" to 2), reminders.rescheduled)
+
+            reminders.repository.syncCurrent()
+            assertEquals(listOf(540, 1260), reminders.deliver("target" to 2, "unrelated" to 1))
+            assertEquals(1, reminders.mirrorWrites)
+            assertEquals(listOf("target" to 1), reminders.cancelled)
+            assertEquals(listOf("target" to 2), reminders.rescheduled)
+        }
+
+    @Test
+    fun reopeningWithMatchingSchedulesDoesNotRewriteOrRescheduleThem() =
+        runBlocking {
+            val reminders =
+                InterruptedReminders(
+                    initial =
+                        listOf(
+                            ReminderEntity("unrelated", 1260, 0x7F, 1, 1, 1L, 1L),
+                            ReminderEntity("disabled", 720, 0x7F, 0, 2, 1L, 2L),
+                            ReminderEntity("target", 480, 0x7F, 1, 1, 1L, 1L),
+                        ),
+                )
+            reminders.rows.upsertReminder(ReminderEntity("target", 480, 0x7F, 1, 1, 3L, 4L))
+            reminders.repository.syncCurrent()
+
+            assertEquals(listOf(480, 1260), reminders.deliver("target" to 1, "disabled" to 2, "unrelated" to 1))
+            assertEquals(0, reminders.mirrorWrites)
+            assertEquals(emptyList<Pair<String, Int>>(), reminders.cancelled)
+            assertEquals(emptyList<String>(), reminders.dismissed)
+            assertEquals(emptyList<Pair<String, Int>>(), reminders.rescheduled)
+        }
+
+    @Test
+    fun reopeningWithoutRemindersDoesNotWriteOrRescheduleAnything() =
+        runBlocking {
+            val reminders = InterruptedReminders(initial = emptyList())
+            reminders.repository.syncCurrent()
+
+            assertEquals(0, reminders.mirrorWrites)
+            assertEquals(emptyList<Pair<String, Int>>(), reminders.cancelled)
+            assertEquals(emptyList<Pair<String, Int>>(), reminders.rescheduled)
+        }
+
+    @Test(timeout = 5_000)
+    fun cancellingReconciliationBeforeReadingKeepsPreviouslyScheduledReminders() =
+        runBlocking {
+            val reminders = InterruptedReminders(pauseRead = true)
+            val repair = launch { reminders.repository.syncCurrent() }
+            reminders.readStarted.await()
+            repair.cancelAndJoin()
+
+            assertTrue(repair.isCancelled)
+            assertEquals(listOf(480, 1260), reminders.deliver("target" to 1, "unrelated" to 1))
+            assertEquals(0, reminders.mirrorWrites)
+            assertEquals(emptyList<Pair<String, Int>>(), reminders.rescheduled)
+        }
+
+    @Test
+    fun openingTheVaultCancelsOnlyADeletedOrDisabledReminder() =
+        runBlocking {
+            for (remove in listOf(false, true)) {
+                val reminders = InterruptedReminders()
+                if (remove) {
+                    reminders.rows.deleteReminderById("target")
+                } else {
+                    reminders.rows.upsertReminder(ReminderEntity("target", 480, 0x7F, 0, 2, 1L, 2L))
+                }
+
+                reminders.repository.syncCurrent()
+                assertEquals(listOf(1260), reminders.deliver("target" to 1, "target" to 2, "unrelated" to 1))
+                assertEquals(1, reminders.mirrorWrites)
+                val cancelled = if (remove) listOf("target" to 1) else listOf("target" to 1, "target" to 2)
+                assertEquals(cancelled, reminders.cancelled)
+                assertEquals(listOf("target"), reminders.dismissed)
+                assertEquals(emptyList<Pair<String, Int>>(), reminders.rescheduled)
+            }
+        }
+
+    private class InterruptedReminders(
+        pauseRead: Boolean = false,
+        failWrite: Boolean = false,
+        initial: List<ReminderEntity> =
+            listOf(
+                ReminderEntity("unrelated", 1260, 0x7F, 1, 1, 1L, 1L),
+                ReminderEntity("target", 480, 0x7F, 1, 1, 1L, 1L),
+            ),
+    ) {
+        val rows = FakeDaySourceDao(initial)
+        var mirrorWrites = 0
+            private set
+        val cancelled = mutableListOf<Pair<String, Int>>()
+        val dismissed = mutableListOf<String>()
+        val rescheduled = mutableListOf<Pair<String, Int>>()
+        val readStarted = CompletableDeferred<Unit>()
+        val committed = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        private var mirror = ReminderMirrorCodec.encode(rows.observeReminders().value.map(ReminderRepository::toSchedule))
+        val repository =
+            ReminderRepository(
+                dao =
+                    object : DaySourceDao by rows {
+                        override suspend fun getAllReminders(): List<ReminderEntity> {
+                            if (pauseRead) {
+                                readStarted.complete(Unit)
+                                release.await()
+                            }
+                            return rows.getAllReminders()
+                        }
+
+                        override suspend fun upsertReminder(reminder: ReminderEntity) {
+                            check(!failWrite) { "synthetic write failure" }
+                            rows.upsertReminder(reminder)
+                            committed.complete(Unit)
+                            release.await()
+                        }
+
+                        override suspend fun deleteReminderById(id: String) {
+                            rows.deleteReminderById(id)
+                            committed.complete(Unit)
+                            release.await()
+                        }
+                    },
+                onSynced = { current ->
+                    syncReminderProjection(
+                        previous = ReminderMirrorCodec.decode(mirror),
+                        current = current,
+                        persist = {
+                            mirror = ReminderMirrorCodec.encode(it)
+                            mirrorWrites++
+                        },
+                        cancel = { cancelled += it.id to it.revision },
+                        dismiss = { dismissed += it },
+                        reschedule = {
+                            if (it.enabled) {
+                                rescheduled += it.id to it.revision
+                            } else {
+                                cancelled += it.id to it.revision
+                            }
+                        },
+                    )
+                },
+            )
+
+        fun deliver(vararg alarms: Pair<String, Int>): List<Int> =
+            buildList {
+                val reloaded = ReminderMirrorCodec.decode(mirror)
+                for ((id, revision) in alarms) {
+                    deliverCurrentReminder(id, revision, { reloaded.firstOrNull { it.id == id } }, { true }) {
+                        add(it.minute)
+                    }
+                }
+            }
+    }
+
     @Test
     fun inlineCaptureIsBackedByCanonicalInbox() {
         assertTrue(ReminderRules.INLINE_CAPTURE_AVAILABLE)
     }
 
-    private class FakeDaySourceDao : DaySourceDao {
-        private val reminders = MutableStateFlow<List<ReminderEntity>>(emptyList())
+    private class FakeDaySourceDao(
+        initial: List<ReminderEntity> = emptyList(),
+    ) : DaySourceDao {
+        private val reminders = MutableStateFlow(initial)
 
         override suspend fun upsertVisit(visit: VisitEntity) = Unit
 
@@ -277,7 +540,7 @@ class RemindersContractTest {
                     .sortedWith(compareBy({ it.minute }, { it.id }))
         }
 
-        override fun observeReminders(): Flow<List<ReminderEntity>> = reminders.map { it }
+        override fun observeReminders() = reminders.asStateFlow()
 
         override suspend fun getAllReminders(): List<ReminderEntity> = reminders.value
 

@@ -21,19 +21,7 @@ internal data class MinimalReminderRecord(
 internal object ReminderMirrorCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun encode(schedules: List<ReminderSchedule>): String {
-        val records =
-            schedules.map {
-                MinimalReminderRecord(
-                    id = it.id,
-                    minute = it.minute,
-                    weekdays = it.weekdays,
-                    enabled = it.enabled,
-                    revision = it.revision,
-                )
-            }
-        return json.encodeToString(records)
-    }
+    fun encode(schedules: List<ReminderSchedule>): String = json.encodeToString(schedules.map(ReminderSchedule::minimalRecord))
 
     fun decode(raw: String?): List<ReminderSchedule> {
         if (raw.isNullOrBlank()) return emptyList()
@@ -57,6 +45,41 @@ internal object ReminderMirrorCodec {
                     updatedMs = 0L,
                 )
             }
+    }
+}
+
+private fun ReminderSchedule.minimalRecord() = MinimalReminderRecord(id, minute, weekdays, enabled, revision)
+
+internal fun changedReminderIds(
+    previous: List<ReminderSchedule>,
+    current: List<ReminderSchedule>,
+): Set<String> {
+    val before = previous.associate { it.id to it.minimalRecord() }
+    val after = current.associate { it.id to it.minimalRecord() }
+    return (before.keys + after.keys).filterTo(mutableSetOf()) { before[it] != after[it] }
+}
+
+internal fun syncReminderProjection(
+    previous: List<ReminderSchedule>,
+    current: List<ReminderSchedule>,
+    persist: (List<ReminderSchedule>) -> Unit,
+    cancel: (ReminderSchedule) -> Unit,
+    dismiss: (String) -> Unit,
+    reschedule: (ReminderSchedule) -> Unit,
+) {
+    val changed = changedReminderIds(previous, current)
+    if (changed.isEmpty()) return
+
+    persist(current)
+    val active = current.filter { it.enabled }.associateBy { it.id }
+    for (old in previous) {
+        if (old.id !in changed) continue
+        val replacement = active[old.id]
+        if (replacement?.revision != old.revision) cancel(old)
+        if (replacement == null) dismiss(old.id)
+    }
+    for (schedule in current) {
+        if (schedule.id in changed) reschedule(schedule)
     }
 }
 

@@ -18,6 +18,8 @@ import com.kladde.app.R
 import com.kladde.app.inbox.CaptureGrant
 import com.kladde.app.navigation.ExternalJournalAction
 import com.kladde.app.restore.restoreBlocksReminders
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
@@ -62,34 +64,31 @@ internal object ReminderScheduler {
         manager.createNotificationChannel(channel)
     }
 
-    fun syncSchedules(
+    suspend fun syncSchedules(
         context: Context,
-        previous: List<ReminderSchedule>,
         current: List<ReminderSchedule>,
         now: ZonedDateTime = ZonedDateTime.now(ZoneId.systemDefault()),
     ) {
         val appContext = context.applicationContext
         val mirror = ReminderScheduleMirror(appContext)
-        mirror.saveAll(current)
+        if (changedReminderIds(mirror.loadAll(), current).isEmpty()) return
 
-        val currentKeys = current.filter { it.enabled }.map { it.id to it.revision }.toSet()
-        val activeIds = current.filter { it.enabled }.map { it.id }.toSet()
-        for (old in previous) {
-            if ((old.id to old.revision) !in currentKeys) {
-                cancel(appContext, old.id, old.revision)
-            }
-            if (old.id !in activeIds) {
-                dismissNotification(appContext, old.id)
-            }
-        }
-
-        val allowed = areNotificationsAllowed(appContext)
-        for (schedule in current) {
-            if (schedule.enabled && allowed) {
-                scheduleNext(appContext, schedule, now)
-            } else {
-                cancel(appContext, schedule.id, schedule.revision)
-            }
+        // Keep the updated mirror and stale-alarm cancellation on the receiver's main dispatcher.
+        withContext(Dispatchers.Main.immediate) {
+            syncReminderProjection(
+                previous = mirror.loadAll(),
+                current = current,
+                persist = mirror::saveAll,
+                cancel = { cancel(appContext, it.id, it.revision) },
+                dismiss = { dismissNotification(appContext, it) },
+                reschedule = {
+                    if (it.enabled && areNotificationsAllowed(appContext)) {
+                        scheduleNext(appContext, it, now)
+                    } else {
+                        cancel(appContext, it.id, it.revision)
+                    }
+                },
+            )
         }
     }
 

@@ -581,6 +581,30 @@ internal class ComposerController(
         }
     }
 
+    fun isNewPhotoPlaceholder(id: DraftId): Boolean =
+        store.slot == DraftSlot.New && durable?.stamp == DraftStamp(id, 0, emptyList()) &&
+            current.payload == null && current.day == null
+
+    fun cancelPhotoPlaceholder(id: DraftId): Job =
+        scope.launch {
+            serial.withLock {
+                if (!editable || current.draftId != id || current.hasDraft || current.day != null) return@withLock
+                current = current.copy(work = ComposerWork.PICKER)
+                try {
+                    if (store.discardUnusedPhotoDraft(id)) {
+                        durable = null
+                        current = current.copy(draftId = null, payload = null)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    current = current.copy(problem = ComposerProblem.DISCARD)
+                } finally {
+                    current = current.copy(work = null)
+                }
+            }
+        }
+
     fun photoMetadataZone(): ZoneId =
         current.payload
             ?.moment

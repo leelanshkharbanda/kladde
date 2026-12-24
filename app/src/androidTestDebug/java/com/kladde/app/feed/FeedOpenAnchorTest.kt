@@ -1,14 +1,20 @@
 package com.kladde.app.feed
 
+import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -49,6 +55,7 @@ class FeedOpenAnchorTest {
             val profilePositions = mutableListOf<FeedAnchor?>()
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
+                    BackHandler(enabled = !visible.value) { visible.value = true }
                     if (visible.value) {
                         FeedScreen(
                             feed,
@@ -57,8 +64,14 @@ class FeedOpenAnchorTest {
                             "Me",
                             null,
                             FeedActions(
-                                profile = { profilePositions += position.read(generation) },
-                                openEntry = { opened += it to position.read(generation) },
+                                profile = {
+                                    profilePositions += position.read(generation)
+                                    visible.value = false
+                                },
+                                openEntry = {
+                                    opened += it to position.read(generation)
+                                    visible.value = false
+                                },
                             ),
                             use24Hours = true,
                         )
@@ -80,7 +93,8 @@ class FeedOpenAnchorTest {
             }
             val latest = compose.runOnIdle { checkNotNull(position.read(generation)) }
             val tapped = rows[5]
-            val click =
+            val topBefore = compose.onNodeWithText(tapped.body).getUnclippedBoundsInRoot().top
+            val entryAction =
                 checkNotNull(
                     compose
                         .onNodeWithText(tapped.body)
@@ -93,9 +107,29 @@ class FeedOpenAnchorTest {
             // Hold the asynchronous observer's saved position behind the real layout for this main-thread event.
             compose.runOnIdle {
                 position.save(generation, previous)
-                assertTrue(click())
+                assertTrue(entryAction())
                 assertEquals(listOf(tapped.id to latest), opened)
             }
+
+            fun backToSameRow() {
+                list.assertDoesNotExist()
+                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+                compose.waitUntil(8_000) {
+                    compose.onAllNodesWithText(tapped.body).fetchSemanticsNodes().any { it.boundsInRoot.height > 0f }
+                }
+                val restored =
+                    compose
+                        .onNodeWithText(tapped.body)
+                        .assertIsDisplayed()
+                        .getUnclippedBoundsInRoot()
+                        .top
+                assertEquals(topBefore.value, restored.value, 1f)
+            }
+
+            backToSameRow()
+            compose.onNodeWithText(tapped.body).performTouchInput { this.click() }
+            compose.runOnIdle { assertEquals(List(2) { tapped.id to latest }, opened) }
+            backToSameRow()
 
             val profileLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.feed_profile)
             val openProfile =
@@ -112,6 +146,8 @@ class FeedOpenAnchorTest {
                 assertTrue(openProfile())
                 assertEquals(listOf(latest), profilePositions)
             }
+
+            backToSameRow()
         } finally {
             compose.runOnIdle { visible.value = false }
             compose.waitForIdle()

@@ -341,7 +341,7 @@ internal fun WeekMoodStampStrip(
                             Box(
                                 Modifier
                                     .size(6.dp)
-                                    .border(1.dp, colors.controlOutline, CircleShape),
+                                    .border(1.dp, colors.moodRingMissing, CircleShape),
                             )
                         }
 

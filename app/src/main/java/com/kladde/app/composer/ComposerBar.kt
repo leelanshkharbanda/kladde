@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -516,12 +517,23 @@ internal fun ComposerBar(
         focus.clearFocus()
     }
     val haptics = LocalHapticFeedback.current
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(state.posted) {
         val posted = state.posted ?: return@LaunchedEffect
         focus.clearFocus()
         if (preferences.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         if (posted.localDay == LocalDate.now().toString()) {
-            delay(2_800)
+            val timeout =
+                if (openEntry != null) {
+                    accessibility?.calculateRecommendedTimeoutMillis(
+                        originalTimeoutMillis = 5_000,
+                        containsText = true,
+                        containsControls = true,
+                    ) ?: 5_000L
+                } else {
+                    2_800L
+                }
+            delay(timeout)
             controller.clearReceipt()
         }
     }
@@ -1129,7 +1141,7 @@ private fun ComposerStatus(
             }
         }
         if (openEntry != null) {
-            state.posted?.takeIf { it.localDay != LocalDate.now().toString() }?.let {
+            state.posted?.let {
                 TextButton(onClick = {
                     controller.clearReceipt()
                     openEntry(it.entryId)

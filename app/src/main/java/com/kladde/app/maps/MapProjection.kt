@@ -119,6 +119,27 @@ internal object MapProjection {
         delta: Float,
     ): MapCamera = camera.copy(zoom = (camera.zoom + delta).coerceIn(MIN_ZOOM, MAX_ZOOM))
 
+    fun transform(
+        camera: MapCamera,
+        focusX: Float,
+        focusY: Float,
+        panX: Float,
+        panY: Float,
+        scale: Float,
+    ): MapCamera {
+        val zoomed = if (scale == 1f) camera else zoomBy(camera, log2(scale.toDouble()).toFloat())
+        val actualScale =
+            if (zoomed.zoom == camera.zoom) {
+                1f
+            } else {
+                2.0.pow((zoomed.zoom - camera.zoom).toDouble()).toFloat()
+            }
+        // Keep the point under the previous finger midpoint at the new midpoint after zooming.
+        val dx = panX + focusX * (1f - actualScale)
+        val dy = panY + focusY * (1f - actualScale)
+        return if (dx == 0f && dy == 0f) zoomed else pan(zoomed, dx, dy)
+    }
+
     /**
      * Fits all valid points into view using the shortest longitude arc across the antimeridian.
      */

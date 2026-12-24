@@ -9,7 +9,6 @@ import com.kladde.app.importer.RestorePreview
 import com.kladde.app.inbox.AndroidCaptureInboxHost
 import com.kladde.app.reminders.InlineReplyGrantMirror
 import com.kladde.app.reminders.ReminderRepository
-import com.kladde.app.reminders.ReminderScheduleMirror
 import com.kladde.app.reminders.ReminderScheduler
 import com.kladde.app.vault.AndroidKeystoreKeyWrapper
 import com.kladde.app.vault.AuthResult
@@ -132,9 +131,8 @@ internal class AndroidRestoreCoordinator(
             }
         }
 
-    private fun suspendOldSurfaces() {
-        val previous = ReminderScheduleMirror(app).loadAll()
-        ReminderScheduler.syncSchedules(app, previous, emptyList())
+    private suspend fun suspendOldSurfaces() {
+        ReminderScheduler.syncSchedules(app, emptyList())
         ReminderScheduler.clearDeliveredNotifications(app)
     }
 
@@ -149,7 +147,7 @@ internal class AndroidRestoreCoordinator(
                     ReminderRepository(db.daySourceDao()).getAllReminders()
                 }
             }
-        ReminderScheduler.syncSchedules(app, ReminderScheduleMirror(app).loadAll(), current)
+        ReminderScheduler.syncSchedules(app, current)
         ReminderScheduler.clearDeliveredNotifications(app)
         refreshRestoreWidgets(app)
         return true
