@@ -671,7 +671,7 @@ internal fun EntryDetailContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BasicText(day, Modifier.semantics { heading() }, style = type.rowTitle.copy(color = colors.mainText))
-                BasicText(timeStamp, style = type.secondary.copy(color = colors.secondaryText))
+                BasicText(timeStamp, style = type.monoMeta.copy(color = colors.secondaryText))
                 if (entry.mood != null || data.placeLabel != null) {
                     FlowRow(
                         modifier = Modifier.padding(top = 2.dp),
