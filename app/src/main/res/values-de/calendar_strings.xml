@@ -20,7 +20,7 @@
     <string name="calendar_evening">Abend: %1$s</string>
     <string name="calendar_grid_mode">Rasteransicht</string>
     <string name="calendar_list_mode">Listenansicht</string>
-    <string name="calendar_ring_legend">Im Uhrzeigersinn: Morgen, Mittag, Abend. Ein Punkt zeigt Einträge ohne Stimmung.</string>
+    <string name="calendar_ring_legend">Morgen, Mittag, Abend (im Uhrzeigersinn). Punkt: Einträge ohne Stimmung.</string>
     <string name="calendar_full_day_notice">Diese Seite zeigt alle Einträge für dieses Datum. Die Filter gelten weiterhin für den Kalender.</string>
     <string name="calendar_today_selected">Heute, ausgewählt</string>
     <string name="calendar_day_selected">Ausgewählt</string>

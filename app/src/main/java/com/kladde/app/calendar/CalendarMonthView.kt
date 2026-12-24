@@ -145,7 +145,7 @@ internal fun CalendarMonthView(
                 Text(
                     postCount(ready.calendar.postCount),
                     style = KladdeTheme.typography.secondary,
-                    color = colors.accent,
+                    color = colors.secondaryText,
                 )
             }
         }
