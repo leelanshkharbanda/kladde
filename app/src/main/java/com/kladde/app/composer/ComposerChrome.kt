@@ -1,18 +1,15 @@
 package com.kladde.app.composer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import kotlin.math.roundToInt
@@ -24,22 +21,12 @@ internal fun ComposerMomentPill(
     onClick: (() -> Unit)?,
 ) {
     val colors = KladdeTheme.colors
-    val solid = KladdeTheme.preferSolidPanels
     MetadataPill(
         label = label,
         modifier = modifier,
-        backgroundColor = if (solid) colors.chipBackground
-        else colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.10f),
-        contentColor = colors.accentInk,
-        borderTint = if (solid) colors.controlOutline else colors.accentInk,
-        leading = {
-            Box(
-                Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(colors.accent),
-            )
-        },
+        backgroundColor = colors.chipBackground,
+        contentColor = colors.secondaryText,
+        leading = { DesignGlyph(DesignIcon.Calendar, size = 13.dp, color = colors.secondaryText) },
         onClick = onClick,
     )
 }

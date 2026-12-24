@@ -5,6 +5,9 @@
     <string name="maps_title_entry">Entry location</string>
     <string name="maps_profile_subtitle">Explore saved places and clusters</string>
     <string name="maps_loading">Loading saved places…</string>
+    <string name="maps_read_failed">Could not load saved places</string>
+    <string name="maps_read_failed_detail">Try reading saved places again. No journal changes were made.</string>
+    <string name="maps_tiles_off">Map tiles off</string>
     <string name="maps_empty_title">No saved locations</string>
     <string name="maps_empty_body">Attach a place to any entry to explore your journal by location.</string>
     <string name="maps_tiles_disabled_banner">Map tiles off · showing saved places offline</string>

@@ -74,7 +74,11 @@ internal fun TagChooserSheet(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             )
-            if (choices.isEmpty()) Text(stringResource(R.string.tag_no_matches))
+            if (choices.isEmpty()) Text(
+                stringResource(if (query.isBlank()) R.string.recall_tags_empty else R.string.tag_no_matches),
+                style = KladdeTheme.typography.secondary,
+                color = KladdeTheme.colors.secondaryText,
+            )
             LazyColumn(Modifier.heightIn(max = 252.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(choices, key = { choice ->
                     when (val identity = choice.identity) {
