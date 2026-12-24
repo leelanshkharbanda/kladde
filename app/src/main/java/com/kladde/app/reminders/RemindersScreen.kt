@@ -57,6 +57,7 @@ import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.design.SheetHeader
+import com.kladde.app.design.kladdeFocusRing
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.pressScale
 import com.kladde.app.design.sheetBackdropDepth
@@ -543,11 +544,13 @@ private fun ReminderEditorSheet(
                 dayLabels.forEachIndexed { index, label ->
                     val selected = (weekdays and (1 shl index)) != 0
                     val interaction = remember(index) { MutableInteractionSource() }
+                    val chipShape = RoundedCornerShape(14.dp)
                     Box(
                         Modifier
                             .pressScale(interaction)
                             .heightIn(min = KladdeSpacing.minTouchTarget)
-                            .clip(RoundedCornerShape(14.dp))
+                            .kladdeFocusRing(chipShape)
+                            .clip(chipShape)
                             .background(
                                 if (selected) KladdeTheme.colors.accent.copy(alpha = 0.14f) else KladdeTheme.colors.chipBackground,
                             )
@@ -609,11 +612,13 @@ private fun ReminderEditorSheet(
 @Composable
 private fun StepChip(label: String, description: String, onClick: () -> Unit) {
     val source = remember(label) { MutableInteractionSource() }
+    val chipShape = RoundedCornerShape(12.dp)
     Box(
         Modifier
             .pressScale(source)
             .heightIn(min = KladdeSpacing.minTouchTarget)
-            .clip(RoundedCornerShape(12.dp))
+            .kladdeFocusRing(chipShape)
+            .clip(chipShape)
             .background(KladdeTheme.colors.chipBackground)
             .semantics { contentDescription = description }
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)

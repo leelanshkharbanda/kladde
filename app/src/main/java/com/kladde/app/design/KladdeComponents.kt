@@ -50,10 +50,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -123,17 +132,15 @@ fun FloatingIconButton(
         PressHighlightSpring,
         label = "FloatingIconPress",
     )
-    var focused by remember { mutableStateOf(false) }
     FloatingPanel(
         modifier = modifier.pressScale(source, tick = true)
             .size(size.coerceAtLeast(KladdeSpacing.minTouchTarget))
+            .kladdeFocusRing(CircleShape)
             .clip(CircleShape)
-            .onFocusChanged { focused = it.isFocused }
             .clickable(enabled = enabled, interactionSource = source, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         shape = CircleShape,
         elevation = 4.dp,
-        borderColor = if (focused) KladdeTheme.colors.accent else KladdeTheme.colors.hairline,
         pressHighlight = pressHighlight,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -244,6 +251,7 @@ fun MetadataPill(
                 minWidth = KladdeSpacing.minTouchTarget,
                 minHeight = KladdeSpacing.minTouchTarget,
             )
+            .kladdeFocusRing(CircleShape)
             .clip(CircleShape)
             .clickable(interactionSource = source, role = Role.Button, onClick = onClick)
     } else {
@@ -347,7 +355,6 @@ fun DaySummaryPill(
         PressHighlightSpring,
         label = "DayPillPress",
     )
-    var focused by remember { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
         fun widthOf(label: String, style: TextStyle) =
             with(density) { measurer.measure(label, style, softWrap = false).size.width.toDp() }
@@ -365,8 +372,8 @@ fun DaySummaryPill(
                     minWidth = KladdeSpacing.minTouchTarget,
                     minHeight = KladdeSpacing.minTouchTarget,
                 )
+                .kladdeFocusRing(CircleShape)
                 .clip(CircleShape)
-                .onFocusChanged { focused = it.isFocused }
                 .combinedClickable(
                     interactionSource = source, role = Role.Button, onClick = onClick, onLongClick = onLongClick, onLongClickLabel = onLongClickLabel,
                 )
@@ -376,7 +383,6 @@ fun DaySummaryPill(
                 },
             shape = CircleShape,
             elevation = 3.dp,
-            borderColor = if (focused) colors.accent else colors.hairline,
             accentGlow = accentGlow,
             pressHighlight = pressHighlight,
             elevated = false,
@@ -535,6 +541,7 @@ fun KladdePrimaryButton(
     Box(
         modifier = modifier.pressScale(source, tick = true)
             .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
+            .kladdeFocusRing(CircleShape, innerSeparator = true)
             .clip(CircleShape)
             .background(bg)
             .clickable(interactionSource = source, enabled = enabled, role = Role.Button, onClick = onClick)
@@ -566,6 +573,7 @@ fun KladdeSecondaryButton(
     Box(
         modifier = modifier.pressScale(source, tick = true)
             .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
+            .kladdeFocusRing(CircleShape)
             .clip(CircleShape)
             .matteGlass(shape = CircleShape, pressHighlight = pressHighlight)
             .clickable(interactionSource = source, enabled = enabled, role = Role.Button, onClick = onClick)
@@ -606,6 +614,94 @@ private val SheetBackdropSpring = spring<Float>(
     visibilityThreshold = 0.0005f,
 )
 private const val QuickTapVelocity = 16f
+
+/**
+ * Draws a crisp 2 dp [KladdeTheme.colors.accent] perimeter focus ring matched to [shape]
+ * immediately on keyboard, D-pad, or Switch Access focus. Must be placed before the focusable
+ * interaction modifier (`clickable`, `selectable`, `toggleable`) so [onFocusChanged] observes it.
+ *
+ * When [innerSeparator] is true (for solid accent or destructive fills such as
+ * [KladdePrimaryButton]), also draws a 1 dp [KladdeTheme.colors.canvas] separator directly inside
+ * the 2 dp outer ring so the focus indicator keeps at least 3.0:1 contrast against both the canvas
+ * and the button fill.
+ */
+@Composable
+fun Modifier.kladdeFocusRing(
+    shape: Shape,
+    innerSeparator: Boolean = false,
+): Modifier {
+    val colors = KladdeTheme.colors
+    var focused by remember { mutableStateOf(false) }
+    return this
+        .onFocusChanged { focused = it.isFocused }
+        .drawWithContent {
+            drawContent()
+            if (!focused) return@drawWithContent
+            val outerStrokePx = 2.dp.toPx()
+            if (innerSeparator) {
+                val innerStrokePx = 1.dp.toPx()
+                drawFocusOutline(
+                    shape = shape,
+                    color = colors.canvas,
+                    strokeWidthPx = innerStrokePx,
+                    insetPx = outerStrokePx + innerStrokePx * 0.5f,
+                )
+            }
+            drawFocusOutline(
+                shape = shape,
+                color = colors.accent,
+                strokeWidthPx = outerStrokePx,
+                insetPx = outerStrokePx * 0.5f,
+            )
+        }
+}
+
+private fun ContentDrawScope.drawFocusOutline(
+    shape: Shape,
+    color: Color,
+    strokeWidthPx: Float,
+    insetPx: Float,
+) {
+    val stroke = Stroke(width = strokeWidthPx)
+    when (val outline = shape.createOutline(size, layoutDirection, this)) {
+        is Outline.Rounded -> {
+            val r = outline.roundRect
+            val left = r.left + insetPx
+            val top = r.top + insetPx
+            val right = (r.right - insetPx).coerceAtLeast(left)
+            val bottom = (r.bottom - insetPx).coerceAtLeast(top)
+            val shrunk = RoundRect(
+                left = left,
+                top = top,
+                right = right,
+                bottom = bottom,
+                topLeftCornerRadius = r.topLeftCornerRadius.shrink(insetPx),
+                topRightCornerRadius = r.topRightCornerRadius.shrink(insetPx),
+                bottomRightCornerRadius = r.bottomRightCornerRadius.shrink(insetPx),
+                bottomLeftCornerRadius = r.bottomLeftCornerRadius.shrink(insetPx),
+            )
+            drawOutline(Outline.Rounded(shrunk), color = color, style = stroke)
+        }
+        is Outline.Rectangle -> {
+            val rect = outline.rect
+            val left = rect.left + insetPx
+            val top = rect.top + insetPx
+            val right = (rect.right - insetPx).coerceAtLeast(left)
+            val bottom = (rect.bottom - insetPx).coerceAtLeast(top)
+            drawOutline(Outline.Rectangle(Rect(left, top, right, bottom)), color = color, style = stroke)
+        }
+        is Outline.Generic -> {
+            if (size.width > insetPx * 2f && size.height > insetPx * 2f) {
+                inset(insetPx) {
+                    drawOutline(shape.createOutline(size, layoutDirection, this), color = color, style = stroke)
+                }
+            }
+        }
+    }
+}
+
+private fun CornerRadius.shrink(delta: Float): CornerRadius =
+    CornerRadius((x - delta).coerceAtLeast(0f), (y - delta).coerceAtLeast(0f))
 
 @Composable
 internal fun Modifier.pressScale(source: MutableInteractionSource, tick: Boolean = false): Modifier {

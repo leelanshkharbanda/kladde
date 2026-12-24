@@ -57,6 +57,7 @@ import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.design.SheetHeader
+import com.kladde.app.design.kladdeFocusRing
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.pressScale
 import com.kladde.app.design.sheetBackdropDepth
@@ -271,12 +272,14 @@ private fun <T> Choice(title: Int, value: T, options: Map<T, Int>, enabled: Bool
                 options.forEach { (choice, label) ->
                     val selected = choice == value
                     val source = remember(choice) { MutableInteractionSource() }
+                    val choiceShape = RoundedCornerShape(16.dp)
                     FloatingPanel(
                         modifier = Modifier
                             .fillMaxWidth()
                             .pressScale(source)
                             .heightIn(min = KladdeSpacing.minTouchTarget)
-                            .clip(RoundedCornerShape(16.dp))
+                            .kladdeFocusRing(choiceShape)
+                            .clip(choiceShape)
                             .selectable(
                                 selected = selected,
                                 interactionSource = source,
@@ -287,7 +290,7 @@ private fun <T> Choice(title: Int, value: T, options: Map<T, Int>, enabled: Bool
                                 choosing = false
                                 if (choice != value) onSelect(choice)
                             },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = choiceShape,
                         elevation = 2.dp,
                         borderColor = if (selected) colors.accent else colors.hairline,
                     ) {

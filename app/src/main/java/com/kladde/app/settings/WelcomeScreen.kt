@@ -63,6 +63,7 @@ import com.kladde.app.design.AvatarBadge
 import com.kladde.app.design.FloatingIconButton
 import com.kladde.app.design.avatarInitial
 import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.kladdeFocusRing
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeMark
@@ -370,6 +371,7 @@ private fun ProfileActionCard(
             .fillMaxWidth()
             .staggeredEntrance(index)
             .pressScale(source, tick = true)
+            .kladdeFocusRing(shape)
             .clip(shape)
             .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
         shape = shape,
