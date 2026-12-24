@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.graphics.Bitmap
+import android.os.Build
 import java.io.File
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.design.KladdeTheme
@@ -161,10 +165,12 @@ class FeedTactilePresentationTest {
 
     private fun captureSyntheticFixture(name: String) {
         if (InstrumentationRegistry.getArguments().getString("publicEvidenceCapture") != "true") return
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        check(Build.PRODUCT.startsWith("sdk_") && Build.VERSION.SDK_INT == 37 &&
+            context.packageName == "com.kladde.app.debug")
         compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val folder = File(instrumentation.targetContext.filesDir, "public_interface_evidence").apply { mkdirs() }
-        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val folder = File(context.filesDir, "public_interface_evidence").apply { mkdirs() }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         try {
             File(folder, "$name.png").outputStream().use {
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
