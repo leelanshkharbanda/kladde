@@ -76,4 +76,10 @@
     <string name="tag_load_error">No se pudieron cargar las etiquetas.</string>
     <string name="tag_save_error">No se pudieron guardar las etiquetas.</string>
     <string name="tag_changed">La entrada cambió. Vuelve a abrir las etiquetas.</string>
+    <string name="composer_group_attachments">Adjuntos</string>
+    <string name="composer_group_details">Detalles de la entrada</string>
+    <string name="composer_group_draft">Borrador</string>
+    <string name="composer_take_photo">Tomar una foto</string>
+    <string name="composer_choose_photos">Elegir fotos</string>
+    <string name="composer_save_without_prompts">Guardar sin preguntas</string>
 </resources>
