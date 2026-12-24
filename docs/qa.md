@@ -84,11 +84,11 @@ Configure these secrets on the `release` GitHub Environment (or repository secre
 
 ### Local verification
 
-Run the local build and manifest verification suite without signing keys (produces `app-release-unsigned.apk`):
+During iteration, run focused unit tests first (`python3 tools/build.py --offline :app:testDebugUnitTest --tests "<Class>"` once caches are warm). Before commit or sign-off, run the full local build and manifest verification suite without signing keys (produces `app-release-unsigned.apk`):
 
 ```sh
 python3 -B tools/run_python_tests.py
-python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+python3 tools/build.py :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 ```
 
