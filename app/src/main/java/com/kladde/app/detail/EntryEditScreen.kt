@@ -50,6 +50,7 @@ import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.feed.rememberFeedClock
+import com.kladde.app.maps.MapTileSession
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.mentions.MentionPerson
 import com.kladde.app.placement.CurrentLocationResult
@@ -78,7 +79,7 @@ internal fun EntryEditScreen(
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
     onRequestCurrentLocation: (suspend () -> CurrentLocationResult)? = null,
-    onSelectOnMap: (() -> Unit)? = null,
+    mapTiles: MapTileSession? = null,
     onRememberLocationChange: ((Boolean) -> Unit)? = null,
     tagging: TaggingRepository? = null,
     people: List<MentionPerson> = emptyList(),
@@ -177,7 +178,7 @@ internal fun EntryEditScreen(
                     cloudSpeech = cloudSpeech,
                     onOpenSourceSettings = onOpenSourceSettings,
                     onRequestCurrentLocation = onRequestCurrentLocation,
-                    onSelectOnMap = onSelectOnMap,
+                    mapTiles = mapTiles,
                     onRememberLocationChange = onRememberLocationChange,
                     tagging = tagging,
                     people = people, loadAvatar = loadAvatar,

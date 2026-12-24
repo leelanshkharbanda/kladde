@@ -1513,6 +1513,7 @@ class MainActivity : FragmentActivity() {
                                         }
                                     }
                                 },
+                                mapTiles = mapTiles,
                                 tagging = tagging,
                                 people = people,
                                 loadAvatar = loadAvatar,
@@ -1838,11 +1839,11 @@ class MainActivity : FragmentActivity() {
                 return
             }
             is KladdeRoute.EntryEdit -> {
-                key(binding, route) { EditDestination(route, binding, config.portable) }
+                key(binding, route) { EditDestination(route, binding, config.portable, mapTiles) }
                 return
             }
             is KladdeRoute.EntryReply -> {
-                key(binding, route) { ReplyDestination(route, binding, config.portable) }
+                key(binding, route) { ReplyDestination(route, binding, config.portable, mapTiles) }
                 return
             }
             KladdeRoute.Settings -> {
@@ -2613,6 +2614,7 @@ class MainActivity : FragmentActivity() {
         route: KladdeRoute.EntryEdit,
         binding: OwnerSettingsSession,
         preferences: PortablePreferences,
+        mapTiles: MapTileSession?,
     ) {
         val entries = remember(binding) { EntriesRepository(binding.database) }
         val scope = rememberEntryComposerScope(binding, route)
@@ -2643,6 +2645,7 @@ class MainActivity : FragmentActivity() {
             route.entryId, controller, entries, preferences,
             onClose = { finish() }, onSaved = { finish(it) },
             tagging = remember(binding) { TaggingRepository(binding.database) },
+            mapTiles = mapTiles,
             openLibrary = { chooseDraftPhotos(binding, route, it) },
             openCamera = { openDraftCamera(binding, route, it) },
             media = binding.database.media,
@@ -2671,6 +2674,7 @@ class MainActivity : FragmentActivity() {
         route: KladdeRoute.EntryReply,
         binding: OwnerSettingsSession,
         preferences: PortablePreferences,
+        mapTiles: MapTileSession?,
     ) {
         val entries = remember(binding) { EntriesRepository(binding.database) }
         EntryReplyScreen(
@@ -2710,6 +2714,7 @@ class MainActivity : FragmentActivity() {
                 ),
                 people = people, loadAvatar = loadAvatar,
                 tagging = remember(binding) { TaggingRepository(binding.database) },
+                mapTiles = mapTiles,
             )
         }
     }
