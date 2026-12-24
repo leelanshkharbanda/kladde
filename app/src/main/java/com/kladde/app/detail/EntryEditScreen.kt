@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kladde.app.R
 import com.kladde.app.audio.VaultVoiceNotes
+import com.kladde.app.audio.VoiceComposerControls
 import com.kladde.app.cloudspeech.CloudSpeechController
 import com.kladde.app.composer.ComposerBar
 import com.kladde.app.composer.ComposerController
@@ -76,6 +77,7 @@ internal fun EntryEditScreen(
     openCamera: ((DraftId) -> Boolean)? = null,
     media: MediaRepository? = null,
     voiceNotes: VaultVoiceNotes? = null,
+    voice: VoiceComposerControls? = null,
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
     onRequestCurrentLocation: (suspend () -> CurrentLocationResult)? = null,
@@ -175,7 +177,7 @@ internal fun EntryEditScreen(
                 ComposerBar(
                     controller, preferences, collapse = false, availableHeight = availableHeight,
                     openLibrary = openLibrary, openCamera = openCamera, media = media, editing = true, voiceNotes = voiceNotes,
-                    cloudSpeech = cloudSpeech,
+                    voice = voice, cloudSpeech = cloudSpeech,
                     onOpenSourceSettings = onOpenSourceSettings,
                     onRequestCurrentLocation = onRequestCurrentLocation,
                     mapTiles = mapTiles,

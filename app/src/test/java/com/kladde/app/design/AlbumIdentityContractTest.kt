@@ -24,7 +24,7 @@ class AlbumIdentityContractTest {
                 assertContrast(destructive, base, 4.5f)
             }
             for (surface in surfaces) {
-                for (ink in listOf(mainText, secondaryText, accentInk, destructiveInk)) {
+                for (ink in listOf(mainText, secondaryText, tertiaryText, accentInk, destructiveInk)) {
                     assertContrast(ink, surface, 4.5f)
                 }
                 assertContrast(boundaryInk, surface, 3f)

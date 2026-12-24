@@ -2,7 +2,6 @@ package com.kladde.app.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,16 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,8 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -55,12 +51,9 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
-import com.kladde.app.design.LocalTactile
 import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.notebookDotGrid
-import com.kladde.app.design.pressScale
 import com.kladde.app.design.sheetBackdropDepth
-import com.kladde.app.design.staggeredEntrance
 import com.kladde.app.vault.LockTimeout
 
 @Composable
@@ -101,7 +94,7 @@ internal fun SettingsScreen(
             ) {
                 SettingsFeedback(busy, error)
 
-                SettingsGroup(R.string.settings_appearance, index = 0) {
+                SettingsGroup(R.string.settings_appearance) {
                     Choice(R.string.settings_theme, portable.resolvedThemeMode(), themeChoices, enabled) {
                         onUpdatePortable(portable.copy(themeMode = it.code))
                     }
@@ -115,7 +108,7 @@ internal fun SettingsScreen(
                     }
                 }
 
-                SettingsGroup(R.string.settings_writing, index = 1) {
+                SettingsGroup(R.string.settings_writing) {
                     Toggle(R.string.settings_prompt_mood, portable.promptMoodOnSave, enabled) {
                         onUpdatePortable(portable.copy(promptMoodOnSave = it))
                     }
@@ -141,7 +134,7 @@ internal fun SettingsScreen(
                     }
                 }
 
-                SettingsGroup(R.string.guard_privacy, index = 2) {
+                SettingsGroup(R.string.guard_privacy) {
                     Choice(R.string.guard_lock_interval, security.resolvedLockTimeout(), lockChoices, enabled) {
                         onUpdateSecurity(security.copy(lockTimeoutCode = it.name))
                     }
@@ -156,12 +149,12 @@ internal fun SettingsScreen(
                     }
                 }
 
-                SettingsGroup(R.string.settings_sources, index = 3) {
+                SettingsGroup(R.string.settings_sources) {
                     if (onSources == null) Note(stringResource(R.string.settings_sources_off))
                     else TextRow(stringResource(R.string.source_title), null, enabled, onSources)
                 }
 
-                SettingsGroup(R.string.settings_shortcuts_group, index = 4) {
+                SettingsGroup(R.string.settings_shortcuts_group) {
                     if (onReminders != null) {
                         TextRow(stringResource(R.string.reminder_title), null, enabled, onReminders)
                         KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
@@ -171,7 +164,7 @@ internal fun SettingsScreen(
                     }
                 }
 
-                SettingsGroup(R.string.settings_data, index = 5) {
+                SettingsGroup(R.string.settings_data) {
                     if (onReadableExport != null) {
                         TextRow(stringResource(R.string.export_title), null, enabled, onReadableExport)
                         KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
@@ -183,7 +176,7 @@ internal fun SettingsScreen(
                     TextRow(stringResource(R.string.guard_restore), null, enabled, onRestore)
                 }
 
-                SettingsGroup(R.string.settings_about, index = 6) {
+                SettingsGroup(R.string.settings_about) {
                     Note(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                     Note(stringResource(R.string.settings_about_local))
                     Note(stringResource(R.string.settings_online_disclosure, stringResource(R.string.source_title)))
@@ -223,15 +216,15 @@ private val lockChoices = mapOf(
 )
 
 @Composable
-private fun SettingsGroup(title: Int, index: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsGroup(title: Int, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().staggeredEntrance(index),
+        Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BasicText(
-            stringResource(title).uppercase(),
+            stringResource(title),
             Modifier.padding(start = 6.dp).semantics { heading() },
-            style = KladdeTheme.typography.monoMeta.copy(color = KladdeTheme.colors.secondaryText),
+            style = KladdeTheme.typography.rowTitle.copy(color = KladdeTheme.colors.mainText),
         )
         FloatingPanel(
             modifier = Modifier.fillMaxWidth(),
@@ -258,49 +251,30 @@ private fun <T> Choice(title: Int, value: T, options: Map<T, Int>, enabled: Bool
     TextRow(stringResource(title), stringResource(options.getValue(value)), enabled) { choosing = true }
     if (choosing) {
         val colors = KladdeTheme.colors
-        val haptics = LocalHapticFeedback.current
-        val tactile = LocalTactile.current
         KladdeChooserSheet(
             title = stringResource(title),
             onCancel = { choosing = false },
         ) {
             Column(
                 Modifier.fillMaxWidth().selectableGroup().padding(bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 options.forEach { (choice, label) ->
                     val selected = choice == value
-                    val source = remember(choice) { MutableInteractionSource() }
-                    FloatingPanel(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .pressScale(source)
+                    Row(
+                        Modifier.fillMaxWidth()
                             .heightIn(min = KladdeSpacing.minTouchTarget)
-                            .clip(RoundedCornerShape(16.dp))
-                            .selectable(
-                                selected = selected,
-                                interactionSource = source,
-                                indication = null,
-                                role = Role.RadioButton,
-                            ) {
-                                if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            .clip(RoundedCornerShape(12.dp))
+                            .then(if (selected) Modifier.background(colors.chipBackground) else Modifier)
+                            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                                 choosing = false
                                 if (choice != value) onSelect(choice)
-                            },
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = 2.dp,
-                        borderColor = if (selected) colors.accent else colors.hairline,
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RowLabel(stringResource(label))
-                            if (selected) {
-                                Box(Modifier.size(8.dp).clip(CircleShape).background(colors.accent))
                             }
-                        }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(Modifier.weight(1f)) { RowLabel(stringResource(label)) }
+                        RadioButton(selected = selected, onClick = null, enabled = enabled)
                     }
                 }
             }
@@ -310,11 +284,9 @@ private fun <T> Choice(title: Int, value: T, options: Map<T, Int>, enabled: Bool
 
 @Composable
 private fun TextRow(title: String, current: String?, enabled: Boolean, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
     Row(
         Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-            .pressScale(source)
-            .clickable(interactionSource = source, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -329,14 +301,9 @@ private fun TextRow(title: String, current: String?, enabled: Boolean, onClick: 
 
 @Composable
 private fun Toggle(title: Int, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    val tactile = LocalTactile.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-            .toggleable(checked, enabled = enabled, role = Role.Switch) { next ->
-                if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                onChange(next)
-            }
+            .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
