@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.composer.ComposerController
 import com.kladde.app.composer.ComposerDraftStore
+import com.kladde.app.composer.VaultComposerDrafts
 import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
@@ -45,6 +48,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -104,6 +108,99 @@ class EntryEditScreenTest {
                 assertEquals(emptyList<String>(), saved)
             }
         }
+
+    @Test
+    fun freshUnchangedEditCancelsInOneActionWithoutLeavingDraft() =
+        withRealEditor { entries, original, closed ->
+            compose.onNodeWithText(label(R.string.action_cancel)).performClick()
+            compose.waitUntil(8_000) { compose.runOnIdle { closed.isNotEmpty() } }
+            compose.onNodeWithText(label(R.string.composer_discard_warning)).assertDoesNotExist()
+            assertNull(runBlocking { entries.recover(DraftSlot.Edit(original.id)) })
+            assertEquals(original, runBlocking { entries.getEntry(original.id) })
+        }
+
+    @Test
+    fun modifiedFreshEditStillRequiresExplicitDiscard() =
+        withRealEditor { entries, original, closed ->
+            val changed = "An unsaved new thought."
+            compose.onNode(hasSetTextAction()).performTextReplacement(changed)
+            compose.onNodeWithText(label(R.string.action_cancel)).performScrollTo().performClick()
+            compose.onNodeWithText(label(R.string.composer_discard_warning)).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(emptyList<Unit>(), closed) }
+            assertEquals(original, runBlocking { entries.getEntry(original.id) })
+            compose.onNode(hasText(label(R.string.composer_discard)) and hasClickAction()).performClick()
+            compose.waitUntil(8_000) { compose.runOnIdle { closed.isNotEmpty() } }
+            assertNull(runBlocking { entries.recover(DraftSlot.Edit(original.id)) })
+            assertEquals(original, runBlocking { entries.getEntry(original.id) })
+        }
+
+    @Test
+    fun recoveredRevisionZeroEditStillRequiresExplicitDiscard() =
+        withRealEditor(recovered = true) { entries, original, closed ->
+            compose.onNodeWithText(label(R.string.action_cancel)).performClick()
+            compose.onNodeWithText(label(R.string.composer_discard_warning)).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(emptyList<Unit>(), closed) }
+            assertEquals(0, runBlocking { entries.recover(DraftSlot.Edit(original.id)) }?.stamp?.revision)
+            assertEquals(original, runBlocking { entries.getEntry(original.id) })
+        }
+
+    private fun withRealEditor(
+        recovered: Boolean = false,
+        verify: (EntriesRepository, EntryEntity, List<Unit>) -> Unit,
+    ) {
+        val database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java).build()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val visible = mutableStateOf(true)
+        try {
+            val moment = EntryMoment.fromInstant(Instant.parse("2026-12-17T17:00:00Z"), ZoneOffset.UTC)
+            val original =
+                EntryEntity(
+                    ENTRY_ID,
+                    ORIGINAL,
+                    moment.occurredMs,
+                    moment.zoneId,
+                    moment.offsetSec,
+                    moment.localDay,
+                    moment.minute,
+                    revision = SAVED_REVISION,
+                    createdMs = 1,
+                    updatedMs = 1,
+                )
+            val entries = EntriesRepository(database)
+            val slot = DraftSlot.Edit(ENTRY_ID)
+            runBlocking {
+                database.entryDao().insert(original)
+                if (recovered) checkNotNull(entries.begin(slot, moment))
+            }
+            val controller = ComposerController(VaultComposerDrafts(entries, slot), scope)
+            val closed = mutableListOf<Unit>()
+            compose.setContent {
+                KladdeTheme(reducedMotion = true) {
+                    if (visible.value) {
+                        EntryEditScreen(
+                            ENTRY_ID,
+                            controller,
+                            entries,
+                            PortablePreferences(),
+                            onClose = {
+                                closed += Unit
+                                visible.value = false
+                            },
+                            onSaved = {},
+                        )
+                    }
+                }
+            }
+            compose.waitUntil(8_000) { controller.state.value.editable }
+            compose.waitForIdle()
+            verify(entries, original, closed)
+        } finally {
+            scope.cancel()
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            database.close()
+        }
+    }
 
     @Test
     fun placePickerUsesVisibleTilesOnlyWhileOnlineMapsAreEnabled() {

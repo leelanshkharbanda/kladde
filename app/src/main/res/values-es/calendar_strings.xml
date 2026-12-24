@@ -20,7 +20,7 @@
     <string name="calendar_evening">Noche: %1$s</string>
     <string name="calendar_grid_mode">Vista de cuadrícula</string>
     <string name="calendar_list_mode">Vista de lista</string>
-    <string name="calendar_ring_legend">En sentido horario: mañana, mediodía y noche. Un punto indica entradas sin estado de ánimo.</string>
+    <string name="calendar_ring_legend">Mañana, mediodía y noche (sentido horario). Punto: entradas sin estado de ánimo.</string>
     <string name="calendar_full_day_notice">Esta página muestra todas las entradas de esta fecha. Los filtros siguen aplicándose al calendario.</string>
     <string name="calendar_today_selected">Hoy, seleccionado</string>
     <string name="calendar_day_selected">Seleccionado</string>

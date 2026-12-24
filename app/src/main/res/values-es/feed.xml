@@ -34,6 +34,7 @@
     <string name="feed_stamp_mood">Estado de ánimo: %1$s</string>
     <plurals name="feed_voice_count">
         <item quantity="one">%d nota de voz</item>
+        <item quantity="many">%d notas de voz</item>
         <item quantity="other">%d notas de voz</item>
     </plurals>
 </resources>

@@ -1,15 +1,27 @@
 package com.kladde.app.composer
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.kladde.app.R
+import com.kladde.app.design.KladdeChooserSheet
+import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MoodChoiceSheet
 import com.kladde.app.entries.DraftPlace
 import com.kladde.app.entries.EntryMoment
@@ -62,30 +74,34 @@ internal fun ComposerDialogs(
         }
 
         ComposerPanel.Add -> {
-            AlertDialog(
-                onDismissRequest = onClose,
-                title = { Text(stringResource(R.string.composer_add)) },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        ComposerDialogButton(R.string.composer_camera) {
-                            if (onCamera != null) onCamera() else onUnsupported(R.string.composer_camera)
-                        }
-                        onLibrary?.let { ComposerDialogButton(R.string.composer_library, it) }
-                        if (chooseDateInAdd) {
-                            ComposerDialogButton(R.string.composer_date) {
-                                if (onOpenDateTime != null) onOpenDateTime() else onUnsupported(R.string.composer_date)
-                            }
-                        }
-                        ComposerDialogButton(R.string.composer_place) {
-                            if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
-                        }
-                        ComposerDialogButton(R.string.composer_mention, onMention)
-                        if (canSave) ComposerDialogButton(R.string.composer_save_now, onSaveNow)
-                        if (hasDraft) ComposerDialogButton(R.string.composer_discard, onAskDiscard)
+            KladdeChooserSheet(
+                title = stringResource(R.string.composer_add),
+                onCancel = onClose,
+            ) {
+                ComposerActionGroup(R.string.composer_group_attachments) {
+                    ComposerMenuAction(R.string.composer_take_photo) {
+                        if (onCamera != null) onCamera() else onUnsupported(R.string.composer_camera)
                     }
-                },
-                confirmButton = { ComposerDialogButton(R.string.action_cancel, onClose) },
-            )
+                    onLibrary?.let { ComposerMenuAction(R.string.composer_choose_photos, it) }
+                }
+                ComposerActionGroup(R.string.composer_group_details) {
+                    if (chooseDateInAdd) {
+                        ComposerMenuAction(R.string.composer_date) {
+                            if (onOpenDateTime != null) onOpenDateTime() else onUnsupported(R.string.composer_date)
+                        }
+                    }
+                    ComposerMenuAction(R.string.composer_place) {
+                        if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
+                    }
+                    ComposerMenuAction(R.string.composer_mention, onMention)
+                }
+                if (canSave || hasDraft) {
+                    ComposerActionGroup(R.string.composer_group_draft) {
+                        if (canSave) ComposerMenuAction(R.string.composer_save_without_prompts, onSaveNow)
+                        if (hasDraft) ComposerMenuAction(R.string.composer_discard, onAskDiscard)
+                    }
+                }
+            }
         }
 
         ComposerPanel.DateTime -> {
@@ -150,6 +166,41 @@ internal fun ComposerDialogs(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun ComposerActionGroup(
+    title: Int,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column {
+        BasicText(
+            stringResource(title),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).semantics { heading() },
+            style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
+        )
+        content()
+    }
+}
+
+@Composable
+private fun ComposerMenuAction(
+    label: Int,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            stringResource(label),
+            style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText),
+        )
     }
 }
 

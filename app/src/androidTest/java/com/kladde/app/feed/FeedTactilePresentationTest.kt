@@ -1,28 +1,22 @@
 package com.kladde.app.feed
 
-import android.graphics.Bitmap
-import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.design.KladdeTheme
 import org.junit.Assert.assertEquals
@@ -30,7 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 import java.time.LocalDate
 import java.util.Locale
 
@@ -89,7 +82,6 @@ class FeedTactilePresentationTest {
         assertEquals(title.left, date.left, 1f)
         assertTrue(title.bottom <= date.top)
         assertTrue(profile.right <= title.left && date.right <= search.left)
-        captureSyntheticFixture("feed-toolbar-ordinary")
         jump.performClick()
         compose.runOnIdle { assertEquals(1, jumps) }
     }
@@ -124,7 +116,6 @@ class FeedTactilePresentationTest {
         compose.onNodeWithText("Jump to day", useUnmergedTree = true).assertIsDisplayed()
         val date = compose.onNodeWithContentDescription("Jump to day").fetchSemanticsNode().boundsInRoot
         assertTrue(title.right <= date.left || title.bottom <= date.top)
-        captureSyntheticFixture("feed-toolbar-large")
         listOf("Profile", "Search", "Calendar", "Jump to day").forEach {
             compose
                 .onNodeWithContentDescription(it)
@@ -197,7 +188,6 @@ class FeedTactilePresentationTest {
         compose.onNodeWithText("2 photos · 1 voice note", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("feed-saved-mark").assertIsDisplayed()
         compose.onNodeWithContentDescription("Entry options, bookmarked").assertIsDisplayed()
-        captureSyntheticFixture("feed-mixed-saved")
         compose.onNodeWithText(row.body).performClick()
         compose.runOnIdle {
             assertEquals(listOf(row.id), opened)
@@ -211,7 +201,6 @@ class FeedTactilePresentationTest {
             counts.value = FeedAttachmentCounts(row.id, 1, 0, 0)
         }
         compose.onNodeWithText("1 photo", useUnmergedTree = true).assertIsDisplayed()
-        captureSyntheticFixture("feed-photo-only")
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { counts.value = FeedAttachmentCounts(row.id, 0, 0, 1) }
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertIsDisplayed()
@@ -223,24 +212,5 @@ class FeedTactilePresentationTest {
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { entry.value = row.copy(body = "", bookmarkedMs = null) }
         compose.onNodeWithText("Attachment", useUnmergedTree = true).assertIsDisplayed()
-    }
-
-    private fun captureSyntheticFixture(name: String) {
-        if (InstrumentationRegistry.getArguments().getString("publicEvidenceCapture") != "true") return
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        check(
-            Build.PRODUCT.startsWith("sdk_") && Build.VERSION.SDK_INT == 37 &&
-                context.packageName == "com.kladde.app.debug",
-        )
-        compose.waitForIdle()
-        val folder = File(context.filesDir, "public_interface_evidence").apply { mkdirs() }
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        try {
-            File(folder, "$name.png").outputStream().use {
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-            }
-        } finally {
-            bitmap.recycle()
-        }
     }
 }

@@ -48,10 +48,21 @@ class EntriesRepository(
     suspend fun begin(
         slot: DraftSlot,
         initialMoment: EntryMoment = EntryMoment.fromInstant(Instant.ofEpochMilli(clockMs()), ZoneId.systemDefault()),
+    ): JournalDraft? = beginDraft(slot, initialMoment, freshOnly = false)
+
+    internal suspend fun beginFreshEdit(
+        slot: DraftSlot.Edit,
+        moment: EntryMoment,
+    ): JournalDraft? = beginDraft(slot, moment, freshOnly = true)
+
+    private suspend fun beginDraft(
+        slot: DraftSlot,
+        initialMoment: EntryMoment,
+        freshOnly: Boolean,
     ): JournalDraft? =
         database.withTransaction {
             val key = slot.storageKey()
-            drafts.getBySlot(key)?.let { return@withTransaction snapshot(it) }
+            drafts.getBySlot(key)?.let { return@withTransaction if (freshOnly) null else snapshot(it) }
             val original = if (slot is DraftSlot.Edit) entries.getById(slot.entryId) ?: return@withTransaction null else null
             val parent =
                 if (slot is DraftSlot.Reply) {
@@ -137,6 +148,23 @@ class EntriesRepository(
         database.withTransaction {
             if (drafts.getById(id.value) == null) return@withTransaction false
             drafts.deleteById(id.value)
+            true
+        }
+
+    internal suspend fun discardPristineEdit(
+        slot: DraftSlot.Edit,
+        stamp: DraftStamp,
+    ): Boolean =
+        database.withTransaction {
+            val row = drafts.getById(stamp.id.value) ?: return@withTransaction false
+            if (stamp.revision != 0 || row.validSlot() != slot || currentStamp(row) != stamp) return@withTransaction false
+            val original = entries.getById(slot.entryId) ?: return@withTransaction false
+            if (row.baseRevision != original.revision || decode(row) != relations.editPayload(original) ||
+                stamp.mediaIds != media.getEntryMedia(original.id).map { it.mediaId }
+            ) {
+                return@withTransaction false
+            }
+            drafts.deleteById(row.id)
             true
         }
 

@@ -154,7 +154,7 @@ class DayDetailPresentationTest {
                 compose.onNodeWithContentDescription(context.getString(R.string.day_previous)).assertIsEnabled()
 
                 // Anchor composer to today.
-                compose.onNodeWithContentDescription(context.getString(R.string.day_add)).performClick()
+                compose.onNodeWithText(context.getString(R.string.day_add)).performClick()
                 assertEquals(today, addedFor)
 
                 // Step to yesterday and verify header/content update and Next enables.
@@ -164,7 +164,7 @@ class DayDetailPresentationTest {
                 }
                 compose.onNodeWithText(fullDate.format(yesterday)).assertIsDisplayed()
                 compose.onNodeWithContentDescription(context.getString(R.string.day_next)).assertIsEnabled()
-                compose.onNodeWithContentDescription(context.getString(R.string.day_add)).performClick()
+                compose.onNodeWithText(context.getString(R.string.day_add)).performClick()
                 assertEquals(yesterday, addedFor)
 
                 // Step back to today, then jump to empty historical date.
@@ -177,7 +177,7 @@ class DayDetailPresentationTest {
                     compose.onAllNodesWithText(context.getString(R.string.day_no_posts)).fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithText(fullDate.format(emptyHistory)).assertIsDisplayed()
-                compose.onNodeWithContentDescription(context.getString(R.string.day_add)).performClick()
+                compose.onNodeWithText(context.getString(R.string.day_add)).performClick()
                 assertEquals(emptyHistory, addedFor)
 
                 // Back action works cleanly.
@@ -243,7 +243,7 @@ class DayDetailPresentationTest {
                 compose.onNodeWithText(context.getString(R.string.label_today)).assertIsDisplayed()
                 assertEquals(0, compose.onAllNodesWithText("STALE_YESTERDAY_EVENT").fetchSemanticsNodes().size)
                 compose.onNodeWithContentDescription(context.getString(R.string.action_back)).assertIsDisplayed()
-                compose.onNodeWithContentDescription(context.getString(R.string.day_add)).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.day_add)).assertIsDisplayed()
                 compose.onNodeWithContentDescription(context.getString(R.string.day_previous)).assertIsDisplayed()
                 compose.onNodeWithContentDescription(context.getString(R.string.day_next)).assertIsDisplayed().assertIsNotEnabled()
             }

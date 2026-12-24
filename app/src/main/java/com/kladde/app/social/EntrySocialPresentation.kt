@@ -58,7 +58,10 @@ internal fun EntryBookmarkAction(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             BookmarkGlyph(bookmarked)
-            Text(bookmarkLabel(bookmarked))
+            Text(
+                bookmarkLabel(bookmarked),
+                color = if (enabled) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
+            )
         }
     }
 }
@@ -68,7 +71,7 @@ private fun BookmarkGlyph(bookmarked: Boolean) {
     DesignGlyph(
         if (bookmarked) DesignIcon.BookmarkFilled else DesignIcon.Bookmark,
         size = 18.dp,
-        color = if (bookmarked) KladdeTheme.colors.accent else KladdeTheme.colors.secondaryText,
+        color = if (bookmarked) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
     )
 }
 

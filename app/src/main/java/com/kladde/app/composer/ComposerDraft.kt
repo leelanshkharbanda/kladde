@@ -29,6 +29,8 @@ internal interface ComposerDraftStore {
 
     suspend fun begin(moment: EntryMoment): JournalDraft?
 
+    suspend fun beginFreshEdit(moment: EntryMoment): JournalDraft? = null
+
     suspend fun write(
         id: DraftId,
         revision: Int,
@@ -36,6 +38,8 @@ internal interface ComposerDraftStore {
     ): JournalDraft?
 
     suspend fun discard(id: DraftId): Boolean
+
+    suspend fun discardPristineEdit(stamp: DraftStamp): Boolean = false
 
     suspend fun discardUnusedPhotoDraft(id: DraftId): Boolean = false
 
@@ -57,6 +61,8 @@ internal class VaultComposerDrafts(
 
     override suspend fun begin(moment: EntryMoment) = entries.begin(slot, moment)
 
+    override suspend fun beginFreshEdit(moment: EntryMoment) = (slot as? DraftSlot.Edit)?.let { entries.beginFreshEdit(it, moment) }
+
     override suspend fun write(
         id: DraftId,
         revision: Int,
@@ -64,6 +70,9 @@ internal class VaultComposerDrafts(
     ) = entries.autosave(id, revision, payload)
 
     override suspend fun discard(id: DraftId) = entries.discard(id)
+
+    override suspend fun discardPristineEdit(stamp: DraftStamp) =
+        (slot as? DraftSlot.Edit)?.let { entries.discardPristineEdit(it, stamp) } ?: false
 
     override suspend fun discardUnusedPhotoDraft(id: DraftId) = entries.discardUnusedPhotoDraft(id)
 

@@ -20,13 +20,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.res.pluralStringResource
@@ -43,6 +44,7 @@ import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingIconButton
 import com.kladde.app.design.KladdeHairline
+import com.kladde.app.design.KladdePrimaryButton
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
@@ -94,33 +96,27 @@ internal fun DayDetailScreen(
     val saved = timeline.journal
     val rows = remember(timeline) { timeline.timed() }
     val allDay = remember(timeline) { timeline.allDay() }
-    val title =
-        if (request.date == clock.today) {
-            stringResource(R.string.label_today)
-        } else {
-            remember(request.date, clock.locale) {
-                request.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(clock.locale))
-            }
+    val date =
+        remember(request.date, clock.locale) {
+            request.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(clock.locale))
         }
-    Box(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding()) {
+    val isToday = request.date == clock.today
+    Column(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding()) {
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.weight(1f).fillMaxWidth(),
             state = key(request.date) { rememberLazyListState() },
             contentPadding =
                 PaddingValues(
                     start = KladdeSpacing.screenGutter,
                     end = KladdeSpacing.screenGutter,
-                    bottom = 104.dp,
+                    bottom = 12.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             item("day-hero") {
                 Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(colors.pillEntriesBg.copy(alpha = .45f), colors.canvas)))
-                        .padding(top = 8.dp, bottom = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (mapHeader != null) {
                         Box(Modifier.fillMaxWidth()) {
@@ -129,10 +125,16 @@ internal fun DayDetailScreen(
                                 FloatingIconButton(onBack, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
                             }
                         }
+                        DayHeading(date, isToday)
                     } else {
-                        FloatingIconButton(onBack, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FloatingIconButton(onBack, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
+                            DayHeading(date, isToday, Modifier.weight(1f))
+                        }
                     }
-                    BasicText(title, Modifier.semantics { heading() }, KladdeTheme.typography.hero.copy(color = colors.mainText))
                     if (saved != null) {
                         if (saved.people.isNotEmpty()) DayPeople(saved.people, media, onOpenPerson)
                         DaySummary(
@@ -213,27 +215,47 @@ internal fun DayDetailScreen(
             }
             if (libraryPaging != null) item("day-library-paging") { libraryPaging() }
         }
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = KladdeSpacing.screenGutter, vertical = 10.dp),
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            FloatingIconButton(onAdd, stringResource(R.string.day_add)) { DesignGlyph(DesignIcon.Add) }
+            KladdePrimaryButton(stringResource(R.string.day_add), onAdd)
             onOpenMap?.let { open ->
-                KladdeSecondaryButton(stringResource(R.string.day_map), open)
+                TextButton(open, Modifier.heightIn(min = KladdeSpacing.minTouchTarget)) {
+                    Text(stringResource(R.string.day_map), color = colors.mainText)
+                }
             }
-            Box(Modifier.weight(1f))
-            FloatingIconButton(
-                onPreviousDay ?: {},
-                stringResource(R.string.day_previous),
-                enabled = onPreviousDay != null,
-            ) { DesignGlyph(DesignIcon.Back) }
-            FloatingIconButton(
-                onNextDay ?: {},
-                stringResource(R.string.day_next),
-                enabled = onNextDay != null,
-            ) { DesignGlyph(DesignIcon.Chevron) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FloatingIconButton(
+                    onPreviousDay ?: {},
+                    stringResource(R.string.day_previous),
+                    enabled = onPreviousDay != null,
+                ) { DesignGlyph(DesignIcon.Back) }
+                FloatingIconButton(
+                    onNextDay ?: {},
+                    stringResource(R.string.day_next),
+                    enabled = onNextDay != null,
+                ) { DesignGlyph(DesignIcon.Chevron) }
+            }
         }
+    }
+}
+
+@Composable
+private fun DayHeading(
+    date: String,
+    isToday: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        BasicText(
+            if (isToday) stringResource(R.string.label_today) else date,
+            Modifier.semantics { heading() },
+            KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText),
+        )
+        if (isToday) DayHint(date)
     }
 }
 
@@ -292,7 +314,11 @@ private fun DaySummary(
     val number = remember(clock.locale) { NumberFormat.getNumberInstance(clock.locale).apply { maximumFractionDigits = 0 } }
 
     fun ready(source: DaySource) = (timeline.sourceState(source) as? DaySourceState.Ready)?.value
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         (ready(DaySource.WEATHER) as? DaySourceValue.Weather)?.let {
             val low = number.format(if (useFahrenheit) it.lowC * 1.8 + 32 else it.lowC)
             val high = number.format(if (useFahrenheit) it.highC * 1.8 + 32 else it.highC)

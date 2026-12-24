@@ -535,7 +535,7 @@ internal fun EntryDetailScreen(
                                             )
                                             if (thread != null && onReply != null) {
                                                 DropdownMenuItem(
-                                                    text = { Text(stringResource(R.string.social_reply)) },
+                                                    text = { Text(stringResource(R.string.social_add_follow_up)) },
                                                     enabled = action == null,
                                                     onClick = {
                                                         menu = false
@@ -544,7 +544,10 @@ internal fun EntryDetailScreen(
                                                 )
                                             }
                                             if (social != null) {
-                                                EntryBookmarkMenuItem(data.entry, action == null) { id, bookmarked ->
+                                                EntryBookmarkMenuItem(
+                                                    data.entry,
+                                                    action == null,
+                                                ) { id, bookmarked ->
                                                     menu = false
                                                     setBookmark(id, bookmarked)
                                                 }
@@ -618,6 +621,19 @@ internal fun EntryDetailScreen(
                             mapTiles = mapTiles,
                             onOpenMap = onOpenMap?.takeIf { action == null },
                         )
+                        if (thread != null && onReply != null) {
+                            TextButton(
+                                onClick = { onReply(thread.root.id) },
+                                enabled = action == null,
+                                modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
+                            ) {
+                                Text(
+                                    stringResource(R.string.social_add_follow_up),
+                                    style = KladdeTheme.typography.secondary,
+                                    color = if (action == null) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
+                                )
+                            }
+                        }
                         TagPills(
                             entryTags,
                             onOpen = if (action != null) null else onOpenTag ?: tagging?.let { { _ -> action = DetailAction.Tags } },
@@ -766,15 +782,12 @@ internal fun EntryDetailContent(
         reflectedMood = null,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BasicText(
-                    timeStamp.uppercase(locale),
-                    style = type.monoMeta.copy(color = colors.secondaryText),
-                )
-                DetailHeading(day)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                BasicText(day, Modifier.semantics { heading() }, style = type.rowTitle.copy(color = colors.mainText))
+                BasicText(timeStamp, style = type.monoMeta.copy(color = colors.secondaryText))
                 if (entry.mood != null || data.placeLabel != null) {
                     FlowRow(
                         modifier = Modifier.padding(top = 2.dp),
@@ -956,33 +969,34 @@ internal fun EntryDetailContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    data.attachments
-                        .filterNot { voiceNotes != null && it.kind == MediaKind.AUDIO.code }
-                        .forEachIndexed { index, attachment ->
-                            val label =
-                                when (attachment.kind) {
-                                    MediaKind.IMAGE.code -> R.string.detail_photo_slot
-                                    MediaKind.AUDIO.code -> R.string.detail_audio_slot
-                                    else -> R.string.detail_unavailable_slot
-                                }
-                            if (attachment.kind == MediaKind.IMAGE.code && onSharePhoto != null) {
-                                val actionLabel = stringResource(R.string.social_preview_photo_slot, index + 1)
-                                MetadataPill(
-                                    stringResource(label, index + 1),
-                                    modifier =
-                                        Modifier
-                                            .heightIn(min = KladdeSpacing.minTouchTarget)
-                                            .clickable(
-                                                enabled = photoActionsEnabled,
-                                                role = Role.Button,
-                                                onClickLabel = actionLabel,
-                                            ) { onSharePhoto(attachment.id) }
-                                            .semantics { contentDescription = actionLabel },
-                                )
-                            } else {
-                                MetadataPill(stringResource(label, index + 1))
+                    data.attachments.filterNot { voiceNotes != null && it.kind == MediaKind.AUDIO.code }.forEachIndexed {
+                        index,
+                        attachment,
+                        ->
+                        val label =
+                            when (attachment.kind) {
+                                MediaKind.IMAGE.code -> R.string.detail_photo_slot
+                                MediaKind.AUDIO.code -> R.string.detail_audio_slot
+                                else -> R.string.detail_unavailable_slot
                             }
+                        if (attachment.kind == MediaKind.IMAGE.code && onSharePhoto != null) {
+                            val actionLabel = stringResource(R.string.social_preview_photo_slot, index + 1)
+                            MetadataPill(
+                                stringResource(label, index + 1),
+                                modifier =
+                                    Modifier
+                                        .heightIn(min = KladdeSpacing.minTouchTarget)
+                                        .clickable(
+                                            enabled = photoActionsEnabled,
+                                            role = Role.Button,
+                                            onClickLabel = actionLabel,
+                                        ) { onSharePhoto(attachment.id) }
+                                        .semantics { contentDescription = actionLabel },
+                            )
+                        } else {
+                            MetadataPill(stringResource(label, index + 1))
                         }
+                    }
                 }
             }
         }

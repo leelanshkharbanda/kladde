@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.database.MoodPeriod
@@ -67,6 +68,9 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
+
+private val CalendarWeekdayHeight = 27.dp
+private val CalendarDayHeight = 48.dp
 
 internal sealed interface MonthLoad {
     data object Waiting : MonthLoad
@@ -137,23 +141,61 @@ internal fun CalendarMonthView(
         }
     val locale = LocalConfiguration.current.locales[0]
     val colors = KladdeTheme.colors
+    val grid =
+        if (showList) {
+            null
+        } else {
+            remember(month, locale) {
+                monthGrid(month, WeekFields.of(locale).firstDayOfWeek)
+            }
+        }
+    val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+    val readyCount = (result as? MonthLoad.Ready)?.calendar?.postCount
+    val headingModifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)
     Column(Modifier.fillMaxWidth().padding(top = 17.dp, bottom = 14.dp)) {
-        FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale),
-                Modifier.semantics { heading() },
-                style = KladdeTheme.typography.section.copy(color = colors.mainText),
-            )
-            (result as? MonthLoad.Ready)?.let { ready ->
-                Text(
-                    postCount(ready.calendar.postCount),
-                    style = KladdeTheme.typography.secondary,
-                    color = colors.accent,
+        if (grid == null) {
+            FlowRow(
+                headingModifier,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    name,
+                    Modifier.semantics { heading() },
+                    KladdeTheme.typography.section.copy(color = colors.mainText),
                 )
+                if (readyCount != null) {
+                    Text(
+                        postCount(readyCount),
+                        style = KladdeTheme.typography.secondary,
+                        color = colors.secondaryText,
+                    )
+                }
+            }
+        } else {
+            // Grid headers stay one line as the real count arrives. List mode can still wrap.
+            Row(
+                headingModifier,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    name,
+                    Modifier.semantics { heading() },
+                    KladdeTheme.typography.section.copy(color = colors.mainText),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (readyCount != null) {
+                    Text(
+                        postCount(readyCount),
+                        Modifier.weight(1f, fill = false),
+                        style = KladdeTheme.typography.secondary,
+                        color = colors.secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         val fullDateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale) }
@@ -161,12 +203,27 @@ internal fun CalendarMonthView(
         val labels = rememberCalendarLabels()
         when (val current = result) {
             MonthLoad.Waiting -> {
-                Text(
-                    stringResource(R.string.calendar_loading),
-                    Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                    color = colors.secondaryText,
-                    style = KladdeTheme.typography.secondary,
-                )
+                if (grid == null) {
+                    Text(
+                        stringResource(R.string.calendar_loading),
+                        Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                        color = colors.secondaryText,
+                        style = KladdeTheme.typography.secondary,
+                    )
+                } else {
+                    Box(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Spacer(Modifier.height(CalendarWeekdayHeight))
+                            repeat(grid.weeks.size) { Spacer(Modifier.height(CalendarDayHeight)) }
+                        }
+                        Text(
+                            stringResource(R.string.calendar_loading),
+                            Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                            color = colors.secondaryText,
+                            style = KladdeTheme.typography.secondary,
+                        )
+                    }
+                }
             }
 
             MonthLoad.Failed -> {
@@ -177,7 +234,7 @@ internal fun CalendarMonthView(
             }
 
             is MonthLoad.Ready -> {
-                if (showList) {
+                if (grid == null) {
                     for (day in month.lengthOfMonth() downTo 1) {
                         val date = month.atDay(day)
                         CalendarDay(
@@ -194,11 +251,10 @@ internal fun CalendarMonthView(
                         )
                     }
                 } else {
-                    val grid = remember(month, locale) { monthGrid(month, WeekFields.of(locale).firstDayOfWeek) }
                     Row(Modifier.fillMaxWidth()) {
                         grid.weekdays.forEach { weekday ->
                             val fullName = weekday.getDisplayName(TextStyle.FULL, locale)
-                            Box(Modifier.weight(1f).height(27.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.weight(1f).height(CalendarWeekdayHeight), contentAlignment = Alignment.Center) {
                                 BasicText(
                                     weekday.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
                                     Modifier.clearAndSetSemantics { contentDescription = fullName },
@@ -211,7 +267,7 @@ internal fun CalendarMonthView(
                         Row(Modifier.fillMaxWidth()) {
                             week.forEach { date ->
                                 if (date == null) {
-                                    Spacer(Modifier.weight(1f).height(48.dp))
+                                    Spacer(Modifier.weight(1f).height(CalendarDayHeight))
                                 } else {
                                     CalendarDay(
                                         date,
@@ -223,7 +279,7 @@ internal fun CalendarMonthView(
                                         labels,
                                         list = false,
                                         onDay = onDay,
-                                        modifier = Modifier.weight(1f).height(48.dp).then(calendarRevealModifier(date, reveal)),
+                                        modifier = Modifier.weight(1f).height(CalendarDayHeight).then(calendarRevealModifier(date, reveal)),
                                     )
                                 }
                             }

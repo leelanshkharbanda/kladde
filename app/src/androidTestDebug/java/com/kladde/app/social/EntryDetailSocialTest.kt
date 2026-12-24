@@ -3,6 +3,7 @@ package com.kladde.app.social
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -80,25 +82,33 @@ class EntryDetailSocialTest {
             val bookmark = context.getString(R.string.social_bookmark)
             val remove = context.getString(R.string.social_remove_bookmark)
             compose.waitUntil(8_000) { compose.onAllNodesWithText(bookmark).fetchSemanticsNodes().size == 1 }
-            compose.onNodeWithText(bookmark).performClick()
+            compose.onNodeWithText(bookmark).performScrollTo().performClick()
             compose.waitUntil(8_000) { compose.onAllNodesWithText(remove).fetchSemanticsNodes().size == 1 }
             assertEquals(1_800_000_000_000L, runBlocking { database.entryDao().getById(root.id)?.bookmarkedMs })
             assertNull(runBlocking { database.entryDao().getById(reply.id)?.bookmarkedMs })
 
-            compose.onNodeWithContentDescription(context.getString(R.string.feed_entry_options)).performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.feed_entry_options)).performScrollTo().performClick()
             compose.onNode(hasText(remove) and hasAnyAncestor(isPopup())).performClick()
             compose.waitUntil(8_000) { compose.onAllNodesWithText(bookmark).fetchSemanticsNodes().size == 1 }
             assertNull(runBlocking { database.entryDao().getById(root.id)?.bookmarkedMs })
 
             compose.waitUntil(8_000) { compose.onAllNodesWithText(reply.body).fetchSemanticsNodes().size == 1 }
-            compose.onNodeWithText(reply.body).performClick()
+            compose.onNodeWithText(reply.body).performScrollTo().performClick()
             compose.runOnIdle { assertEquals(listOf(reply.id), opened) }
             val original = context.getString(R.string.social_original_entry)
             compose.waitUntil(8_000) { compose.onAllNodesWithText(original).fetchSemanticsNodes().size == 1 }
             compose.onNodeWithText(root.body).assertIsDisplayed()
-            compose.onNodeWithContentDescription(context.getString(R.string.feed_entry_options)).performClick()
-            compose.onNode(hasText(context.getString(R.string.social_reply)) and hasAnyAncestor(isPopup())).performClick()
+            val followUp = context.getString(R.string.social_add_follow_up)
+            compose
+                .onNodeWithText(followUp)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertIsEnabled()
+                .performClick()
             compose.runOnIdle { assertEquals(listOf(root.id), replyRoots) }
+            compose.onNodeWithContentDescription(context.getString(R.string.feed_entry_options)).performScrollTo().performClick()
+            compose.onNode(hasText(followUp) and hasAnyAncestor(isPopup())).performClick()
+            compose.runOnIdle { assertEquals(listOf(root.id, root.id), replyRoots) }
         } finally {
             compose.runOnIdle { visible.value = false }
             compose.waitForIdle()

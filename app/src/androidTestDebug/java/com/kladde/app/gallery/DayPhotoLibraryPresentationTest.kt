@@ -263,9 +263,10 @@ class DayPhotoLibraryPresentationTest {
                                             onBack = {},
                                             onPreviousDay = { currentDate = currentDate.minusDays(1) },
                                             onNextDay =
-                                                currentDate.plusDays(1).takeIf { it <= today }?.let { next ->
-                                                    { currentDate = next }
-                                                },
+                                                currentDate
+                                                    .plusDays(1)
+                                                    .takeIf { it <= today }
+                                                    ?.let { next -> { currentDate = next } },
                                             onAdd = {},
                                             onOpenEntry = {},
                                             onOpenPerson = {},
@@ -310,7 +311,7 @@ class DayPhotoLibraryPresentationTest {
                             compose.onAllNodesWithText(twoCount).fetchSemanticsNodes().isNotEmpty()
                         }
                         compose.onNodeWithContentDescription(context.getString(R.string.action_back)).assertIsDisplayed()
-                        compose.onNodeWithContentDescription(context.getString(R.string.day_add)).assertIsDisplayed()
+                        compose.onNodeWithText(context.getString(R.string.day_add)).assertIsDisplayed()
                         compose.onNodeWithContentDescription(context.getString(R.string.day_previous)).assertIsDisplayed()
 
                         // Turn PHOTOS source off -> library rows and count disappear cleanly.

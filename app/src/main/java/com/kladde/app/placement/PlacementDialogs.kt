@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -418,7 +419,13 @@ internal fun PlacePickerDialog(
                         modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
                     ) { Text(stringResource(R.string.recall_enter_coordinates)) }
                 } else {
-                    val stack = LocalDensity.current.fontScale > 1.3f || LocalConfiguration.current.screenWidthDp < 360
+                    val density = LocalDensity.current
+                    val windowWidth =
+                        with(density) {
+                            LocalWindowInfo.current.containerSize.width
+                                .toDp()
+                        }
+                    val stack = density.fontScale > 1.3f || windowWidth < 360.dp
                     val latitudeField: @Composable (Modifier) -> Unit = { field ->
                         OutlinedTextField(
                             value = latitude,

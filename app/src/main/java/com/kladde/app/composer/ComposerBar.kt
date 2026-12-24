@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -209,6 +210,7 @@ internal fun ComposerBar(
     voice: VoiceComposerControls? = null,
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
+    registerPristineCheck: (((() -> Boolean)?) -> Unit)? = null,
 ) {
     val state by controller.state.collectAsState()
     val voiceDraft = state.draftId
@@ -294,6 +296,26 @@ internal fun ComposerBar(
     val morphActive = collapseEligible && !collapsed
     val sheetOwnsIme = mode != null || unavailable != null || captureState != VoiceCaptureState.Idle
     val keepFocus = returnToEditor || expandForFocus || sheetOwnsIme
+    if (registerPristineCheck != null) {
+        val check by rememberUpdatedState<() -> Boolean>({
+            val latest = controller.state.value
+            val payload = latest.payload
+            editing && latest.editorEpoch == editorEpoch && payload != null &&
+                editor.composition == null && editor.snapshot() == ComposerText(payload.body, payload.selection) &&
+                !focused && !returnToEditor && !expandForFocus && unavailable == null && viewerIndex == null &&
+                (
+                    voice
+                        ?.capture
+                        ?.state
+                        ?.value
+                        ?.forDraft(latest.draftId) ?: VoiceCaptureState.Idle
+                ) == VoiceCaptureState.Idle
+        })
+        DisposableEffect(controller, editor, registerPristineCheck) {
+            registerPristineCheck { check() }
+            onDispose { registerPristineCheck(null) }
+        }
+    }
     val reduced = KladdeTheme.reducedMotion
     val ime = rememberComposerImeState(focused, sheetOwnsIme, keepFocus, reduced) { focus.clearFocus() }
     val latestFocused by rememberUpdatedState(focused)
@@ -598,8 +620,18 @@ internal fun ComposerBar(
                                         clock.time(moment.minute),
                                     )
                                 val momentDescription = stringResource(R.string.placement_open_date_time, momentLabel)
+                                val displayMoment =
+                                    if (!backdated && !editing && state.payload?.manualTime != true) {
+                                        stringResource(
+                                            R.string.composer_moment,
+                                            stringResource(R.string.label_today),
+                                            clock.time(moment.minute),
+                                        )
+                                    } else {
+                                        momentLabel
+                                    }
                                 ComposerMomentPill(
-                                    momentLabel,
+                                    displayMoment,
                                     modifier = Modifier.semantics { contentDescription = momentDescription },
                                     onClick = if (state.editable) ({ show(ComposerPanel.DateTime) }) else null,
                                 )
@@ -621,11 +653,7 @@ internal fun ComposerBar(
                                     .semantics { contentDescription = hint },
                             textStyle = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText),
                             cursorBrush = SolidColor(KladdeTheme.colors.accent),
-                            keyboardOptions =
-                                KeyboardOptions(
-                                    capitalization = KeyboardCapitalization.Sentences,
-                                    autoCorrectEnabled = true,
-                                ),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = true),
                             lineLimits = TextFieldLineLimits.MultiLine(),
                             decorator = { field ->
                                 Box(Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
@@ -778,22 +806,19 @@ internal fun ComposerBar(
                         voice?.notice?.takeIf { captureState == VoiceCaptureState.Idle }?.let { Text(stringResource(it)) }
                         val colors = KladdeTheme.colors
                         val solid = KladdeTheme.preferSolidPanels
-                        val capsule =
-                            Modifier
-                                .clip(CircleShape)
-                                .background(
-                                    if (solid) {
-                                        colors.chipBackground
-                                    } else {
-                                        colors.chipBackground.copy(alpha = if (colors.isDark) .62f else .72f)
-                                    },
-                                ).then(
-                                    if (solid) {
-                                        Modifier
-                                    } else {
-                                        Modifier.border(.85.dp, colors.controlOutline.copy(alpha = .62f), CircleShape)
-                                    },
-                                )
+                        val capsuleBg =
+                            if (solid) {
+                                colors.chipBackground
+                            } else {
+                                colors.chipBackground.copy(alpha = if (colors.isDark) .62f else .72f)
+                            }
+                        val capsuleBorder =
+                            if (solid) {
+                                Modifier
+                            } else {
+                                Modifier.border(.85.dp, colors.controlOutline.copy(alpha = .62f), CircleShape)
+                            }
+                        val capsule = Modifier.clip(CircleShape).background(capsuleBg).then(capsuleBorder)
                         if (voice != null && voiceDraft != null && captureState != VoiceCaptureState.Idle) {
                             VoiceCapturePanel(
                                 captureState,
@@ -817,9 +842,7 @@ internal fun ComposerBar(
                                             DesignIcon.Add,
                                             R.string.composer_add,
                                             state.editable && editorInteractive,
-                                        ) {
-                                            show(ComposerPanel.Add)
-                                        }
+                                        ) { show(ComposerPanel.Add) }
                                         ComposerTool(
                                             DesignIcon.Mood,
                                             R.string.composer_mood,
@@ -830,9 +853,7 @@ internal fun ComposerBar(
                                             DesignIcon.Tag,
                                             R.string.composer_tags,
                                             state.editable && editorInteractive,
-                                        ) {
-                                            show(ComposerPanel.Tags())
-                                        }
+                                        ) { show(ComposerPanel.Tags()) }
                                     }
                                 },
                                 shortcuts =
@@ -841,20 +862,14 @@ internal fun ComposerBar(
                                             Row(
                                                 capsule
                                                     .graphicsLayer { alpha = chromeProgress() }
-                                                    .then(
-                                                        if (chromeInteractive) {
-                                                            Modifier
-                                                        } else {
-                                                            Modifier.clearAndSetSemantics {}
-                                                        },
-                                                    ),
+                                                    .then(if (chromeInteractive) Modifier else Modifier.clearAndSetSemantics {}),
                                             ) {
-                                                for (
-                                                (token, label) in listOf(
-                                                    "@" to R.string.composer_mention,
-                                                    "#" to R.string.composer_hashtag,
-                                                )
-                                                ) {
+                                                val shortcuts =
+                                                    listOf(
+                                                        "@" to R.string.composer_mention,
+                                                        "#" to R.string.composer_hashtag,
+                                                    )
+                                                for ((token, label) in shortcuts) {
                                                     val description = stringResource(label)
                                                     TextButton(
                                                         enabled = state.editable && chromeInteractive,
@@ -862,6 +877,10 @@ internal fun ComposerBar(
                                                             Modifier
                                                                 .size(48.dp)
                                                                 .semantics { contentDescription = description },
+                                                        colors =
+                                                            ButtonDefaults.textButtonColors(
+                                                                contentColor = KladdeTheme.colors.mainText,
+                                                            ),
                                                         onClick = { insertToken(token) },
                                                     ) { Text(token, style = KladdeTheme.typography.monoMeta) }
                                                 }
@@ -881,7 +900,8 @@ internal fun ComposerBar(
                                             if (voice == null) unavailable = R.string.composer_voice else voice.start()
                                         }
                                         val saveEnabled =
-                                            state.editable && editorInteractive &&
+                                            state.editable &&
+                                                editorInteractive &&
                                                 (editor.text.isNotBlank() || state.canSave)
                                         if (editing) {
                                             TextButton(onClick = { save(bypass = false) }, enabled = saveEnabled) {
