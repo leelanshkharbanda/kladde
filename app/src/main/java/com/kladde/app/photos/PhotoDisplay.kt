@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -13,6 +14,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,21 +37,31 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -58,6 +70,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import com.kladde.app.R
+import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.DesignIcon
+import com.kladde.app.design.FloatingIconButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.media.MediaReadResult
@@ -67,6 +82,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal const val THUMBNAIL_MAX_EDGE = 512
@@ -75,6 +91,9 @@ private const val MIN_ZOOM = 1f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 private const val MAX_ZOOM = 4f
 private const val BASE_ZOOM_EPSILON = 1.01f
+private const val ZOOM_STEP = 0.5f
+private const val PAN_STEP_FRACTION = 0.2f
+private const val MIN_PAN_STEP_PX = 48f
 
 internal sealed interface LoadedPhoto {
     data object Loading : LoadedPhoto
@@ -88,9 +107,44 @@ internal data class PhotoZoomState(
     val offsetY: Float = 0f,
 ) {
     val isZoomed: Boolean get() = scale > BASE_ZOOM_EPSILON
+    val canZoomIn: Boolean get() = scale < MAX_ZOOM - 0.001f
+    val canZoomOut: Boolean get() = isZoomed
 
     fun toggleDoubleTap(): PhotoZoomState =
         if (isZoomed) PhotoZoomState() else PhotoZoomState(scale = DOUBLE_TAP_ZOOM)
+
+    fun zoomIn(viewportWidth: Float = 0f, viewportHeight: Float = 0f, step: Float = ZOOM_STEP): PhotoZoomState {
+        val targetScale = (scale + step).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        return transform(
+            zoomChange = targetScale / scale,
+            panX = 0f,
+            panY = 0f,
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
+        )
+    }
+
+    fun zoomOut(viewportWidth: Float = 0f, viewportHeight: Float = 0f, step: Float = ZOOM_STEP): PhotoZoomState {
+        val targetScale = (scale - step).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        return transform(
+            zoomChange = targetScale / scale,
+            panX = 0f,
+            panY = 0f,
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
+        )
+    }
+
+    fun reset(): PhotoZoomState = PhotoZoomState()
+
+    fun panBy(deltaX: Float, deltaY: Float, viewportWidth: Float, viewportHeight: Float): PhotoZoomState =
+        transform(
+            zoomChange = 1f,
+            panX = deltaX,
+            panY = deltaY,
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
+        )
 
     fun transform(zoomChange: Float, panX: Float, panY: Float, viewportWidth: Float, viewportHeight: Float): PhotoZoomState {
         val nextScale = (scale * zoomChange).coerceIn(MIN_ZOOM, MAX_ZOOM)
@@ -265,10 +319,50 @@ internal fun PhotoViewerSurface(
     if (count == 0) return
     val clampedInitial = initialIndex.coerceIn(0, count - 1)
     val pagerState = rememberPagerState(initialPage = clampedInitial) { count }
+    val scope = rememberCoroutineScope()
+    val reducedMotion = KladdeTheme.reducedMotion
+    val focusRequester = remember { FocusRequester() }
     var currentZoom by remember { mutableStateOf(PhotoZoomState()) }
+    var activeViewport by remember { mutableStateOf(IntSize.Zero) }
+
+    fun goToPage(target: Int) {
+        val clamped = target.coerceIn(0, count - 1)
+        if (clamped != pagerState.currentPage) {
+            scope.launch {
+                if (reducedMotion) {
+                    pagerState.scrollToPage(clamped)
+                } else {
+                    pagerState.animateScrollToPage(clamped)
+                }
+            }
+        }
+    }
+
+    fun panStepX(): Float = (activeViewport.width * PAN_STEP_FRACTION).coerceAtLeast(MIN_PAN_STEP_PX)
+    fun panStepY(): Float = (activeViewport.height * PAN_STEP_FRACTION).coerceAtLeast(MIN_PAN_STEP_PX)
+
+    fun zoomIn() {
+        currentZoom = currentZoom.zoomIn(activeViewport.width.toFloat(), activeViewport.height.toFloat())
+    }
+
+    fun zoomOut() {
+        currentZoom = currentZoom.zoomOut(activeViewport.width.toFloat(), activeViewport.height.toFloat())
+    }
+
+    fun resetZoom() {
+        currentZoom = currentZoom.reset()
+    }
+
+    fun pan(deltaX: Float, deltaY: Float) {
+        currentZoom = currentZoom.panBy(deltaX, deltaY, activeViewport.width.toFloat(), activeViewport.height.toFloat())
+    }
 
     LaunchedEffect(pagerState.currentPage) {
         currentZoom = PhotoZoomState()
+    }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
     }
 
     Dialog(
@@ -283,7 +377,69 @@ internal fun PhotoViewerSurface(
             Modifier
                 .fillMaxSize()
                 .background(Color.Black)
-                .safeDrawingPadding(),
+                .safeDrawingPadding()
+                .focusRequester(focusRequester)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionLeft -> {
+                            if (currentZoom.isZoomed) {
+                                pan(panStepX(), 0f)
+                                true
+                            } else if (count > 1) {
+                                goToPage(pagerState.currentPage - 1)
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.DirectionRight -> {
+                            if (currentZoom.isZoomed) {
+                                pan(-panStepX(), 0f)
+                                true
+                            } else if (count > 1) {
+                                goToPage(pagerState.currentPage + 1)
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.DirectionUp -> {
+                            if (currentZoom.isZoomed) {
+                                pan(0f, panStepY())
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.DirectionDown -> {
+                            if (currentZoom.isZoomed) {
+                                pan(0f, -panStepY())
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.Plus, Key.Equals, Key.NumPadAdd -> {
+                            zoomIn()
+                            true
+                        }
+                        Key.Minus, Key.NumPadSubtract -> {
+                            zoomOut()
+                            true
+                        }
+                        Key.Zero, Key.NumPad0 -> {
+                            resetZoom()
+                            true
+                        }
+                        Key.Escape -> {
+                            onClose()
+                            true
+                        }
+                        else -> false
+                    }
+                },
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -296,6 +452,8 @@ internal fun PhotoViewerSurface(
                     pageKey = page,
                     label = stringResource(R.string.photo_viewer_item_label, page + 1, count),
                     zoom = if (isCurrentPage) currentZoom else PhotoZoomState(),
+                    isCurrentPage = isCurrentPage,
+                    onViewportChange = { if (isCurrentPage) activeViewport = it },
                     onZoomChange = { if (isCurrentPage) currentZoom = it },
                 )
             }
@@ -313,17 +471,122 @@ internal fun PhotoViewerSurface(
                 ) {
                     Text(stringResource(R.string.action_close), color = Color.White)
                 }
+                val positionAnnouncement = stringResource(R.string.photo_viewer_item_label, pagerState.currentPage + 1, count)
                 Text(
                     text = stringResource(R.string.photo_viewer_position, pagerState.currentPage + 1, count),
                     style = KladdeTheme.typography.monoMeta,
                     color = Color.White,
+                    modifier = Modifier.semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        contentDescription = positionAnnouncement
+                    },
                 )
             }
-            if (action != null) {
-                Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            if (count > 1) {
+                PhotoViewerControlButton(
+                    icon = DesignIcon.Chevron,
+                    contentDescription = stringResource(R.string.photo_viewer_previous),
+                    enabled = pagerState.currentPage > 0,
+                    rotationZ = 180f,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(horizontal = 12.dp),
+                    onClick = { goToPage(pagerState.currentPage - 1) },
+                )
+                PhotoViewerControlButton(
+                    icon = DesignIcon.Chevron,
+                    contentDescription = stringResource(R.string.photo_viewer_next),
+                    enabled = pagerState.currentPage < count - 1,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(horizontal = 12.dp),
+                    onClick = { goToPage(pagerState.currentPage + 1) },
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(KladdeSpacing.control),
+            ) {
+                if (currentZoom.isZoomed) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(KladdeSpacing.control),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PhotoViewerControlButton(
+                            icon = DesignIcon.ArrowLeft,
+                            contentDescription = stringResource(R.string.photo_viewer_pan_left),
+                            onClick = { pan(panStepX(), 0f) },
+                        )
+                        PhotoViewerControlButton(
+                            icon = DesignIcon.ArrowUp,
+                            contentDescription = stringResource(R.string.photo_viewer_pan_up),
+                            onClick = { pan(0f, panStepY()) },
+                        )
+                        PhotoViewerControlButton(
+                            icon = DesignIcon.ArrowDown,
+                            contentDescription = stringResource(R.string.photo_viewer_pan_down),
+                            onClick = { pan(0f, -panStepY()) },
+                        )
+                        PhotoViewerControlButton(
+                            icon = DesignIcon.ArrowRight,
+                            contentDescription = stringResource(R.string.photo_viewer_pan_right),
+                            onClick = { pan(-panStepX(), 0f) },
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(KladdeSpacing.control),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PhotoViewerControlButton(
+                        icon = DesignIcon.Minus,
+                        contentDescription = stringResource(R.string.photo_viewer_zoom_out),
+                        enabled = currentZoom.canZoomOut,
+                        onClick = ::zoomOut,
+                    )
+                    PhotoViewerControlButton(
+                        icon = DesignIcon.Reset,
+                        contentDescription = stringResource(R.string.photo_viewer_zoom_reset),
+                        enabled = currentZoom.isZoomed,
+                        onClick = ::resetZoom,
+                    )
+                    PhotoViewerControlButton(
+                        icon = DesignIcon.Add,
+                        contentDescription = stringResource(R.string.photo_viewer_zoom_in),
+                        enabled = currentZoom.canZoomIn,
+                        onClick = ::zoomIn,
+                    )
+                }
+                if (action != null) {
                     action(pagerState.settledPage)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PhotoViewerControlButton(
+    icon: DesignIcon,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    rotationZ: Float = 0f,
+    onClick: () -> Unit,
+) {
+    val colors = KladdeTheme.colors
+    val iconColor = if (enabled) colors.mainText else colors.mainText.copy(alpha = 0.38f)
+    FloatingIconButton(
+        onClick = onClick,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        enabled = enabled,
+    ) {
+        Box(Modifier.graphicsLayer { this.rotationZ = rotationZ }) {
+            DesignGlyph(icon = icon, color = iconColor)
         }
     }
 }
@@ -334,16 +597,27 @@ private fun ZoomablePhoto(
     pageKey: Int,
     label: String,
     zoom: PhotoZoomState,
+    isCurrentPage: Boolean,
+    onViewportChange: (IntSize) -> Unit,
     onZoomChange: (PhotoZoomState) -> Unit,
 ) {
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val latestZoom = remember { mutableStateOf(zoom) }
     latestZoom.value = zoom
 
+    LaunchedEffect(isCurrentPage, viewport) {
+        if (isCurrentPage && viewport != IntSize.Zero) {
+            onViewportChange(viewport)
+        }
+    }
+
     Box(
         Modifier
             .fillMaxSize()
-            .onSizeChanged { viewport = it }
+            .onSizeChanged {
+                viewport = it
+                if (isCurrentPage) onViewportChange(it)
+            }
             .pointerInput(pageKey) {
                 detectTapGestures(onDoubleTap = {
                     onZoomChange(latestZoom.value.toggleDoubleTap())

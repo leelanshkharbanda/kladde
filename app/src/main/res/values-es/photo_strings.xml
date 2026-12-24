@@ -4,6 +4,15 @@
     <string name="photo_unavailable_short">No disponible</string>
     <string name="photo_viewer_position">%1$d / %2$d</string>
     <string name="photo_viewer_item_label">Foto %1$d de %2$d</string>
+    <string name="photo_viewer_previous">Foto anterior</string>
+    <string name="photo_viewer_next">Foto siguiente</string>
+    <string name="photo_viewer_zoom_in">Acercar</string>
+    <string name="photo_viewer_zoom_out">Alejar</string>
+    <string name="photo_viewer_zoom_reset">Restablecer zoom</string>
+    <string name="photo_viewer_pan_up">Desplazar hacia arriba</string>
+    <string name="photo_viewer_pan_down">Desplazar hacia abajo</string>
+    <string name="photo_viewer_pan_left">Desplazar hacia la izquierda</string>
+    <string name="photo_viewer_pan_right">Desplazar hacia la derecha</string>
     <string name="photo_open_preview">Inspeccionar foto %1$d</string>
     <string name="photo_camera_consent_title">¿Abrir la cámara del teléfono?</string>
     <string name="photo_camera_consent_body">La aplicación de cámara puede guardar una copia en tu galería. Kladde se bloquea mientras la cámara está abierta y solo importa la foto si desbloqueas Kladde en los tres minutos siguientes a tu regreso.</string>
