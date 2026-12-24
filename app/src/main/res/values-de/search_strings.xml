@@ -8,8 +8,6 @@
     <string name="search_clear_filters">Filter zurücksetzen</string>
     <string name="search_filter_explanation">Werte innerhalb einer Gruppe sind Alternativen. Alle aktiven Gruppen müssen passen.</string>
     <string name="search_dates">Datum</string>
-    <string name="search_from_date">Von (JJJJ-MM-TT)</string>
-    <string name="search_through_date">Bis (JJJJ-MM-TT)</string>
     <string name="search_date_error">Gib gültige Daten in zeitlicher Reihenfolge ein.</string>
     <string name="search_dates_span">%1$s bis %2$s</string>
     <string name="search_from_applied">Ab %1$s</string>

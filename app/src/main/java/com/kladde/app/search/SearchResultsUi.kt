@@ -102,7 +102,7 @@ private fun SearchResultRow(
                 .padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Text(date, style = type.chip, color = colors.accent)
+            Text(date, style = type.chip, color = colors.secondaryText)
             if (body != null) {
                 SearchExcerptText(body, minLines = 2)
             } else if (sources.isEmpty()) {

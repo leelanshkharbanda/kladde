@@ -30,6 +30,7 @@ internal data class FeedWindow(
     val hasOlder: Boolean,
     val parentQuotes: Map<String, FeedParentQuote> = emptyMap(),
     val tags: Map<String, List<FeedTag>> = emptyMap(),
+    val attachments: Map<String, FeedAttachmentCounts> = emptyMap(),
 )
 
 internal data class FeedLoad(
@@ -84,6 +85,7 @@ internal class FeedRepository(
                         hasNewer = page.size > pageSize,
                         parentQuotes = window.parentQuotes + parentQuotes(rows),
                         tags = window.tags + tags(rows),
+                        attachments = window.attachments + attachmentCounts(rows),
                     )
                 }
 
@@ -97,6 +99,7 @@ internal class FeedRepository(
                         hasOlder = page.size > pageSize,
                         parentQuotes = window.parentQuotes + parentQuotes(rows),
                         tags = window.tags + tags(rows),
+                        attachments = window.attachments + attachmentCounts(rows),
                     )
                 }
             }
@@ -115,6 +118,7 @@ internal class FeedRepository(
                 hasOlder = page.size > pageSize,
                 parentQuotes = parentQuotes(rows),
                 tags = tags(rows),
+                attachments = attachmentCounts(rows),
             ),
             null,
         )
@@ -137,6 +141,7 @@ internal class FeedRepository(
                 hasOlder = next.size > pageSize,
                 parentQuotes = parentQuotes(rows),
                 tags = tags(rows),
+                attachments = attachmentCounts(rows),
             ),
             FeedAnchor(key, offset, atHeader),
         )
@@ -159,6 +164,13 @@ internal class FeedRepository(
             .chunked(500)
             .flatMap { dao.tags(it) }
             .groupBy(FeedTag::entryId)
+
+    private suspend fun attachmentCounts(rows: List<EntryEntity>): Map<String, FeedAttachmentCounts> =
+        rows
+            .map(EntryEntity::id)
+            .chunked(500)
+            .flatMap { dao.attachmentCounts(it) }
+            .associateBy(FeedAttachmentCounts::entryId)
 
     private suspend fun older(
         cursor: FeedCursor,

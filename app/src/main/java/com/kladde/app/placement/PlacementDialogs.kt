@@ -295,6 +295,9 @@ internal fun PlacePickerDialog(
     var longitude by remember(currentPlace) {
         mutableStateOf(currentPlace?.lonE7?.let(::formatCoordinateE7).orEmpty())
     }
+    var coordinatesVisible by remember(currentPlace) {
+        mutableStateOf(currentPlace?.latE7 != null || currentPlace?.lonE7 != null)
+    }
     var validationError by remember { mutableStateOf<Int?>(null) }
     var locating by remember { mutableStateOf(false) }
     var locationNotice by remember(initialNotice) { mutableStateOf(initialNotice) }
@@ -409,29 +412,50 @@ internal fun PlacePickerDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = latitude,
-                        onValueChange = {
-                            latitude = it
-                            validationError = null
-                        },
-                        label = { Text(stringResource(R.string.placement_latitude_field)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = longitude,
-                        onValueChange = {
-                            longitude = it
-                            validationError = null
-                        },
-                        label = { Text(stringResource(R.string.placement_longitude_field)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
+                if (!coordinatesVisible) {
+                    TextButton(
+                        onClick = { coordinatesVisible = true },
+                        modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
+                    ) { Text(stringResource(R.string.recall_enter_coordinates)) }
+                } else {
+                    val stack = LocalDensity.current.fontScale > 1.3f || LocalConfiguration.current.screenWidthDp < 360
+                    val latitudeField: @Composable (Modifier) -> Unit = { field ->
+                        OutlinedTextField(
+                            value = latitude,
+                            onValueChange = {
+                                latitude = it
+                                validationError = null
+                            },
+                            label = { Text(stringResource(R.string.placement_latitude_field)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = field,
+                        )
+                    }
+                    val longitudeField: @Composable (Modifier) -> Unit = { field ->
+                        OutlinedTextField(
+                            value = longitude,
+                            onValueChange = {
+                                longitude = it
+                                validationError = null
+                            },
+                            label = { Text(stringResource(R.string.placement_longitude_field)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = field,
+                        )
+                    }
+                    if (stack) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            latitudeField(Modifier.fillMaxWidth())
+                            longitudeField(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            latitudeField(Modifier.weight(1f))
+                            longitudeField(Modifier.weight(1f))
+                        }
+                    }
                 }
                 validationError?.let {
                     Text(
@@ -500,6 +524,7 @@ internal fun PlacePickerDialog(
             onSelect = { latE7, lonE7 ->
                 latitude = formatCoordinateE7(latE7).replace('.', decimalSeparator)
                 longitude = formatCoordinateE7(lonE7).replace('.', decimalSeparator)
+                coordinatesVisible = true
                 validationError = null
                 pickingOnMap = false
             },

@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -70,6 +74,7 @@ import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeDottedRule
 import com.kladde.app.design.KladdeEmptyState
 import com.kladde.app.design.KladdeHairline
+import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
@@ -121,6 +126,16 @@ internal class MapCameraStore {
     }
 }
 
+private sealed interface LocalPlacesLoad {
+    data object Loading : LocalPlacesLoad
+
+    data object Failed : LocalPlacesLoad
+
+    data class Ready(
+        val points: List<MapPoint>,
+    ) : LocalPlacesLoad
+}
+
 @Composable
 internal fun MapScreen(
     scope: MapScope,
@@ -135,13 +150,16 @@ internal fun MapScreen(
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
 ) {
-    val points by produceState<List<MapPoint>?>(initialValue = null, pointsFlow) {
-        try {
-            pointsFlow.collect { value = it }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            value = emptyList()
+    var readAttempt by remember(scope, pointsFlow) { mutableIntStateOf(0) }
+    val load by key(scope, pointsFlow, readAttempt) {
+        produceState<LocalPlacesLoad>(LocalPlacesLoad.Loading) {
+            try {
+                pointsFlow.collect { value = LocalPlacesLoad.Ready(it) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                value = LocalPlacesLoad.Failed
+            }
         }
     }
     val tileStatus by (tileSession?.status ?: flowOf(null)).collectAsState(initial = tileSession?.currentStatus())
@@ -150,7 +168,7 @@ internal fun MapScreen(
 
     MapScreenContent(
         scope = scope,
-        points = points,
+        points = (load as? LocalPlacesLoad.Ready)?.points,
         tilesEnabled = tilesEnabled,
         tileSession = tileSession,
         cacheGeneration = cacheGeneration,
@@ -162,6 +180,7 @@ internal fun MapScreen(
         visitCollectionActive = visitCollectionActive,
         onStopVisits = onStopVisits,
         onClearVisits = onClearVisits,
+        onRetryFailedRead = if (load == LocalPlacesLoad.Failed) ({ readAttempt++ }) else null,
     )
 }
 
@@ -180,6 +199,7 @@ internal fun MapScreenContent(
     visitCollectionActive: Boolean = false,
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
+    onRetryFailedRead: (() -> Unit)? = null,
 ) {
     val colors = KladdeTheme.colors
     val loadedPoints = points.orEmpty()
@@ -250,10 +270,10 @@ internal fun MapScreenContent(
             ) {
                 if (!tilesEnabled) {
                     MetadataPill(
-                        label = stringResource(R.string.maps_tiles_disabled_banner),
+                        label = stringResource(if (points == null) R.string.maps_tiles_off else R.string.maps_tiles_disabled_banner),
                         onClick = onOpenSources,
                     )
-                } else if (tileFailed) {
+                } else if (tileFailed && points != null) {
                     MetadataPill(
                         label = stringResource(R.string.maps_tiles_unavailable_banner),
                     )
@@ -276,6 +296,31 @@ internal fun MapScreenContent(
                         onClick = { confirmClearVisits = true },
                     )
                 }
+            }
+
+            if (onRetryFailedRead != null) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = KladdeSpacing.screenGutter, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BasicText(
+                        stringResource(R.string.maps_read_failed),
+                        Modifier.semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                        style = KladdeTheme.typography.section.copy(color = colors.mainText),
+                    )
+                    BasicText(
+                        stringResource(R.string.maps_read_failed_detail),
+                        style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                    )
+                    KladdeSecondaryButton(stringResource(R.string.action_retry), onRetryFailedRead)
+                }
+                return@Column
             }
 
             if (points == null) {

@@ -45,6 +45,31 @@ class TaggingPresentationTest {
     private fun label(id: Int) = context.getString(id)
 
     @Test
+    fun firstTagGuidanceDiffersFromAnUnmatchedQuery() {
+        val initial = TagSelection.stage(emptyList(), emptyList())
+        val result = mutableListOf<DraftTag>()
+        val visible = mutableStateOf(true)
+        compose.setContent {
+            KladdeTheme(reducedMotion = true) {
+                if (visible.value) {
+                    TagChooserSheet(initial, {
+                        result += it.tags
+                        visible.value = false
+                    }, { visible.value = false })
+                }
+            }
+        }
+        compose.onNodeWithText(label(R.string.recall_tags_empty)).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.tag_no_matches)).assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Leaf")
+        compose.onNodeWithText(label(R.string.recall_tags_empty)).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.tag_no_matches)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.tag_create_named, "Leaf")).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.action_done)).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(emptyList<DraftTag>(), result) }
+    }
+
+    @Test
     fun pickerRejectsMalformedFilterAndStagesEditedEmojiUntilDone() {
         val initial = TagSelection.stage(emptyList(), listOf(TagOption("tea", "Tea", "tea", "🍵"), TagOption("day", "Day", "day", "📅")))
         val visible = mutableStateOf(true)

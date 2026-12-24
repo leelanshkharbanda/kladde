@@ -45,14 +45,13 @@ import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeChooserSheet
-import com.kladde.app.design.KladdeDottedRule
+import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
 import com.kladde.app.design.SheetHeader
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.sheetBackdropDepth
 import com.kladde.app.vault.LockTimeout
 
@@ -88,7 +87,6 @@ internal fun SettingsScreen(
                     sheetDepth.value,
                     sheetFraction,
                 ).background(KladdeTheme.colors.canvas)
-                .notebookDotGrid()
                 .safeDrawingPadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
@@ -106,11 +104,11 @@ internal fun SettingsScreen(
                         Choice(R.string.settings_theme, portable.resolvedThemeMode(), themeChoices, enabled) {
                             onUpdatePortable(portable.copy(themeMode = it.code))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         Choice(R.string.settings_language, portable.resolvedLanguage(), languageChoices, enabled) {
                             onUpdatePortable(portable.copy(language = it.code))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         Choice(R.string.settings_units, portable.resolvedTemperatureUnit(), unitChoices, enabled) {
                             onUpdatePortable(portable.copy(temperatureUnit = it.code))
                         }
@@ -120,25 +118,27 @@ internal fun SettingsScreen(
                         Toggle(R.string.settings_prompt_mood, portable.promptMoodOnSave, enabled) {
                             onUpdatePortable(portable.copy(promptMoodOnSave = it))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         Toggle(R.string.settings_prompt_tags, portable.promptTagsOnSave, enabled) {
                             onUpdatePortable(portable.copy(promptTagsOnSave = it))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         Toggle(R.string.settings_keyboard, portable.composerShortcutsEnabled, enabled) {
                             onUpdatePortable(portable.copy(composerShortcutsEnabled = it))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
+                        Toggle(R.string.settings_save_haptics, portable.hapticsEnabled, enabled) {
+                            onUpdatePortable(portable.copy(hapticsEnabled = it))
+                        }
+                    }
+
+                    SettingsGroup(R.string.settings_attachment_context) {
                         Toggle(R.string.settings_photo_time, portable.usePhotoTimestamp, enabled) {
                             onUpdatePortable(portable.copy(usePhotoTimestamp = it))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         Toggle(R.string.settings_remember_location, portable.rememberLocationOnPost, enabled) {
                             onUpdatePortable(portable.copy(rememberLocationOnPost = it))
-                        }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
-                        Toggle(R.string.settings_save_haptics, portable.hapticsEnabled, enabled) {
-                            onUpdatePortable(portable.copy(hapticsEnabled = it))
                         }
                     }
 
@@ -146,11 +146,11 @@ internal fun SettingsScreen(
                         Choice(R.string.guard_lock_interval, security.resolvedLockTimeout(), lockChoices, enabled) {
                             onUpdateSecurity(security.copy(lockTimeoutCode = it.name))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         Toggle(R.string.guard_block_screenshots, security.screenshotBlockingEnabled, enabled) {
                             onUpdateSecurity(security.copy(screenshotBlockingEnabled = it))
                         }
-                        KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                        KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         Note(stringResource(R.string.guard_recents_private))
                         Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp, top = 4.dp)) {
                             KladdeSecondaryButton(stringResource(R.string.guard_lock_now), onLockNow)
@@ -161,30 +161,50 @@ internal fun SettingsScreen(
                         if (onSources == null) {
                             Note(stringResource(R.string.settings_sources_off))
                         } else {
-                            TextRow(stringResource(R.string.source_title), null, enabled, onSources)
+                            TextRow(
+                                stringResource(R.string.source_title),
+                                stringResource(R.string.settings_source_scope),
+                                enabled,
+                                onSources,
+                            )
                         }
                     }
 
                     SettingsGroup(R.string.settings_shortcuts_group) {
                         if (onReminders != null) {
                             TextRow(stringResource(R.string.reminder_title), null, enabled, onReminders)
-                            KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                            KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         }
                         TextRow(stringResource(R.string.settings_shortcut_help), null, enabled) {
                             information = SettingsInformation.Shortcuts
                         }
                     }
 
-                    SettingsGroup(R.string.settings_data) {
+                    SettingsGroup(R.string.settings_export_recovery) {
                         if (onReadableExport != null) {
-                            TextRow(stringResource(R.string.export_title), null, enabled, onReadableExport)
-                            KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                            TextRow(
+                                stringResource(R.string.export_title),
+                                stringResource(R.string.settings_export_scope),
+                                enabled,
+                                onReadableExport,
+                            )
+                            KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         }
                         if (onBackup != null) {
-                            TextRow(stringResource(R.string.backup_title), null, enabled, onBackup)
-                            KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
+                            TextRow(
+                                stringResource(R.string.backup_title),
+                                stringResource(R.string.settings_backup_scope),
+                                enabled,
+                                onBackup,
+                            )
+                            KladdeHairline(Modifier.padding(horizontal = 16.dp))
                         }
-                        TextRow(stringResource(R.string.guard_restore), null, enabled, onRestore)
+                        TextRow(
+                            stringResource(R.string.guard_restore),
+                            stringResource(R.string.settings_restore_scope),
+                            enabled,
+                            onRestore,
+                        )
                     }
 
                     SettingsGroup(R.string.settings_about) {
@@ -246,8 +266,8 @@ private fun SettingsGroup(
         )
         FloatingPanel(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            elevation = 2.dp,
+            shape = RoundedCornerShape(16.dp),
+            elevation = 0.dp,
         ) {
             Column(Modifier.fillMaxWidth(), content = content)
         }
@@ -318,7 +338,7 @@ private fun TextRow(
             .fillMaxWidth()
             .heightIn(min = KladdeSpacing.minTouchTarget)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

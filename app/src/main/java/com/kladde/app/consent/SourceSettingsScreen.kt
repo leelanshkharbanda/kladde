@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -114,6 +115,21 @@ internal fun SourceSettingsScreen(
                     val copy = copyBySource.getValue(source)
                     val status = states.getValue(source)
                     Column(Modifier.fillMaxWidth().padding(horizontal = KladdeSpacing.screenGutter)) {
+                        val section =
+                            when (source) {
+                                JournalSource.PHOTOS -> R.string.source_group_device
+                                JournalSource.HEALTH_STEPS -> R.string.source_group_health
+                                JournalSource.VISITS -> R.string.source_group_location
+                                JournalSource.MAPS -> R.string.source_group_online
+                                else -> null
+                            }
+                        section?.let {
+                            BasicText(
+                                stringResource(it),
+                                Modifier.padding(top = 14.dp, bottom = 6.dp).semantics { heading() },
+                                style = KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText),
+                            )
+                        }
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -129,15 +145,23 @@ internal fun SourceSettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BasicText(
-                                stringResource(copy.name),
-                                Modifier.weight(1f),
-                                style = KladdeTheme.typography.rowTitle.copy(color = KladdeTheme.colors.mainText),
-                            )
+                            Column(
+                                Modifier.weight(1f).padding(vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                BasicText(
+                                    stringResource(copy.name),
+                                    style = KladdeTheme.typography.rowTitle.copy(color = KladdeTheme.colors.mainText),
+                                )
+                                BasicText(
+                                    stringResource(statusLabel(source, status.access)),
+                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
+                                )
+                            }
                             Switch(checked = status.enabled, onCheckedChange = null, enabled = !saving)
                         }
                         SourceText(copy.detail)
-                        SourceText(statusLabel(source, status.access), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         val action =
                             when {
                                 !status.enabled || source.isNetwork -> null
@@ -178,7 +202,7 @@ internal fun SourceSettingsScreen(
                                 KladdeSecondaryButton(stringResource(R.string.visit_history_clear), { confirmClearVisits = true })
                             }
                         }
-                        KladdeHairline(Modifier.padding(top = 12.dp, bottom = 4.dp))
+                        KladdeHairline(Modifier.padding(top = 10.dp, bottom = 3.dp))
                     }
                 }
             }

@@ -314,6 +314,7 @@ internal fun FeedScreen(
                                         parentQuote = window.parentQuotes[item.row.id],
                                         onOpenMood = openMood,
                                         tags = window.tags[item.row.id].orEmpty(),
+                                        attachments = window.attachments[item.row.id],
                                         onOpenTag = actions.openTag,
                                         onEditTags = onEditTags,
                                     )

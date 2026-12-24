@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.database.ProfileEntity
@@ -230,15 +231,14 @@ internal fun OwnerProfileScreen(
 ) {
     val colors = KladdeTheme.colors
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .notebookDotGrid()
-            .safeDrawingPadding(),
+        Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxSize()) {
             SheetHeader(stringResource(R.string.guard_profile), onClose, trailing = {
+                FloatingIconButton(onSettings, stringResource(R.string.guard_settings)) {
+                    DesignGlyph(DesignIcon.Sliders)
+                }
                 onEditIdentity?.let { edit ->
                     FloatingIconButton(edit, stringResource(R.string.profile_edit_identity)) { DesignGlyph(DesignIcon.Edit) }
                 }
@@ -247,40 +247,35 @@ internal fun OwnerProfileScreen(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                OwnerAvatar(owner.name, avatar)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SetupTitle(owner.name)
+                    OwnerAvatar(owner.name, avatar, size = 48.dp)
                     BasicText(
-                        stringResource(R.string.settings_about_local),
-                        style =
-                            KladdeTheme.typography.secondary.copy(
-                                color = colors.secondaryText,
-                                textAlign = TextAlign.Center,
-                            ),
+                        owner.name,
+                        Modifier.weight(1f).semantics { heading() },
+                        style = KladdeTheme.typography.hero.copy(color = colors.mainText),
                     )
                 }
-                val overview = activity?.getOrNull()
-                if (overview != null) {
-                    ProfilePublishedActivity(overview)
-                } else if (activity?.isFailure == true) {
-                    BasicText(
-                        stringResource(R.string.profile_activity_unavailable),
-                        style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
-                    )
-                }
-                if (onActivityDay != null) ProfileFrequencyGraph(frequency, onActivityDay)
-                Spacer(Modifier.height(6.dp))
+                BasicText(
+                    stringResource(R.string.settings_about_local),
+                    style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                )
+                Spacer(Modifier.height(4.dp))
+                BasicText(
+                    stringResource(R.string.profile_browse_journal),
+                    Modifier.semantics { heading() },
+                    style = KladdeTheme.typography.section.copy(color = colors.mainText),
+                )
                 FloatingPanel(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    elevation = 2.dp,
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = 0.dp,
                 ) {
                     Column {
                         if (onPeople != null) {
@@ -341,6 +336,31 @@ internal fun OwnerProfileScreen(
                         )
                     }
                 }
+                val overview = activity?.getOrNull()
+                val showFrequency = onActivityDay != null && frequency.any { it.postCount > 0 }
+                if (activity != null || showFrequency) {
+                    KladdeHairline(Modifier.padding(top = 4.dp))
+                    BasicText(
+                        stringResource(R.string.profile_journal_activity),
+                        Modifier.semantics { heading() },
+                        style = KladdeTheme.typography.section.copy(color = colors.mainText),
+                    )
+                    if (overview != null) {
+                        ProfilePublishedActivity(overview)
+                    } else if (activity?.isFailure == true) {
+                        BasicText(
+                            stringResource(R.string.profile_activity_unavailable),
+                            style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                        )
+                    }
+                    if (showFrequency && onActivityDay != null) {
+                        BasicText(
+                            stringResource(R.string.profile_stats_frequency),
+                            style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
+                        )
+                        ProfileFrequencyGraph(frequency, onActivityDay)
+                    }
+                }
             }
         }
     }
@@ -353,7 +373,7 @@ private fun ProfilePublishedActivity(overview: ProfileOverview) {
     val totals = overview.totals
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         BasicText(pluralStringResource(R.plurals.profile_activity_posts, totals.postCount, totals.postCount), style = style)
@@ -364,7 +384,7 @@ private fun ProfilePublishedActivity(overview: ProfileOverview) {
     if (totals.postCount == 0) {
         BasicText(
             stringResource(R.string.profile_activity_write_first),
-            style = style.copy(textAlign = TextAlign.Center),
+            style = style,
         )
     }
 }
@@ -382,7 +402,7 @@ private fun ProfileLink(
             .fillMaxWidth()
             .heightIn(min = KladdeSpacing.minTouchTarget)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -440,11 +460,12 @@ private fun SetupCopy(text: String) {
 private fun OwnerAvatar(
     name: String,
     image: ImageBitmap?,
+    size: Dp = KladdeSpacing.heroAvatar,
 ) {
     val colors = KladdeTheme.colors
     Box(
         Modifier
-            .size(KladdeSpacing.heroAvatar + 12.dp)
+            .size(size + 12.dp)
             .clip(CircleShape)
             .background(colors.raisedPanel)
             .border(1.dp, colors.controlOutline.copy(alpha = 0.72f), CircleShape)
@@ -453,7 +474,7 @@ private fun OwnerAvatar(
     ) {
         Box(
             Modifier
-                .size(KladdeSpacing.heroAvatar)
+                .size(size)
                 .clip(CircleShape)
                 .background(if (image == null) Color(0xFFCCE6F7) else colors.chipBackground),
             contentAlignment = Alignment.Center,
@@ -461,7 +482,8 @@ private fun OwnerAvatar(
             if (image == null) {
                 val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
                 val initial = remember(name, locale) { avatarInitial(name, locale) }
-                BasicText(initial, style = KladdeTheme.typography.hero.copy(color = Color(0xFF153B51)))
+                val type = if (size < KladdeSpacing.heroAvatar) KladdeTheme.typography.rowTitle else KladdeTheme.typography.hero
+                BasicText(initial, style = type.copy(color = Color(0xFF153B51)))
             } else {
                 Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }

@@ -13,9 +13,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -26,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -50,7 +55,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,8 +88,10 @@ import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.MoodFaceReactive
 import com.kladde.app.design.moodLabelRes
 import com.kladde.app.design.notebookDotGrid
+import com.kladde.app.design.pressScale
 import com.kladde.app.tagging.TagPill
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FeedToolbar(
     owner: String,
@@ -90,31 +99,106 @@ internal fun FeedToolbar(
     actions: FeedActions,
     onJump: () -> Unit,
 ) {
-    val colors = KladdeTheme.colors
-    Box(
+    val profile: @Composable () -> Unit = {
+        FloatingIconButton(actions.profile, stringResource(R.string.feed_profile)) {
+            FeedAvatar(owner, avatar, 36.dp)
+        }
+    }
+    val title: @Composable () -> Unit = {
+        BasicText(
+            stringResource(R.string.feed_title),
+            Modifier.semantics { heading() },
+            style = KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText),
+        )
+    }
+    BoxWithConstraints(
         Modifier
             .widthIn(max = KladdeSpacing.maxContentWidth)
             .fillMaxWidth()
             .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
     ) {
-        FloatingIconButton(actions.profile, stringResource(R.string.feed_profile), Modifier.align(Alignment.CenterStart)) {
-            FeedAvatar(owner, avatar, 36.dp)
-        }
-        Box(Modifier.align(Alignment.Center)) {
-            FeedIconButton(stringResource(R.string.feed_jump), onJump) {
-                KladdeMark(size = 30.dp, glyphColor = colors.secondaryText)
+        if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.3f) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    profile()
+                    FeedRecallButtons(actions)
+                }
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    title()
+                    FeedJumpButton(onJump)
+                }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                profile()
+                Column(Modifier.weight(1f)) {
+                    title()
+                    FeedJumpButton(onJump)
+                }
+                FeedRecallButtons(actions)
             }
         }
-        if (actions.search != null || actions.calendar != null) {
-            FloatingPanel(Modifier.align(Alignment.CenterEnd), shape = CircleShape, elevation = 2.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    actions.search?.let { action ->
-                        FeedIconButton(stringResource(R.string.feed_search), action) { DesignGlyph(DesignIcon.Search) }
-                    }
-                    actions.calendar?.let { action ->
-                        FeedIconButton(stringResource(R.string.feed_calendar), action) { DesignGlyph(DesignIcon.Calendar) }
-                    }
+    }
+}
+
+@Composable
+private fun FeedRecallButtons(actions: FeedActions) {
+    if (actions.search != null || actions.calendar != null) {
+        FloatingPanel(shape = CircleShape, elevation = 2.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                actions.search?.let { action ->
+                    FeedIconButton(stringResource(R.string.feed_search), action) { DesignGlyph(DesignIcon.Search) }
                 }
+                actions.calendar?.let { action ->
+                    FeedIconButton(stringResource(R.string.feed_calendar), action) { DesignGlyph(DesignIcon.Calendar) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedJumpButton(onJump: () -> Unit) {
+    val colors = KladdeTheme.colors
+    val label = stringResource(R.string.feed_jump)
+    val source = remember { MutableInteractionSource() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
+        Modifier
+            .sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
+            .pressScale(source)
+            .clip(CircleShape)
+            .clickable(interactionSource = source, role = Role.Button, onClick = onJump)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier
+                .background(colors.chipBackground, CircleShape)
+                .border(1.dp, colors.controlOutline, CircleShape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            BasicText(
+                label,
+                Modifier.weight(1f, fill = false),
+                style = KladdeTheme.typography.chip.copy(color = colors.mainText),
+            )
+            Box(Modifier.rotate(if (rtl) -90f else 90f)) {
+                DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
             }
         }
     }
@@ -158,7 +242,7 @@ internal fun FeedDayHeader(
             .fillMaxWidth()
             .background(colors.canvas)
             .notebookDotGrid()
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
     ) {
         AnimatedContent(
             targetState = expanded,
@@ -288,15 +372,16 @@ internal fun FeedEntryRow(
     tags: List<FeedTag> = emptyList(),
     onEditTags: ((String) -> Unit)? = null,
     onOpenTag: ((String) -> Unit)? = null,
+    attachments: FeedAttachmentCounts? = null,
 ) {
     var options by remember(entry.id) { mutableStateOf(false) }
     val colors = KladdeTheme.colors
     val typography = KladdeTheme.typography
-    val face = KladdeSpacing.feedAvatar
+    val face = 32.dp
     val node = entry.mood?.let(colors::moodFill)
     Row(
         modifier =
-            Modifier.fillMaxWidth().padding(top = 18.dp).drawWithCache {
+            Modifier.fillMaxWidth().padding(top = 12.dp).drawWithCache {
                 val x = if (layoutDirection == LayoutDirection.Ltr) face.toPx() / 2f else size.width - face.toPx() / 2f
                 val start = (face + 10.dp).toPx()
                 val end = (size.height - 4.dp.toPx()).coerceAtLeast(start)
@@ -329,6 +414,11 @@ internal fun FeedEntryRow(
                 ) {
                     BasicText(owner, style = typography.rowTitle.copy(color = colors.mainText))
                     BasicText(clock.time(entry.minute), style = typography.monoMeta.copy(color = colors.secondaryText))
+                    if (entry.bookmarkedMs != null) {
+                        Box(Modifier.testTag("feed-saved-mark")) {
+                            DesignGlyph(DesignIcon.BookmarkFilled, size = 14.dp, color = colors.secondaryText)
+                        }
+                    }
                 }
                 if (onOpen != null) {
                     Box {
@@ -367,12 +457,15 @@ internal fun FeedEntryRow(
                                 onClickLabel = stringResource(R.string.feed_open_entry),
                             ) { onOpen(entry.id) }
                         },
-                    ).padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ).padding(bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (entry.body.isNotBlank()) BasicText(entry.body, style = typography.body.copy(color = colors.mainText))
-                if (entry.body.isBlank() && entry.mood == null) {
+                if (entry.body.isBlank() && entry.mood == null && attachments == null) {
                     BasicText(stringResource(R.string.feed_has_attachment), style = typography.body.copy(color = colors.secondaryText))
+                }
+                if (attachments != null) {
+                    FeedAttachmentLabels(attachments)
                 }
                 if (entry.mood != null || tags.isNotEmpty()) {
                     FlowRow(
@@ -513,6 +606,20 @@ private fun FeedOverflowButton(
                 drawCircle(color, radius = 1.5.dp.toPx(), center = Offset(center.x + position * 5.dp.toPx(), center.y))
             }
         }
+    }
+}
+
+@Composable
+private fun FeedAttachmentLabels(counts: FeedAttachmentCounts) {
+    val labels = mutableListOf<String>()
+    if (counts.photos > 0) labels += pluralStringResource(R.plurals.feed_photos_count, counts.photos, counts.photos)
+    if (counts.voiceNotes > 0) labels += pluralStringResource(R.plurals.feed_voice_count, counts.voiceNotes, counts.voiceNotes)
+    if (counts.other > 0) labels += stringResource(R.string.feed_has_attachment)
+    if (labels.isNotEmpty()) {
+        BasicText(
+            labels.joinToString(" · "),
+            style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
+        )
     }
 }
 

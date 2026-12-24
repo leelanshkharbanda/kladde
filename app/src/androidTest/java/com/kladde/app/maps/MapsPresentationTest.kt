@@ -2,24 +2,34 @@ package com.kladde.app.maps
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kladde.app.R
 import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.design.KladdeTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -27,11 +37,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 class MapsPresentationTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun captureSyntheticRead(name: String) {
+        val args = InstrumentationRegistry.getArguments()
+        if (args.getString("kladdeMapReadEvidence") != "disposable" ||
+            !Build.PRODUCT.startsWith("sdk_") || Build.VERSION.SDK_INT != 37
+        ) {
+            return
+        }
+        val dir = File(rule.activity.filesDir, "map_local_read_evidence").apply { mkdirs() }
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
 
     @Test
     fun nearbyPointsClusterAndOpenExactTwoMembers() {
@@ -132,6 +155,171 @@ class MapsPresentationTest {
         rule.onNodeWithContentDescription("Zoom in").performClick()
         rule.onNodeWithText("Apply").performClick()
         assertEquals(525_200_000 to 134_050_000, picked)
+    }
+
+    @Test
+    fun failedLocalReadCanRetrySameDayWithoutInventingAnEmptyResultOrChangingSources() {
+        val attempts = AtomicInteger()
+        val allowEmpty = CompletableDeferred<Unit>()
+        val allowPoint = CompletableDeferred<Unit>()
+        val failAfterPoint = CompletableDeferred<Unit>()
+        val point =
+            MapPoint(
+                "entry:recovered",
+                525_200_000,
+                134_050_000,
+                "Recovered place",
+                "2026-10-21",
+                MapPointKind.ENTRY,
+                entryId = "recovered",
+            )
+        val points =
+            flow<List<MapPoint>> {
+                when (attempts.incrementAndGet()) {
+                    1 -> {
+                        error("synthetic local failure")
+                    }
+
+                    2 -> {
+                        allowEmpty.await()
+                        emit(emptyList<MapPoint>())
+                        allowPoint.await()
+                        emit(listOf(point))
+                        failAfterPoint.await()
+                        error("synthetic subsequent local failure")
+                    }
+
+                    else -> {
+                        emit(emptyList<MapPoint>())
+                    }
+                }
+            }
+        var opened: String? = null
+        rule.setContent {
+            KladdeTheme {
+                MapScreen(
+                    scope = MapScope.Day("2026-10-21"),
+                    pointsFlow = points,
+                    tileSession = null,
+                    onClose = {},
+                    onOpenEntry = { opened = it },
+                    onOpenSources = { error("Retry must not change permissions or open Sources") },
+                )
+            }
+        }
+
+        fun label(id: Int) = rule.activity.getString(id)
+
+        fun awaitText(text: String) =
+            rule.waitUntil(5_000) {
+                rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+            }
+
+        fun assertFailed() {
+            awaitText(label(R.string.maps_read_failed))
+            rule.onNodeWithText(label(R.string.maps_read_failed)).assertIsDisplayed()
+            rule.onNodeWithText(label(R.string.maps_empty_title)).assertDoesNotExist()
+            rule.onNodeWithText(label(R.string.maps_tiles_off)).assertIsDisplayed()
+            rule.onNodeWithText("synthetic local failure").assertDoesNotExist()
+        }
+        val dayTitle = rule.activity.getString(R.string.maps_title_day, "2026-10-21")
+        rule.waitUntil(5_000) {
+            rule
+                .onAllNodes(hasText(label(R.string.maps_read_failed)) or hasText(label(R.string.maps_empty_title)))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        captureSyntheticRead("01-first-read.png")
+        assertFailed()
+        rule.onNodeWithText(dayTitle).assertIsDisplayed()
+        assertEquals(1, attempts.get())
+
+        rule.onNodeWithText(label(R.string.action_retry)).performClick()
+        awaitText(label(R.string.maps_loading))
+        rule.onNodeWithText(label(R.string.maps_read_failed)).assertDoesNotExist()
+        rule.onNodeWithText(label(R.string.maps_empty_title)).assertDoesNotExist()
+        assertEquals(2, attempts.get())
+        captureSyntheticRead("02-retry-loading.png")
+
+        allowEmpty.complete(Unit)
+        awaitText(label(R.string.maps_empty_title))
+        rule.onNodeWithText(label(R.string.maps_empty_title)).assertIsDisplayed()
+        rule.onNodeWithText(label(R.string.action_retry)).assertDoesNotExist()
+        captureSyntheticRead("03-true-empty.png")
+
+        allowPoint.complete(Unit)
+        awaitText(label(R.string.maps_show_list))
+        rule.onNodeWithText(label(R.string.maps_show_list)).performClick()
+        rule.onNodeWithText("Recovered place").assertIsDisplayed()
+        captureSyntheticRead("04-recovered-list.png")
+        rule.onNodeWithText("Recovered place").performClick()
+        assertEquals("recovered", opened)
+        rule.onNodeWithText(dayTitle).assertIsDisplayed()
+
+        failAfterPoint.complete(Unit)
+        assertFailed()
+        rule.onNodeWithText("Recovered place").assertDoesNotExist()
+        captureSyntheticRead("05-subsequent-read-failure.png")
+        rule.onNodeWithText(label(R.string.action_retry)).performClick()
+        awaitText(label(R.string.maps_empty_title))
+        rule.onNodeWithText(label(R.string.maps_empty_title)).assertIsDisplayed()
+        assertEquals(3, attempts.get())
+    }
+
+    @Test
+    fun changingScopeCancelsThePreviousReadWithoutShowingFailureOrOldPlaces() {
+        val oldClosed = AtomicInteger()
+        val newReads = AtomicInteger()
+        val oldFlow =
+            flow {
+                try {
+                    emit(
+                        listOf(
+                            MapPoint(
+                                "entry:old",
+                                525_200_000,
+                                134_050_000,
+                                "Previous day place",
+                                "2026-10-21",
+                                MapPointKind.ENTRY,
+                                entryId = "old",
+                            ),
+                        ),
+                    )
+                    awaitCancellation()
+                } finally {
+                    oldClosed.incrementAndGet()
+                }
+            }
+        val cancelledFlow =
+            flow<List<MapPoint>> {
+                newReads.incrementAndGet()
+                throw CancellationException("synthetic vault closure")
+            }
+        var previous by mutableStateOf(true)
+        rule.setContent {
+            KladdeTheme {
+                MapScreen(
+                    scope = MapScope.Day(if (previous) "2026-10-21" else "2026-10-22"),
+                    pointsFlow = if (previous) oldFlow else cancelledFlow,
+                    tileSession = null,
+                    onClose = {},
+                )
+            }
+        }
+
+        val listLabel = rule.activity.getString(R.string.maps_show_list)
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText(listLabel)).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(listLabel).performClick()
+        rule.onNodeWithText("Previous day place").assertIsDisplayed()
+        rule.runOnIdle { previous = false }
+        rule.waitUntil(5_000) { oldClosed.get() == 1 && newReads.get() == 1 }
+        rule.onNodeWithText(rule.activity.getString(R.string.maps_title_day, "2026-10-22")).assertIsDisplayed()
+        rule.onNodeWithText(rule.activity.getString(R.string.maps_loading)).assertIsDisplayed()
+        rule.onNodeWithText("Previous day place").assertDoesNotExist()
+        rule.onNodeWithText(rule.activity.getString(R.string.maps_read_failed)).assertDoesNotExist()
+        rule.onNodeWithText(rule.activity.getString(R.string.maps_empty_title)).assertDoesNotExist()
+        rule.onNodeWithText(rule.activity.getString(R.string.action_retry)).assertDoesNotExist()
     }
 
     @Test

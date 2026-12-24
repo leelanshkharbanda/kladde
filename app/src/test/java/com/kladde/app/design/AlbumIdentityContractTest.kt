@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
+import javax.imageio.ImageIO
 import javax.xml.parsers.DocumentBuilderFactory
 
 class AlbumIdentityContractTest {
@@ -42,7 +43,7 @@ class AlbumIdentityContractTest {
     }
 
     @Test
-    fun adaptiveIconAndStandaloneMarkUseTheSameInkAndStitches() {
+    fun inAppLeafAndStandaloneMarkUseTheSameInkAndStitches() {
         val root = File(System.getProperty("kladde.projectRoot") ?: "..")
         val reader = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
 
@@ -50,13 +51,11 @@ class AlbumIdentityContractTest {
         val svg = read("assets/icon.svg")
         val drawable = "app/src/main/res/drawable"
         val foreground = read("$drawable/ic_launcher_foreground.xml")
-        val backing = read("$drawable/ic_launcher_background.xml")
         val ink = svg.childrenNamed("g").single()
         val strokes = foreground.childrenNamed("path")
         val standalone = ink.childrenNamed("path")
         assertTrue(strokes.isNotEmpty())
         assertEquals(standalone.size, strokes.size)
-        assertEquals(svg.childrenNamed("rect").single().getAttribute("fill"), backing.childrenNamed("path").single().android("fillColor"))
         assertEquals("0 0 ${foreground.android("viewportWidth")} ${foreground.android("viewportHeight")}", svg.getAttribute("viewBox"))
         standalone.zip(strokes).forEach { (path, vector) ->
             assertEquals(path.getAttribute("d"), vector.android("pathData"))
@@ -71,6 +70,44 @@ class AlbumIdentityContractTest {
                 val attr = node.attributes.item(i)
                 assertTrue("SVG must be self-contained", attr.localName != "href" && !attr.nodeValue.contains("url("))
             }
+        }
+    }
+
+    @Test
+    fun pocketPressLaunchersShareSafeColorAndMonochromeLayers() {
+        val root = File(System.getProperty("kladde.projectRoot") ?: "..")
+        val res = File(root, "app/src/main/res")
+        val reader = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
+        val expected = mapOf("background" to "bg", "foreground" to "fg", "monochrome" to "mono")
+        for (name in listOf("ic_launcher", "ic_launcher_round")) {
+            val icon = reader.parse(File(res, "mipmap-anydpi-v26/$name.xml")).documentElement
+            assertEquals("adaptive-icon", icon.tagName)
+            assertEquals(expected.size, icon.childrenNamed("*").size)
+            expected.forEach { (tag, suffix) ->
+                assertEquals("@drawable/pocket_press_$suffix", icon.childrenNamed(tag).single().android("drawable"))
+            }
+        }
+        for (suffix in expected.values) {
+            val image = ImageIO.read(File(res, "drawable-xxxhdpi/pocket_press_$suffix.png"))
+            assertEquals(432, image.width)
+            assertEquals(432, image.height)
+            var covered = 0
+            for (y in 0 until image.height) {
+                for (x in 0 until image.width) {
+                    val alpha = image.getRGB(x, y) ushr 24
+                    if (suffix == "bg") {
+                        assertEquals(255, alpha)
+                    } else if (alpha > 0) {
+                        assertTrue(
+                            "Layer $suffix clips the 33dp safe circle",
+                            (x + 0.5 - 216) * (x + 0.5 - 216) +
+                                (y + 0.5 - 216) * (y + 0.5 - 216) <= 132 * 132,
+                        )
+                        covered++
+                    }
+                }
+            }
+            if (suffix != "bg") assertTrue(covered > 0)
         }
     }
 

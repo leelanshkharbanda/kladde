@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.kladde.app.design.KladdeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -112,8 +113,9 @@ class RemindersPresentationTest {
             }
         }
 
-        compose.onNodeWithText("Inline notification reply").assertIsDisplayed()
-        compose.onNodeWithText("Queued captures waiting to save: 2").assertIsDisplayed()
+        compose.onNodeWithText("Add reminder").assertIsDisplayed()
+        compose.onNodeWithText("Inline notification reply").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Queued captures waiting to save: 2").performScrollTo().assertIsDisplayed()
         assertEquals(null, toggledTo)
     }
 }
