@@ -185,6 +185,7 @@ internal fun ComposerBar(
     voice: VoiceComposerControls? = null,
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
+    registerPristineCheck: (((() -> Boolean)?) -> Unit)? = null,
 ) {
     val state by controller.state.collectAsState()
     val voiceDraft = state.draftId
@@ -255,6 +256,20 @@ internal fun ComposerBar(
     val morphActive = collapseEligible && !collapsed
     val sheetOwnsIme = mode != null || unavailable != null || captureState != VoiceCaptureState.Idle
     val keepFocus = returnToEditor || expandForFocus || sheetOwnsIme
+    if (registerPristineCheck != null) {
+        val check by rememberUpdatedState<() -> Boolean>({
+            val latest = controller.state.value
+            val payload = latest.payload
+            editing && latest.editorEpoch == editorEpoch && payload != null &&
+                editor.composition == null && editor.snapshot() == ComposerText(payload.body, payload.selection) &&
+                !focused && !returnToEditor && !expandForFocus && unavailable == null && viewerIndex == null &&
+                (voice?.capture?.state?.value?.forDraft(latest.draftId) ?: VoiceCaptureState.Idle) == VoiceCaptureState.Idle
+        })
+        DisposableEffect(controller, editor, registerPristineCheck) {
+            registerPristineCheck { check() }
+            onDispose { registerPristineCheck(null) }
+        }
+    }
     val reduced = KladdeTheme.reducedMotion
     val ime = rememberComposerImeState(focused, sheetOwnsIme, keepFocus, reduced) { focus.clearFocus() }
     val latestFocused by rememberUpdatedState(focused)
