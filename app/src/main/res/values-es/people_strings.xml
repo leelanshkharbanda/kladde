@@ -48,4 +48,8 @@
     <string name="people_not_found">No se encontró a esta persona.</string>
     <string name="people_load_error">No se pudo cargar a esta persona.</string>
     <string name="people_mentions_heading">Personas mencionadas</string>
+    <string name="people_write_entry">Escribir entrada</string>
+    <string name="people_hide_activity_dates">Ocultar fechas de actividad</string>
+    <string name="people_show_activity_grid">Mostrar cuadrícula de actividad</string>
+    <string name="people_hide_activity_grid">Ocultar cuadrícula de actividad</string>
 </resources>

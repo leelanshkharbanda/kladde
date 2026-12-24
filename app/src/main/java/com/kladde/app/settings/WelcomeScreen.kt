@@ -1,13 +1,10 @@
 package com.kladde.app.settings
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +53,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.database.ProfileEntity
@@ -65,16 +63,14 @@ import com.kladde.app.design.avatarInitial
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingPanel
+import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeMark
 import com.kladde.app.design.KladdePrimaryButton
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
-import com.kladde.app.design.KladdeSprings
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.notebookDotGrid
-import com.kladde.app.design.pressScale
-import com.kladde.app.design.staggeredEntrance
 import com.kladde.app.profile.ProfileDayCount
 import com.kladde.app.profile.ProfileFrequencyGraph
 import com.kladde.app.profile.ProfileOverview
@@ -213,113 +209,132 @@ internal fun OwnerProfileScreen(
 ) {
     val colors = KladdeTheme.colors
     Column(
-        Modifier.fillMaxSize().background(colors.canvas).notebookDotGrid().safeDrawingPadding(),
+        Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxSize()) {
             SheetHeader(stringResource(R.string.guard_profile), onClose, trailing = {
+                FloatingIconButton(onSettings, stringResource(R.string.guard_settings)) {
+                    DesignGlyph(DesignIcon.Sliders)
+                }
                 onEditIdentity?.let { edit ->
                     FloatingIconButton(edit, stringResource(R.string.profile_edit_identity)) { DesignGlyph(DesignIcon.Edit) }
                 }
             })
             Column(
                 Modifier.fillMaxWidth().verticalScroll(scrollState)
-                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.staggeredEntrance(0)) {
-                    OwnerAvatar(owner.name, avatar)
-                }
-                Column(
-                    Modifier.staggeredEntrance(1),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SetupTitle(owner.name)
+                    OwnerAvatar(owner.name, avatar, size = 48.dp)
                     BasicText(
-                        stringResource(R.string.settings_about_local),
-                        style = KladdeTheme.typography.secondary.copy(
-                            color = colors.secondaryText,
-                            textAlign = TextAlign.Center,
-                        ),
+                        owner.name,
+                        Modifier.weight(1f).semantics { heading() },
+                        style = KladdeTheme.typography.hero.copy(color = colors.mainText),
                     )
+                }
+                BasicText(
+                    stringResource(R.string.settings_about_local),
+                    style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                )
+                Spacer(Modifier.height(4.dp))
+                BasicText(
+                    stringResource(R.string.profile_browse_journal),
+                    Modifier.semantics { heading() },
+                    style = KladdeTheme.typography.section.copy(color = colors.mainText),
+                )
+                FloatingPanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = 0.dp,
+                ) {
+                    Column {
+                        if (onPeople != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.people_title),
+                                subtitle = stringResource(R.string.people_profile_subtitle),
+                                icon = DesignIcon.Profile,
+                                onClick = onPeople,
+                            )
+                        }
+                        if (onTags != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.album_tags_library),
+                                subtitle = stringResource(R.string.album_tags_subtitle),
+                                icon = DesignIcon.Tag,
+                                onClick = onTags,
+                            )
+                        }
+                        ProfileLink(
+                            title = stringResource(R.string.social_bookmarks),
+                            subtitle = stringResource(R.string.social_bookmarks_profile_hint),
+                            icon = DesignIcon.Bookmark,
+                            onClick = onBookmarks,
+                        )
+                        if (onMap != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.maps_title_journal),
+                                subtitle = stringResource(R.string.maps_profile_subtitle),
+                                icon = DesignIcon.Grid,
+                                onClick = onMap,
+                            )
+                        }
+                        if (onStatistics != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.profile_statistics),
+                                subtitle = stringResource(R.string.profile_stats_description),
+                                icon = DesignIcon.List,
+                                onClick = onStatistics,
+                            )
+                        }
+                        if (onMemories != null) {
+                            ProfileLink(
+                                title = stringResource(R.string.memories_title),
+                                subtitle = stringResource(R.string.memories_profile_hint),
+                                icon = DesignIcon.Calendar,
+                                onClick = onMemories,
+                            )
+                        }
+                        KladdeHairline(Modifier.padding(horizontal = KladdeSpacing.screenGutter))
+                        ProfileLink(
+                            title = stringResource(R.string.guard_settings),
+                            subtitle = listOf(R.string.settings_appearance, R.string.settings_writing, R.string.guard_privacy)
+                                .map { stringResource(it) }.joinToString(" · "),
+                            icon = DesignIcon.Sliders,
+                            onClick = onSettings,
+                        )
+                    }
                 }
                 val overview = activity?.getOrNull()
-                if (overview != null) {
-                    ProfilePublishedActivity(overview)
-                } else if (activity?.isFailure == true) {
+                val showFrequency = onActivityDay != null && frequency.any { it.postCount > 0 }
+                if (activity != null || showFrequency) {
+                    KladdeHairline(Modifier.padding(top = 4.dp))
                     BasicText(
-                        stringResource(R.string.profile_activity_unavailable),
-                        style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                        stringResource(R.string.profile_journal_activity),
+                        Modifier.semantics { heading() },
+                        style = KladdeTheme.typography.section.copy(color = colors.mainText),
                     )
+                    if (overview != null) {
+                        ProfilePublishedActivity(overview)
+                    } else if (activity?.isFailure == true) {
+                        BasicText(
+                            stringResource(R.string.profile_activity_unavailable),
+                            style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                        )
+                    }
+                    if (showFrequency && onActivityDay != null) {
+                        BasicText(
+                            stringResource(R.string.profile_stats_frequency),
+                            style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
+                        )
+                        ProfileFrequencyGraph(frequency, onActivityDay)
+                    }
                 }
-                if (onActivityDay != null) ProfileFrequencyGraph(frequency, onActivityDay)
-                Spacer(Modifier.height(6.dp))
-                if (onPeople != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.people_title),
-                        subtitle = stringResource(R.string.people_profile_subtitle),
-                        icon = DesignIcon.Profile,
-                        index = 2,
-                        onClick = onPeople,
-                    )
-                }
-                val nextIndex = if (onPeople == null) 2 else 3
-                if (onTags != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.album_tags_library),
-                        subtitle = stringResource(R.string.album_tags_subtitle),
-                        icon = DesignIcon.Tag,
-                        index = nextIndex,
-                        onClick = onTags,
-                    )
-                }
-                ProfileActionCard(
-                    title = stringResource(R.string.social_bookmarks),
-                    subtitle = stringResource(R.string.social_bookmarks_profile_hint),
-                    icon = DesignIcon.Bookmark,
-                    index = nextIndex + if (onTags != null) 1 else 0,
-                    onClick = onBookmarks,
-                )
-                val mapIndex = nextIndex + if (onTags != null) 2 else 1
-                if (onMap != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.maps_title_journal),
-                        subtitle = stringResource(R.string.maps_profile_subtitle),
-                        icon = DesignIcon.Grid,
-                        index = mapIndex,
-                        onClick = onMap,
-                    )
-                }
-                val statisticsIndex = mapIndex + if (onMap != null) 1 else 0
-                if (onStatistics != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.profile_statistics),
-                        subtitle = stringResource(R.string.profile_stats_description),
-                        icon = DesignIcon.List,
-                        index = statisticsIndex,
-                        onClick = onStatistics,
-                    )
-                }
-                val memoriesIndex = statisticsIndex + if (onStatistics != null) 1 else 0
-                if (onMemories != null) {
-                    ProfileActionCard(
-                        title = stringResource(R.string.memories_title),
-                        subtitle = stringResource(R.string.memories_profile_hint),
-                        icon = DesignIcon.Calendar,
-                        index = memoriesIndex,
-                        onClick = onMemories,
-                    )
-                }
-                ProfileActionCard(
-                    title = stringResource(R.string.guard_settings),
-                    subtitle = listOf(R.string.settings_appearance, R.string.settings_writing, R.string.guard_privacy)
-                        .map { stringResource(it) }.joinToString(" · "),
-                    icon = DesignIcon.Sliders,
-                    index = memoriesIndex + if (onMemories != null) 1 else 0,
-                    onClick = onSettings,
-                )
             }
         }
     }
@@ -332,7 +347,7 @@ private fun ProfilePublishedActivity(overview: ProfileOverview) {
     val totals = overview.totals
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         BasicText(pluralStringResource(R.plurals.profile_activity_posts, totals.postCount, totals.postCount), style = style)
@@ -343,59 +358,32 @@ private fun ProfilePublishedActivity(overview: ProfileOverview) {
     if (totals.postCount == 0) {
         BasicText(
             stringResource(R.string.profile_activity_write_first),
-            style = style.copy(textAlign = TextAlign.Center),
+            style = style,
         )
     }
 }
 
 @Composable
-private fun ProfileActionCard(
+private fun ProfileLink(
     title: String,
     subtitle: String,
     icon: DesignIcon,
-    index: Int,
     onClick: () -> Unit,
 ) {
     val colors = KladdeTheme.colors
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val highlight by animateFloatAsState(
-        if (pressed && !KladdeTheme.reducedMotion) 1f else 0f,
-        KladdeSprings.snappy,
-        label = "ProfileCardPress",
-    )
-    val shape = RoundedCornerShape(22.dp)
-    FloatingPanel(
-        modifier = Modifier
-            .fillMaxWidth()
-            .staggeredEntrance(index)
-            .pressScale(source, tick = true)
-            .clip(shape)
-            .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
-        shape = shape,
-        elevation = 2.dp,
-        pressHighlight = highlight,
-        elevated = false,
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape)
-                    .background(colors.chipBackground)
-                    .border(1.dp, colors.controlOutline.copy(alpha = 0.65f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                DesignGlyph(icon, size = 18.dp, color = colors.mainText)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                BasicText(title, style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText))
-                BasicText(subtitle, style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText))
-            }
-            DesignGlyph(DesignIcon.Chevron, size = 15.dp, color = colors.secondaryText)
+        DesignGlyph(icon, size = 20.dp, color = colors.secondaryText)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            BasicText(title, style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText))
+            BasicText(subtitle, style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText))
         }
+        DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
     }
 }
 
@@ -432,11 +420,11 @@ private fun SetupCopy(text: String) {
 }
 
 @Composable
-private fun OwnerAvatar(name: String, image: ImageBitmap?) {
+private fun OwnerAvatar(name: String, image: ImageBitmap?, size: Dp = KladdeSpacing.heroAvatar) {
     val colors = KladdeTheme.colors
     Box(
         Modifier
-            .size(KladdeSpacing.heroAvatar + 12.dp)
+            .size(size + 12.dp)
             .clip(CircleShape)
             .background(colors.raisedPanel)
             .border(1.dp, colors.controlOutline.copy(alpha = 0.72f), CircleShape)
@@ -445,7 +433,7 @@ private fun OwnerAvatar(name: String, image: ImageBitmap?) {
     ) {
         Box(
             Modifier
-                .size(KladdeSpacing.heroAvatar)
+                .size(size)
                 .clip(CircleShape)
                 .background(if (image == null) Color(0xFFCCE6F7) else colors.chipBackground),
             contentAlignment = Alignment.Center,
@@ -453,7 +441,8 @@ private fun OwnerAvatar(name: String, image: ImageBitmap?) {
             if (image == null) {
                 val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
                 val initial = remember(name, locale) { avatarInitial(name, locale) }
-                BasicText(initial, style = KladdeTheme.typography.hero.copy(color = Color(0xFF153B51)))
+                val type = if (size < KladdeSpacing.heroAvatar) KladdeTheme.typography.rowTitle else KladdeTheme.typography.hero
+                BasicText(initial, style = type.copy(color = Color(0xFF153B51)))
             } else {
                 Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }

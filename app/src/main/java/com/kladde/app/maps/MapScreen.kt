@@ -23,9 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -69,6 +73,7 @@ import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeDottedRule
 import com.kladde.app.design.KladdeEmptyState
 import com.kladde.app.design.KladdeHairline
+import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
@@ -76,7 +81,6 @@ import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.placement.formatCoordinates
 import kotlin.math.floor
-import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import androidx.compose.runtime.rememberUpdatedState
@@ -114,6 +118,12 @@ internal class MapCameraStore {
     }
 }
 
+private sealed interface LocalPlacesLoad {
+    data object Loading : LocalPlacesLoad
+    data object Failed : LocalPlacesLoad
+    data class Ready(val points: List<MapPoint>) : LocalPlacesLoad
+}
+
 @Composable
 internal fun MapScreen(
     scope: MapScope,
@@ -128,13 +138,16 @@ internal fun MapScreen(
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
 ) {
-    val points by produceState<List<MapPoint>?>(initialValue = null, pointsFlow) {
-        try {
-            pointsFlow.collect { value = it }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            value = emptyList()
+    var readAttempt by remember(scope, pointsFlow) { mutableIntStateOf(0) }
+    val load by key(scope, pointsFlow, readAttempt) {
+        produceState<LocalPlacesLoad>(LocalPlacesLoad.Loading) {
+            try {
+                pointsFlow.collect { value = LocalPlacesLoad.Ready(it) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                value = LocalPlacesLoad.Failed
+            }
         }
     }
     val tileStatus by (tileSession?.status ?: flowOf(null)).collectAsState(initial = tileSession?.currentStatus())
@@ -143,7 +156,7 @@ internal fun MapScreen(
 
     MapScreenContent(
         scope = scope,
-        points = points,
+        points = (load as? LocalPlacesLoad.Ready)?.points,
         tilesEnabled = tilesEnabled,
         tileSession = tileSession,
         cacheGeneration = cacheGeneration,
@@ -155,6 +168,7 @@ internal fun MapScreen(
         visitCollectionActive = visitCollectionActive,
         onStopVisits = onStopVisits,
         onClearVisits = onClearVisits,
+        onRetryFailedRead = if (load == LocalPlacesLoad.Failed) ({ readAttempt++ }) else null,
     )
 }
 
@@ -173,6 +187,7 @@ internal fun MapScreenContent(
     visitCollectionActive: Boolean = false,
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
+    onRetryFailedRead: (() -> Unit)? = null,
 ) {
     val colors = KladdeTheme.colors
     val loadedPoints = points.orEmpty()
@@ -240,10 +255,10 @@ internal fun MapScreenContent(
             ) {
                 if (!tilesEnabled) {
                     MetadataPill(
-                        label = stringResource(R.string.maps_tiles_disabled_banner),
+                        label = stringResource(if (points == null) R.string.maps_tiles_off else R.string.maps_tiles_disabled_banner),
                         onClick = onOpenSources,
                     )
-                } else if (tileFailed) {
+                } else if (tileFailed && points != null) {
                     MetadataPill(
                         label = stringResource(R.string.maps_tiles_unavailable_banner),
                     )
@@ -266,6 +281,26 @@ internal fun MapScreenContent(
                         onClick = { confirmClearVisits = true },
                     )
                 }
+            }
+
+            if (onRetryFailedRead != null) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                        .padding(horizontal = KladdeSpacing.screenGutter, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BasicText(
+                        stringResource(R.string.maps_read_failed),
+                        Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
+                        style = KladdeTheme.typography.section.copy(color = colors.mainText),
+                    )
+                    BasicText(
+                        stringResource(R.string.maps_read_failed_detail),
+                        style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                    )
+                    KladdeSecondaryButton(stringResource(R.string.action_retry), onRetryFailedRead)
+                }
+                return@Column
             }
 
             if (points == null) {
@@ -309,7 +344,7 @@ internal fun MapScreenContent(
                         tilesEnabled = tilesEnabled,
                         tileSession = tileSession,
                         cacheGeneration = cacheGeneration,
-                        onCameraChange = ::updateCamera,
+                        onCameraGesture = { focus, pan, zoom -> updateCamera(camera.afterGesture(focus, pan, zoom)) },
                         onSelectCluster = { selectCluster(it.id) },
                         onTileLoaded = { tileFailed = false },
                         onTileFailure = { tileFailed = true },
@@ -422,6 +457,9 @@ private fun MapControlButton(
     }
 }
 
+private fun MapCamera.afterGesture(focus: Offset, pan: Offset, zoom: Float): MapCamera =
+    MapProjection.transform(this, focus.x, focus.y, pan.x, pan.y, zoom)
+
 @Composable
 internal fun MapCanvas(
     camera: MapCamera,
@@ -430,11 +468,10 @@ internal fun MapCanvas(
     tilesEnabled: Boolean,
     tileSession: MapTileSession?,
     cacheGeneration: Long,
-    onCameraChange: (MapCamera) -> Unit,
+    onCameraGesture: ((Offset, Offset, Float) -> Unit)? = null,
     onSelectCluster: (MapCluster) -> Unit,
     onTileLoaded: () -> Unit = {},
     onTileFailure: () -> Unit = {},
-    interactive: Boolean = true,
     showCenterCrosshair: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -442,26 +479,20 @@ internal fun MapCanvas(
     val gridColor = colors.hairline
     val loadedTiles = remember(tileSession, tilesEnabled, cacheGeneration) { mutableStateMapOf<TileKey, ImageBitmap>() }
 
-    val latestCamera by rememberUpdatedState(camera)
-    val latestOnCameraChange by rememberUpdatedState(onCameraChange)
+    val latestOnCameraGesture by rememberUpdatedState(onCameraGesture)
     val latestOnTileLoaded by rememberUpdatedState(onTileLoaded)
     val latestOnTileFailure by rememberUpdatedState(onTileFailure)
     BoxWithConstraints(
         modifier = modifier
             .background(if (colors.isDark) Color(0xFF191A20) else Color(0xFFEFEDE6))
             .then(
-                if (interactive) {
+                if (onCameraGesture != null) {
                     Modifier.pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            val active = latestCamera
-                            var updated = active
-                            if (pan != Offset.Zero) {
-                                updated = MapProjection.pan(updated, pan.x, pan.y)
+                        detectTransformGestures { centroid, pan, zoom, _ ->
+                            if (pan != Offset.Zero || zoom != 1f) {
+                                val focus = centroid - Offset(size.width / 2f, size.height / 2f)
+                                latestOnCameraGesture?.invoke(focus, pan, zoom)
                             }
-                            if (zoom != 1f && zoom > 0f) {
-                                updated = MapProjection.zoomBy(updated, log2(zoom.toDouble()).toFloat())
-                            }
-                            if (updated != active) latestOnCameraChange(updated)
                         }
                     }
                 } else Modifier,
@@ -582,7 +613,7 @@ internal fun MapCanvas(
                             )
                         }
                         .size(KladdeSpacing.minTouchTarget)
-                        .clickable(enabled = interactive, role = Role.Button) { onSelectCluster(cluster) }
+                        .clickable(enabled = onCameraGesture != null, role = Role.Button) { onSelectCluster(cluster) }
                         .semantics { contentDescription = markerDescription },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -816,9 +847,7 @@ internal fun EntryPlaceMapHeader(
                 tilesEnabled = true,
                 tileSession = tileSession,
                 cacheGeneration = cacheGeneration,
-                onCameraChange = {},
                 onSelectCluster = { onOpenFullMap?.invoke() },
-                interactive = false,
                 modifier = Modifier.fillMaxSize(),
             )
             Surface(
@@ -883,9 +912,7 @@ internal fun DayMapHeader(
             tilesEnabled = true,
             tileSession = tileSession,
             cacheGeneration = cacheGeneration,
-            onCameraChange = {},
             onSelectCluster = { onOpenFullMap() },
-            interactive = false,
             modifier = Modifier.fillMaxSize(),
         )
         Box(
@@ -966,7 +993,7 @@ internal fun PlaceMapPickerDialog(
                         tilesEnabled = tilesEnabled,
                         tileSession = tileSession,
                         cacheGeneration = cacheGeneration,
-                        onCameraChange = { camera = it },
+                        onCameraGesture = { focus, pan, zoom -> camera = camera.afterGesture(focus, pan, zoom) },
                         onSelectCluster = {},
                         showCenterCrosshair = true,
                         modifier = Modifier.fillMaxSize(),

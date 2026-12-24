@@ -42,6 +42,8 @@ internal fun SearchResultList(
     request: SearchRequest,
     rows: List<SearchMatch>,
     actions: SearchActions,
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit,
 ) {
     val list = remember(state, request) {
         val position = state.position(request)
@@ -56,7 +58,10 @@ internal fun SearchResultList(
     }
     LaunchedEffect(repository, list, rows) {
         snapshotFlow {
-            list.layoutInfo.visibleItemsInfo.mapNotNull { rows.getOrNull(it.index) }.take(32)
+            list.layoutInfo.visibleItemsInfo.mapNotNull { item ->
+                // The stable controls item occupies index zero; only real entry keys may request excerpts.
+                rows.getOrNull(item.index - 1)?.takeIf { it.entryId == item.key }
+            }.take(32)
         }.collectLatest { visible ->
             val ids = visible.mapTo(mutableSetOf(), SearchMatch::entryId)
             excerpts = excerpts.filterKeys { it in ids }
@@ -66,7 +71,8 @@ internal fun SearchResultList(
 
     val locale = LocalConfiguration.current.locales[0]
     val dateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
-    LazyColumn(state = list, modifier = Modifier.fillMaxWidth()) {
+    LazyColumn(state = list, modifier = modifier.fillMaxWidth()) {
+        item("search-controls") { Column { header() } }
         items(rows, key = SearchMatch::entryId, contentType = { "search-result" }) { row ->
             SearchResultRow(row, excerpts[row.entryId].orEmpty(), dateFormatter, actions)
         }
@@ -92,7 +98,7 @@ private fun SearchResultRow(
                 .padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Text(date, style = type.chip, color = colors.accent)
+            Text(date, style = type.chip, color = colors.secondaryText)
             if (body != null) SearchExcerptText(body, minLines = 2)
             else if (sources.isEmpty()) Text(
                 stringResource(R.string.search_entry_hint), style = type.body, color = colors.secondaryText, minLines = 2,

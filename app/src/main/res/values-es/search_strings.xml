@@ -8,8 +8,6 @@
     <string name="search_clear_filters">Borrar filtros</string>
     <string name="search_filter_explanation">Elige cualquier valor de un grupo. Todos los grupos activos deben coincidir.</string>
     <string name="search_dates">Fechas</string>
-    <string name="search_from_date">Desde (AAAA-MM-DD)</string>
-    <string name="search_through_date">Hasta (AAAA-MM-DD)</string>
     <string name="search_date_error">Introduce fechas válidas y pon primero la más antigua.</string>
     <string name="search_dates_span">%1$s a %2$s</string>
     <string name="search_from_applied">Desde %1$s</string>
@@ -28,7 +26,7 @@
     <string name="search_bookmarks">Solo entradas guardadas</string>
     <string name="search_remove_filter">Quitar filtro: %1$s</string>
     <string name="search_no_entries">Todavía no hay entradas</string>
-    <string name="search_no_matches">Sin coincidencias</string>
+    <string name="search_no_matches">No hay entradas del diario que coincidan</string>
     <string name="search_loading">Buscando en tu diario…</string>
     <string name="search_failed">La búsqueda no está disponible. Inténtalo de nuevo.</string>
     <string name="search_type_words">Introduce una letra o un número para buscar.</string>
@@ -42,4 +40,9 @@
     <string name="search_transcript_match">Abrir grabación coincidente</string>
     <string name="search_recording_removed">La grabación encontrada ya no está adjunta a esta entrada.</string>
     <string name="search_recording_unavailable">La grabación %1$d coincide. La reproducción aún no está disponible.</string>
+    <string name="search_directory_matches">Personas y etiquetas</string>
+    <plurals name="search_journal_entry_count">
+        <item quantity="one">%d entrada del diario</item>
+        <item quantity="other">%d entradas del diario</item>
+    </plurals>
 </resources>

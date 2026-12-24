@@ -117,6 +117,17 @@ class EntriesRepository(
         true
     }
 
+    internal suspend fun discardUnusedPhotoDraft(id: DraftId): Boolean = database.withTransaction {
+        val row = drafts.getById(id.value) ?: return@withTransaction false
+        if (row.validSlot() != DraftSlot.New || row.revision != 0 || drafts.getDraftMedia(row.id).isNotEmpty()) {
+            return@withTransaction false
+        }
+        val payload = decode(row)
+        if (payload != DraftPayload(payload.moment)) return@withTransaction false
+        drafts.deleteById(row.id)
+        true
+    }
+
     suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>): JournalDraft? = database.withTransaction {
         val row = drafts.getById(stamp.id.value) ?: return@withTransaction null
         if (stamp != currentStamp(row) || row.validSlot() == null) return@withTransaction null

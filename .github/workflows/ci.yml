@@ -34,33 +34,35 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Resolve Android SDK path
-        id: android-sdk
+      - name: Ensure Android 37 SDK and build tools
         run: |
           if [ -z "${ANDROID_HOME:-}" ]; then
             echo "ANDROID_HOME is not set" >&2
             exit 1
           fi
-          echo "home=$ANDROID_HOME" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Android 37 SDK and build tools
-        id: cache-android-sdk
-        uses: actions/cache@v5
-        with:
-          path: |
-            ${{ steps.android-sdk.outputs.home }}/platforms/android-37.0
-            ${{ steps.android-sdk.outputs.home }}/build-tools/37.0.0
-          key: android-sdk-${{ runner.os }}-${{ hashFiles('tools/build.py') }}
-
-      - name: Install Android 37 SDK and build tools
-        if: steps.cache-android-sdk.outputs.cache-hit != 'true'
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
+          if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ] || [ ! -f "$ANDROID_HOME/build-tools/37.0.0/aapt2" ] || [ ! -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          else
+            echo "Android 37 SDK and build tools 37.0.0 already present under $ANDROID_HOME."
+          fi
 
       - name: Run Python test suites
         run: python3 -B tools/run_python_tests.py
 
-      - name: Run lint, unit tests, and assemble debug and release APKs
-        run: python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+      - name: Run lint and unit tests, then assemble app and test APKs
+        run: python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 
       - name: Check the packaged APK manifests
         run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+
+      - name: Check the release APK transfer policy
+        run: |
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          python3 tools/check_apk_transfer_policy.py "$ANDROID_HOME/build-tools/37.0.0/aapt2" "$APK" "$SHA"
+
+      - name: Verify packaged APK native libraries and alignment
+        run: |
+          ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
+          python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/release/app-release-unsigned.apk

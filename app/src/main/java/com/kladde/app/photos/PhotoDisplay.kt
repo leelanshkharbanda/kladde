@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -35,15 +36,17 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -63,6 +66,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -110,10 +114,20 @@ internal data class PhotoZoomState(
     val canZoomIn: Boolean get() = scale < MAX_ZOOM - 0.001f
     val canZoomOut: Boolean get() = isZoomed
 
-    fun toggleDoubleTap(): PhotoZoomState =
-        if (isZoomed) PhotoZoomState() else PhotoZoomState(scale = DOUBLE_TAP_ZOOM)
+    fun toggleDoubleTap(
+        focal: Offset = Offset.Zero,
+        viewport: Size = Size.Zero,
+        photo: Size = viewport,
+    ): PhotoZoomState = if (isZoomed) PhotoZoomState() else transform(
+        DOUBLE_TAP_ZOOM / scale, 0f, 0f, viewport.width, viewport.height, focal, photo,
+    )
 
-    fun zoomIn(viewportWidth: Float = 0f, viewportHeight: Float = 0f, step: Float = ZOOM_STEP): PhotoZoomState {
+    fun zoomIn(
+        viewportWidth: Float = 0f,
+        viewportHeight: Float = 0f,
+        step: Float = ZOOM_STEP,
+        photo: Size = Size(viewportWidth, viewportHeight),
+    ): PhotoZoomState {
         val targetScale = (scale + step).coerceIn(MIN_ZOOM, MAX_ZOOM)
         return transform(
             zoomChange = targetScale / scale,
@@ -121,10 +135,16 @@ internal data class PhotoZoomState(
             panY = 0f,
             viewportWidth = viewportWidth,
             viewportHeight = viewportHeight,
+            photo = photo,
         )
     }
 
-    fun zoomOut(viewportWidth: Float = 0f, viewportHeight: Float = 0f, step: Float = ZOOM_STEP): PhotoZoomState {
+    fun zoomOut(
+        viewportWidth: Float = 0f,
+        viewportHeight: Float = 0f,
+        step: Float = ZOOM_STEP,
+        photo: Size = Size(viewportWidth, viewportHeight),
+    ): PhotoZoomState {
         val targetScale = (scale - step).coerceIn(MIN_ZOOM, MAX_ZOOM)
         return transform(
             zoomChange = targetScale / scale,
@@ -132,29 +152,54 @@ internal data class PhotoZoomState(
             panY = 0f,
             viewportWidth = viewportWidth,
             viewportHeight = viewportHeight,
+            photo = photo,
         )
     }
 
     fun reset(): PhotoZoomState = PhotoZoomState()
 
-    fun panBy(deltaX: Float, deltaY: Float, viewportWidth: Float, viewportHeight: Float): PhotoZoomState =
+    fun panBy(
+        deltaX: Float,
+        deltaY: Float,
+        viewportWidth: Float,
+        viewportHeight: Float,
+        photo: Size = Size(viewportWidth, viewportHeight),
+    ): PhotoZoomState =
         transform(
             zoomChange = 1f,
             panX = deltaX,
             panY = deltaY,
             viewportWidth = viewportWidth,
             viewportHeight = viewportHeight,
+            photo = photo,
         )
 
-    fun transform(zoomChange: Float, panX: Float, panY: Float, viewportWidth: Float, viewportHeight: Float): PhotoZoomState {
+    fun transform(
+        zoomChange: Float,
+        panX: Float,
+        panY: Float,
+        viewportWidth: Float,
+        viewportHeight: Float,
+        focal: Offset = Offset(viewportWidth / 2f, viewportHeight / 2f),
+        photo: Size = Size(viewportWidth, viewportHeight),
+    ): PhotoZoomState {
         val nextScale = (scale * zoomChange).coerceIn(MIN_ZOOM, MAX_ZOOM)
         if (nextScale <= BASE_ZOOM_EPSILON) return PhotoZoomState()
-        val maxOffsetX = (viewportWidth * (nextScale - 1f)) / 2f
-        val maxOffsetY = (viewportHeight * (nextScale - 1f)) / 2f
+        if (viewportWidth <= 0f || viewportHeight <= 0f || photo.width <= 0f || photo.height <= 0f) {
+            return PhotoZoomState(scale = nextScale)
+        }
+
+        val fit = ContentScale.Fit.computeScaleFactor(photo, Size(viewportWidth, viewportHeight))
+        val maxOffsetX = ((photo.width * fit.scaleX * nextScale - viewportWidth) / 2f).coerceAtLeast(0f)
+        val maxOffsetY = ((photo.height * fit.scaleY * nextScale - viewportHeight) / 2f).coerceAtLeast(0f)
+        val ratio = nextScale / scale
+        val relativeFocal = focal - Offset(viewportWidth / 2f, viewportHeight / 2f)
+        // Retain the image point under the previous centroid, then move it by the fingers' pan.
+        val translated = relativeFocal + (Offset(offsetX, offsetY) - relativeFocal) * ratio + Offset(panX, panY)
         return PhotoZoomState(
             scale = nextScale,
-            offsetX = (offsetX + panX).coerceIn(-maxOffsetX, maxOffsetX),
-            offsetY = (offsetY + panY).coerceIn(-maxOffsetY, maxOffsetY),
+            offsetX = translated.x.coerceIn(-maxOffsetX, maxOffsetX),
+            offsetY = translated.y.coerceIn(-maxOffsetY, maxOffsetY),
         )
     }
 }
@@ -324,6 +369,7 @@ internal fun PhotoViewerSurface(
     val focusRequester = remember { FocusRequester() }
     var currentZoom by remember { mutableStateOf(PhotoZoomState()) }
     var activeViewport by remember { mutableStateOf(IntSize.Zero) }
+    var activePhotoSize by remember { mutableStateOf<Size?>(null) }
 
     fun goToPage(target: Int) {
         val clamped = target.coerceIn(0, count - 1)
@@ -340,13 +386,22 @@ internal fun PhotoViewerSurface(
 
     fun panStepX(): Float = (activeViewport.width * PAN_STEP_FRACTION).coerceAtLeast(MIN_PAN_STEP_PX)
     fun panStepY(): Float = (activeViewport.height * PAN_STEP_FRACTION).coerceAtLeast(MIN_PAN_STEP_PX)
+    fun resolvedPhotoSize(): Size = activePhotoSize ?: activeViewport.toPhotoViewport()
 
     fun zoomIn() {
-        currentZoom = currentZoom.zoomIn(activeViewport.width.toFloat(), activeViewport.height.toFloat())
+        currentZoom = currentZoom.zoomIn(
+            viewportWidth = activeViewport.width.toFloat(),
+            viewportHeight = activeViewport.height.toFloat(),
+            photo = resolvedPhotoSize(),
+        )
     }
 
     fun zoomOut() {
-        currentZoom = currentZoom.zoomOut(activeViewport.width.toFloat(), activeViewport.height.toFloat())
+        currentZoom = currentZoom.zoomOut(
+            viewportWidth = activeViewport.width.toFloat(),
+            viewportHeight = activeViewport.height.toFloat(),
+            photo = resolvedPhotoSize(),
+        )
     }
 
     fun resetZoom() {
@@ -354,7 +409,13 @@ internal fun PhotoViewerSurface(
     }
 
     fun pan(deltaX: Float, deltaY: Float) {
-        currentZoom = currentZoom.panBy(deltaX, deltaY, activeViewport.width.toFloat(), activeViewport.height.toFloat())
+        currentZoom = currentZoom.panBy(
+            deltaX = deltaX,
+            deltaY = deltaY,
+            viewportWidth = activeViewport.width.toFloat(),
+            viewportHeight = activeViewport.height.toFloat(),
+            photo = resolvedPhotoSize(),
+        )
     }
 
     LaunchedEffect(pagerState.currentPage) {
@@ -453,7 +514,12 @@ internal fun PhotoViewerSurface(
                     label = stringResource(R.string.photo_viewer_item_label, page + 1, count),
                     zoom = if (isCurrentPage) currentZoom else PhotoZoomState(),
                     isCurrentPage = isCurrentPage,
-                    onViewportChange = { if (isCurrentPage) activeViewport = it },
+                    onViewportChange = { viewportSize, photoSize ->
+                        if (isCurrentPage) {
+                            activeViewport = viewportSize
+                            activePhotoSize = photoSize
+                        }
+                    },
                     onZoomChange = { if (isCurrentPage) currentZoom = it },
                 )
             }
@@ -478,7 +544,7 @@ internal fun PhotoViewerSurface(
                     color = Color.White,
                     modifier = Modifier.semantics {
                         liveRegion = LiveRegionMode.Polite
-                        contentDescription = positionAnnouncement
+                        stateDescription = positionAnnouncement
                     },
                 )
             }
@@ -598,16 +664,23 @@ private fun ZoomablePhoto(
     label: String,
     zoom: PhotoZoomState,
     isCurrentPage: Boolean,
-    onViewportChange: (IntSize) -> Unit,
+    onViewportChange: (IntSize, Size?) -> Unit,
     onZoomChange: (PhotoZoomState) -> Unit,
 ) {
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val latestZoom = remember { mutableStateOf(zoom) }
     latestZoom.value = zoom
+    val latestOnZoomChange by rememberUpdatedState(onZoomChange)
+    val photoSize = (photo as? LoadedPhoto.Ready)?.bitmap?.let { Size(it.width.toFloat(), it.height.toFloat()) }
 
-    LaunchedEffect(isCurrentPage, viewport) {
+    fun updateZoom(next: PhotoZoomState) {
+        latestZoom.value = next
+        latestOnZoomChange(next)
+    }
+
+    LaunchedEffect(isCurrentPage, viewport, photoSize) {
         if (isCurrentPage && viewport != IntSize.Zero) {
-            onViewportChange(viewport)
+            onViewportChange(viewport, photoSize)
         }
     }
 
@@ -616,32 +689,36 @@ private fun ZoomablePhoto(
             .fillMaxSize()
             .onSizeChanged {
                 viewport = it
-                if (isCurrentPage) onViewportChange(it)
+                if (isCurrentPage) onViewportChange(it, photoSize)
             }
-            .pointerInput(pageKey) {
-                detectTapGestures(onDoubleTap = {
-                    onZoomChange(latestZoom.value.toggleDoubleTap())
+            .pointerInput(pageKey, photoSize) {
+                val size = photoSize ?: return@pointerInput
+                detectTapGestures(onDoubleTap = { point ->
+                    updateZoom(latestZoom.value.toggleDoubleTap(point, viewport.toPhotoViewport(), size))
                 })
             }
-            .pointerInput(pageKey) {
+            .pointerInput(pageKey, photoSize) {
+                val size = photoSize ?: return@pointerInput
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     do {
                         val event = awaitPointerEvent()
-                        val zoomChange = event.calculateZoom()
-                        val pan = event.calculatePan()
                         val active = latestZoom.value
                         val multiTouch = event.changes.count { it.pressed } >= 2
                         if (multiTouch || active.isZoomed) {
-                            val next = active.transform(
-                                zoomChange = zoomChange,
-                                panX = pan.x,
-                                panY = pan.y,
-                                viewportWidth = viewport.width.toFloat(),
-                                viewportHeight = viewport.height.toFloat(),
-                            )
-                            if (next != active) {
-                                onZoomChange(next)
+                            val focal = event.calculateCentroid(useCurrent = false)
+                            if (focal != Offset.Unspecified) {
+                                val pan = event.calculatePan()
+                                val next = active.transform(
+                                    zoomChange = event.calculateZoom(),
+                                    panX = pan.x,
+                                    panY = pan.y,
+                                    viewportWidth = viewport.width.toFloat(),
+                                    viewportHeight = viewport.height.toFloat(),
+                                    focal = focal,
+                                    photo = size,
+                                )
+                                if (next != active) updateZoom(next)
                                 event.changes.forEach { change ->
                                     if (change.positionChanged()) change.consume()
                                 }
@@ -676,3 +753,5 @@ private fun ZoomablePhoto(
         }
     }
 }
+
+private fun IntSize.toPhotoViewport() = Size(width.toFloat(), height.toFloat())

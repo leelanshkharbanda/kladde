@@ -8,8 +8,6 @@
     <string name="search_clear_filters">Filter zurücksetzen</string>
     <string name="search_filter_explanation">Werte innerhalb einer Gruppe sind Alternativen. Alle aktiven Gruppen müssen passen.</string>
     <string name="search_dates">Datum</string>
-    <string name="search_from_date">Von (JJJJ-MM-TT)</string>
-    <string name="search_through_date">Bis (JJJJ-MM-TT)</string>
     <string name="search_date_error">Gib gültige Daten in zeitlicher Reihenfolge ein.</string>
     <string name="search_dates_span">%1$s bis %2$s</string>
     <string name="search_from_applied">Ab %1$s</string>
@@ -28,7 +26,7 @@
     <string name="search_bookmarks">Nur Einträge mit Lesezeichen</string>
     <string name="search_remove_filter">Filter entfernen: %1$s</string>
     <string name="search_no_entries">Noch keine Einträge</string>
-    <string name="search_no_matches">Keine Treffer</string>
+    <string name="search_no_matches">Keine passenden Tagebucheinträge</string>
     <string name="search_loading">Tagebuch wird durchsucht…</string>
     <string name="search_failed">Die Suche ist nicht verfügbar. Versuche es erneut.</string>
     <string name="search_type_words">Gib einen Buchstaben oder eine Zahl ein.</string>
@@ -42,4 +40,9 @@
     <string name="search_transcript_match">Passende Aufnahme öffnen</string>
     <string name="search_recording_removed">Die gefundene Aufnahme ist nicht mehr an diesen Eintrag angehängt.</string>
     <string name="search_recording_unavailable">Aufnahme %1$d passt zur Suche. Die Wiedergabe ist noch nicht verfügbar.</string>
+    <string name="search_directory_matches">Personen und Tags</string>
+    <plurals name="search_journal_entry_count">
+        <item quantity="one">%d Tagebucheintrag</item>
+        <item quantity="other">%d Tagebucheinträge</item>
+    </plurals>
 </resources>

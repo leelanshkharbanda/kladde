@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kladde.app.R
 import com.kladde.app.audio.VaultVoiceNotes
+import com.kladde.app.audio.VoiceComposerControls
 import com.kladde.app.cloudspeech.CloudSpeechController
 import com.kladde.app.composer.ComposerBar
 import com.kladde.app.composer.ComposerController
@@ -50,6 +51,7 @@ import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.feed.rememberFeedClock
+import com.kladde.app.maps.MapTileSession
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.mentions.MentionPerson
 import com.kladde.app.placement.CurrentLocationResult
@@ -75,10 +77,11 @@ internal fun EntryEditScreen(
     openCamera: ((DraftId) -> Boolean)? = null,
     media: MediaRepository? = null,
     voiceNotes: VaultVoiceNotes? = null,
+    voice: VoiceComposerControls? = null,
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
     onRequestCurrentLocation: (suspend () -> CurrentLocationResult)? = null,
-    onSelectOnMap: (() -> Unit)? = null,
+    mapTiles: MapTileSession? = null,
     onRememberLocationChange: ((Boolean) -> Unit)? = null,
     tagging: TaggingRepository? = null,
     people: List<MentionPerson> = emptyList(),
@@ -174,10 +177,10 @@ internal fun EntryEditScreen(
                 ComposerBar(
                     controller, preferences, collapse = false, availableHeight = availableHeight,
                     openLibrary = openLibrary, openCamera = openCamera, media = media, editing = true, voiceNotes = voiceNotes,
-                    cloudSpeech = cloudSpeech,
+                    voice = voice, cloudSpeech = cloudSpeech,
                     onOpenSourceSettings = onOpenSourceSettings,
                     onRequestCurrentLocation = onRequestCurrentLocation,
-                    onSelectOnMap = onSelectOnMap,
+                    mapTiles = mapTiles,
                     onRememberLocationChange = onRememberLocationChange,
                     tagging = tagging,
                     people = people, loadAvatar = loadAvatar,

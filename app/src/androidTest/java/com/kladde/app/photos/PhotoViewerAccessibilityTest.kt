@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -56,26 +56,26 @@ class PhotoViewerAccessibilityTest {
 
         compose.onNode(liveRegionMatcher)
             .assertIsDisplayed()
-            .assertContentDescriptionEquals(context.getString(R.string.photo_viewer_item_label, 1, 3))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.photo_viewer_item_label, 1, 3)))
         compose.onNodeWithContentDescription(previous).assertIsDisplayed().assertIsNotEnabled()
         compose.onNodeWithContentDescription(next).assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Action 0").assertIsDisplayed()
 
         compose.onNodeWithContentDescription(next).performClick()
         compose.onNode(liveRegionMatcher)
-            .assertContentDescriptionEquals(context.getString(R.string.photo_viewer_item_label, 2, 3))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.photo_viewer_item_label, 2, 3)))
         compose.onNodeWithContentDescription(previous).assertIsEnabled()
         compose.onNodeWithContentDescription(next).assertIsEnabled()
 
         compose.onNodeWithContentDescription(next).performClick()
         compose.onNode(liveRegionMatcher)
-            .assertContentDescriptionEquals(context.getString(R.string.photo_viewer_item_label, 3, 3))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.photo_viewer_item_label, 3, 3)))
         compose.onNodeWithContentDescription(previous).assertIsEnabled()
         compose.onNodeWithContentDescription(next).assertIsNotEnabled()
 
         compose.onNodeWithContentDescription(previous).performClick()
         compose.onNode(liveRegionMatcher)
-            .assertContentDescriptionEquals(context.getString(R.string.photo_viewer_item_label, 2, 3))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.photo_viewer_item_label, 2, 3)))
     }
 
     @Test
@@ -159,11 +159,11 @@ class PhotoViewerAccessibilityTest {
         // Unzoomed arrow keys switch pages
         compose.onNode(isFocused()).performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNode(liveRegionMatcher)
-            .assertContentDescriptionEquals(context.getString(R.string.photo_viewer_item_label, 2, 3))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.photo_viewer_item_label, 2, 3)))
 
         compose.onNode(isFocused()).performKeyInput { pressKey(Key.DirectionLeft) }
         compose.onNode(liveRegionMatcher)
-            .assertContentDescriptionEquals(context.getString(R.string.photo_viewer_item_label, 1, 3))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.photo_viewer_item_label, 1, 3)))
 
         // Equals/Plus zooms in and shows pan controls; arrow keys pan instead of switching pages
         compose.onNode(isFocused()).performKeyInput { pressKey(Key.Equals) }
@@ -174,7 +174,7 @@ class PhotoViewerAccessibilityTest {
             pressKey(Key.DirectionDown)
         }
         compose.onNode(liveRegionMatcher)
-            .assertContentDescriptionEquals(context.getString(R.string.photo_viewer_item_label, 1, 3))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, context.getString(R.string.photo_viewer_item_label, 1, 3)))
 
         // Minus zooms back out; Zero resets zoom
         compose.onNode(isFocused()).performKeyInput { pressKey(Key.Plus) }
