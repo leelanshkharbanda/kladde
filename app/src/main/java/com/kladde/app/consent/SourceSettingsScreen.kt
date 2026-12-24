@@ -40,6 +40,7 @@ import com.kladde.app.R
 import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
+import com.kladde.app.design.KladdeText
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.design.SheetHeader
@@ -168,15 +169,28 @@ internal fun SourceSettingsScreen(
     if (confirmClearVisits) {
         AlertDialog(
             onDismissRequest = { confirmClearVisits = false },
-            title = { BasicText(stringResource(R.string.visit_history_clear_title)) },
+            title = {
+                KladdeText(
+                    stringResource(R.string.visit_history_clear_title),
+                    style = KladdeTheme.typography.section,
+                )
+            },
             text = { SourceText(R.string.visit_history_clear_detail) },
             confirmButton = {
                 TextButton(onClick = { confirmClearVisits = false; onClearVisits?.invoke() }) {
-                    BasicText(stringResource(R.string.visit_history_clear))
+                    KladdeText(
+                        stringResource(R.string.visit_history_clear),
+                        style = KladdeTheme.typography.rowTitle,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearVisits = false }) { BasicText(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { confirmClearVisits = false }) {
+                    KladdeText(
+                        stringResource(android.R.string.cancel),
+                        style = KladdeTheme.typography.rowTitle,
+                    )
+                }
             },
         )
     }

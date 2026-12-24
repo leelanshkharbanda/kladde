@@ -2,6 +2,7 @@ package com.kladde.app.design
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,6 +11,9 @@ import kotlin.math.min
 import kotlin.math.pow
 
 class DesignContractTest {
+    private val projectRoot: File
+        get() = File(System.getProperty("kladde.projectRoot") ?: "..").canonicalFile
+
     private fun relativeLuminance(color: Color): Double {
         fun channel(c: Float): Double =
             if (c <= 0.03928f) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
@@ -38,6 +42,124 @@ class DesignContractTest {
             assertTrue("$mode events pill contrast < 4.5", contrastRatio(palette.pillEventsFg, palette.pillEventsBg) >= 4.5)
             assertTrue("$mode workout pill contrast < 4.5", contrastRatio(palette.pillWorkoutFg, palette.pillWorkoutBg) >= 4.5)
         }
+    }
+
+    @Test
+    fun dialogSheetAndSurfaceTokenPairsMeetWcagSc143() {
+        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
+            val mode = if (palette.isDark) "dark" else "light"
+            val surfaces = listOf(
+                "canvas" to palette.canvas,
+                "raisedPanel" to palette.raisedPanel,
+                "chipBackground" to palette.chipBackground,
+                "wash" to palette.wash,
+            )
+            // WCAG 2.2 SC 1.4.3 Technique G18: >= 4.5:1 for normal text.
+            for ((surfaceName, surfaceColor) in surfaces) {
+                assertTrue(
+                    "$mode mainText on $surfaceName contrast < 4.5",
+                    contrastRatio(palette.mainText, surfaceColor) >= 4.5,
+                )
+                assertTrue(
+                    "$mode secondaryText on $surfaceName contrast < 4.5",
+                    contrastRatio(palette.secondaryText, surfaceColor) >= 4.5,
+                )
+                assertTrue(
+                    "$mode accentInk on $surfaceName contrast < 4.5",
+                    contrastRatio(palette.accentInk, surfaceColor) >= 4.5,
+                )
+                assertTrue(
+                    "$mode destructiveInk on $surfaceName contrast < 4.5",
+                    contrastRatio(palette.destructiveInk, surfaceColor) >= 4.5,
+                )
+            }
+            // AlertDialog (surfaceContainerHigh = chipBackground) TextButton tint uses primary (accent).
+            assertTrue(
+                "$mode accent on chipBackground (AlertDialog TextButton) contrast < 4.5",
+                contrastRatio(palette.accent, palette.chipBackground) >= 4.5,
+            )
+            assertTrue(
+                "$mode accent on raisedPanel contrast < 4.5",
+                contrastRatio(palette.accent, palette.raisedPanel) >= 4.5,
+            )
+            // Primary button foreground (canvas) on filled button backgrounds.
+            assertTrue(
+                "$mode canvas on accent contrast < 4.5",
+                contrastRatio(palette.canvas, palette.accent) >= 4.5,
+            )
+            assertTrue(
+                "$mode canvas on destructive contrast < 4.5",
+                contrastRatio(palette.canvas, palette.destructive) >= 4.5,
+            )
+            // WCAG 2.2 SC 1.4.3 Technique G145: >= 3.0:1 for large-scale text.
+            assertTrue(
+                "$mode tertiaryText on canvas contrast < 3.0",
+                contrastRatio(palette.tertiaryText, palette.canvas) >= 3.0,
+            )
+            assertTrue(
+                "$mode tertiaryText on raisedPanel contrast < 3.0",
+                contrastRatio(palette.tertiaryText, palette.raisedPanel) >= 3.0,
+            )
+        }
+    }
+
+    @Test
+    fun kladdeThemeProvidesThemeAwareLocalContentColor() {
+        val themeSource = File(projectRoot, "app/src/main/java/com/kladde/app/design/KladdeTheme.kt").readText()
+        assertTrue(
+            "KladdeTheme must provide LocalContentColor provides kladdeColors.mainText inside MaterialTheme",
+            themeSource.contains("LocalContentColor provides kladdeColors.mainText"),
+        )
+    }
+
+    @Test
+    fun restoreScreensUseKladdeScreenSurface() {
+        val restorePreview = File(projectRoot, "app/src/main/java/com/kladde/app/importer/RestorePreviewScreen.kt").readText()
+        val restoreConfirm = File(projectRoot, "app/src/main/java/com/kladde/app/restore/RestoreReplacementConfirmation.kt").readText()
+        assertTrue("RestorePreviewScreen must use KladdeScreenSurface", restorePreview.contains("KladdeScreenSurface"))
+        assertTrue("RestoreReplacementConfirmation must use KladdeScreenSurface", restoreConfirm.contains("KladdeScreenSurface"))
+    }
+
+    @Test
+    fun basicTextCallsInMainSourcesSpecifyExplicitForegroundColor() {
+        val mainSrc = File(projectRoot, "app/src/main/java")
+        val violations = mutableListOf<String>()
+        for (file in mainSrc.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }) {
+            val relativePath = file.relativeTo(mainSrc).path.replace('\\', '/')
+            val source = file.readText()
+            for (line in findUncoloredBasicTextCalls(source, relativePath)) {
+                violations += "$relativePath:$line"
+            }
+        }
+        assertTrue(
+            "Found BasicText calls without an explicit foreground color (use KladdeText or pass an explicit color): $violations",
+            violations.isEmpty(),
+        )
+    }
+
+    @Test
+    fun uncoloredBasicTextGuardrailFlagsRegressions() {
+        val bad = """
+            @Composable
+            fun Broken() {
+                BasicText("Unstyled")
+                BasicText("Body without color", style = KladdeTheme.typography.body)
+            }
+        """.trimIndent()
+        assertEquals(listOf(3, 4), findUncoloredBasicTextCalls(bad, "test/Broken.kt"))
+
+        val good = """
+            @Composable
+            fun Safe() {
+                val title = KladdeTheme.typography.rowTitle.copy(color = KladdeTheme.colors.mainText)
+                BasicText("Direct", style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText))
+                BasicText("ColorProducer", color = { KladdeTheme.colors.mainText })
+                BasicText("LocalStyleVar", style = title)
+                BasicText("LocalStyleCopy", style = title.copy(textAlign = TextAlign.Center))
+                KladdeText("Theme-aware default")
+            }
+        """.trimIndent()
+        assertEquals(emptyList<Int>(), findUncoloredBasicTextCalls(good, "test/Safe.kt"))
     }
 
     @Test
@@ -77,5 +199,63 @@ class DesignContractTest {
                 assertTrue(contrastRatio(palette.secondaryText, panel) >= 4.5)
             }
         }
+    }
+
+    private fun findUncoloredBasicTextCalls(source: String, relativePath: String): List<Int> {
+        val coloredStyleVars = Regex("""\bval\s+(\w+)\s*=\s*[^\n]*\bcolor\s*=""")
+            .findAll(source)
+            .map { it.groupValues[1] }
+            .toSet()
+        val callPattern = Regex("""\bBasicText\s*\(""")
+        val colorArgPattern = Regex("""\bcolor\s*=""")
+        val violations = mutableListOf<Int>()
+        for (match in callPattern.findAll(source)) {
+            val openParen = source.indexOf('(', match.range.first)
+            val closeParen = findMatchingParen(source, openParen)
+            if (closeParen < 0) continue
+            val callText = source.substring(match.range.first, closeParen + 1)
+            val hasDirectColor = colorArgPattern.containsMatchIn(callText)
+            val usesColoredStyleVar = coloredStyleVars.any { varName ->
+                Regex("""\bstyle\s*=\s*$varName\b|,\s*$varName\s*\)""").containsMatchIn(callText)
+            }
+            // Color emoji glyph badge in AlbumTagActivity renders multicolor emoji, not monochrome ink.
+            val isColorEmojiAllowlisted =
+                relativePath == "com/kladde/app/tags/AlbumTagActivity.kt" && callText.startsWith("BasicText(emoji,")
+            if (!hasDirectColor && !usesColoredStyleVar && !isColorEmojiAllowlisted) {
+                val lineNumber = source.substring(0, match.range.first).count { it == '\n' } + 1
+                violations += lineNumber
+            }
+        }
+        return violations
+    }
+
+    private fun findMatchingParen(source: String, openIndex: Int): Int {
+        var depth = 0
+        var i = openIndex
+        var inString = false
+        var escaped = false
+        while (i < source.length) {
+            val ch = source[i]
+            if (inString) {
+                if (escaped) {
+                    escaped = false
+                } else if (ch == '\\') {
+                    escaped = true
+                } else if (ch == '"') {
+                    inString = false
+                }
+            } else {
+                when (ch) {
+                    '"' -> inString = true
+                    '(' -> depth++
+                    ')' -> {
+                        depth--
+                        if (depth == 0) return i
+                    }
+                }
+            }
+            i++
+        }
+        return -1
     }
 }
