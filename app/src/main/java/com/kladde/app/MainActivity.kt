@@ -75,7 +75,6 @@ import com.kladde.app.backup.newBackupDocumentIntent
 import com.kladde.app.calendar.SearchFilteredCalendar
 import com.kladde.app.reminders.InlineReplyGrantMirror
 import com.kladde.app.reminders.ReminderInlineCapture
-import com.kladde.app.reminders.ReminderRepository
 import com.kladde.app.reminders.ReminderScheduler
 import com.kladde.app.reminders.RemindersScreen
 import com.kladde.app.reminders.RemindersScreenState
@@ -450,6 +449,15 @@ class MainActivity : FragmentActivity() {
                     initialInlineRepliesEnabled = inlineRepliesEnabled,
                 )
                 ownerSettings.set(binding)
+                session.scope.launch {
+                    try {
+                        binding.reminders.syncCurrent()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // A reminder scheduling failure must not block access to the journal.
+                    }
+                }
                 val visitsEnabled = sourceConsent.status(JournalSource.VISITS).enabled
                 if (!inlineRepliesEnabled) {
                     InlineReplyGrantMirror.credentialProtected(applicationContext)?.clear()
@@ -1938,14 +1946,7 @@ class MainActivity : FragmentActivity() {
             KladdeRoute.RemindersSettings -> {
                 key(binding) {
                     val scope = rememberCoroutineScope()
-                    val repository = remember(binding) {
-                        ReminderRepository(
-                            dao = binding.database.daySourceDao(),
-                            onSynced = { previous, current ->
-                                ReminderScheduler.syncSchedules(applicationContext, previous, current)
-                            },
-                        )
-                    }
+                    val repository = binding.reminders
                     val schedules by repository.observeReminders().collectAsState(initial = emptyList())
                     val inlineEnabled by binding.inlineRepliesEnabled.collectAsState()
                     val inboxSession by remember(binding) {
@@ -1962,9 +1963,6 @@ class MainActivity : FragmentActivity() {
                     val decodeInlineFailures by binding.inlineReplies.failedDecodeCount.collectAsState()
                     var busy by remember { mutableStateOf(false) }
                     var error by remember { mutableStateOf<Int?>(null) }
-                    LaunchedEffect(repository) {
-                        runCatching { repository.syncCurrent() }
-                    }
                     RemindersScreen(
                         state = RemindersScreenState(
                             schedules = schedules,
