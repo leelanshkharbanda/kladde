@@ -12,7 +12,7 @@ Guidance for coding agents and contributors working on **Kladde**.
 
 Run these local verification commands from the repository root to match `.github/workflows/ci.yml`:
 
-In `.github/workflows/ci.yml`, Android CI runs two parallel worker jobs on 16 GB `ubuntu-latest` runners—`debug-and-test` (Python tests, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, and debug APK manifest checks) and `release-build` (`:app:assembleRelease` and release APK manifest checks)—with a 4 GB Gradle heap (`-Xmx4g -XX:MaxMetaspaceSize=1g`) and `--configuration-cache`, aggregated by the `verify` status check job. Local builds keep the conservative 2 GB default in `gradle.properties`.
+In `.github/workflows/ci.yml`, Android CI runs two parallel worker jobs on 16 GB `ubuntu-latest` runners—`debug-and-test` (Python tests, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, debug APK manifest checks, and debug APK alignment checks) and `release-build` (`:app:assembleRelease`, release APK manifest checks, release APK transfer policy checks, and release APK alignment checks)—with a 4 GB Gradle heap (`-Xmx4g -XX:MaxMetaspaceSize=1g`) and `--configuration-cache`, aggregated by the `verify` status check job. Local builds keep the conservative 2 GB default in `gradle.properties`.
 
 ### Python test suites
 
@@ -33,20 +33,33 @@ Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tool
 python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 ```
 
-The build assembles the debug instrumentation APK without running device tests.
+The build assembles the debug instrumentation APK without running device tests. For instrumented tests on an isolated API 37 emulator, run `./gradlew :app:connectedDebugAndroidTest`.
 
 After initial dependency resolution, pass `--offline` to rebuild without network access.
 
-### Packaged APK manifest checks
+### Packaged APK manifest, transfer policy, and alignment checks
 
 ```sh
+# 1. Check packaged APK manifests (debug and release)
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+
+# 2. Check release APK backup/transfer policy and cleartext setting (release APK only)
+APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+SHA="$(sha256sum "$APK" | awk '{print $1}')"
+python3 tools/check_apk_transfer_policy.py "$ANDROID_HOME/build-tools/37.0.0/aapt2" "$APK" "$SHA"
+
+# 3. Verify 16 KB ELF LOAD alignment on libsqlcipher.so and APK ZIP alignment (debug and release)
+ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
+python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/debug/app-debug.apk
+python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-- Pass `--variant debug`, `--variant release`, or `--variant all` (the default) to validate a single APK variant or both APKs; CI worker jobs pass `--variant debug` and `--variant release` respectively, while local runs and `.github/workflows/release.yml` validate both variants by default.
+- Pass `--variant debug`, `--variant release`, or `--variant all` (the default) to `tools/check_apk_manifests.py` to validate a single APK variant or both APKs; CI worker jobs pass `--variant debug` and `--variant release` respectively, while local runs and `.github/workflows/release.yml` validate both variants by default.
 - Do not weaken or remove any check in `.github/workflows/ci.yml`.
 - Local and PR builds assemble an unsigned release APK (`app-release-unsigned.apk`) by default when release signing credentials are absent.
 - `tools/check_apk_manifests.py` automatically verifies `app-release.apk` when signed output is present and falls back to `app-release-unsigned.apk` on unsigned builds.
+- `tools/check_apk_transfer_policy.py` verifies package `com.kladde.app` and must be run only against the release APK (`app/build/outputs/apk/release/app-release-unsigned.apk`, not `app-debug.apk`).
+- Both `tools/check_apk_transfer_policy.py` and `tools/verify-k02-apk.py` invoke tools from `$ANDROID_HOME/build-tools/37.0.0`. If `build-tools;37.0.0` is upgraded in `.github/workflows/ci.yml`, update the tool paths here and in `.github/workflows/ci.yml` together.
 
 ## Release tagging workflow
 
