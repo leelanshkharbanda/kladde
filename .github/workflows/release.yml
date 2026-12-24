@@ -9,40 +9,52 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  ANDROID_BUILD_TOOLS_VERSION: "37.0.0"
+  CI_GRADLE_JVMARGS: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+
 jobs:
   verify:
-    name: Verify build, tests, and manifests
+    name: Verify build, tests, and debug artifacts
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v5
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
+      - name: Set up Android build
+        uses: ./.github/actions/setup-android-build
         with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install Android 37 SDK and build tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
+          cache-read-only: "true"
 
       - name: Run Python test suites
         run: python3 -B tools/run_python_tests.py
 
-      - name: Run lint, unit tests, and assemble debug and release APKs
-        run: python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+      - name: Run lint, unit tests, and assemble debug app and test APKs
+        run: >-
+          python3 tools/build.py --no-daemon
+          "-Dorg.gradle.jvmargs=${CI_GRADLE_JVMARGS}"
+          :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 
-      - name: Check the packaged APK manifests
-        run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+      - name: Check the packaged debug APK manifest
+        run: python3 tools/check_apk_manifests.py --variant debug "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+
+      - name: Verify debug APK native libraries and alignment
+        run: |
+          set -euo pipefail
+          python3 tools/verify-k02-apk.py \
+            --zipalign "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/zipalign" \
+            app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload verification reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: verify-reports
+          name: release-verify-reports
           path: |
             app/build/reports/lint-results-debug.html
             app/build/reports/tests/testDebugUnitTest/
@@ -52,6 +64,7 @@ jobs:
     name: Sign, verify, and draft release
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     environment: release
     permissions:
       contents: write
@@ -59,19 +72,12 @@ jobs:
       attestations: write
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v5
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
+      - name: Set up Android build
+        uses: ./.github/actions/setup-android-build
         with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install Android 37 SDK and build tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
+          cache-read-only: "true"
 
       - name: Prepare release signing keystore
         id: signing
@@ -111,13 +117,34 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           if [ "$SIGNED" != "true" ]; then
             unset KEYSTORE_FILE KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD
           fi
-          python3 tools/build.py --no-daemon :app:assembleDebug :app:assembleRelease :app:bundleRelease
+          python3 tools/build.py --no-daemon \
+            "-Dorg.gradle.jvmargs=${CI_GRADLE_JVMARGS}" \
+            :app:assembleRelease :app:bundleRelease
 
-      - name: Check the packaged APK manifests
-        run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+      - name: Check packaged release APK manifest, transfer policy, and alignment
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          set -euo pipefail
+          python3 tools/check_apk_manifests.py --variant release "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+
+          if [ "$SIGNED" = "true" ]; then
+            apk_src="app/build/outputs/apk/release/app-release.apk"
+          else
+            apk_src="app/build/outputs/apk/release/app-release-unsigned.apk"
+          fi
+          sha="$(sha256sum "$apk_src" | awk '{print $1}')"
+          python3 tools/check_apk_transfer_policy.py \
+            "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/aapt2" \
+            "$apk_src" \
+            "$sha"
+          python3 tools/verify-k02-apk.py \
+            --zipalign "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/zipalign" \
+            "$apk_src"
 
       - name: Verify APK signature, record metadata, and generate SHA-256 checksums
         id: verify_release
@@ -132,7 +159,7 @@ jobs:
           mkdir -p "$stage_dir"
 
           apkanalyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          apksigner="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner"
 
           if [ "$SIGNED" = "true" ]; then
             apk_src="app/build/outputs/apk/release/app-release.apk"
@@ -148,7 +175,6 @@ jobs:
           cp "$aab_src" "$stage_dir/$(basename "$aab_src")"
 
           apk_staged="$stage_dir/$(basename "$apk_src")"
-          aab_staged="$stage_dir/$(basename "$aab_src")"
 
           app_id="$("$apkanalyzer" manifest application-id "$apk_staged")"
           version_name="$("$apkanalyzer" manifest version-name "$apk_staged")"
@@ -201,21 +227,21 @@ jobs:
 
       - name: Upload signed release artifacts
         if: steps.signing.outputs.signed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-signed-artifacts
           path: release-assets/
 
       - name: Upload dry-run rehearsal artifacts
         if: steps.signing.outputs.signed != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-dry-run-artifacts
           path: release-assets/
 
       - name: Attest build provenance
         if: steps.signing.outputs.signed == 'true'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-path: |
             release-assets/app-release.apk

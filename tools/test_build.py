@@ -1,6 +1,6 @@
 """Exercise the build command with disposable wrapper and SDK inputs."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import os
 from pathlib import Path
@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -81,9 +82,9 @@ class BuildPreflightTest(unittest.TestCase):
 
 
 class PackagedManifestTest(unittest.TestCase):
-    def verify_manifest(self, components="", debug=False):
+    def manifest_xml(self, components="", debug=False):
         package = "com.kladde.app.debug" if debug else "com.kladde.app"
-        manifest = ET.fromstring(f"""
+        return f"""
             <manifest xmlns:android="http://schemas.android.com/apk/res/android"
                       package="{package}" android:compileSdkVersion="37">
                 <uses-sdk android:minSdkVersion="37" android:targetSdkVersion="37" />
@@ -97,7 +98,11 @@ class PackagedManifestTest(unittest.TestCase):
                     {components}
                 </application>
             </manifest>
-        """)
+        """
+
+    def verify_manifest(self, components="", debug=False):
+        package = "com.kladde.app.debug" if debug else "com.kladde.app"
+        manifest = ET.fromstring(self.manifest_xml(components=components, debug=debug))
         with redirect_stdout(StringIO()):
             check_apk_manifests.verify(manifest, package, debuggable=debug)
 
@@ -137,4 +142,70 @@ class PackagedManifestTest(unittest.TestCase):
 
             unsigned.unlink()
             self.assertEqual(check_apk_manifests.resolve_release_apk(release_dir), signed)
+
+    def test_main_variant_selection_defaults_to_all_and_supports_debug_and_release(self):
+        debug_xml = self.manifest_xml(debug=True).encode("utf-8")
+        release_xml = self.manifest_xml(debug=False).encode("utf-8")
+        debug_apk = Path("app/build/outputs/apk/debug/app-debug.apk")
+        release_apk = Path("app/build/outputs/apk/release/app-release.apk")
+
+        cases = (
+            ("default", ["/fake/apkanalyzer"], [debug_apk, release_apk], True),
+            ("all", ["--variant", "all", "/fake/apkanalyzer"], [debug_apk, release_apk], True),
+            ("debug", ["--variant", "debug", "/fake/apkanalyzer"], [debug_apk], False),
+            ("release", ["--variant", "release", "/fake/apkanalyzer"], [release_apk], True),
+        )
+
+        for label, argv, expected_apks, expects_release_lookup in cases:
+            with self.subTest(mode=label):
+                called_apks = []
+
+                def fake_check_output(cmd):
+                    self.assertEqual(cmd[:3], ["/fake/apkanalyzer", "manifest", "print"])
+                    apk_path = Path(cmd[3])
+                    called_apks.append(apk_path)
+                    if apk_path == debug_apk:
+                        return debug_xml
+                    if apk_path == release_apk:
+                        return release_xml
+                    raise AssertionError(f"Unexpected APK path: {apk_path}")
+
+                stdout = StringIO()
+                with (
+                    mock.patch.object(
+                        check_apk_manifests,
+                        "resolve_release_apk",
+                        return_value=release_apk,
+                    ) as resolve_mock,
+                    mock.patch.object(
+                        check_apk_manifests.subprocess,
+                        "check_output",
+                        side_effect=fake_check_output,
+                    ),
+                    redirect_stdout(stdout),
+                ):
+                    check_apk_manifests.main(argv)
+
+                self.assertEqual(called_apks, expected_apks)
+                if expects_release_lookup:
+                    resolve_mock.assert_called_once_with()
+                else:
+                    resolve_mock.assert_not_called()
+
+                output = stdout.getvalue()
+                if debug_apk in expected_apks:
+                    self.assertIn("com.kladde.app.debug: PASS:", output)
+                else:
+                    self.assertNotIn("com.kladde.app.debug:", output)
+                if release_apk in expected_apks:
+                    self.assertIn("com.kladde.app: PASS:", output)
+                else:
+                    self.assertNotIn("com.kladde.app: PASS:", output)
+
+    def test_parse_args_rejects_unknown_variant(self):
+        stderr = StringIO()
+        with redirect_stderr(stderr), self.assertRaises(SystemExit) as ctx:
+            check_apk_manifests.parse_args(["--variant", "staging", "/fake/apkanalyzer"])
+        self.assertNotEqual(ctx.exception.code, 0)
+        self.assertIn("invalid choice: 'staging'", stderr.getvalue())
 
