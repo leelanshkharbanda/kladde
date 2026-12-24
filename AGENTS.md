@@ -44,14 +44,15 @@ python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apk
 - Do not weaken or remove any check in `.github/workflows/ci.yml`.
 - Local and PR builds assemble an unsigned release APK (`app-release-unsigned.apk`) by default when release signing credentials are absent.
 - `tools/check_apk_manifests.py` automatically verifies `app-release.apk` when signed output is present and falls back to `app-release-unsigned.apk` on unsigned builds.
+- Pass `--variant debug` or `--variant release` to check only a single variant (default: `--variant all`, which verifies both debug and release APKs).
 
 ## Release tagging workflow
 
 1. Update `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
 2. Optionally trigger `.github/workflows/release.yml` via `workflow_dispatch` to rehearse the build without creating a GitHub Release. The rehearsal uses signing only when all four secrets are configured.
 3. Push a version tag matching `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`).
-4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
-5. The `release` job builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies manifests and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
+4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions: Python tests, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, and `--variant debug` manifest verification), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
+5. The `release` job builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies the release manifest (`--variant release`) and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
 6. Review the draft release artifacts and verification summary on GitHub before publishing.
 
 ## Required GitHub Actions secrets

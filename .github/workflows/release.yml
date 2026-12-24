@@ -9,10 +9,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     name: Verify build, tests, and manifests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
@@ -26,17 +31,30 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
       - name: Install Android 37 SDK and build tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME is not set" >&2
+            exit 1
+          fi
+          if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ] || [ ! -f "$ANDROID_HOME/build-tools/37.0.0/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          else
+            echo "Android 37 SDK and build tools 37.0.0 already installed."
+          fi
 
       - name: Run Python test suites
         run: python3 -B tools/run_python_tests.py
 
-      - name: Run lint, unit tests, and assemble debug and release APKs
-        run: python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+      - name: Run lint, unit tests, and assemble debug app and test APKs
+        run: python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 
-      - name: Check the packaged APK manifests
-        run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+      - name: Check the packaged debug APK manifest
+        run: python3 tools/check_apk_manifests.py --variant debug "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 
       - name: Upload verification reports
         if: always()
@@ -52,6 +70,7 @@ jobs:
     name: Sign, verify, and draft release
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     environment: release
     permissions:
       contents: write
@@ -70,8 +89,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
       - name: Install Android 37 SDK and build tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME is not set" >&2
+            exit 1
+          fi
+          if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ] || [ ! -f "$ANDROID_HOME/build-tools/37.0.0/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          else
+            echo "Android 37 SDK and build tools 37.0.0 already installed."
+          fi
 
       - name: Prepare release signing keystore
         id: signing
@@ -114,10 +146,10 @@ jobs:
           if [ "$SIGNED" != "true" ]; then
             unset KEYSTORE_FILE KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD
           fi
-          python3 tools/build.py --no-daemon :app:assembleDebug :app:assembleRelease :app:bundleRelease
+          python3 tools/build.py --no-daemon :app:assembleRelease :app:bundleRelease
 
-      - name: Check the packaged APK manifests
-        run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+      - name: Check the packaged release APK manifest
+        run: python3 tools/check_apk_manifests.py --variant release "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 
       - name: Verify APK signature, record metadata, and generate SHA-256 checksums
         id: verify_release

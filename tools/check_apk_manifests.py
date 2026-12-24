@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Check the manifests packaged in the debug and release APKs."""
 
+import argparse
 from pathlib import Path
 import subprocess
-import sys
 import xml.etree.ElementTree as ET
 
 
@@ -76,14 +76,43 @@ def verify(manifest, package, debuggable):
     print(f"{package}: PASS: {', '.join(checks)}")
 
 
-if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: check_apk_manifests.py <apkanalyzer>")
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Check the manifests packaged in the debug and/or release APKs."
+    )
+    parser.add_argument(
+        "--variant",
+        choices=("debug", "release", "all"),
+        default="all",
+        help="Which APK variant(s) to verify (default: all).",
+    )
+    parser.add_argument("apkanalyzer", help="Path to the Android SDK apkanalyzer tool.")
+    return parser.parse_args(argv)
 
-    apkanalyzer = sys.argv[1]
-    for variant, apk, suffix in (
-        ("debug", Path("app/build/outputs/apk/debug/app-debug.apk"), ".debug"),
-        ("release", resolve_release_apk(), ""),
-    ):
-        manifest = ET.fromstring(subprocess.check_output([apkanalyzer, "manifest", "print", str(apk)]))
+
+def targets_for_variant(
+    variant,
+    debug_apk=Path("app/build/outputs/apk/debug/app-debug.apk"),
+    release_dir=Path("app/build/outputs/apk/release"),
+):
+    targets = []
+    if variant in ("debug", "all"):
+        targets.append(("debug", Path(debug_apk), ".debug"))
+    if variant in ("release", "all"):
+        targets.append(("release", resolve_release_apk(release_dir), ""))
+    if not targets:
+        raise ValueError(f"Unsupported variant: {variant}")
+    return tuple(targets)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    for variant, apk, suffix in targets_for_variant(args.variant):
+        manifest = ET.fromstring(
+            subprocess.check_output([args.apkanalyzer, "manifest", "print", str(apk)])
+        )
         verify(manifest, APP_ID + suffix, debuggable=(variant == "debug"))
+
+
+if __name__ == "__main__":
+    main()
