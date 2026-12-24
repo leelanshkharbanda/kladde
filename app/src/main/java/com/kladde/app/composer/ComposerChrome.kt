@@ -31,7 +31,7 @@ internal fun ComposerMomentPill(
         backgroundColor = if (solid) colors.chipBackground
         else colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.10f),
         contentColor = colors.accentInk,
-        borderTint = if (solid) null else colors.accent.copy(alpha = 0.28f),
+        borderTint = if (solid) colors.controlOutline else colors.accentInk,
         leading = {
             Box(
                 Modifier

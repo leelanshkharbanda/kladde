@@ -45,6 +45,7 @@ data class PortablePreferences(
     val usePhotoTimestamp: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val use24HourClockOverride: Boolean? = null,
+    val preferSolidPanels: Boolean = false,
 ) {
     fun resolvedThemeMode(): AppThemeMode =
         AppThemeMode.entries.firstOrNull { it.code == themeMode } ?: AppThemeMode.SYSTEM

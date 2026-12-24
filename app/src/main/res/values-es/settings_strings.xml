@@ -18,6 +18,7 @@
     <string name="settings_theme">Tema</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_units">Unidad de temperatura</string>
+    <string name="settings_solid_panels">Usar paneles sólidos sin transparencia ni cuadrícula de puntos</string>
     <string name="settings_system">Predeterminado del sistema</string>
     <string name="settings_light">Claro</string>
     <string name="settings_dark">Oscuro</string>

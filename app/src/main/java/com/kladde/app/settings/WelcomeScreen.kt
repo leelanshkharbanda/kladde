@@ -385,7 +385,7 @@ private fun ProfileActionCard(
             Box(
                 Modifier.size(40.dp).clip(CircleShape)
                     .background(colors.chipBackground)
-                    .border(1.dp, colors.controlOutline.copy(alpha = 0.65f), CircleShape),
+                    .border(1.dp, colors.controlOutline, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 DesignGlyph(icon, size = 18.dp, color = colors.mainText)
@@ -439,7 +439,7 @@ private fun OwnerAvatar(name: String, image: ImageBitmap?) {
             .size(KladdeSpacing.heroAvatar + 12.dp)
             .clip(CircleShape)
             .background(colors.raisedPanel)
-            .border(1.dp, colors.controlOutline.copy(alpha = 0.72f), CircleShape)
+            .border(1.dp, colors.controlOutline, CircleShape)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {

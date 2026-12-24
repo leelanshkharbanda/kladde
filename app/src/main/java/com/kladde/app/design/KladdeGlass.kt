@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,9 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 private const val GRAIN_TILE_PX = 128
+
+internal val DarkFrostedGlassFill = Color(0xF0121216)
+internal val LightFrostedGlassFill = Color(0xE8FFFFFF)
 
 private object TactileShaderCache {
     private val grainBrushes = ConcurrentHashMap<Boolean, ShaderBrush>(2)
@@ -94,8 +98,8 @@ internal fun Modifier.matteGlass(
         val outline = shape.createOutline(size, layoutDirection, this)
         val baseColor = when {
             solid -> colors.raisedPanel
-            frosted && colors.isDark -> Color(0xDF121216)
-            frosted -> Color(0xE8FFFFFF)
+            frosted && colors.isDark -> DarkFrostedGlassFill
+            frosted -> LightFrostedGlassFill
             colors.isDark -> if (elevated) Color(0xFF151519) else colors.raisedPanel
             else -> colors.raisedPanel
         }
@@ -114,9 +118,10 @@ internal fun Modifier.matteGlass(
                 radius = size.width * .56f,
             )
         } else null
-        val borderColor = when {
-            colors.isDark -> colors.controlOutline.copy(alpha = 0.72f + 0.20f * pressAlpha)
-            else -> colors.controlOutline.copy(alpha = 0.75f + 0.20f * pressAlpha)
+        val borderColor = if (pressAlpha > 0.01f) {
+            lerp(colors.controlOutline, colors.mainText, 0.20f * pressAlpha)
+        } else {
+            colors.controlOutline
         }
         val pressOverlayColor = if (colors.isDark) {
             Color.White.copy(alpha = 0.06f * pressAlpha)

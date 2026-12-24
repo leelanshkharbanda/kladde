@@ -18,6 +18,7 @@
     <string name="settings_theme">Design</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_units">Temperatureinheit</string>
+    <string name="settings_solid_panels">Undurchsichtige Flächen ohne Punktraster verwenden</string>
     <string name="settings_system">Systemstandard</string>
     <string name="settings_light">Hell</string>
     <string name="settings_dark">Dunkel</string>
