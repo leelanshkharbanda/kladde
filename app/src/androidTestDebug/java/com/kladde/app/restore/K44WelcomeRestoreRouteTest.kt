@@ -20,7 +20,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.kladde.app.testing.legacyEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,7 +41,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class K44WelcomeRestoreRouteTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    @get:Rule val compose = legacyEmptyComposeRule()
 
     @Test fun aFreshWelcomeOpensTheRealPickerWithoutAuthorizingAnArchive() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("kladdeK44WelcomeRoute") == "disposable")

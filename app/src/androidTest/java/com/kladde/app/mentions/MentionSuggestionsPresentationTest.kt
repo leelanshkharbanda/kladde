@@ -7,7 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.kladde.app.testing.legacyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,7 +49,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MentionSuggestionsPresentationTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     private val annas = listOf(
         MentionPerson("one", "anna-west", "anna-west", "Anna", null, displayNameKey = "anna"),

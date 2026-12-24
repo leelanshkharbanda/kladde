@@ -3,7 +3,7 @@ package com.kladde.app
 import android.app.ActivityManager
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import com.kladde.app.testing.legacyEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MainActivityLaunchTest {
     @get:Rule
-    val composeRule = createEmptyComposeRule()
+    val composeRule = legacyEmptyComposeRule()
 
     @Test
     fun launchesSingleNeutralActivityWithDebugPackageId() {

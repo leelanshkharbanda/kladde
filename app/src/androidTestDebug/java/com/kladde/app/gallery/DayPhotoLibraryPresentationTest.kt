@@ -389,11 +389,11 @@ class DayPhotoLibraryPresentationTest {
         initialEnabled: Set<JournalSource>,
         access: AtomicReference<SourceAccess>,
     ): SourceConsentGate {
-        val enabled = initialEnabled.toMutableSet()
+        val enabledSources = initialEnabled.toMutableSet()
         val store = object : SourceConsentStore {
-            override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
-            override suspend fun write(source: JournalSource, isEnabled: Boolean) {
-                if (isEnabled) enabled.add(source) else enabled.remove(source)
+            override suspend fun enabled(): Set<JournalSource> = enabledSources.toSet()
+            override suspend fun write(source: JournalSource, enabled: Boolean) {
+                if (enabled) enabledSources.add(source) else enabledSources.remove(source)
             }
         }
         return SourceConsentGate.open(store) { source ->

@@ -1,7 +1,7 @@
 package com.kladde.app.reminders
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.kladde.app.testing.legacyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,7 +14,7 @@ import org.junit.Test
 
 class RemindersPresentationTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     private val fixedNow = Instant.parse("2026-10-24T12:00:00Z").atZone(ZoneId.of("UTC"))
 

@@ -15,7 +15,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.kladde.app.testing.legacyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -32,7 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class ProfileSettingsNavigationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
     private val base = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun profileLinksKeepTheirOwnActionAtDoubleTextSizeInRtl() {

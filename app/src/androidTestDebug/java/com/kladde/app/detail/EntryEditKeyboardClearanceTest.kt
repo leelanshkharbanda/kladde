@@ -1,5 +1,6 @@
 package com.kladde.app.detail
 
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
@@ -9,7 +10,6 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
@@ -100,7 +100,7 @@ class EntryEditKeyboardClearanceTest {
             compose.runOnUiThread {
                 // Match MainActivity and its manifest in the existing test Activity only.
                 host.enableEdgeToEdge()
-                host.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                host.window.enableLegacyAdjustResizeForTest()
             }
             compose.setContent {
                 val scope = rememberCoroutineScope()
