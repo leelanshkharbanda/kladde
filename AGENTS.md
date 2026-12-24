@@ -8,6 +8,13 @@ Guidance for coding agents and contributors working on **Kladde**.
 - **Android SDK**: API 37 (`platforms;android-37.0`) and Build Tools `37.0.0` (`build-tools;37.0.0`) under `ANDROID_HOME`.
 - **Gradle**: Always invoke builds via `python3 tools/build.py` (which verifies the pinned Gradle wrapper checksums and SDK prerequisites before running `./gradlew`).
 
+## Strict lint and compiler warning policy
+
+`app/build.gradle.kts` enforces strict static checks:
+
+- **Kotlin compiler warnings**: `kotlin.compilerOptions.allWarningsAsErrors = true` — all Kotlin compiler warnings fail compilation.
+- **Android Lint**: `android.lint.warningsAsErrors = true`, `abortOnError = true`, and `checkReleaseBuilds = true`, with pre-existing findings tracked in `app/lint-baseline.xml` — any new Android Lint warning or error fails the build. Only network-dependent version-update checks (`AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`) are disabled so CI stays deterministic. Do not disable other lint checks or expand `app/lint-baseline.xml` to hide newly introduced warnings.
+
 ## Local verification commands
 
 Run these local verification commands from the repository root to match `.github/workflows/ci.yml`:

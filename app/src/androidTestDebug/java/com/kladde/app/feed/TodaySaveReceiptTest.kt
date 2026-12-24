@@ -1,7 +1,7 @@
 package com.kladde.app.feed
 
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import android.os.Bundle
-import android.view.WindowManager
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
@@ -89,7 +89,7 @@ class TodaySaveReceiptTest {
             val writer = ComposerController(VaultComposerDrafts(entries), scope)
             compose.runOnUiThread {
                 compose.activity.enableEdgeToEdge()
-                compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                compose.activity.window.enableLegacyAdjustResizeForTest()
             }
             compose.setContent {
                 if (visible.value) KladdeTheme(reducedMotion = true, preferSolidPanels = true) {

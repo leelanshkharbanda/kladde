@@ -24,6 +24,7 @@ internal sealed interface DayRow {
     }
 }
 
+@ConsistentCopyVisibility
 internal data class DayTimeline private constructor(
     val request: DayRequest,
     val journal: DayJournal? = null,

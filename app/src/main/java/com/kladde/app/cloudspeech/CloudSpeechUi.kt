@@ -194,7 +194,7 @@ internal fun CloudTranscriptControls(
     }
 
     val stateCode = transcript?.state
-    val isComplete = stateCode == TranscriptState.COMPLETE.code && !transcript?.text.isNullOrBlank()
+    val isComplete = stateCode == TranscriptState.COMPLETE.code && !transcript.text.isNullOrBlank()
     val isFailed = stateCode == TranscriptState.FAILED.code
     val isCloudActive = active && isCloudTranscriptEngine(transcript?.engine)
 
@@ -213,7 +213,7 @@ internal fun CloudTranscriptControls(
             when {
                 sourceStatus.access == SourceAccess.READY -> {
                     val actionLabel = when {
-                        isFailed && isCloudTranscriptEngine(transcript?.engine) -> R.string.cloudspeech_retry_online
+                        isFailed && isCloudTranscriptEngine(transcript.engine) -> R.string.cloudspeech_retry_online
                         isComplete -> R.string.cloudspeech_transcribe_again
                         else -> R.string.cloudspeech_use_cloud
                     }

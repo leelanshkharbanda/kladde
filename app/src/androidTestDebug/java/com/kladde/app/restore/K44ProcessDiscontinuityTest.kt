@@ -417,7 +417,7 @@ class K44ProcessDiscontinuityTest {
         var recoveryFinishedNs: Long = 0
             private set
 
-        private lateinit var recovery: AndroidRestoreCoordinator
+        private val recovery: AndroidRestoreCoordinator
         val controller = VaultController(
             metadataStore = metadata,
             keyWrapper = keys,

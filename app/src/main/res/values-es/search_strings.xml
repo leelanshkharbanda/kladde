@@ -45,6 +45,7 @@
     <string name="search_directory_matches">Personas y etiquetas</string>
     <plurals name="search_journal_entry_count">
         <item quantity="one">%d entrada del diario</item>
+        <item quantity="many">%d entradas del diario</item>
         <item quantity="other">%d entradas del diario</item>
     </plurals>
 </resources>

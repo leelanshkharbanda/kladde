@@ -105,8 +105,8 @@ internal fun renderCroppedAvatarPng(
         }
         EncodedAvatar(bytes, finalBitmap.width, finalBitmap.height)
     } finally {
-        if (scaled != null && scaled !== cropped) scaled?.recycle()
-        if (cropped != null && cropped !== rotated && cropped !== source) cropped?.recycle()
+        if (scaled != null && scaled !== cropped) scaled.recycle()
+        if (cropped != null && cropped !== rotated && cropped !== source) cropped.recycle()
         if (rotated !== source) rotated.recycle()
     }
 }
