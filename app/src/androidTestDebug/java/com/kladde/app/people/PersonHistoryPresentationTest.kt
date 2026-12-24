@@ -2,8 +2,11 @@ package com.kladde.app.people
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
@@ -19,6 +23,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
@@ -30,6 +35,7 @@ import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
@@ -60,6 +66,16 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PersonHistoryPresentationTest {
     @get:Rule val compose = createComposeRule()
+
+    // Opt-in, disposable emulator proof of the synthetic view under this test only.
+    private fun capture(context: Context, name: String) {
+        if (InstrumentationRegistry.getArguments().getString("kladdePersonEvidence") != "disposable" ||
+            !Build.PRODUCT.startsWith("sdk_") || Build.VERSION.SDK_INT != 37
+        ) return
+        val directory = File(context.filesDir, "person_history_evidence").apply { check(mkdirs() || isDirectory) }
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(directory, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
 
     @Test fun readsVisibleBodiesOnlyAndStopsHistoryWhileNotesAreOpen() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -197,6 +213,7 @@ class PersonHistoryPresentationTest {
             compose.runOnIdle { large.value = true }
             compose.waitForIdle()
             footerOutsideHistory(german, german.getString(R.string.people_new_post, "iris"))
+            capture(context, "06-dense-history-de-200-rtl.png")
             scroll(1)
             compose.onNodeWithText(german.getString(R.string.people_activity_dates))
                 .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
@@ -262,6 +279,8 @@ class PersonHistoryPresentationTest {
             compose.waitUntil(5_000) {
                 compose.onAllNodes(hasText("Iris")).fetchSemanticsNodes().isNotEmpty()
             }
+            compose.waitUntil(5_000) { compose.onNodeWithText(rows.first().body).isDisplayed() }
+            capture(context, "01-compact-first-fold.png")
             scroll(1)
             button(R.string.people_activity_dates).assertIsDisplayed().assertIsNotSelected()
             button(R.string.people_show_activity_grid).assertIsDisplayed().assertIsNotSelected()
@@ -269,9 +288,11 @@ class PersonHistoryPresentationTest {
             button(R.string.people_show_activity_grid).performClick()
             button(R.string.people_hide_activity_grid).assertIsDisplayed().assertIsSelected()
             compose.onNodeWithContentDescription(cellLabel).assertIsDisplayed()
+            capture(context, "02-expanded-grid.png")
             button(R.string.people_activity_dates).performClick()
             button(R.string.people_hide_activity_dates).assertIsDisplayed().assertIsSelected()
             compose.onNodeWithContentDescription(cellLabel).assertDoesNotExist()
+            capture(context, "03-activity-dates.png")
             compose.onNodeWithText(dayLabel).assertIsDisplayed().performClick()
             val selected = context.getString(R.string.people_filtered_day, dayLabel)
             scroll(1)
@@ -283,12 +304,14 @@ class PersonHistoryPresentationTest {
                 compose.onNodeWithText(rows.first().body).isDisplayed()
             }
             compose.onNodeWithText(rows.last().body).assertDoesNotExist()
+            capture(context, "04-filtered-history.png")
             compose.onNodeWithText(rows.first().body).performClick()
             compose.runOnIdle { assertEquals(rows.first().id, opened) }
             scroll(1)
             compose.onNodeWithText(selected).performClick()
             scroll(4)
             compose.waitUntil(5_000) { compose.onNodeWithText(rows.last().body).isDisplayed() }
+            capture(context, "05-restored-history.png")
             compose.onNodeWithText(rows.last().body).performClick()
             compose.runOnIdle { assertEquals(rows.last().id, opened); assertEquals(0, writes) }
             runBlocking {
