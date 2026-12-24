@@ -154,7 +154,7 @@ internal fun CalendarMonthView(
                 if (readyCount != null) Text(
                     postCount(readyCount),
                     style = KladdeTheme.typography.secondary,
-                    color = colors.accent,
+                    color = colors.secondaryText,
                 )
             }
         } else {
@@ -173,7 +173,7 @@ internal fun CalendarMonthView(
                     postCount(readyCount),
                     Modifier.weight(1f, fill = false),
                     style = KladdeTheme.typography.secondary,
-                    color = colors.accent,
+                    color = colors.secondaryText,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
