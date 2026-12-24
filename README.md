@@ -25,16 +25,16 @@ A private, local-only Android journal built with Kotlin and Jetpack Compose for 
 
 ## Build and verify
 
-Use JDK 17 and the Android SDK at `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0` installed via `sdkmanager`.
+Use JDK 17, Python 3, and Android SDK Command-line Tools. Set `ANDROID_HOME` to the SDK directory. Common local checks are below; see [AGENTS.md](AGENTS.md#local-verification-commands) for the exact CI command.
 
 ```sh
-python3 tools/build.py :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+python3 -B tools/run_python_tests.py
+python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
-python3 -B -m unittest discover -s tools -p test_build.py
-python3 -B -m unittest discover -s benchmark -p 'test_*.py'
 ```
 
-After initial dependency resolution, pass `--offline` to rebuild without network access. You can also run `./gradlew` directly, and run `./gradlew :app:connectedDebugAndroidTest` on an isolated API 37 emulator. Release APKs assembled locally are unsigned unless configured with your own signing key outside Git.
+After the first build downloads its dependencies, add `--offline` to rebuild without network access. Run `python3 tools/build.py :app:connectedDebugAndroidTest` against an isolated API 37 emulator. Local release APKs are unsigned unless you configure a signing key outside Git.
 
 ## License
 
