@@ -14,6 +14,8 @@ import com.kladde.app.placement.PlacementChange
 import com.kladde.app.placement.withPhotoSuggestions
 import com.kladde.app.search.SearchIndex
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.ZoneId
@@ -32,6 +34,14 @@ class EntriesRepository(
     fun observeEntry(id: String) = entries.observeById(id)
 
     fun observeDay(localDay: String) = entries.observeDay(localDay)
+
+    internal fun observeRecoverableFollowUp(entryId: String) =
+        drafts.observeReplyDraftsForEntry(entryId).map { rows ->
+            rows.firstNotNullOfOrNull { row ->
+                val slot = row.draft.validSlot() as? DraftSlot.Reply ?: return@firstNotNullOfOrNull null
+                slot.rootId.takeIf { decode(row.draft).hasRecoverableContent(row.hasMedia) }
+            }
+        }.distinctUntilChanged()
 
     suspend fun readPage(limit: Int, after: EntryEntity? = null): List<EntryEntity> {
         require(limit > 0) { "Page size must be positive" }

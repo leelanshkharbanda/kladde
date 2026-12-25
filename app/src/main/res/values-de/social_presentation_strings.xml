@@ -24,4 +24,5 @@
     <string name="social_photo_share_disclosure">Nur dieses Foto wird ohne Standortdaten geteilt. Empfänger können eine Kopie behalten.</string>
     <string name="social_android_share_sheet">Android-Teilen-Menü öffnen</string>
     <string name="social_add_follow_up">Ergänzung hinzufügen</string>
+    <string name="social_continue_follow_up">Ergänzung fortsetzen</string>
 </resources>
