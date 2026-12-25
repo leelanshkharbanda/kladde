@@ -59,7 +59,6 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
 import com.kladde.app.design.sheetBackdropDepth
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.tagging.EntryTagEditSheet
 import com.kladde.app.tagging.TaggingRepository
 import kotlinx.coroutines.launch
@@ -203,7 +202,7 @@ internal fun FeedScreen(
 
     Column(
         Modifier.fillMaxSize().sheetBackdropDepth(depth.value, fraction)
-            .background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding(),
+            .background(KladdeTheme.colors.canvas).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         FeedToolbar(
@@ -254,7 +253,7 @@ internal fun FeedScreen(
                             }
                             is FeedItem.Post -> item(item.key, contentType = "post") {
                                 FeedEntryRow(
-                                    item.row, owner, avatar, clock, openEntry,
+                                    item.row, clock, openEntry,
                                     continuesDay = content.getOrNull(index + 1) is FeedItem.Post,
                                     parentQuote = window.parentQuotes[item.row.id],
                                     onOpenMood = openMood,

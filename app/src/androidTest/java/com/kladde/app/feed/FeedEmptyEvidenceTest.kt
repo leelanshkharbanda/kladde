@@ -27,7 +27,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
-import com.kladde.app.design.notebookDotGrid
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -48,7 +47,7 @@ class FeedEmptyEvidenceTest {
             fontScale = LocalDensity.current.fontScale
             KladdeTheme(darkTheme = dark.value, reducedMotion = true) {
                 Box(
-                    Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).notebookDotGrid(),
+                    Modifier.fillMaxSize().background(KladdeTheme.colors.canvas),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     Box(Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth()
