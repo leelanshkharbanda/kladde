@@ -639,12 +639,14 @@ internal fun ComposerBar(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
-                                            if (media != null) {
+                                            val draftId = state.draftId
+                                            if (media != null && draftId != null) {
                                                 PhotoThumbnail(
                                                     media = media,
                                                     mediaId = id,
                                                     description = stringResource(R.string.photo_open_preview, photoIndex + 1),
                                                     size = 48.dp,
+                                                    draftId = draftId.value,
                                                     onClick = {
                                                         if (state.editable && editorInteractive) {
                                                             leaveEditorForAction()

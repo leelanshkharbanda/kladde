@@ -293,14 +293,38 @@ class MediaRepository private constructor(
     internal suspend fun openLinkedThumbnail(entryId: String, sourceId: String, objectId: String): TimelinePreviewSource? =
         readInSession<TimelinePreviewSource?>(null) {
             if (media.findLinkedPhoto(entryId, sourceId) == null || !files.exists(sourceId)) return@readInSession null
-            val thumb = storage.thumbnail(sourceId)
-                ?.takeIf { it.objectId == objectId && it.byteCount in 1..TIMELINE_PREVIEW_MAX_BYTES.toLong() }
-                ?: return@readInSession null
-            if (!files.exists(thumb.objectId)) return@readInSession null
-            bitmaps.get(timelinePreviewCacheKey(objectId))?.let { return@readInSession TimelinePreviewSource.Cached(it) }
-            (read(thumb.objectId, MediaPurpose.THUMBNAIL, thumb.keyVersion, thumb.byteCount) as? MediaReadResult.Ready)
-                ?.let { TimelinePreviewSource.Encoded(it) }
+            ownedThumbnail(sourceId, objectId)
         }
+
+    internal suspend fun openDraftPhotoThumbnail(
+        draftId: String,
+        sourceId: String,
+        preferDerivative: Boolean = true,
+    ): DraftPhotoSource = readInSession<DraftPhotoSource>(DraftPhotoSource.Unavailable) {
+        val original = media.findLinkedDraftImage(draftId, sourceId)?.takeIf {
+            it.byteCount in 1..EncryptedMediaStore.limit(MediaKind.IMAGE)
+        } ?: return@readInSession DraftPhotoSource.Unavailable
+        if (!files.exists(sourceId)) return@readInSession DraftPhotoSource.Unavailable
+        if (preferDerivative) {
+            ownedThumbnail(sourceId, expectedObjectId = null)?.let { return@readInSession DraftPhotoSource.Derived(it) }
+        }
+        bitmaps.get(originalThumbnailCacheKey(sourceId, ORIGINAL_THUMBNAIL_MAX_EDGE))?.let {
+            return@readInSession DraftPhotoSource.LegacyCached(it)
+        }
+        val ready = read(sourceId, MediaPurpose.ATTACHMENT, original.keyVersion, original.byteCount) as? MediaReadResult.Ready
+        if (ready != null) DraftPhotoSource.LegacyOriginal(ready) else DraftPhotoSource.Unavailable
+    }
+
+    private suspend fun ownedThumbnail(sourceId: String, expectedObjectId: String?): TimelinePreviewSource? {
+        val thumb = storage.thumbnail(sourceId)?.takeIf {
+            (expectedObjectId == null || it.objectId == expectedObjectId) &&
+                it.byteCount in 1..TIMELINE_PREVIEW_MAX_BYTES.toLong()
+        } ?: return null
+        if (!files.exists(thumb.objectId)) return null
+        bitmaps.get(timelinePreviewCacheKey(thumb.objectId))?.let { return TimelinePreviewSource.Cached(it) }
+        return (read(thumb.objectId, MediaPurpose.THUMBNAIL, thumb.keyVersion, thumb.byteCount) as? MediaReadResult.Ready)
+            ?.let { TimelinePreviewSource.Encoded(thumb.objectId, it) }
+    }
 
     suspend fun rotateKey(): Int = serialized {
         installKey(Math.addExact(currentKey().first, 1))

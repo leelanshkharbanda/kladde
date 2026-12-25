@@ -342,6 +342,13 @@ interface MediaDao {
         """)
     suspend fun findLinkedPhoto(entryId: String, mediaId: String): LinkedPhotoMetadata?
 
+    @Query("""
+        SELECT image.* FROM draft_media AS link JOIN media AS image ON image.id = link.media_id
+        WHERE link.draft_id = :draftId AND link.media_id = :mediaId
+          AND image.kind = 'image' AND image.purpose = 'attachment'
+        """)
+    suspend fun findLinkedDraftImage(draftId: String, mediaId: String): MediaEntity?
+
     @Query("SELECT * FROM entry_media WHERE entry_id = :entryId ORDER BY position ASC")
     fun observeEntryMedia(entryId: String): Flow<List<EntryMediaEntity>>
 
