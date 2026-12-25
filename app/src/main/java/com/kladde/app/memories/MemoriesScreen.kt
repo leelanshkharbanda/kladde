@@ -111,9 +111,40 @@ internal fun MemoriesScreen(
     val groups = remember(anniversary, posts, photos.days) {
         groupMemories(anniversary, posts?.getOrNull().orEmpty(), photos.days)
     }
-    val loading = posts == null || photos.isLoading
-    val journalFailed = posts?.isFailure == true
-    val revision = photos.revision
+    MemoriesContent(
+        anniversary, clock, groups,
+        loading = posts == null || photos.isLoading,
+        journalFailed = posts?.isFailure == true,
+        gallery = gallery,
+        revision = photos.revision,
+        onRetry = { if (current()) retry++ },
+        onBack = onBack,
+        onChooseDate = onChooseDate,
+        onToday = onToday,
+        onCalendar = onCalendar,
+        onOpenDay = onOpenDay,
+        onOpenEntry = onOpenEntry,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun MemoriesContent(
+    anniversary: Anniversary,
+    clock: FeedClock,
+    groups: List<MemoryYear>,
+    loading: Boolean,
+    journalFailed: Boolean,
+    gallery: MediaStoreDayGallery,
+    revision: Long,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+    onChooseDate: () -> Unit,
+    onToday: () -> Unit,
+    onCalendar: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
+    onOpenEntry: (String) -> Unit,
+) {
     val colors = KladdeTheme.colors
     val monthDay = anniversary.day.atYear(2000).format(
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(clock.locale, "MMMMd"), clock.locale),
@@ -147,7 +178,7 @@ internal fun MemoriesScreen(
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     color = colors.secondaryText,
                 )
-                KladdeSecondaryButton(stringResource(R.string.action_retry), { if (current()) retry++ })
+                KladdeSecondaryButton(stringResource(R.string.action_retry), onRetry)
             }
         }
         items(groups, key = { it.date.toString() }) { group ->
