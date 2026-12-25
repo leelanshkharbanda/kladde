@@ -199,6 +199,17 @@ class PeopleRecallNavigationTest {
                 compose.onNodeWithText(label(R.string.people_tab_notes)).assertIsSelected()
 
                 back()
+                compose.runOnIdle { assertEquals(KladdeRoute.PersonDetail(irisId), nav.visible.value.route) }
+                awaitList()
+                scroll(1)
+                compose.onNodeWithText(selected).assertIsDisplayed()
+                scroll(2)
+                compose.onNodeWithText(label(R.string.people_tab_entries)).assertIsSelected()
+                scroll(3)
+                await("@iris Yesterday synthetic fixture")
+                compose.onNodeWithText("@iris Today synthetic fixture").assertDoesNotExist()
+
+                back()
                 awaitDirectory("iris", irisName, excludedName = otherName)
                 captureEvidence("directory-query-back.png")
                 compose.onNodeWithText(label(R.string.action_clear)).performClick()
