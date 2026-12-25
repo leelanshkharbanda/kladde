@@ -45,6 +45,7 @@ import com.kladde.app.notes.NoteAutosave
 import com.kladde.app.notes.NoteEditorText
 import com.kladde.app.notes.NoteWrite
 import com.kladde.app.notes.OpenNoteEditor
+import com.kladde.app.notes.stamp
 import com.kladde.app.entries.TextSelection
 import com.kladde.app.vault.VaultOpenMode
 import java.io.ByteArrayOutputStream
