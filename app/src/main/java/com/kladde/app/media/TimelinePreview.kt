@@ -14,13 +14,22 @@ import java.io.OutputStream
 
 internal const val TIMELINE_PREVIEW_MAX_EDGE = 256
 internal const val TIMELINE_PREVIEW_MAX_BYTES = 128 * 1024
+internal const val ORIGINAL_THUMBNAIL_MAX_EDGE = 512
 
 internal sealed interface TimelinePreviewSource {
     data class Cached(val bitmap: ImageBitmap) : TimelinePreviewSource
-    data class Encoded(val ready: MediaReadResult.Ready) : TimelinePreviewSource
+    data class Encoded(val objectId: String, val ready: MediaReadResult.Ready) : TimelinePreviewSource
+}
+
+internal sealed interface DraftPhotoSource {
+    data class Derived(val source: TimelinePreviewSource) : DraftPhotoSource
+    data class LegacyCached(val bitmap: ImageBitmap) : DraftPhotoSource
+    data class LegacyOriginal(val ready: MediaReadResult.Ready) : DraftPhotoSource
+    data object Unavailable : DraftPhotoSource
 }
 
 internal fun timelinePreviewCacheKey(objectId: String): String = "timeline:$objectId"
+internal fun originalThumbnailCacheKey(mediaId: String, maxEdge: Int): String = "p:$mediaId@$maxEdge"
 
 internal suspend fun writeTimelinePreview(media: MediaRepository, sourceId: String, validated: Bitmap) {
     val longest = maxOf(validated.width, validated.height)
@@ -61,12 +70,25 @@ internal suspend fun loadTimelinePreview(
     sourceId: String,
     objectId: String,
 ): ImageBitmap? = withContext(Dispatchers.IO) {
-    try {
-        val ready = when (val source = media.openLinkedThumbnail(entryId, sourceId, objectId)) {
-            null -> return@withContext null
-            is TimelinePreviewSource.Cached -> return@withContext source.bitmap
-            is TimelinePreviewSource.Encoded -> source.ready
-        }
+    val source = try {
+        media.openLinkedThumbnail(entryId, sourceId, objectId)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } ?: return@withContext null
+    decodeTimelinePreview(media, source)
+}
+
+internal suspend fun decodeTimelinePreview(media: MediaRepository, source: TimelinePreviewSource): ImageBitmap? {
+    if (source is TimelinePreviewSource.Cached) return source.bitmap.takeIf { media.isOpen() }
+    check(source is TimelinePreviewSource.Encoded)
+    return try {
+        val ready = source.ready
         val bitmap = ready.stream.use { stream ->
             if (ready.byteCount !in 1..TIMELINE_PREVIEW_MAX_BYTES.toLong()) return@use null
             val bytes = ByteArray(ready.byteCount.toInt())
@@ -91,7 +113,7 @@ internal suspend fun loadTimelinePreview(
             } finally {
                 bytes.fill(0)
             }
-        } ?: return@withContext null
+        } ?: return null
         try {
             currentCoroutineContext().ensureActive()
         } catch (cancelled: CancellationException) {
@@ -100,9 +122,9 @@ internal suspend fun loadTimelinePreview(
         }
         if (!media.isOpen()) {
             bitmap.recycle()
-            return@withContext null
+            return null
         }
-        bitmap.asImageBitmap().also { media.bitmaps.put(timelinePreviewCacheKey(objectId), it) }
+        bitmap.asImageBitmap().also { media.bitmaps.put(timelinePreviewCacheKey(source.objectId), it) }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: IOException) {

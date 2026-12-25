@@ -9,6 +9,7 @@ import com.kladde.app.cloudspeech.CloudSpeechController
 import com.kladde.app.cloudspeech.VoiceTranscriptPanel
 import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
@@ -36,6 +37,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +59,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -145,8 +148,17 @@ private fun AttachmentActions(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.composer_attachment_options, index + 1))
+        val label = stringResource(R.string.composer_attachment_options, index + 1)
+        val color = KladdeTheme.colors.secondaryText.let { if (enabled) it else it.copy(alpha = it.alpha * .45f) }
+        IconButton(
+            onClick = { expanded = true }, enabled = enabled,
+            modifier = Modifier.size(KladdeSpacing.minTouchTarget).semantics { contentDescription = label },
+        ) {
+            Canvas(Modifier.size(20.dp)) {
+                for (position in -1..1) {
+                    drawCircle(color, radius = 1.5.dp.toPx(), center = Offset(center.x + position * 5.dp.toPx(), center.y))
+                }
+            }
         }
         if (expanded && enabled) DropdownMenu(expanded = true, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
@@ -639,12 +651,14 @@ internal fun ComposerBar(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
-                                            if (media != null) {
+                                            val draftId = state.draftId
+                                            if (media != null && draftId != null) {
                                                 PhotoThumbnail(
                                                     media = media,
                                                     mediaId = id,
                                                     description = stringResource(R.string.photo_open_preview, photoIndex + 1),
                                                     size = 48.dp,
+                                                    draftId = draftId.value,
                                                     onClick = {
                                                         if (state.editable && editorInteractive) {
                                                             leaveEditorForAction()
