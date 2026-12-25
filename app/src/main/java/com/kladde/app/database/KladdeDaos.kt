@@ -234,6 +234,10 @@ interface EntryPlaceDao {
     suspend fun getEntryPlacedRows(entryId: String): List<PlacedEntryRow>
 }
 
+internal const val REPLY_DRAFT_SLOT_PREFIX = "reply:"
+
+data class ReplyDraftRow(@Embedded val draft: DraftEntity, val hasMedia: Boolean)
+
 @Dao
 interface DraftDao {
     @Upsert
@@ -245,8 +249,14 @@ interface DraftDao {
     @Query("SELECT * FROM draft WHERE slot = :slot")
     suspend fun getBySlot(slot: String): DraftEntity?
 
-    @Query("SELECT * FROM draft WHERE slot = :slot")
-    fun observeBySlot(slot: String): Flow<DraftEntity?>
+    @Query("""
+        SELECT d.*, EXISTS(SELECT 1 FROM draft_media WHERE draft_id = d.id) AS hasMedia
+        FROM entry AS opened
+        JOIN entry AS root ON root.id = COALESCE(opened.parent_id, opened.id) AND root.parent_id IS NULL
+        JOIN draft AS d ON d.slot = '$REPLY_DRAFT_SLOT_PREFIX' || root.id AND d.parent_id = root.id
+        WHERE opened.id = :entryId
+    """)
+    fun observeReplyDraftForEntry(entryId: String): Flow<ReplyDraftRow?>
 
     @Query("SELECT * FROM draft WHERE id = :id")
     suspend fun getById(id: String): DraftEntity?

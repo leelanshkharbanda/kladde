@@ -163,6 +163,7 @@ internal fun MainActivity.HomeComposerRouteHost(
                     tagging = tagging,
                     people = people,
                     loadAvatar = loadAvatar,
+                    homeCapture = route == KladdeRoute.Home,
                 )
             },
         )

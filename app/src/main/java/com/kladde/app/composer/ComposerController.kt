@@ -4,6 +4,7 @@ import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.DraftIdentity
 import com.kladde.app.entries.DraftMention
 import com.kladde.app.entries.DraftPayload
+import com.kladde.app.entries.hasRecoverableContent
 import com.kladde.app.entries.DraftPlace
 import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.DraftStamp
@@ -77,10 +78,7 @@ internal data class ComposerState(
 ) {
     val editable get() = work == null && problem != ComposerProblem.OPEN && !editUnavailable && editDiscarded == null
     val canSave get() = editable && payload?.hasPublishableContent(mediaIds.size) == true
-    val hasDraft get() = payload?.let {
-        it.body.isNotEmpty() || it.mood != null || it.tags.isNotEmpty() || it.place != null ||
-            it.manualTime || it.manualPlace || mediaIds.isNotEmpty()
-    } == true
+    val hasDraft get() = payload?.hasRecoverableContent(mediaIds.isNotEmpty()) == true
 }
 
 internal class ComposerController(

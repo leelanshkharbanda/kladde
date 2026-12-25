@@ -83,6 +83,8 @@ import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeDottedRule
+import com.kladde.app.design.KladdePlush
+import com.kladde.app.design.KladdePlushArt
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
@@ -115,6 +117,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -122,7 +127,7 @@ private sealed interface DetailLoad {
     data object Loading : DetailLoad
     data object Missing : DetailLoad
     data object Failed : DetailLoad
-    data class Ready(val data: DetailEntry) : DetailLoad
+    data class Ready(val data: DetailEntry, val followUpRootId: String?) : DetailLoad
 }
 
 private sealed interface DetailAction {
@@ -167,12 +172,19 @@ internal fun EntryDetailScreen(
     onOpenMap: (() -> Unit)? = null,
 ): Unit = key(repository, entryId) {
     var attempt by remember { mutableStateOf(0) }
-    val load by key(attempt) {
+    val load by key(attempt, entries, onReply != null, social != null) {
         produceState<DetailLoad>(DetailLoad.Loading) {
             try {
-                repository.observe(entryId).collect { data ->
-                    value = data?.let { DetailLoad.Ready(it) } ?: DetailLoad.Missing
-                }
+                val followUp = if (onReply != null && social != null) {
+                    entries.observeRecoverableFollowUp(entryId).catch {
+                        if (it is CancellationException) throw it
+                        emit(null)
+                    }
+                } else flowOf(null)
+                repository.observe(entryId).combine(followUp) { data, rootId ->
+                    if (data == null) DetailLoad.Missing
+                    else DetailLoad.Ready(data, rootId?.takeIf { it == (data.entry.parentId ?: data.entry.id) })
+                }.collect { value = it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -181,6 +193,7 @@ internal fun EntryDetailScreen(
         }
     }
     val data = (load as? DetailLoad.Ready)?.data
+    val followUpRootId = (load as? DetailLoad.Ready)?.followUpRootId
     val entryTags by produceState(emptyList<TagOption>(), tagging, entryId) {
         if (tagging == null) return@produceState
         try {
@@ -466,12 +479,17 @@ internal fun EntryDetailScreen(
                                             enabled = data.copyText != null,
                                             onClick = { menu = false; action = data.copyText?.let { DetailAction.Copy(it) } },
                                         )
-                                        if (thread != null && onReply != null) DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.social_add_follow_up)) },
+                                        val replyRootId = followUpRootId ?: thread?.root?.id
+                                        if (replyRootId != null && onReply != null) DropdownMenuItem(
+                                            text = {
+                                                val label = if (followUpRootId != null) R.string.social_continue_follow_up
+                                                else R.string.social_add_follow_up
+                                                Text(stringResource(label))
+                                            },
                                             enabled = action == null,
                                             onClick = {
                                                 menu = false
-                                                onReply(thread.root.id)
+                                                onReply(replyRootId)
                                             },
                                         )
                                         if (social != null) EntryBookmarkMenuItem(data.entry, action == null) { id, bookmarked ->
@@ -505,6 +523,21 @@ internal fun EntryDetailScreen(
                     TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.action_retry)) }
                 }
                 is DetailLoad.Ready -> {
+                    if (followUpRootId != null && onReply != null) {
+                        TextButton(
+                            onClick = { onReply(followUpRootId) },
+                            enabled = action == null,
+                            modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
+                        ) {
+                            KladdePlushArt(KladdePlush.Bop, Modifier.size(32.dp))
+                            Text(
+                                stringResource(R.string.social_continue_follow_up),
+                                Modifier.padding(start = 8.dp),
+                                style = KladdeTheme.typography.rowTitle,
+                                color = if (action == null) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
+                            )
+                        }
+                    }
                     if (requestedRecordingId != null) {
                         val position = state.data.attachments.indexOfFirst {
                             it.id == requestedRecordingId && it.kind == MediaKind.AUDIO.code
@@ -536,7 +569,7 @@ internal fun EntryDetailScreen(
                         mapTiles = mapTiles,
                         onOpenMap = onOpenMap?.takeIf { action == null },
                     )
-                    if (thread != null && onReply != null) {
+                    if (followUpRootId == null && thread != null && onReply != null) {
                         TextButton(
                             onClick = { onReply(thread.root.id) },
                             enabled = action == null,
