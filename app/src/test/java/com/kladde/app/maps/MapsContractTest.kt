@@ -297,13 +297,20 @@ class MapsContractTest {
         store.saveCamera(MapScope.Journal, journalCamera)
         store.saveSelectedCluster(MapScope.Journal, "cell:1:2")
         store.saveCamera(MapScope.Day("2026-10-21"), dayCamera)
+        store.saveListMode(MapScope.Journal, true)
 
+        assertTrue(store.showsList(MapScope.Journal))
+        assertFalse(store.showsList(MapScope.Day("2026-10-21")))
         assertEquals(journalCamera, store.cameraFor(MapScope.Journal))
         assertEquals("cell:1:2", store.selectedClusterFor(MapScope.Journal))
         assertEquals(dayCamera, store.cameraFor(MapScope.Day("2026-10-21")))
         assertNull(store.selectedClusterFor(MapScope.Day("2026-10-21")))
+        store.saveListMode(MapScope.Journal, false)
+        assertFalse(store.showsList(MapScope.Journal))
+        store.saveListMode(MapScope.Day("2026-10-21"), true)
 
         store.clear()
+        assertFalse(store.showsList(MapScope.Day("2026-10-21")))
         assertNull(store.cameraFor(MapScope.Journal))
         assertNull(store.selectedClusterFor(MapScope.Journal))
     }
