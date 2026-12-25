@@ -123,6 +123,32 @@ internal class MapRepository(
         }
     }
 
+    fun observeNamedPlaces(scope: MapScope, before: NamedPlaceCursor?): Flow<NamedPlacePage> =
+        database.invalidationTracker.createFlow("entry", "entry_place")
+            .map { readNamedPlaces(scope, before) }.distinctUntilChanged()
+
+    internal suspend fun readNamedPlaces(scope: MapScope, before: NamedPlaceCursor?): NamedPlacePage {
+        checkVaultOpen()
+        val dao = database.entryPlaceDao()
+        val pageSize = 32
+        val rows = if (scope is MapScope.Entry) {
+            dao.getNamedPlaceEntry(scope.entryId)
+        } else {
+            val (firstDay, lastDay) = when (scope) {
+                MapScope.Journal -> "0000-01-01" to "9999-12-31"
+                is MapScope.Day -> scope.localDay to scope.localDay
+                is MapScope.Month -> YearMonth.parse(scope.yearMonth).let { it.atDay(1).toString() to it.atEndOfMonth().toString() }
+                is MapScope.Entry -> error("Entry scope is read by its exact ID")
+            }
+            val cursor = before ?: NamedPlaceCursor("9999-12-31", Long.MAX_VALUE, "")
+            dao.getNamedPlacePage(firstDay, lastDay, cursor.localDay, cursor.occurredMs, cursor.entryId, pageSize + 1)
+        }
+        checkVaultOpen()
+        val page = rows.take(pageSize)
+        val next = if (rows.size > page.size) page.last().let { NamedPlaceCursor(it.localDay, it.occurredMs, it.entryId) } else null
+        return NamedPlacePage(page, next)
+    }
+
     private suspend fun loadVisits(scope: MapScope, zone: ZoneId): List<VisitEntity> = when (scope) {
         MapScope.Journal -> database.daySourceDao().getAllVisits()
         is MapScope.Day -> {
