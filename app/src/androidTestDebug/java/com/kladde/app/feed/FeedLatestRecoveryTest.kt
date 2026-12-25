@@ -11,10 +11,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -87,24 +92,31 @@ class FeedLatestRecoveryTest {
             compose.setContent {
                 if (visible.value) KladdeTheme(darkTheme = dark, reducedMotion = true) {
                     FeedScreen(repository, position, generation, "Me", null, FeedActions(profile = {}),
-                        editor = { collapsed, height -> ComposerBar(writer, PortablePreferences(), collapsed, height) })
+                        editor = { collapsed, height -> ComposerBar(writer, PortablePreferences(), collapsed, height, homeCapture = true) })
                 }
             }
             compose.waitUntil(12_000) {
                 writer.state.value.editable && compose.onAllNodesWithText(rows.first().body).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText(latestLabel).assertDoesNotExist()
-            compose.onNodeWithContentDescription(context.getString(R.string.feed_jump)).performClick()
+            val jumpLabel = context.getString(R.string.feed_jump)
+            compose.onNodeWithContentDescription(jumpLabel).performTouchInput { click() }
             val oldLabel = oldDay.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(context.resources.configuration.locales[0]))
-            compose.waitUntil(12_000) { compose.onAllNodesWithText(oldLabel).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText(oldLabel).performClick()
+            val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, jumpLabel)
+            val oldChoice = hasText(oldLabel) and hasAnyAncestor(isDialog() or pane)
+            compose.waitUntil(12_000) { compose.onAllNodes(oldChoice).fetchSemanticsNodes().size == 1 }
+            compose.onNode(oldChoice).assertIsDisplayed().performTouchInput { click() }
             compose.waitUntil(12_000) {
-                compose.runOnIdle { position.read(generation)?.cursor?.day == oldDay.toString() }
+                compose.onAllNodes(oldChoice).fetchSemanticsNodes().isEmpty() && runCatching {
+                    compose.onNodeWithText(rows.last().body).assertIsDisplayed()
+                    true
+                }.getOrDefault(false)
             }
-            compose.onNodeWithText(rows.last().body).assertIsDisplayed()
+            if (evidence) save("history-latest-$theme-old-day-selected.png")
             val feed = compose.onNodeWithTag("journal-feed")
             feed.performScrollToNode(hasText(newerLabel))
             compose.onNodeWithText(newerLabel).assertIsDisplayed()
+            compose.onNodeWithText(rows[51].body).assertIsDisplayed()
             compose.onNodeWithText(latestLabel).assertIsDisplayed()
             if (evidence) save("history-latest-$theme-before.png")
             // The existing page action remains a distinct physical target.
@@ -112,7 +124,9 @@ class FeedLatestRecoveryTest {
             compose.waitUntil(12_000) {
                 runCatching {
                     feed.performScrollToNode(hasText(latestLabel))
-                    compose.onAllNodesWithText(latestLabel).fetchSemanticsNodes().isNotEmpty()
+                    compose.onNodeWithText(rows[27].body).assertIsDisplayed()
+                    compose.onNodeWithText(latestLabel).assertIsEnabled()
+                    true
                 }.getOrDefault(false)
             }
             compose.onNodeWithText(latestLabel).assertIsDisplayed().performTouchInput { click() }
