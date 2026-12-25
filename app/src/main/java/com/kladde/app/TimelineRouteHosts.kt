@@ -56,7 +56,6 @@ import com.kladde.app.search.SearchScreen
 import com.kladde.app.settings.JournalSettings
 import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.TemperatureUnit
-import com.kladde.app.settings.ownerAvatar
 import com.kladde.app.visits.VisitCollectionStatus
 import com.kladde.app.visits.observeVisitDayLane
 import com.kladde.app.weather.DayWeather
@@ -143,7 +142,6 @@ internal fun MainActivity.DayDetailRouteHost(
             }
         }
     }
-    val avatar by ownerAvatar(binding.database.media, owner.avatarId)
     fun open(destination: KladdeRoute) {
         if (isCurrentEntryRoute(binding, route)) navigation.navigate(destination)
     }
@@ -203,7 +201,8 @@ internal fun MainActivity.DayDetailRouteHost(
         failed = journal?.isFailure == true,
         clock = clock,
         author = owner.name,
-        authorPortrait = avatar,
+        // Day rows no longer show the repeated self-avatar; don't read/decrypt it.
+        authorPortrait = null,
         media = binding.database.media,
         useFahrenheit = config.portable.resolvedTemperatureUnit() == TemperatureUnit.FAHRENHEIT,
         onBack = { if (isCurrentEntryRoute(binding, route)) navigation.back() },
