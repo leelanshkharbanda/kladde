@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -81,7 +82,6 @@ internal data class FeedActions(
 @Stable
 private class FeedShelfState {
     var height by mutableIntStateOf(0)
-    var viewportHeight by mutableIntStateOf(0)
     var collapsed by mutableStateOf(false)
 }
 
@@ -211,7 +211,7 @@ internal fun FeedScreen(
             onJump = openJump,
         )
         Box(
-            Modifier.weight(1f).fillMaxWidth().onSizeChanged { shelf.viewportHeight = it.height },
+            Modifier.weight(1f).fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (window == null) {
@@ -330,9 +330,8 @@ private fun FeedComposerOverlay(
     editor: @Composable (collapsed: Boolean, availableHeight: Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    Box(modifier.onSizeChanged { shelf.height = it.height }) {
-        val height = (with(density) { shelf.viewportHeight.toDp() } - journalShelfVerticalInset * 2).coerceAtLeast(0.dp)
+    BoxWithConstraints(modifier.onSizeChanged { shelf.height = it.height }) {
+        val height = (maxHeight - journalShelfVerticalInset * 2).coerceAtLeast(0.dp)
         editor(shelf.collapsed, height)
     }
 }
