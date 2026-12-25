@@ -17,6 +17,7 @@ import com.kladde.app.database.ProfileEntity
 import com.kladde.app.day.DayDetailScreen
 import com.kladde.app.day.DayJournal
 import com.kladde.app.day.DayRepository
+import com.kladde.app.day.DayReturnPosition
 import com.kladde.app.day.DaySource
 import com.kladde.app.day.DayTimeline
 import com.kladde.app.day.DayTimelineLanes
@@ -92,6 +93,7 @@ internal fun MainActivity.DayDetailRouteHost(
     mapTiles: MapTileSession?,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
+    returnPosition: DayReturnPosition,
 ) {
     val date = LocalDate.parse(route.localDay)
     val clock = rememberFeedClock(config.portable.use24HourClockOverride)
@@ -168,6 +170,7 @@ internal fun MainActivity.DayDetailRouteHost(
     val openDayMap = { open(KladdeRoute.MapView("day", route.localDay)) }
     DayDetailScreen(
         timeline = journal?.getOrNull()?.let(timeline::updateJournal) ?: timeline,
+        returnPosition = returnPosition,
         failed = journal?.isFailure == true,
         clock = clock,
         author = owner.name,

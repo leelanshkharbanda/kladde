@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -90,6 +91,7 @@ internal fun DayDetailScreen(
     healthRow: (@Composable (DaySourceRow) -> Unit)? = null,
     healthNotices: (@Composable () -> Unit)? = null,
     weatherContent: (@Composable (DayJournal) -> Unit)? = null,
+    returnPosition: DayReturnPosition? = null,
 ) {
     val colors = KladdeTheme.colors
     val request = timeline.request
@@ -100,10 +102,44 @@ internal fun DayDetailScreen(
         request.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(clock.locale))
     }
     val isToday = request.date == clock.today
+    val journalReady = saved != null && !failed
+    val listState = key(request.date, returnPosition, journalReady) {
+        // Never attach the saved anchor to the loading/failed placeholder list;
+        // wait for real saved rows, then initialize the first layout at the key.
+        val target = remember {
+            if (journalReady && returnPosition?.hasAnchor == true) {
+                returnPosition.restore(buildList {
+                    add("day-hero")
+                    if (healthNotices != null) add("health-notices")
+                    if (rows.isEmpty() && allDay.isEmpty()) add("empty")
+                    allDay.forEach { add("all-${it.id.stableKey()}") }
+                    rows.forEach { add(dayRowKey(it)) }
+                    if (libraryPaging != null) add("day-library-paging")
+                })
+            } else DayScrollTarget(0, 0)
+        }
+        rememberLazyListState(target.index, target.offsetPx)
+    }
+    DisposableEffect(listState, returnPosition, journalReady) {
+        onDispose {
+            if (journalReady && returnPosition != null) {
+                val visible = listState.layoutInfo.visibleItemsInfo
+                val first = visible.firstOrNull { it.index == listState.firstVisibleItemIndex }
+                val firstKey = first?.key as? String
+                if (firstKey != null) {
+                    val post = visible.firstOrNull { (it.key as? String)?.startsWith("post-") == true }
+                    returnPosition.capture(
+                        DayScrollAnchor(firstKey, listState.firstVisibleItemScrollOffset),
+                        post?.let { DayScrollAnchor(it.key as String, (-it.offset).coerceAtLeast(0)) },
+                    )
+                }
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
-            state = key(request.date) { rememberLazyListState() },
+            state = listState,
             contentPadding = PaddingValues(
                 start = KladdeSpacing.screenGutter, end = KladdeSpacing.screenGutter, bottom = 12.dp,
             ),
@@ -157,12 +193,7 @@ internal fun DayDetailScreen(
             items(allDay, key = { "all-${it.id.stableKey()}" }) { row ->
                 DayExternalRow(row, stringResource(R.string.day_all_day), onOpenSource)
             }
-            items(rows, key = { row ->
-                when (row) {
-                    is DayRow.Post -> "post-${row.entry.id}"
-                    is DayRow.External -> "source-${row.source.id.stableKey()}"
-                }
-            }) { row ->
+            items(rows, key = ::dayRowKey) { row ->
                 when (row) {
                     is DayRow.Post -> FeedEntryRow(
                         row.entry, clock, onOpenEntry,
@@ -207,6 +238,11 @@ internal fun DayDetailScreen(
             }
         }
     }
+}
+
+private fun dayRowKey(row: DayRow): String = when (row) {
+    is DayRow.Post -> "post-${row.entry.id}"
+    is DayRow.External -> "source-${row.source.id.stableKey()}"
 }
 
 @Composable
