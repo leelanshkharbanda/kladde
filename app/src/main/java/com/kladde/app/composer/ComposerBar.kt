@@ -552,13 +552,22 @@ internal fun ComposerBar(
                         }
                         val dotColor = KladdeTheme.colors.accentInk
                         val linkedTint = KladdeTheme.colors.accent.copy(alpha = if (KladdeTheme.colors.isDark) 0.24f else 0.12f)
+                        val boundedRestingDraft = homeCapture && !editing && !collapse && state.hasDraft &&
+                            currentBody.isNotBlank() && !explicitMoment && state.mediaIds.isEmpty() &&
+                            state.problem == null && state.work == null && state.photoMetadata == null &&
+                            state.photoImportRejections.isEmpty() && voiceNotice == null &&
+                            captureState == VoiceCaptureState.Idle && visiblePrompt == null
+                        val fieldHeight = if (boundedRestingDraft) {
+                            Modifier.homeDraftViewport(availableHeight, chromeProgress) {
+                                if (!latestSheetOwnsIme && (latestFocused || ime.imeOwned)) ime.effectiveImePx() else 0
+                            }
+                        } else Modifier.heightIn(min = 48.dp, max = (availableHeight / 2).coerceAtLeast(48.dp))
                         BasicTextField(
                             state = editor,
                             enabled = state.editable,
                             inputTransformation = inputTracker,
                             onTextLayout = { getResult -> textLayoutProvider = getResult },
-                            modifier = Modifier.fillMaxWidth()
-                                .heightIn(min = 48.dp, max = (availableHeight / 2).coerceAtLeast(48.dp))
+                            modifier = Modifier.fillMaxWidth().then(fieldHeight)
                                 .focusRequester(requester)
                                 .onFocusChanged {
                                     if (!editing && it.isFocused && !focused && state.posted != null) {
