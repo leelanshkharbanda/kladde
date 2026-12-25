@@ -2,7 +2,6 @@ package com.kladde.app.importer
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +39,7 @@ import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingIconButton
+import com.kladde.app.design.KladdeScreenSurface
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
@@ -126,96 +126,98 @@ internal fun RestorePreviewScreen(
         return
     }
     val color = KladdeTheme.colors
-    Column(
-        Modifier.fillMaxSize().background(color.canvas).safeDrawingPadding()
-            .verticalScroll(rememberScrollState()).padding(horizontal = KladdeSpacing.screenGutter, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        FloatingIconButton({
-            if (running?.isActive == true) running?.cancel() else close()
-        }, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
-        Text(stringResource(R.string.restore_inspect_title), Modifier.semantics { heading() },
-            color = color.mainText, style = KladdeTheme.typography.hero)
-        Text(stringResource(R.string.restore_inspect_body), color = color.secondaryText)
-        if (authenticationError) {
-            Text(stringResource(R.string.restore_inspect_auth), color = color.secondaryText)
-        }
-        val selected = document
-        when {
-            running?.isActive == true -> {
-                Text(stringResource(R.string.restore_inspect_reading), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                KladdeSecondaryButton(stringResource(R.string.action_cancel), { running?.cancel() })
+    KladdeScreenSurface {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding()
+                .verticalScroll(rememberScrollState()).padding(horizontal = KladdeSpacing.screenGutter, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FloatingIconButton({
+                if (running?.isActive == true) running?.cancel() else close()
+            }, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
+            Text(stringResource(R.string.restore_inspect_title), Modifier.semantics { heading() },
+                color = color.mainText, style = KladdeTheme.typography.hero)
+            Text(stringResource(R.string.restore_inspect_body), color = color.secondaryText)
+            if (authenticationError) {
+                Text(stringResource(R.string.restore_inspect_auth), color = color.secondaryText)
             }
-            complete != null -> {
-                val data = complete.summary
-                val language = LocalConfiguration.current.locales[0]
-                Text(stringResource(R.string.restore_inspect_verified), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color.mainText)
-                Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, language).format(Date(data.utcMillis)), color = color.secondaryText)
-                Text(pluralStringResource(R.plurals.restore_inspect_entries, data.entries, data.entries))
-                Text(pluralStringResource(R.plurals.restore_inspect_drafts, data.drafts, data.drafts))
-                Text(pluralStringResource(R.plurals.restore_inspect_people, data.people, data.people))
-                Text(pluralStringResource(R.plurals.restore_inspect_notes, data.notes, data.notes))
-                Text(pluralStringResource(R.plurals.restore_inspect_tags, data.tags, data.tags))
-                Text(pluralStringResource(R.plurals.restore_inspect_originals, data.originals, data.originals))
-                if (replacement != null) {
-                    KladdeSecondaryButton(stringResource(R.string.restore_install_review), { reviewing = true })
+            val selected = document
+            when {
+                running?.isActive == true -> {
+                    Text(stringResource(R.string.restore_inspect_reading), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    KladdeSecondaryButton(stringResource(R.string.action_cancel), { running?.cancel() })
                 }
-                KladdeSecondaryButton(stringResource(R.string.action_close), close)
-            }
-            selected != null -> {
-                OutlinedTextField(
-                    password, { if (it.length <= 256) password = it }, Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.backup_passphrase)) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                )
-                KladdeSecondaryButton(
-                    stringResource(R.string.restore_inspect_validate),
-                    {
-                        if (current() && running?.isActive != true) {
-                            val chars = password.toCharArray()
-                            password = ""
-                            error = null
-                            running = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                try {
-                                    when (val result = validator.read(selected::open, chars)) {
-                                        is RestoreOutcome.Preview -> {
-                                            if (!current()) closeDetachedPreview(result)
-                                            else {
-                                                preview = result
-                                                review = replacement?.prepare?.invoke(result)
+                complete != null -> {
+                    val data = complete.summary
+                    val language = LocalConfiguration.current.locales[0]
+                    Text(stringResource(R.string.restore_inspect_verified), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color.mainText)
+                    Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, language).format(Date(data.utcMillis)), color = color.secondaryText)
+                    Text(pluralStringResource(R.plurals.restore_inspect_entries, data.entries, data.entries))
+                    Text(pluralStringResource(R.plurals.restore_inspect_drafts, data.drafts, data.drafts))
+                    Text(pluralStringResource(R.plurals.restore_inspect_people, data.people, data.people))
+                    Text(pluralStringResource(R.plurals.restore_inspect_notes, data.notes, data.notes))
+                    Text(pluralStringResource(R.plurals.restore_inspect_tags, data.tags, data.tags))
+                    Text(pluralStringResource(R.plurals.restore_inspect_originals, data.originals, data.originals))
+                    if (replacement != null) {
+                        KladdeSecondaryButton(stringResource(R.string.restore_install_review), { reviewing = true })
+                    }
+                    KladdeSecondaryButton(stringResource(R.string.action_close), close)
+                }
+                selected != null -> {
+                    OutlinedTextField(
+                        password, { if (it.length <= 256) password = it }, Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.backup_passphrase)) }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    KladdeSecondaryButton(
+                        stringResource(R.string.restore_inspect_validate),
+                        {
+                            if (current() && running?.isActive != true) {
+                                val chars = password.toCharArray()
+                                password = ""
+                                error = null
+                                running = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    try {
+                                        when (val result = validator.read(selected::open, chars)) {
+                                            is RestoreOutcome.Preview -> {
+                                                if (!current()) closeDetachedPreview(result)
+                                                else {
+                                                    preview = result
+                                                    review = replacement?.prepare?.invoke(result)
+                                                }
                                             }
+                                            is RestoreOutcome.Rejected -> if (current()) error = result.issue
                                         }
-                                        is RestoreOutcome.Rejected -> if (current()) error = result.issue
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } finally {
+                                        chars.fill('\u0000')
+                                        running = null
                                     }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } finally {
-                                    chars.fill('\u0000')
-                                    running = null
                                 }
                             }
-                        }
-                    },
-                    enabled = password.isNotEmpty(),
-                )
-                KladdeSecondaryButton(stringResource(R.string.restore_inspect_choose), {
+                        },
+                        enabled = password.isNotEmpty(),
+                    )
+                    KladdeSecondaryButton(stringResource(R.string.restore_inspect_choose), {
+                        error = if (choose()) null else RestoreIssue.UNREADABLE
+                    })
+                }
+                else -> KladdeSecondaryButton(stringResource(R.string.restore_inspect_choose), {
                     error = if (choose()) null else RestoreIssue.UNREADABLE
                 })
             }
-            else -> KladdeSecondaryButton(stringResource(R.string.restore_inspect_choose), {
-                error = if (choose()) null else RestoreIssue.UNREADABLE
-            })
-        }
-        error?.let {
-            val message = when (it) {
-                RestoreIssue.UNSUPPORTED_VERSION -> R.string.restore_inspect_version
-                RestoreIssue.INVALID_CONTENT -> R.string.restore_inspect_invalid
-                RestoreIssue.UNREADABLE -> R.string.restore_inspect_failed
-                RestoreIssue.NO_STAGING_SPACE -> R.string.restore_inspect_space
+            error?.let {
+                val message = when (it) {
+                    RestoreIssue.UNSUPPORTED_VERSION -> R.string.restore_inspect_version
+                    RestoreIssue.INVALID_CONTENT -> R.string.restore_inspect_invalid
+                    RestoreIssue.UNREADABLE -> R.string.restore_inspect_failed
+                    RestoreIssue.NO_STAGING_SPACE -> R.string.restore_inspect_space
+                }
+                Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color.secondaryText)
             }
-            Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color.secondaryText)
         }
     }
 }
