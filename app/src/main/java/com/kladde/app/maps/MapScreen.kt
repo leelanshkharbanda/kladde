@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -96,11 +97,12 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 /**
- * In-memory per-vault store preserving camera position and selected cluster when returning from an item.
+ * In-memory per-vault store preserving camera, view mode and selected cluster on return.
  */
 internal class MapCameraStore {
     private val cameras = mutableMapOf<MapScope, MapCamera>()
     private val selectedClusters = mutableMapOf<MapScope, String?>()
+    private val listScopes = mutableSetOf<MapScope>()
 
     fun cameraFor(scope: MapScope): MapCamera? = cameras[scope]
     fun saveCamera(scope: MapScope, camera: MapCamera) {
@@ -112,9 +114,15 @@ internal class MapCameraStore {
         selectedClusters[scope] = clusterId
     }
 
+    fun showsList(scope: MapScope): Boolean = scope in listScopes
+    fun saveListMode(scope: MapScope, showList: Boolean) {
+        if (showList) listScopes.add(scope) else listScopes.remove(scope)
+    }
+
     fun clear() {
         cameras.clear()
         selectedClusters.clear()
+        listScopes.clear()
     }
 }
 
@@ -198,7 +206,7 @@ internal fun MapScreenContent(
     }
     var cameraFitted by remember(scope) { mutableStateOf(cameraStore.cameraFor(scope) != null) }
     var selectedClusterId by remember(scope) { mutableStateOf(cameraStore.selectedClusterFor(scope)) }
-    var listMode by remember(scope) { mutableStateOf(false) }
+    var listMode by remember(scope) { mutableStateOf(cameraStore.showsList(scope)) }
     var tileFailed by remember(tilesEnabled, cacheGeneration) { mutableStateOf(false) }
 
     LaunchedEffect(loadedPoints, scope) {
@@ -217,6 +225,11 @@ internal fun MapScreenContent(
     fun selectCluster(clusterId: String?) {
         selectedClusterId = clusterId
         cameraStore.saveSelectedCluster(scope, clusterId)
+    }
+
+    fun showList(show: Boolean) {
+        listMode = show
+        cameraStore.saveListMode(scope, show)
     }
 
     val cellSize = LocalMapClusterer.cellSizeForZoom(camera.zoom)
@@ -253,21 +266,29 @@ internal fun MapScreenContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (!tilesEnabled) {
-                    MetadataPill(
-                        label = stringResource(if (points == null) R.string.maps_tiles_off else R.string.maps_tiles_disabled_banner),
-                        onClick = onOpenSources,
-                    )
-                } else if (tileFailed && points != null) {
-                    MetadataPill(
-                        label = stringResource(R.string.maps_tiles_unavailable_banner),
-                    )
-                }
                 if (loadedPoints.isNotEmpty()) {
                     MetadataPill(
                         label = stringResource(if (listMode) R.string.maps_show_map else R.string.maps_show_list),
-                        onClick = { listMode = !listMode },
+                        contentColor = colors.accentInk,
+                        onClick = { showList(!listMode) },
                     )
+                }
+                if (!tilesEnabled) {
+                    val label = stringResource(if (points == null) R.string.maps_tiles_off else R.string.maps_tiles_disabled_banner)
+                    if (onOpenSources != null) {
+                        TextButton(
+                            onClick = onOpenSources,
+                            colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryText),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) { Text(label, style = KladdeTheme.typography.chip) }
+                    } else {
+                        BasicText(label, Modifier.align(Alignment.CenterVertically),
+                            style = KladdeTheme.typography.chip.copy(color = colors.secondaryText))
+                    }
+                } else if (tileFailed && points != null) {
+                    BasicText(stringResource(R.string.maps_tiles_unavailable_banner),
+                        Modifier.align(Alignment.CenterVertically),
+                        style = KladdeTheme.typography.chip.copy(color = colors.secondaryText))
                 }
                 if (scope !is MapScope.Entry && visitCollectionActive && onStopVisits != null) {
                     MetadataPill(
@@ -325,7 +346,12 @@ internal fun MapScreenContent(
                 ClusterTextList(
                     clusters = clusters,
                     selectedClusterId = selectedClusterId,
-                    onSelectCluster = { selectCluster(it.id) },
+                    onShowClusterOnMap = { cluster ->
+                        selectCluster(cluster.id)
+                        updateCamera(camera.copy(centerLatE7 = MapProjection.clampLatE7(cluster.centerLatE7),
+                            centerLonE7 = cluster.centerLonE7))
+                        showList(false)
+                    },
                     onOpenEntry = onOpenEntry,
                     onOpenPhoto = onOpenPhoto,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -402,7 +428,7 @@ internal fun MapScreenContent(
             }
 
             // Selected cluster member panel
-            if (selectedCluster != null) {
+            if (!listMode && selectedCluster != null) {
                 ClusterMemberPanel(
                     cluster = selectedCluster,
                     onClose = { selectCluster(null) },
@@ -614,7 +640,10 @@ internal fun MapCanvas(
                         }
                         .size(KladdeSpacing.minTouchTarget)
                         .clickable(enabled = onCameraGesture != null, role = Role.Button) { onSelectCluster(cluster) }
-                        .semantics { contentDescription = markerDescription },
+                        .semantics {
+                            contentDescription = markerDescription
+                            if (onCameraGesture != null) selected = isSelected
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     val fill = when {
@@ -761,7 +790,7 @@ private fun ClusterMemberRow(
 private fun ClusterTextList(
     clusters: List<MapCluster>,
     selectedClusterId: String?,
-    onSelectCluster: (MapCluster) -> Unit,
+    onShowClusterOnMap: (MapCluster) -> Unit,
     onOpenEntry: ((String) -> Unit)?,
     onOpenPhoto: ((entryId: String, mediaId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -770,23 +799,31 @@ private fun ClusterTextList(
     LazyColumn(modifier = modifier) {
         items(clusters, key = { it.id }) { cluster ->
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onSelectCluster(cluster) }
-                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                val coords = formatCoordinates(cluster.centerLatE7, cluster.centerLonE7).orEmpty()
-                BasicText(
-                    text = "${pluralStringResource(R.plurals.maps_cluster_count, cluster.count, cluster.count)} · $coords",
-                    style = KladdeTheme.typography.rowTitle.copy(
-                        color = if (cluster.id == selectedClusterId) colors.accentInk else colors.mainText,
-                    ),
-                )
                 cluster.points.forEach { point ->
                     ClusterMemberRow(point = point, onOpenEntry = onOpenEntry, onOpenPhoto = onOpenPhoto)
                 }
-                Spacer(Modifier.height(4.dp))
+                val coords = formatCoordinates(cluster.centerLatE7, cluster.centerLonE7).orEmpty()
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        BasicText(
+                            pluralStringResource(R.plurals.maps_cluster_count, cluster.count, cluster.count),
+                            style = KladdeTheme.typography.secondary.copy(
+                                color = if (cluster.id == selectedClusterId) colors.accentInk else colors.secondaryText),
+                        )
+                        BasicText(coords, style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText))
+                    }
+                    TextButton(onClick = { onShowClusterOnMap(cluster) }) {
+                        Text(stringResource(R.string.maps_view_on_map))
+                    }
+                }
                 KladdeHairline()
             }
         }
