@@ -13,24 +13,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal enum class CaptureKind(val key: String, val quota: Int, val maxBytes: Int) {
+enum class CaptureKind(val key: String, val quota: Int, val maxBytes: Int) {
     VISIT("visit", 96, 512),
     INLINE_REPLY("inline_reply", 32, 4096),
 }
 
-internal data class CaptureGrant(val generation: String, val kind: CaptureKind, val revision: Long) {
+data class CaptureGrant(val generation: String, val kind: CaptureKind, val revision: Long) {
     init {
         require(UUID.fromString(generation).toString() == generation)
         require(revision >= 0)
     }
 }
 
-internal data class CaptureIdentity(val grant: CaptureGrant, val operation: UUID) {
+data class CaptureIdentity(val grant: CaptureGrant, val operation: UUID) {
     fun context(): ByteArray = "kladde-inbox/v1:${grant.generation}:${grant.kind.key}:${grant.revision}:$operation"
         .encodeToByteArray()
 }
 
-internal sealed interface CaptureAdmission {
+sealed interface CaptureAdmission {
     data object Queued : CaptureAdmission
     data object AlreadyQueued : CaptureAdmission
     data object Inactive : CaptureAdmission
@@ -39,9 +39,9 @@ internal sealed interface CaptureAdmission {
     data object StorageUnavailable : CaptureAdmission
 }
 
-internal class SealedCapture(val id: CaptureIdentity, val ciphertext: ByteArray)
+class SealedCapture(val id: CaptureIdentity, val ciphertext: ByteArray)
 
-internal data class InboxSnapshot(
+data class InboxSnapshot(
     val grants: Map<CaptureKind, Long> = emptyMap(),
     val grantFloors: Map<CaptureKind, Long> = emptyMap(),
     val pending: List<SealedCapture> = emptyList(),
@@ -49,7 +49,7 @@ internal data class InboxSnapshot(
     val admissionEpoch: Long = 0,
 )
 
-internal interface CaptureInboxStorage {
+interface CaptureInboxStorage {
     /** A missing file is empty; an unreadable file throws and must never be overwritten. */
     fun load(): InboxSnapshot
 
@@ -57,23 +57,23 @@ internal interface CaptureInboxStorage {
     fun store(snapshot: InboxSnapshot)
 }
 
-internal fun interface SealCapture {
+fun interface SealCapture {
     fun encrypt(identity: CaptureIdentity, plaintext: ByteArray): ByteArray
 }
 
-internal fun interface OpenCapture {
+fun interface OpenCapture {
     fun decrypt(identity: CaptureIdentity, ciphertext: ByteArray): ByteArray
 }
 
-internal class OpenedVisitSample(val id: CaptureIdentity, val bytes: ByteArray) {
+class OpenedVisitSample(val id: CaptureIdentity, val bytes: ByteArray) {
     override fun toString() = "OpenedVisitSample"
 }
 
-internal class OpenedInlineReply(val id: CaptureIdentity, val bytes: ByteArray) {
+class OpenedInlineReply(val id: CaptureIdentity, val bytes: ByteArray) {
     override fun toString() = "OpenedInlineReply"
 }
 
-internal fun interface ApplyCapture {
+fun interface ApplyCapture {
     /** Return only settlement IDs whose finalized records and receipts committed in the same vault. */
     suspend fun commitVisits(samples: List<OpenedVisitSample>): Set<UUID>
 
@@ -81,9 +81,9 @@ internal fun interface ApplyCapture {
     suspend fun commitInlineReplies(replies: List<OpenedInlineReply>): Set<UUID> = emptySet()
 }
 
-internal data class CaptureResolution(val committed: Int, val unresolved: Int?)
+data class CaptureResolution(val committed: Int, val unresolved: Int?)
 
-internal class CaptureInbox(
+class CaptureInbox(
     private val generation: String,
     private val storage: CaptureInboxStorage,
     private val seal: SealCapture,
@@ -210,7 +210,7 @@ internal class CaptureInbox(
         matches(grant) && snapshot()?.grants?.get(grant.kind) == grant.revision
     }
 
-    internal suspend fun refresh(binding: CaptureInboxSession): Int? = admission.withLock {
+    suspend fun refresh(binding: CaptureInboxSession): Int? = admission.withLock {
         if (!active(binding)) null else {
             val current = snapshot()
             if (current == null) {
@@ -224,7 +224,7 @@ internal class CaptureInbox(
         }
     }
 
-    internal suspend fun resolve(binding: CaptureInboxSession): CaptureResolution = visitCommit.withLock {
+    suspend fun resolve(binding: CaptureInboxSession): CaptureResolution = visitCommit.withLock {
         val committed = applyVisits(binding) + applyInlineReplies(binding)
         CaptureResolution(committed, refresh(binding))
     }
@@ -234,7 +234,7 @@ internal class CaptureInbox(
      * anchor its committed Room snapshot atomically against capture producers. Close immediately
      * after the first committed SQL read.
      */
-    internal suspend fun acquireEmptyCutoff(binding: CaptureInboxSession): Closeable? {
+    suspend fun acquireEmptyCutoff(binding: CaptureInboxSession): Closeable? {
         val lockOwner = Any()
         visitCommit.lock(lockOwner)
         var heldAdmission = false
@@ -270,14 +270,14 @@ internal class CaptureInbox(
         }
     }
 
-    internal suspend fun replacementEpoch(binding: CaptureInboxSession): Long? = visitCommit.withLock {
+    suspend fun replacementEpoch(binding: CaptureInboxSession): Long? = visitCommit.withLock {
         admission.withLock {
             if (!active(binding)) null else snapshot()?.takeIf { it.pending.isEmpty() }?.admissionEpoch
         }
     }
 
     // Process-owned: closing the authenticated session cannot release this fence.
-    internal suspend fun <T : Any> publishReplacement(epoch: Long, publish: suspend () -> T): T? =
+    suspend fun <T : Any> publishReplacement(epoch: Long, publish: suspend () -> T): T? =
         visitCommit.withLock {
             admission.withLock inner@{
                 if (!isActiveGeneration(generation)) return@inner null
@@ -412,17 +412,17 @@ internal class CaptureInbox(
         false
     }
 
-    internal companion object {
+    companion object {
         const val overheadLimit = 256
         const val recentReceiptLimit = 256
     }
 }
 
-internal class CaptureInboxSession internal constructor(
+class CaptureInboxSession constructor(
     private val inbox: CaptureInbox,
     open: OpenCapture,
-    internal val vaultIsOpen: () -> Boolean,
-    internal val apply: ApplyCapture,
+    val vaultIsOpen: () -> Boolean,
+    val apply: ApplyCapture,
 ) : Closeable {
     private val shutdown = AtomicBoolean(false)
     private val count = MutableStateFlow<Int?>(null)
@@ -434,7 +434,7 @@ internal class CaptureInboxSession internal constructor(
     val pendingCount: StateFlow<Int?> = count.asStateFlow()
     val pendingInlineCount: StateFlow<Int?> = inlineCount.asStateFlow()
     val failedInlineCount: StateFlow<Int> = inlineFailures.asStateFlow()
-    internal val closed: Boolean get() = shutdown.get()
+    val closed: Boolean get() = shutdown.get()
 
     suspend fun refreshPending(): Int? = inbox.refresh(this)
     suspend fun resolvePending(): CaptureResolution = coroutineScope {
@@ -449,19 +449,19 @@ internal class CaptureInboxSession internal constructor(
         try { work.await() } finally { synchronized(monitor) { operations.remove(work) } }
     }
 
-    internal fun decrypt(item: SealedCapture): ByteArray? {
+    fun decrypt(item: SealedCapture): ByteArray? {
         val key = synchronized(monitor) { decryptor.takeIf { !closed && vaultIsOpen() } } ?: return null
         return key.decrypt(item.id, item.ciphertext)
     }
 
-    internal fun update(value: Int?, inlineValue: Int? = null) = synchronized(monitor) {
+    fun update(value: Int?, inlineValue: Int? = null) = synchronized(monitor) {
         if (!closed) {
             count.value = value
             inlineCount.value = inlineValue
         }
     }
 
-    internal fun updateInlineFailures(value: Int) = synchronized(monitor) {
+    fun updateInlineFailures(value: Int) = synchronized(monitor) {
         if (!closed) inlineFailures.value = value.coerceAtLeast(0)
     }
 

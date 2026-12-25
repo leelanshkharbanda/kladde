@@ -3,15 +3,15 @@ package com.kladde.app.day
 import java.time.Instant
 import java.time.LocalDate
 
-internal enum class DaySource { LIBRARY_PHOTOS, CALENDAR, STEPS, SLEEP, WORKOUTS, VISITS, WEATHER }
+enum class DaySource { LIBRARY_PHOTOS, CALENDAR, STEPS, SLEEP, WORKOUTS, VISITS, WEATHER }
 
-internal data class DaySourceId(val source: DaySource, val namespace: String, val item: String) {
+data class DaySourceId(val source: DaySource, val namespace: String, val item: String) {
     init {
         require(namespace.isNotBlank() && item.isNotBlank())
     }
 }
 
-internal sealed interface DayEventTime {
+sealed interface DayEventTime {
     data class At(val instant: Instant) : DayEventTime
 
     data class Span(val start: Instant, val endExclusive: Instant) : DayEventTime {
@@ -27,7 +27,7 @@ internal sealed interface DayEventTime {
     }
 }
 
-internal data class DaySourceRow(val id: DaySourceId, val time: DayEventTime, val label: String? = null) {
+data class DaySourceRow(val id: DaySourceId, val time: DayEventTime, val label: String? = null) {
     init {
         require(
             when (id.source) {
@@ -52,7 +52,7 @@ internal data class DaySourceRow(val id: DaySourceId, val time: DayEventTime, va
     }
 }
 
-internal sealed interface DaySourceValue {
+sealed interface DaySourceValue {
     data class Rows(val rows: List<DaySourceRow>) : DaySourceValue
 
     data class Steps(val count: Long) : DaySourceValue {
@@ -64,7 +64,7 @@ internal sealed interface DaySourceValue {
     }
 }
 
-internal sealed interface DaySourceState {
+sealed interface DaySourceState {
     data object Disabled : DaySourceState
     data object Loading : DaySourceState
 
@@ -78,13 +78,13 @@ internal sealed interface DaySourceState {
     enum class Reason { UNSUPPORTED, FAILED, INVALID_RESPONSE, HISTORY_UNAVAILABLE }
 }
 
-internal data class DaySourceRequest(val day: DayRequest, val source: DaySource, val generation: Long)
+data class DaySourceRequest(val day: DayRequest, val source: DaySource, val generation: Long)
 
-internal fun interface DaySourceProvider {
+fun interface DaySourceProvider {
     suspend fun read(request: DaySourceRequest): DaySourceState.Complete
 }
 
-internal fun normalizeDaySource(ticket: DaySourceRequest, state: DaySourceState.Complete): DaySourceState.Complete {
+fun normalizeDaySource(ticket: DaySourceRequest, state: DaySourceState.Complete): DaySourceState.Complete {
     if (state !is DaySourceState.Ready) return state
     return when (val value = state.value) {
         is DaySourceValue.Steps -> state.takeIf { ticket.source == DaySource.STEPS }

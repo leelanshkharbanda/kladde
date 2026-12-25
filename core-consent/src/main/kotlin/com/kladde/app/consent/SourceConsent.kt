@@ -16,7 +16,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-enum class JournalSource(val setting: String, val perRequest: Boolean = false) {
+enum class JournalSource(
+    val setting: String,
+    val perRequest: Boolean = false,
+    val allowedNetworkHosts: Set<String> = emptySet(),
+    val allowsDynamicPublicHttps: Boolean = false,
+) {
     PHOTOS("library_photos"),
     CALENDAR("calendar"),
     HEALTH_STEPS("health_steps"),
@@ -24,16 +29,33 @@ enum class JournalSource(val setting: String, val perRequest: Boolean = false) {
     HEALTH_WORKOUTS("health_workouts"),
     HEALTH_HISTORY("health_history"),
     VISITS("visits"),
-    MAPS("online_maps_openstreetmap_v1"),
-    WEATHER("weather_open_meteo_v1"),
-    LINK_PREVIEWS("link_previews_direct_https_v1", perRequest = true),
-    CLOUD_TRANSCRIPTION("cloud_transcription_openai_v1", perRequest = true),
+    MAPS("online_maps_openstreetmap_v1", allowedNetworkHosts = setOf("tile.openstreetmap.org")),
+    WEATHER("weather_open_meteo_v1", allowedNetworkHosts = setOf("archive-api.open-meteo.com", "api.open-meteo.com")),
+    LINK_PREVIEWS("link_previews_direct_https_v1", perRequest = true, allowsDynamicPublicHttps = true),
+    CLOUD_TRANSCRIPTION("cloud_transcription_openai_v1", perRequest = true, allowedNetworkHosts = setOf("api.openai.com")),
+}
+
+/**
+ * Single source of truth coupling each external network [JournalSource] to its versioned consent
+ * key and allowed HTTPS host policy. Switching a provider host without minting a new consent key
+ * fails host validation immediately.
+ */
+object NetworkConsentPolicy {
+    fun isNetworkSource(source: JournalSource): Boolean =
+        source.allowedNetworkHosts.isNotEmpty() || source.allowsDynamicPublicHttps
+
+    fun isHostAllowed(source: JournalSource, host: String): Boolean {
+        val normalized = host.trim().lowercase()
+        if (normalized.isEmpty()) return false
+        if (source.allowsDynamicPublicHttps) return true
+        return normalized in source.allowedNetworkHosts
+    }
 }
 
 enum class SourceAccess {
     DISABLED, REQUESTING, PARTIAL, READY, UNAVAILABLE, REVOKED;
 
-    internal fun allowsRead(source: JournalSource) =
+    fun allowsRead(source: JournalSource) =
         this == READY || (this == PARTIAL && source == JournalSource.PHOTOS)
 }
 
@@ -43,12 +65,12 @@ data class SourceStatus(
     val revision: Long,
 )
 
-internal interface SourceConsentStore {
+interface SourceConsentStore {
     suspend fun enabled(): Set<JournalSource>
     suspend fun write(source: JournalSource, enabled: Boolean)
 }
 
-internal class SourceConsentGate private constructor(
+class SourceConsentGate private constructor(
     private val store: SourceConsentStore,
     enabled: Set<JournalSource>,
     private val checkAccess: (JournalSource) -> SourceAccess,
@@ -72,8 +94,8 @@ internal class SourceConsentGate private constructor(
 
     class Confirmation internal constructor(
         internal val gate: SourceConsentGate,
-        internal val source: JournalSource,
-        internal val requestId: String,
+        val source: JournalSource,
+        val requestId: String,
         internal val revision: Long,
     ) {
         internal var used = false

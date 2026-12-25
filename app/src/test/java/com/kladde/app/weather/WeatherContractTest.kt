@@ -13,7 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
-import okhttp3.HttpUrl
+import com.kladde.app.network.WebUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -154,7 +154,7 @@ class WeatherContractTest {
     fun neverTransmitsUnrelatedHomeZoneOrUtcAndResolvesDateLineResponses() = runTest {
         val today = LocalDate.of(2026, 12, 21)
         val day = today.minusDays(14)
-        val captured = mutableListOf<HttpUrl>()
+        val captured = mutableListOf<WebUrl>()
         val kiritimati = checkNotNull(CoarseCoordinates.of(1.87, -157.36))
         val client = WeatherClient(
             transport = { url ->
@@ -260,7 +260,7 @@ class WeatherContractTest {
         }
         gate.setForeground(true)
 
-        val requestedUrls = mutableListOf<HttpUrl>()
+        val requestedUrls = mutableListOf<WebUrl>()
         val zone = ZoneId.of("Europe/Berlin")
         val today = LocalDate.of(2026, 12, 21)
         val day = today.minusDays(10)

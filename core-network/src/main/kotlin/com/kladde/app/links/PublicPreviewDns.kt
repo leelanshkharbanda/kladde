@@ -1,10 +1,16 @@
 package com.kladde.app.links
 
-import okhttp3.Dns
 import java.net.InetAddress
 import java.net.UnknownHostException
+import okhttp3.Dns
 
-internal class PublicPreviewDns(private val delegate: Dns = Dns.SYSTEM) : Dns {
+fun interface AddressLookup {
+    fun lookup(hostname: String): List<InetAddress>
+}
+
+class PublicPreviewDns(
+    private val delegate: AddressLookup = AddressLookup { hostname -> Dns.SYSTEM.lookup(hostname) },
+) : AddressLookup {
     override fun lookup(hostname: String): List<InetAddress> {
         val answers = delegate.lookup(hostname)
         if (answers.isEmpty() || answers.any { !isPublicPreviewAddress(it) }) {
@@ -14,7 +20,7 @@ internal class PublicPreviewDns(private val delegate: Dns = Dns.SYSTEM) : Dns {
     }
 }
 
-internal fun isPublicPreviewAddress(value: InetAddress): Boolean {
+fun isPublicPreviewAddress(value: InetAddress): Boolean {
     if (value.isAnyLocalAddress || value.isLoopbackAddress || value.isLinkLocalAddress ||
         value.isSiteLocalAddress || value.isMulticastAddress
     ) return false
