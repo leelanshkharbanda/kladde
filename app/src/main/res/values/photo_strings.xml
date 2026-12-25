@@ -4,6 +4,15 @@
     <string name="photo_unavailable_short">Unavailable</string>
     <string name="photo_viewer_position">%1$d / %2$d</string>
     <string name="photo_viewer_item_label">Photo %1$d of %2$d</string>
+    <string name="photo_viewer_previous">Previous photo</string>
+    <string name="photo_viewer_next">Next photo</string>
+    <string name="photo_viewer_zoom_in">Zoom in</string>
+    <string name="photo_viewer_zoom_out">Zoom out</string>
+    <string name="photo_viewer_zoom_reset">Reset zoom</string>
+    <string name="photo_viewer_pan_up">Pan up</string>
+    <string name="photo_viewer_pan_down">Pan down</string>
+    <string name="photo_viewer_pan_left">Pan left</string>
+    <string name="photo_viewer_pan_right">Pan right</string>
     <string name="photo_open_preview">Inspect photo %1$d</string>
     <string name="photo_camera_consent_title">Open phone camera?</string>
     <string name="photo_camera_consent_body">Your camera app may keep a copy in your gallery. Kladde locks while the camera is open and imports the photo only if you unlock within three minutes of returning.</string>

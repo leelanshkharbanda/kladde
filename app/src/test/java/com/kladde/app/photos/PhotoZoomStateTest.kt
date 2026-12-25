@@ -47,6 +47,68 @@ class PhotoZoomStateTest {
     }
 
     @Test
+    fun zoomInAndZoomOutStepAndClampWithinBounds() {
+        var state = PhotoZoomState()
+        assertFalse(state.isZoomed)
+        assertTrue(state.canZoomIn)
+        assertFalse(state.canZoomOut)
+
+        state = state.zoomIn(viewportWidth = 1000f, viewportHeight = 800f)
+        assertTrue(state.isZoomed)
+        assertEquals(1.5f, state.scale, 0.001f)
+        assertTrue(state.canZoomIn)
+        assertTrue(state.canZoomOut)
+
+        repeat(10) {
+            state = state.zoomIn(viewportWidth = 1000f, viewportHeight = 800f)
+        }
+        assertEquals(4f, state.scale, 0.001f)
+        assertFalse(state.canZoomIn)
+        assertTrue(state.canZoomOut)
+
+        // Pan to max bounds, then zoom out and verify pan offsets re-clamp to smaller bounds
+        state = state.panBy(deltaX = 5000f, deltaY = -5000f, viewportWidth = 1000f, viewportHeight = 800f)
+        assertEquals(1500f, state.offsetX, 0.001f)
+        assertEquals(-1200f, state.offsetY, 0.001f)
+
+        state = state.zoomOut(viewportWidth = 1000f, viewportHeight = 800f)
+        assertEquals(3.5f, state.scale, 0.001f)
+        assertEquals(1250f, state.offsetX, 0.001f)
+        assertEquals(-1000f, state.offsetY, 0.001f)
+
+        repeat(10) {
+            state = state.zoomOut(viewportWidth = 1000f, viewportHeight = 800f)
+        }
+        assertEquals(PhotoZoomState(), state)
+        assertFalse(state.isZoomed)
+        assertFalse(state.canZoomOut)
+    }
+
+    @Test
+    fun zoomOutResetsAtBaseZoomEpsilon() {
+        val barelyZoomed = PhotoZoomState(scale = 1.02f, offsetX = 10f, offsetY = -10f)
+        val reset = barelyZoomed.zoomOut(viewportWidth = 1000f, viewportHeight = 1000f, step = 0.015f)
+        assertEquals(PhotoZoomState(), reset)
+    }
+
+    @Test
+    fun panByIsNoOpWhenUnzoomedAndClampsWhenZoomed() {
+        val unzoomed = PhotoZoomState().panBy(100f, -100f, viewportWidth = 1000f, viewportHeight = 800f)
+        assertEquals(PhotoZoomState(), unzoomed)
+
+        val zoomed = PhotoZoomState(scale = 2f)
+        val panned = zoomed.panBy(deltaX = 200f, deltaY = -150f, viewportWidth = 1000f, viewportHeight = 800f)
+        assertEquals(200f, panned.offsetX, 0.001f)
+        assertEquals(-150f, panned.offsetY, 0.001f)
+
+        val clamped = panned.panBy(deltaX = 2000f, deltaY = -2000f, viewportWidth = 1000f, viewportHeight = 800f)
+        assertEquals(500f, clamped.offsetX, 0.001f)
+        assertEquals(-400f, clamped.offsetY, 0.001f)
+
+        assertEquals(PhotoZoomState(), clamped.reset())
+    }
+
+    @Test
     fun pinchKeepsAnOffCenterImagePointUnderTheMovingFingers() {
         val zoom = PhotoZoomState().transform(
             zoomChange = 1.9f,

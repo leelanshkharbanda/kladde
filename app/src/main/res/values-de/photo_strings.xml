@@ -4,6 +4,15 @@
     <string name="photo_unavailable_short">Nicht verfügbar</string>
     <string name="photo_viewer_position">%1$d / %2$d</string>
     <string name="photo_viewer_item_label">Foto %1$d von %2$d</string>
+    <string name="photo_viewer_previous">Vorheriges Foto</string>
+    <string name="photo_viewer_next">Nächstes Foto</string>
+    <string name="photo_viewer_zoom_in">Vergrößern</string>
+    <string name="photo_viewer_zoom_out">Verkleinern</string>
+    <string name="photo_viewer_zoom_reset">Zoom zurücksetzen</string>
+    <string name="photo_viewer_pan_up">Nach oben schwenken</string>
+    <string name="photo_viewer_pan_down">Nach unten schwenken</string>
+    <string name="photo_viewer_pan_left">Nach links schwenken</string>
+    <string name="photo_viewer_pan_right">Nach rechts schwenken</string>
     <string name="photo_open_preview">Foto %1$d ansehen</string>
     <string name="photo_camera_consent_title">Handykamera öffnen?</string>
     <string name="photo_camera_consent_body">Die Kamera-App kann eine Kopie in deiner Galerie speichern. Kladde sperrt sich, solange die Kamera geöffnet ist, und importiert das Foto nur, wenn du Kladde innerhalb von drei Minuten nach der Rückkehr entsperrst.</string>
