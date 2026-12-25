@@ -1,6 +1,7 @@
 package com.kladde.app
 
 import android.content.ActivityNotFoundException
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +54,10 @@ import com.kladde.app.social.SharedPhotoProvider
 import com.kladde.app.social.SocialRepository
 import com.kladde.app.social.entryPhotoChooser
 import com.kladde.app.social.entryTextChooser
+import com.kladde.app.speech.OFFLINE_MODEL_MIME_TYPES
+import com.kladde.app.speech.PickedOfflineModel
+import com.kladde.app.speech.VoskPack
+import com.kladde.app.speech.canDeliverOfflineModelPick
 import com.kladde.app.tagging.TaggingRepository
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
@@ -286,6 +291,11 @@ internal fun MainActivity.EntryDetailRouteHost(
             },
             requestedRecordingId = recording?.mediaId,
             speech = binding.speech,
+            pickedOfflineModel = pickedOfflineModel?.takeIf { it.generation == binding.vault.generationId },
+            onChooseOfflineModel = { targetEntryId, linkedRecordingId, pack ->
+                scope.isActive && chooseOfflineModel(route, targetEntryId, linkedRecordingId, pack)
+            },
+            onClearPickedOfflineModel = { pickedOfflineModel = null },
             linkPreviews = remember(binding) { LinkPreviewSession(binding.sourceConsent) },
             onOpenLink = { link ->
                 scope.isActive && isCurrentEntryRoute(binding, route) &&
@@ -313,6 +323,27 @@ internal fun MainActivity.EntryDetailRouteHost(
         moodOverlay()
     }
     return
+}
+
+internal fun MainActivity.chooseOfflineModel(
+    route: KladdeRoute,
+    entryId: String,
+    linkedRecordingId: String,
+    pack: VoskPack,
+): Boolean {
+    val active = ownerSettings.get() ?: return false
+    if (!isCurrentEntryRoute(active, route)) return false
+    val generation = active.vault.generationId
+    val contract = ActivityResultContracts.OpenDocument()
+    val intent = contract.createIntent(this, OFFLINE_MODEL_MIME_TYPES)
+    return openPrivatePicker(intent) { result ->
+        val current = ownerSettings.get() ?: return@openPrivatePicker
+        if (!canDeliverOfflineModelPick(generation, current.vault.generationId, isCurrentEntryRoute(current, route))) {
+            return@openPrivatePicker
+        }
+        val uri = contract.parseResult(result.resultCode, result.data)
+        pickedOfflineModel = PickedOfflineModel(generation, entryId, linkedRecordingId, pack, uri)
+    }
 }
 
 @Composable
