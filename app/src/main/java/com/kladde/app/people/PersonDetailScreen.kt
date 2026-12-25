@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -88,9 +87,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 
-private enum class PersonDetailTab { ENTRIES, NOTES }
-private enum class PersonActivityPanel { DATES, GRID }
-
 private sealed interface PersonDetailLoad {
     data object Loading : PersonDetailLoad
     data object Missing : PersonDetailLoad
@@ -112,13 +108,13 @@ internal fun PersonDetailScreen(
     use24Hours: Boolean? = null,
     privateNotes: NotesRepository,
     onClose: () -> Unit,
+    position: PersonDetailPosition = remember(personId) { PersonDetailPosition() },
 ) {
-    var selectedDay by remember(personId) { mutableStateOf<LocalDate?>(null) }
-    var tab by remember(personId) { mutableStateOf(PersonDetailTab.ENTRIES) }
-    var activityPanel by remember(personId) { mutableStateOf<PersonActivityPanel?>(null) }
+    val selectedDay = position.selectedDay
+    val tab = position.tab
+    val activityPanel = position.activityPanel
     var editing by remember(personId) { mutableStateOf(false) }
     var attempt by remember(personId) { mutableStateOf(0) }
-    val entriesScroll = rememberLazyListState()
     val notesPane = remember(privateNotes, personId) { NotesPaneState() }
     val load by key(repository, personId, attempt) {
         produceState<PersonDetailLoad>(PersonDetailLoad.Loading) {
@@ -232,11 +228,11 @@ internal fun PersonDetailScreen(
                                 selectedDay = selectedDay,
                                 dateFormatter = dateFormatter,
                                 panel = activityPanel,
-                                onTogglePanel = { choice -> activityPanel = choice.takeUnless { it == activityPanel } },
+                                onTogglePanel = { choice -> position.activityPanel = choice.takeUnless { it == position.activityPanel } },
                                 onSelectDay = { day ->
-                                    if (tab == PersonDetailTab.NOTES) tab = PersonDetailTab.ENTRIES
-                                    selectedDay = if (selectedDay == day) null else day
-                                    activityPanel = null
+                                    position.tab = PersonDetailTab.ENTRIES
+                                    position.selectedDay = if (position.selectedDay == day) null else day
+                                    position.activityPanel = null
                                 },
                             )
                         }
@@ -244,7 +240,7 @@ internal fun PersonDetailScreen(
                     item("tabs") {
                         PersonDetailTabs(
                             selected = tab,
-                            onSelect = { tab = it },
+                            onSelect = { position.tab = it },
                             modifier = Modifier.padding(horizontal = KladdeSpacing.screenGutter),
                         )
                     }
@@ -256,12 +252,12 @@ internal fun PersonDetailScreen(
                             repository = activeNotes,
                             personId = person.id,
                             state = notesPane,
-                            onEntries = { tab = PersonDetailTab.ENTRIES },
+                            onEntries = { position.tab = PersonDetailTab.ENTRIES },
                             modifier = Modifier.weight(1f).testTag("person-profile-list"),
                             header = profileHeader,
                         )
                     } else PersonHistory(
-                        repository, person.id, selectedDay, entriesScroll, dateFormatter, use24Hours,
+                        repository, person.id, selectedDay, position, dateFormatter, use24Hours,
                         onOpenEntry, Modifier.weight(1f), profileHeader,
                     )
                     FloatingPanel(
@@ -609,13 +605,14 @@ private fun PersonHistory(
     repository: PeopleRepository,
     personId: String,
     day: LocalDate?,
-    list: LazyListState,
+    position: PersonDetailPosition,
     dateFormatter: DateTimeFormatter,
     use24Hours: Boolean?,
     onOpenEntry: (String) -> Unit,
     modifier: Modifier,
     header: LazyListScope.() -> Unit,
 ) {
+    val list = position.entriesScroll
     var retry by remember(repository, personId, day) { mutableStateOf(0) }
     val result by key(repository, personId, day, retry) {
         produceState<Result<List<PersonHistoryEntry>>?>(null) {

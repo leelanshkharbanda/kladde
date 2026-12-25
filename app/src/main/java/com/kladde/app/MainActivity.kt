@@ -90,6 +90,8 @@ import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
 import com.kladde.app.navigation.UnavailableRouteScreen
 import com.kladde.app.navigation.blocksScreenshots
+import com.kladde.app.people.PeopleNavigationState
+import com.kladde.app.people.rememberPeopleNavigation
 import com.kladde.app.people.PendingAvatarCrop
 import com.kladde.app.people.decodeAvatarSource
 import com.kladde.app.photos.DraftCameraOutput
@@ -452,6 +454,7 @@ class MainActivity : FragmentActivity() {
                 val profileScroll = remember(binding) { ScrollState(0) }
                 val statisticsPosition = remember(binding) { StatisticsPosition() }
                 val tagNavigation = remember(binding) { AlbumTagNavigationState() }
+                val peopleNavigation = rememberPeopleNavigation(binding?.vault)
                 val mapCameras = remember(binding) { MapCameraStore() }
                 val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
                 DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
@@ -516,10 +519,10 @@ class MainActivity : FragmentActivity() {
                             onCloseRestore = ::closePublicRestore,
                             restoreDestination = { PublicRestoreDestination() },
                             privateDestination = { route ->
-                                if (binding != null && data != null) {
+                                if (binding != null && data != null && peopleNavigation != null) {
                                     PrivateDestination(
                                         route, binding, data, feedPosition, profileScroll,
-                                        tagNavigation, statisticsPosition, mapCameras, mapTiles,
+                                        tagNavigation, statisticsPosition, mapCameras, mapTiles, peopleNavigation,
                                     )
                                 }
                             },
@@ -1181,6 +1184,7 @@ class MainActivity : FragmentActivity() {
         statisticsPosition: StatisticsPosition,
         mapCameras: MapCameraStore,
         mapTiles: MapTileSession?,
+        peopleNavigation: PeopleNavigationState,
     ) {
         val config = data.settings
         val owner = config.owner
@@ -1264,9 +1268,9 @@ class MainActivity : FragmentActivity() {
             KladdeRoute.Statistics ->
                 StatisticsRouteHost(route, binding, config, statisticsPosition, ::openSavedHistory)
             KladdeRoute.PeopleDirectory ->
-                PeopleDirectoryRouteHost(binding)
+                PeopleDirectoryRouteHost(binding, peopleNavigation)
             is KladdeRoute.PersonDetail ->
-                PersonDetailRouteHost(route, binding, config, ::openStoredMood, moodOverlay)
+                PersonDetailRouteHost(route, binding, config, peopleNavigation, ::openStoredMood, moodOverlay)
             KladdeRoute.TagDirectory ->
                 TagDirectoryRouteHost(route, binding, tagNavigation)
             is KladdeRoute.TagDetail ->
