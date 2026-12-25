@@ -1,20 +1,27 @@
 package com.kladde.app.audio
 
 import android.content.Context
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -34,13 +41,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HomeCaptureComposerTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun compactHomeRecordsOnlyOnExplicitTapAndResumesAMediaOnlyDraft() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -59,6 +67,10 @@ class HomeCaptureComposerTest {
                 recording
             }.use { capture ->
                 try {
+                    compose.runOnUiThread {
+                        compose.activity.enableEdgeToEdge()
+                        compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                    }
                     compose.setContent {
                         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                             KladdeTheme(darkTheme = true, reducedMotion = true) {
@@ -116,11 +128,30 @@ class HomeCaptureComposerTest {
                     compose.onNodeWithText(context.getString(R.string.voice_keep)).performScrollTo().performClick()
                     compose.waitUntil(8_000) { controller.state.value.mediaIds.size == 1 }
                     write.assertDoesNotExist()
+                    val retained = runBlocking { checkNotNull(entries.recover(DraftSlot.New)) }
+                    val mediaId = retained.stamp.mediaIds.single()
+                    assertEquals("", retained.payload.body)
                     compose.onNodeWithText(context.getString(R.string.composer_resume))
-                        .assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
-                    compose.onNode(hasSetTextAction()).assertIsFocused()
-                    assertEquals("", runBlocking { entries.recover(DraftSlot.New)?.payload?.body })
-                    assertEquals(1, runBlocking { entries.recover(DraftSlot.New)?.stamp?.mediaIds?.size })
+                        .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+                        .performTouchInput { click(center) }
+                    val field = compose.onNode(hasSetTextAction())
+                    compose.waitUntil(8_000) {
+                        runCatching { field.assertIsDisplayed().assertIsFocused() }.isSuccess
+                    }
+                    field.assertIsDisplayed().assertIsFocused()
+                    val body = "A synthetic voice note with a written follow-up."
+                    field.performTextInput(body)
+                    compose.waitUntil(8_000) { controller.state.value.payload?.body == body }
+                    compose.onNodeWithContentDescription(context.getString(R.string.composer_save))
+                        .performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+                    compose.waitUntil(8_000) { runBlocking { entries.readPage(2).size == 1 } }
+                    runBlocking {
+                        val saved = entries.readPage(2).single()
+                        assertEquals(body, saved.body)
+                        assertEquals(listOf(mediaId), database.mediaDao().getEntryMedia(saved.id).map { it.mediaId })
+                        assertEquals(mapOf(mediaId to 760L), database.media.voiceDurations(listOf(mediaId)))
+                        assertNull(entries.recover(DraftSlot.New))
+                    }
                 } finally {
                     compose.runOnIdle { visible.value = false }
                     compose.waitForIdle()
