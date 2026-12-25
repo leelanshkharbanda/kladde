@@ -157,7 +157,7 @@ class TodaySaveReceiptTest {
             assertTrue("Receipt should share the action rail", receiptBounds.top < addBounds.bottom &&
                 receiptBounds.bottom > addBounds.top && viewBounds.top < addBounds.bottom &&
                 viewBounds.bottom > addBounds.top)
-            assertTrue(viewBounds.height >= 48.dp)
+            assertTrue(viewBounds.bottom - viewBounds.top >= 48.dp)
             val saved = runBlocking { database.entryDao().getDayEntries(today.toString()) }.single()
             assertEquals(token, saved.body)
             assertNull(runBlocking { entries.recover(DraftSlot.New) })
