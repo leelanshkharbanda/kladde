@@ -71,6 +71,10 @@ class KladdeNavigationState(serialized: String? = null) {
         publish()
     }
 
+    /** Actual live route instances, not saved navigation or a history of discarded visits. */
+    fun activeDayRoutes(): List<KladdeRoute.DayDetail> =
+        if (privateVisible) stack.filterIsInstance<KladdeRoute.DayDetail>() else emptyList()
+
     fun save(): String = Json.encodeToString(SavedNavigation(stack.drop(1), pending))
 
     private fun push(route: KladdeRoute) {
