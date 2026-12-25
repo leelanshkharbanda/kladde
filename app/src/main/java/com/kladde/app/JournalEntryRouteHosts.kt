@@ -54,6 +54,7 @@ import com.kladde.app.social.SocialRepository
 import com.kladde.app.social.entryPhotoChooser
 import com.kladde.app.social.entryTextChooser
 import com.kladde.app.tagging.TaggingRepository
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -112,6 +113,13 @@ internal fun MainActivity.HomeComposerRouteHost(
                 openDay = { day ->
                     if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.DayDetail(day))
                 },
+                addOnDay = if (route == KladdeRoute.Home) {
+                    { day ->
+                        if (isCurrentEntryRoute(binding, route)) {
+                            pendingComposerLaunch = ComposerLaunch.OnDay(LocalDate.parse(day))
+                        }
+                    }
+                } else null,
                 openTag = { id ->
                     if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.TagDetail(id))
                 },
