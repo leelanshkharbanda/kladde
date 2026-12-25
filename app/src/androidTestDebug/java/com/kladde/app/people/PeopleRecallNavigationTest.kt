@@ -13,11 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
@@ -84,10 +85,12 @@ class PeopleRecallNavigationTest {
                 navigate(KladdeRoute.PeopleDirectory)
             }
             val mounted = mutableStateOf(true)
+            var observedPosition: PeopleNavigationState? = null
             try {
                 compose.setContent {
                     if (mounted.value) KladdeTheme(reducedMotion = true) {
                         val position = checkNotNull(rememberPeopleNavigation(fixture.session))
+                        SideEffect { observedPosition = position }
                         val visible by nav.visible.collectAsState()
                         BackHandler(enabled = visible.canGoBack, onBack = nav::back)
                         when (val route = visible.route) {
@@ -121,6 +124,32 @@ class PeopleRecallNavigationTest {
                     runCatching { compose.onNodeWithTag("person-profile-list").assertIsDisplayed() }.isSuccess
                 }
                 fun query(value: String) = compose.onNode(hasSetTextAction()).performTextInput(value)
+                fun awaitDirectory(expectedQuery: String, visibleName: String, excludedName: String? = null) {
+                    val field = compose.onNode(hasSetTextAction())
+                    try {
+                        compose.waitUntil(8_000) {
+                            nav.visible.value.route == KladdeRoute.PeopleDirectory
+                        }
+                        compose.runOnIdle {
+                            assertEquals("Retained directory query", expectedQuery,
+                                checkNotNull(observedPosition).directory.query)
+                        }
+                        compose.waitUntil(8_000) {
+                            compose.onNodeWithText(label(R.string.people_title)).isDisplayed() &&
+                                field.isDisplayed() && compose.onNodeWithText(visibleName).isDisplayed()
+                        }
+                        field.assertIsDisplayed()
+                        assertEquals("Displayed editable query", expectedQuery,
+                            field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+                        if (excludedName != null) compose.onNodeWithText(excludedName).assertDoesNotExist()
+                    } catch (failure: Throwable) {
+                        runCatching { captureEvidence("directory-query-check-failure.png") }
+                        val actualQuery = runCatching { compose.runOnIdle { observedPosition?.directory?.query } }.getOrNull()
+                        val semantics = runCatching { compose.onRoot().printToString(maxDepth = 5) }.getOrNull()
+                        throw AssertionError("Directory check failed: route=${nav.visible.value.route}; " +
+                            "expected query='$expectedQuery', retained query='$actualQuery'\n$semantics", failure)
+                    }
+                }
                 fun openPerson(name: String, handle: String, count: Int) {
                     val countLabel = context.resources.getQuantityString(R.plurals.people_entry_count, count, count)
                     compose.onNodeWithContentDescription("$name, @$handle, $countLabel").performClick()
@@ -130,9 +159,9 @@ class PeopleRecallNavigationTest {
                     compose.waitForIdle()
                 }
 
-                await(irisName)
+                awaitDirectory("", irisName)
                 query("iris")
-                compose.onNodeWithText(otherName).assertDoesNotExist()
+                awaitDirectory("iris", irisName, excludedName = otherName)
                 openPerson(irisName, "iris", 2)
                 compose.waitUntil(8_000) { nav.visible.value.route == KladdeRoute.PersonDetail(irisId) }
                 await("@iris Today synthetic fixture")
@@ -170,9 +199,7 @@ class PeopleRecallNavigationTest {
                 compose.onNodeWithText(label(R.string.people_tab_notes)).assertIsSelected()
 
                 back()
-                await(irisName)
-                compose.onNode(hasSetTextAction() and hasText("iris")).assertIsDisplayed()
-                compose.onNodeWithText(otherName).assertDoesNotExist()
+                awaitDirectory("iris", irisName, excludedName = otherName)
                 captureEvidence("directory-query-back.png")
                 compose.onNodeWithText(label(R.string.action_clear)).performClick()
                 await(otherName)
@@ -190,16 +217,14 @@ class PeopleRecallNavigationTest {
                 compose.onNodeWithContentDescription(label(R.string.action_close)).performClick()
                 await("Synthetic parent")
                 compose.runOnIdle { nav.navigate(KladdeRoute.PeopleDirectory) }
-                await(otherName)
-                compose.onNode(hasSetTextAction() and hasText("iris")).assertDoesNotExist()
+                awaitDirectory("", otherName)
 
                 query("iris")
                 back()
                 if (nav.visible.value.route == KladdeRoute.PeopleDirectory) back()
                 await("Synthetic parent")
                 compose.runOnIdle { nav.navigate(KladdeRoute.PeopleDirectory) }
-                await(otherName)
-                compose.onNode(hasSetTextAction() and hasText("iris")).assertDoesNotExist()
+                awaitDirectory("", otherName)
             } finally {
                 compose.runOnIdle { mounted.value = false }
                 compose.waitForIdle()
