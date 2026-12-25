@@ -83,6 +83,8 @@ import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeDottedRule
+import com.kladde.app.design.KladdePlush
+import com.kladde.app.design.KladdePlushArt
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
@@ -527,8 +529,10 @@ internal fun EntryDetailScreen(
                             enabled = action == null,
                             modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
                         ) {
+                            KladdePlushArt(KladdePlush.Bop, Modifier.size(32.dp))
                             Text(
                                 stringResource(R.string.social_continue_follow_up),
+                                Modifier.padding(start = 8.dp),
                                 style = KladdeTheme.typography.rowTitle,
                                 color = if (action == null) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
                             )
