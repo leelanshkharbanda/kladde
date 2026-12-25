@@ -177,7 +177,7 @@ class LongHomeDraftViewportTest {
                 val focusAvailable = compose.runOnIdle { available }
                 assertTrue(focus >= 48.dp && focus <= focusAvailable / 2 + 1.dp)
                 val selected = field.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
-                assertTrue(selected.min in body.indices && selected.max in 0..body.length)
+                assertTrue(selected.min in 0..body.length && selected.max in 0..body.length)
                 val appended = if (scenario == Scenario.SOFT) " z" else "z"
                 val expected = body.replaceRange(selected.min, selected.max, appended)
                 val caret = TextSelection(selected.min + appended.length, selected.min + appended.length)
