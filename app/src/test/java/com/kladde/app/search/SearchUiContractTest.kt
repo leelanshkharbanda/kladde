@@ -83,6 +83,15 @@ class SearchUiContractTest {
     }
 
     @Test
+    fun sharedPrefixChoicesKeepTheirDistinguishingEndings() {
+        val prefix = "W".repeat(30)
+        val words = listOf(prefix + "in", prefix + "us")
+        val miss = SearchResult.Filtered(emptyList(), hasEntries = true, activeCount = 1)
+
+        assertEquals(words, SearchRead(SearchRequest(words.joinToString(" ")), miss).singleWordChoices())
+    }
+
+    @Test
     fun aWordChoiceKeepsOnlyTheExactPriorQueryAndCannotOutliveEditsOrVaultLock() {
         val vault = VaultSession("synthetic-search-word-choice", ByteArray(32))
         val ui = SearchUiState(vault)

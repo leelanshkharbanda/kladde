@@ -49,7 +49,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.design.DesignGlyph
@@ -305,7 +304,7 @@ private fun SearchSingleWordRecovery(words: List<String>, choose: (String) -> Un
     ) {
         words.forEach { word ->
             TextButton({ choose(word) }, Modifier.heightIn(min = 48.dp)) {
-                Text(word, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(word)
             }
         }
     }
