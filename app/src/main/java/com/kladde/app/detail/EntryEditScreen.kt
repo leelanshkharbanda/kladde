@@ -48,7 +48,6 @@ import com.kladde.app.composer.ComposerWork
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.feed.rememberFeedClock
@@ -119,7 +118,7 @@ internal fun EntryEditScreen(
     }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding().imePadding(),
+        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).safeDrawingPadding().imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val availableHeight = maxHeight
