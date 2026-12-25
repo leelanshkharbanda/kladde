@@ -71,7 +71,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.kladde.app.R
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.design.FloatingPanel
-import com.kladde.app.design.KladdeDottedRule
 import com.kladde.app.design.KladdeEmptyState
 import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeSecondaryButton
@@ -79,7 +78,6 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.SheetHeader
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.placement.formatCoordinates
 import kotlin.math.floor
 import kotlin.math.pow
@@ -251,7 +249,6 @@ internal fun MapScreenContent(
         Modifier
             .fillMaxSize()
             .background(colors.canvas)
-            .notebookDotGrid()
             .safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -707,7 +704,7 @@ private fun ClusterMemberPanel(
                             heading()
                             liveRegion = LiveRegionMode.Polite
                         },
-                        style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
+                        style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
                     )
                     formatCoordinates(cluster.centerLatE7, cluster.centerLonE7)?.let { coords ->
                         BasicText(
@@ -720,7 +717,7 @@ private fun ClusterMemberPanel(
                     Text(stringResource(R.string.action_close))
                 }
             }
-            KladdeDottedRule()
+            KladdeHairline()
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(cluster.points, key = { it.id }) { point ->
                     ClusterMemberRow(point = point, onOpenEntry = onOpenEntry, onOpenPhoto = onOpenPhoto)
