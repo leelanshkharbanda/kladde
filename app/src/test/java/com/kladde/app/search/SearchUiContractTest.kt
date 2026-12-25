@@ -57,6 +57,82 @@ class SearchUiContractTest {
     }
 
     @Test
+    fun onlyAResolvedTextOnlyMissOffersOriginalDistinctWords() {
+        val request = SearchRequest("Tea tea, हिंदी CAFÉ café OR fourth")
+        val miss = SearchResult.Filtered(emptyList(), hasEntries = true, activeCount = 1)
+
+        assertEquals(listOf("Tea", "हिंदी", "CAFÉ"), SearchRead(request, miss).singleWordChoices())
+        assertEquals(listOf("Tea", "OR"), SearchRead(SearchRequest("Tea OR tea"), miss).singleWordChoices())
+        assertEquals(listOf("CAFÉ", "हिंदी"), SearchRead(SearchRequest("CAFÉ café हिंदी"), miss).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(SearchRequest("Tea tEA"), miss).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(SearchRequest("🌿 !!!"), miss).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(SearchRequest("a".repeat(33) + " Tea"), miss).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(SearchRequest("a ".repeat(520)), miss).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(request).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(request, failed = true).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(request, miss.copy(hasEntries = false)).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(
+            request.copy(filters = SearchFilters(bookmarkedOnly = true)), miss.copy(activeCount = 2),
+        ).singleWordChoices())
+        assertEquals(emptyList<String>(), SearchRead(
+            request, SearchResult.InvalidQuery(SearchInputError.TEXT_TOO_LONG, hasEntries = true),
+        ).singleWordChoices())
+
+        val entry = SearchMatch("fixture", LocalDate.of(2024, 1, 1), 0L, 0, 0, null)
+        assertEquals(emptyList<String>(), SearchRead(request, miss.copy(matches = listOf(entry))).singleWordChoices())
+    }
+
+    @Test
+    fun sharedPrefixChoicesKeepTheirDistinguishingEndings() {
+        val prefix = "W".repeat(30)
+        val words = listOf(prefix + "in", prefix + "us")
+        val miss = SearchResult.Filtered(emptyList(), hasEntries = true, activeCount = 1)
+
+        assertEquals(words, SearchRead(SearchRequest(words.joinToString(" ")), miss).singleWordChoices())
+    }
+
+    @Test
+    fun aWordChoiceKeepsOnlyTheExactPriorQueryAndCannotOutliveEditsOrVaultLock() {
+        val vault = VaultSession("synthetic-search-word-choice", ByteArray(32))
+        val ui = SearchUiState(vault)
+        val original = SearchRequest(" Tea, Hindi tea ")
+        ui.query(original.query)
+        ui.trySingleWord(original, "tea")
+        assertEquals(original, ui.requests.value)
+
+        ui.trySingleWord(original, "Tea")
+        val selected = SearchRequest("Tea")
+        assertEquals(selected, ui.requests.value)
+        assertTrue(ui.canRestoreOriginalQuery(selected))
+        ui.trySingleWord(original, "Hindi")
+        assertEquals(selected, ui.requests.value)
+        ui.restoreOriginalQuery(selected)
+        assertEquals(original, ui.requests.value)
+        assertFalse(ui.canRestoreOriginalQuery(original))
+
+        ui.trySingleWord(original, "Hindi")
+        ui.query("Tea and a new word")
+        ui.restoreOriginalQuery(ui.requests.value)
+        assertEquals(SearchRequest("Tea and a new word"), ui.requests.value)
+
+        ui.query(original.query)
+        ui.trySingleWord(original, "Tea")
+        ui.filters(SearchFilters(bookmarkedOnly = true))
+        val filtered = selected.copy(filters = SearchFilters(bookmarkedOnly = true))
+        ui.restoreOriginalQuery(filtered)
+        assertEquals(filtered, ui.requests.value)
+        assertFalse(ui.canRestoreOriginalQuery(filtered))
+
+        ui.openWithFilters(SearchFilters())
+        ui.query(original.query)
+        ui.trySingleWord(original, "Tea")
+        vault.close()
+        ui.restoreOriginalQuery(selected)
+        assertEquals(SearchRequest(), ui.requests.value)
+        assertFalse(ui.canRestoreOriginalQuery(selected))
+    }
+
+    @Test
     fun unlockedPositionBelongsToOneRequestAndLockClearsEveryCriterion() {
         val vault = VaultSession("synthetic-session", ByteArray(32))
         val ui = SearchUiState(vault)

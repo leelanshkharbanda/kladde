@@ -14,6 +14,7 @@ internal class SearchUiState(private val vault: VaultSession) {
     private val current = MutableStateFlow(SearchRequest())
     private val open = MutableStateFlow(vault.isOpen)
     private var position = SearchPosition()
+    private var beforeWordChoice: SearchRequest? = null
     private var requestFocus = true
     val requests = current.asStateFlow()
     val unlocked = open.asStateFlow()
@@ -22,8 +23,8 @@ internal class SearchUiState(private val vault: VaultSession) {
         vault.registerResource {
             synchronized(monitor) {
                 open.value = false
-                current.value = SearchRequest()
-                position = SearchPosition()
+                setRequest(SearchRequest())
+                beforeWordChoice = null
                 requestFocus = false
             }
         }
@@ -32,11 +33,32 @@ internal class SearchUiState(private val vault: VaultSession) {
     fun query(value: String) = update { it.copy(query = value) }
     fun filters(value: SearchFilters) = update { it.copy(filters = value) }
 
+    fun trySingleWord(request: SearchRequest, word: String) {
+        synchronized(monitor) {
+            if (!vault.isOpen || current.value != request || word !in request.singleWordChoices()) return
+            beforeWordChoice = request
+            setRequest(request.copy(query = word))
+        }
+    }
+
+    fun canRestoreOriginalQuery(request: SearchRequest): Boolean = synchronized(monitor) {
+        vault.isOpen && current.value == request && beforeWordChoice != null
+    }
+
+    fun restoreOriginalQuery(request: SearchRequest) {
+        synchronized(monitor) {
+            if (!vault.isOpen || current.value != request) return
+            val original = beforeWordChoice ?: return
+            beforeWordChoice = null
+            setRequest(original)
+        }
+    }
+
     fun openWithFilters(value: SearchFilters) {
         synchronized(monitor) {
             if (!vault.isOpen) return
-            position = SearchPosition()
-            current.value = SearchRequest(filters = value)
+            beforeWordChoice = null
+            setRequest(SearchRequest(filters = value))
             requestFocus = false
         }
     }
@@ -46,10 +68,15 @@ internal class SearchUiState(private val vault: VaultSession) {
             if (!vault.isOpen) return
             val next = change(current.value)
             if (next != current.value) {
-                position = SearchPosition()
-                current.value = next
+                beforeWordChoice = null
+                setRequest(next)
             }
         }
+    }
+
+    private fun setRequest(request: SearchRequest) {
+        position = SearchPosition()
+        current.value = request
     }
 
     fun position(request: SearchRequest): SearchPosition = synchronized(monitor) {

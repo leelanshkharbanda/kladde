@@ -27,6 +27,8 @@
     <string name="search_remove_filter">Filter entfernen: %1$s</string>
     <string name="search_no_entries">Noch keine Einträge</string>
     <string name="search_no_matches">Keine passenden Tagebucheinträge</string>
+    <string name="search_try_one_word">Mit einem Wort suchen</string>
+    <string name="search_restore_original_query">Ursprüngliche Suche wiederherstellen</string>
     <string name="search_loading">Tagebuch wird durchsucht…</string>
     <string name="search_failed">Die Suche ist nicht verfügbar. Versuche es erneut.</string>
     <string name="search_type_words">Gib einen Buchstaben oder eine Zahl ein.</string>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
+import com.kladde.app.design.KladdePlush
+import com.kladde.app.design.KladdePlushArt
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
@@ -76,6 +80,11 @@ internal data class SearchActions(
 internal data class SearchRead(val request: SearchRequest, val result: SearchResult? = null, val failed: Boolean = false) {
     fun showControls(position: SearchPosition): Boolean =
         result != null || failed || position == SearchPosition()
+
+    fun singleWordChoices(): List<String> =
+        if (!failed && result is SearchResult.Filtered && result.hasEntries && result.matches.isEmpty()) {
+            request.singleWordChoices()
+        } else emptyList()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class, ExperimentalLayoutApi::class)
@@ -152,6 +161,12 @@ internal fun SearchScreen(
                         }
                     }
                 }
+                if (state.canRestoreOriginalQuery(request)) {
+                    TextButton(
+                        onClick = { state.restoreOriginalQuery(request) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.search_restore_original_query)) }
+                }
                 SearchAppliedFilters(request.filters, (directory as? SearchDirectoryState.Ready)?.directory, state::filters)
                 if (result !is SearchResult.InvalidQuery && request.query.isNotBlank() && result != null) {
                     DirectoryShortcuts(
@@ -176,7 +191,18 @@ internal fun SearchScreen(
                         result == null -> SearchStatus(R.string.search_loading)
                         result is SearchResult.InvalidQuery -> SearchStatus(searchErrorLabel(result.reason))
                         !result.hasEntries -> SearchStatus(R.string.search_no_entries)
-                        else -> SearchStatus(R.string.search_no_matches)
+                        else -> {
+                            val words = remember(read) { read.singleWordChoices() }
+                            if (words.isEmpty()) {
+                                SearchStatus(R.string.search_no_matches)
+                            } else {
+                                SearchStatus(R.string.search_no_matches, Modifier.padding(top = 18.dp))
+                                SearchSingleWordRecovery(words) { word ->
+                                    keyboard?.hide()
+                                    state.trySingleWord(request, word)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -249,19 +275,48 @@ private fun SearchField(query: String, change: (String) -> Unit, requester: Focu
 }
 
 @Composable
-private fun SearchStatus(label: Int) {
+private fun SearchStatus(label: Int, modifier: Modifier = Modifier.padding(vertical = 18.dp)) {
     Text(
         stringResource(label),
-        Modifier.padding(vertical = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = KladdeTheme.typography.body,
         color = KladdeTheme.colors.secondaryText,
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchSectionHeading(label: String) {
+private fun SearchSingleWordRecovery(words: List<String>, choose: (String) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val showArt = maxWidth >= 320.dp && LocalDensity.current.fontScale <= 1.3f
+        Row(
+            Modifier.padding(top = 12.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SearchSectionHeading(stringResource(R.string.search_try_one_word), Modifier)
+            if (showArt) KladdePlushArt(KladdePlush.Nudge, Modifier.size(28.dp))
+        }
+    }
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        words.forEach { word ->
+            TextButton({ choose(word) }, Modifier.heightIn(min = 48.dp)) {
+                Text(word)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchSectionHeading(
+    label: String,
+    modifier: Modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+) {
     Text(
-        label, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+        label, modifier.semantics { heading() },
         style = KladdeTheme.typography.rowTitle, color = KladdeTheme.colors.mainText,
     )
 }
