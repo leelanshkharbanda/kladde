@@ -6,7 +6,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -39,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,8 +51,6 @@ import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
-import com.kladde.app.design.KladdePlush
-import com.kladde.app.design.KladdePlushArt
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
@@ -160,12 +156,12 @@ internal fun SearchScreen(
                             Text(stringResource(R.string.search_clear_filters))
                         }
                     }
-                }
-                if (state.canRestoreOriginalQuery(request)) {
-                    TextButton(
-                        onClick = { state.restoreOriginalQuery(request) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.search_restore_original_query)) }
+                    if (state.canRestoreOriginalQuery(request)) {
+                        TextButton(
+                            onClick = { state.restoreOriginalQuery(request) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.search_restore_original_query)) }
+                    }
                 }
                 SearchAppliedFilters(request.filters, (directory as? SearchDirectoryState.Ready)?.directory, state::filters)
                 if (result !is SearchResult.InvalidQuery && request.query.isNotBlank() && result != null) {
@@ -287,17 +283,7 @@ private fun SearchStatus(label: Int, modifier: Modifier = Modifier.padding(verti
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SearchSingleWordRecovery(words: List<String>, choose: (String) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val showArt = maxWidth >= 320.dp && LocalDensity.current.fontScale <= 1.3f
-        Row(
-            Modifier.padding(top = 12.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SearchSectionHeading(stringResource(R.string.search_try_one_word), Modifier)
-            if (showArt) KladdePlushArt(KladdePlush.Nudge, Modifier.size(28.dp))
-        }
-    }
+    SearchSectionHeading(stringResource(R.string.search_try_one_word))
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -311,12 +297,9 @@ private fun SearchSingleWordRecovery(words: List<String>, choose: (String) -> Un
 }
 
 @Composable
-private fun SearchSectionHeading(
-    label: String,
-    modifier: Modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-) {
+private fun SearchSectionHeading(label: String) {
     Text(
-        label, modifier.semantics { heading() },
+        label, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
         style = KladdeTheme.typography.rowTitle, color = KladdeTheme.colors.mainText,
     )
 }
