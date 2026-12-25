@@ -35,7 +35,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,8 +49,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,17 +76,17 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoriesScreen(
     anniversary: Anniversary,
     clock: FeedClock,
-    groups: List<MemoryYear>,
-    loading: Boolean,
-    journalFailed: Boolean,
+    postsFlow: Flow<List<AnniversaryPostRow>>,
     gallery: MediaStoreDayGallery,
-    revision: Long,
+    isCurrent: () -> Boolean,
     onBack: () -> Unit,
     onChooseDate: () -> Unit,
     onToday: () -> Unit,
@@ -86,6 +94,26 @@ internal fun MemoriesScreen(
     onOpenDay: (LocalDate) -> Unit,
     onOpenEntry: (String) -> Unit,
 ) {
+    val current by rememberUpdatedState(isCurrent)
+    var retry by remember(anniversary, postsFlow) { mutableIntStateOf(0) }
+    val posts by key(anniversary, postsFlow, retry) {
+        produceState<Result<List<AnniversaryPostRow>>?>(null) {
+            try {
+                postsFlow.collect { if (current()) value = Result.success(it) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (current()) value = Result.failure(failure)
+            }
+        }
+    }
+    val photos = rememberAnniversaryPhotos(gallery, anniversary, isCurrent)
+    val groups = remember(anniversary, posts, photos.days) {
+        groupMemories(anniversary, posts?.getOrNull().orEmpty(), photos.days)
+    }
+    val loading = posts == null || photos.isLoading
+    val journalFailed = posts?.isFailure == true
+    val revision = photos.revision
     val colors = KladdeTheme.colors
     val monthDay = anniversary.day.atYear(2000).format(
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(clock.locale, "MMMMd"), clock.locale),
@@ -113,7 +141,14 @@ internal fun MemoriesScreen(
             }
         }
         if (journalFailed) item("journal-error") {
-            Text(stringResource(R.string.day_unavailable), color = colors.secondaryText)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.memories_journal_unavailable),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = colors.secondaryText,
+                )
+                KladdeSecondaryButton(stringResource(R.string.action_retry), { if (current()) retry++ })
+            }
         }
         items(groups, key = { it.date.toString() }) { group ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

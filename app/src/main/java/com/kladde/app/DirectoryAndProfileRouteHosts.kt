@@ -22,11 +22,8 @@ import com.kladde.app.gallery.MediaStoreDayGallery
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.memories.Anniversary
 import com.kladde.app.memories.AnniversaryDateDialog
-import com.kladde.app.memories.AnniversaryPostRow
 import com.kladde.app.memories.MemoriesRepository
 import com.kladde.app.memories.MemoriesScreen
-import com.kladde.app.memories.groupMemories
-import com.kladde.app.memories.rememberAnniversaryPhotos
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.people.PeopleDirectoryScreen
 import com.kladde.app.people.PeopleRepository
@@ -183,28 +180,13 @@ internal fun MainActivity.OnThisDayRouteHost(
     val selectedDay = selected ?: clock.today
     val target = Anniversary(MonthDay.from(selectedDay), clock.today, clock.zone)
     val repo = remember(binding) { MemoriesRepository(binding.database, binding.vault) }
-    val posts by key(binding, target) {
-        produceState<Result<List<AnniversaryPostRow>>?>(null) {
-            try {
-                repo.observe(target).collect { if (current()) value = Result.success(it) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                if (current()) value = Result.failure(failure)
-            }
-        }
-    }
+    val posts = remember(repo, target) { repo.observe(target) }
     val gallery = remember(binding) { MediaStoreDayGallery(this, binding.sourceConsent) }
-    val photos = rememberAnniversaryPhotos(gallery, target, current)
-    val groups = remember(target, posts, photos.days) {
-        groupMemories(target, posts?.getOrNull().orEmpty(), photos.days)
-    }
     fun open(next: KladdeRoute) {
         if (current()) navigation.navigate(next)
     }
     MemoriesScreen(
-        target, clock, groups, posts == null || photos.isLoading, posts?.isFailure == true,
-        gallery, photos.revision,
+        target, clock, posts, gallery, isCurrent = current,
         onBack = { if (current()) navigation.back() },
         onChooseDate = { if (current()) choosing = true },
         onToday = { if (current()) binding.anniversaryDate.value = null },
