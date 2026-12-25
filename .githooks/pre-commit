@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+author_name="$(git var GIT_AUTHOR_IDENT | sed 's/ <.*//')"
+case "$author_name" in
+  "Leelansh Kharbanda"|"leelanshkharbanda")
+    ;;
+  *)
+    echo "pre-commit: unexpected git author '$author_name' (expected Leelansh Kharbanda)." >&2
+    exit 1
+    ;;
+esac
+
+if git diff --cached --diff-filter=ACMR --name-only | grep -q '^docs/reference/'; then
+  echo "pre-commit: third-party assets under docs/reference/ must not be committed." >&2
+  exit 1
+fi
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo detached)"
+origin_url="$(git remote get-url origin 2>/dev/null || echo none)"
+echo "pre-commit: author='$author_name' branch='$branch' origin='$origin_url'"

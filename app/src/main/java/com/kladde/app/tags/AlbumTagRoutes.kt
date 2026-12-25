@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -176,10 +178,14 @@ internal fun AlbumTagLibraryRoute(
         ) {
             item("directory-header") {
                 Column(Modifier.padding(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TagText(stringResource(R.string.album_tags_subtitle), muted = true)
                     OutlinedTextField(
                         value = state.query, onValueChange = { state.query = it }, modifier = Modifier.fillMaxWidth(),
                         label = { TagText(stringResource(R.string.album_tags_search)) },
+                        leadingIcon = { DesignGlyph(DesignIcon.Search, size = 18.dp, color = KladdeTheme.colors.secondaryText) },
+                        trailingIcon = if (state.query.isNotEmpty()) {
+                            { TextButton(onClick = { state.query = "" }) { TagText(stringResource(R.string.action_clear)) } }
+                        } else null,
+                        shape = RoundedCornerShape(18.dp),
                         singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     )
                     KladdeSecondaryButton(

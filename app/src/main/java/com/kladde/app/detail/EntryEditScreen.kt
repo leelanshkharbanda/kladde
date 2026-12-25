@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -30,13 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kladde.app.R
 import com.kladde.app.audio.VaultVoiceNotes
+import com.kladde.app.audio.VoiceComposerControls
 import com.kladde.app.cloudspeech.CloudSpeechController
 import com.kladde.app.composer.ComposerBar
 import com.kladde.app.composer.ComposerController
@@ -59,11 +61,9 @@ import com.kladde.app.placement.isApproximatePlace
 import com.kladde.app.placement.placeDisplayText
 import com.kladde.app.settings.PortablePreferences
 import com.kladde.app.tagging.TaggingRepository
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EntryEditScreen(
     entryId: String,
@@ -76,6 +76,7 @@ internal fun EntryEditScreen(
     openCamera: ((DraftId) -> Boolean)? = null,
     media: MediaRepository? = null,
     voiceNotes: VaultVoiceNotes? = null,
+    voice: VoiceComposerControls? = null,
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
     onRequestCurrentLocation: (suspend () -> CurrentLocationResult)? = null,
@@ -91,15 +92,18 @@ internal fun EntryEditScreen(
     val offer = state.editConflict?.takeIf { matching && it.result.entryId == entryId }
     var reviewedEntryId by remember { mutableStateOf<String?>(null) }
     var choosingDate by remember { mutableStateOf(false) }
+    var pristineCheck by remember { mutableStateOf<(() -> Boolean)?>(null) }
+    val registerPristineCheck = remember { { check: (() -> Boolean)? -> pristineCheck = check } }
     val keyboard = LocalSoftwareKeyboardController.current
     val latestClose by rememberUpdatedState(onClose)
     val latestSaved by rememberUpdatedState(onSaved)
     val canClose = state.work == null || state.work == ComposerWork.OPEN || unavailable
     val close = {
         if (canClose) {
+            val editorPristine = !choosingDate && reviewedEntryId == null && pristineCheck?.invoke() == true
             keyboard?.hide()
             if (unavailable || state.work == ComposerWork.OPEN || state.problem == ComposerProblem.OPEN) onClose()
-            else controller.show(ComposerPanel.Discard)
+            else controller.cancelEdit(editorPristine)
         }
     }
     BackHandler(onBack = close)
@@ -141,20 +145,10 @@ internal fun EntryEditScreen(
                         },
                     )
                 }
-                state.payload?.moment?.let { moment ->
-                    val clock = rememberFeedClock(preferences.use24HourClockOverride)
-                    val locale = LocalConfiguration.current.locales[0]
-                    val longDateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
-                    val dateLabel = remember(moment.localDay, longDateFormatter) {
-                        LocalDate.parse(moment.localDay).format(longDateFormatter)
-                    }
-                    val timeLabel = clock.time(moment.minute)
-                    val display = stringResource(R.string.composer_moment, dateLabel, timeLabel)
-                    TextButton(onClick = { keyboard?.hide(); choosingDate = true }, enabled = state.editable) {
-                        Text(stringResource(R.string.detail_change_date, display))
-                    }
-                }
                 state.payload?.let { payload ->
+                    val clock = rememberFeedClock(preferences.use24HourClockOverride)
+                    val moment = payload.moment
+                    val display = stringResource(R.string.composer_moment, clock.date(moment.localDay), clock.time(moment.minute))
                     val placeSummary = payload.place?.let { place ->
                         placeDisplayText(place)?.let { text ->
                             if (isApproximatePlace(place)) {
@@ -162,26 +156,42 @@ internal fun EntryEditScreen(
                             } else text
                         }
                     }
-                    TextButton(
-                        onClick = { keyboard?.hide(); controller.show(ComposerPanel.Place) },
-                        enabled = state.editable,
+                    val metadataStyle = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText)
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            if (placeSummary != null) stringResource(R.string.placement_change_location, placeSummary)
-                            else stringResource(R.string.placement_add_location),
-                        )
+                        TextButton(
+                            onClick = { keyboard?.hide(); choosingDate = true },
+                            enabled = state.editable,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.detail_change_date, display), style = metadataStyle)
+                        }
+                        TextButton(
+                            onClick = { keyboard?.hide(); controller.show(ComposerPanel.Place) },
+                            enabled = state.editable,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                if (placeSummary != null) stringResource(R.string.placement_change_location, placeSummary)
+                                else stringResource(R.string.placement_add_location),
+                                style = metadataStyle,
+                            )
+                        }
                     }
                 }
                 ComposerBar(
                     controller, preferences, collapse = false, availableHeight = availableHeight,
                     openLibrary = openLibrary, openCamera = openCamera, media = media, editing = true, voiceNotes = voiceNotes,
-                    cloudSpeech = cloudSpeech,
+                    voice = voice, cloudSpeech = cloudSpeech,
                     onOpenSourceSettings = onOpenSourceSettings,
                     onRequestCurrentLocation = onRequestCurrentLocation,
                     mapTiles = mapTiles,
                     onRememberLocationChange = onRememberLocationChange,
                     tagging = tagging,
                     people = people, loadAvatar = loadAvatar,
+                    registerPristineCheck = registerPristineCheck,
                 )
             }
         }

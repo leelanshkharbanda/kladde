@@ -8,8 +8,6 @@
     <string name="search_clear_filters">Borrar filtros</string>
     <string name="search_filter_explanation">Elige cualquier valor de un grupo. Todos los grupos activos deben coincidir.</string>
     <string name="search_dates">Fechas</string>
-    <string name="search_from_date">Desde (AAAA-MM-DD)</string>
-    <string name="search_through_date">Hasta (AAAA-MM-DD)</string>
     <string name="search_date_error">Introduce fechas válidas y pon primero la más antigua.</string>
     <string name="search_dates_span">%1$s a %2$s</string>
     <string name="search_from_applied">Desde %1$s</string>

@@ -48,4 +48,8 @@
     <string name="people_not_found">Diese Person wurde nicht gefunden.</string>
     <string name="people_load_error">Diese Person konnte nicht geladen werden.</string>
     <string name="people_mentions_heading">Erwähnte Personen</string>
+    <string name="people_write_entry">Eintrag schreiben</string>
+    <string name="people_hide_activity_dates">Aktivitätstage ausblenden</string>
+    <string name="people_show_activity_grid">Aktivitätsraster anzeigen</string>
+    <string name="people_hide_activity_grid">Aktivitätsraster ausblenden</string>
 </resources>

@@ -26,8 +26,11 @@ internal interface ComposerDraftStore {
     val slot: DraftSlot get() = DraftSlot.New
     suspend fun recover(): JournalDraft?
     suspend fun begin(moment: EntryMoment): JournalDraft?
+    suspend fun beginFreshEdit(moment: EntryMoment): JournalDraft? = null
     suspend fun write(id: DraftId, revision: Int, payload: DraftPayload): JournalDraft?
     suspend fun discard(id: DraftId): Boolean
+    suspend fun discardPristineEdit(stamp: DraftStamp): Boolean = false
+    suspend fun discardUnusedPhotoDraft(id: DraftId): Boolean = false
     suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>): JournalDraft?
     suspend fun publish(stamp: DraftStamp): PublishResult
     suspend fun publishEditAsNew(stamp: DraftStamp): PublishResult = PublishResult.DraftClosed
@@ -39,9 +42,14 @@ internal class VaultComposerDrafts(
 ) : ComposerDraftStore {
     override suspend fun recover() = entries.recover(slot)
     override suspend fun begin(moment: EntryMoment) = entries.begin(slot, moment)
+    override suspend fun beginFreshEdit(moment: EntryMoment) =
+        (slot as? DraftSlot.Edit)?.let { entries.beginFreshEdit(it, moment) }
     override suspend fun write(id: DraftId, revision: Int, payload: DraftPayload) =
         entries.autosave(id, revision, payload)
     override suspend fun discard(id: DraftId) = entries.discard(id)
+    override suspend fun discardPristineEdit(stamp: DraftStamp) =
+        (slot as? DraftSlot.Edit)?.let { entries.discardPristineEdit(it, stamp) } ?: false
+    override suspend fun discardUnusedPhotoDraft(id: DraftId) = entries.discardUnusedPhotoDraft(id)
     override suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>) =
         entries.orderAttachments(stamp, orderedIds)
     override suspend fun publish(stamp: DraftStamp) = entries.publish(stamp)

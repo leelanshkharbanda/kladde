@@ -4,10 +4,12 @@ import androidx.room.withTransaction
 import com.kladde.app.database.JournalRules
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.database.TagEntity
+import com.kladde.app.database.TagOptionRow
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.TagDraftChange
 import com.kladde.app.entries.TagDraftOperation
 import com.kladde.app.search.SearchIndex
+import com.kladde.app.tagging.TagOption
 import com.kladde.app.tagging.tagKey
 import com.kladde.app.tagging.tagName
 import com.kladde.app.tagging.toOption
@@ -29,7 +31,7 @@ internal class TagsRepository(
     suspend fun get(tagId: String) = tags.getTagById(tagId)?.toOption()
 
     fun observeDirectory() = reads.observeDirectory().map { rows ->
-        rows.map { TagDirectoryItem(it.tag, it.postCount) }
+        rows.map { TagDirectoryItem(it.tag.toTagOption(), it.postCount) }
     }.distinctUntilChanged()
 
     fun observeDetail(
@@ -44,13 +46,15 @@ internal class TagsRepository(
             tagId, range.start.toString(), range.endExclusive.toString(), selectedDay?.toString(),
             before?.day, before?.occurredMs, before?.entryId, limit + 1,
         ).map { rows ->
-            val tag = rows.firstOrNull()?.tag ?: return@map null
+            val tag = rows.firstOrNull()?.tag?.toTagOption() ?: return@map null
             val days = rows.mapNotNull { row ->
                 row.activityDay?.let { TagActivityDay(LocalDate.parse(it), checkNotNull(row.postCount)) }
             }
             TagDetail.page(tag, days, rows.mapNotNull(TagDetailRow::entry), limit)
         }.distinctUntilChanged()
     }
+
+    private fun TagOptionRow.toTagOption() = TagOption(id, name, nameKey, emoji)
 
     suspend fun add(rawName: String, rawEmoji: String? = null): TagWriteResult {
         val name = tagName(rawName) ?: return TagWriteResult.InvalidName

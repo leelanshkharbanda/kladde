@@ -3,6 +3,8 @@ package com.kladde.app.notes
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kladde.app.R
@@ -69,9 +72,14 @@ class PersonNotesUiTest {
                 }
             }
             waitForText("Iris")
+            compose.onNodeWithText(label(R.string.people_tab_entries)).assertIsDisplayed()
+            compose.onNodeWithContentDescription(label(R.string.people_new_post, "iris"))
+                .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            compose.onNodeWithText(label(R.string.people_activity_dates)).assertDoesNotExist()
             profileScroll(2)
             tap(R.string.people_tab_notes)
-            compose.onNodeWithContentDescription(label(R.string.private_notes_new)).performClick()
+            compose.onNodeWithContentDescription(label(R.string.private_notes_new))
+                .assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
             val sentinel = "PrivateOrchard"
             val field = hasSetTextAction() and hasText(label(R.string.private_notes_text))
             compose.onNode(field).performTextInput(sentinel)

@@ -97,6 +97,7 @@ internal class ComposerController(
 
     private val serial = Mutex()
     private var durable: JournalDraft? = null
+    private var freshEditStamp: DraftStamp? = null
     private var autosave: Job? = null
     val editEntryId = (store.slot as? DraftSlot.Edit)?.entryId
     private val editing get() = editEntryId != null
@@ -376,6 +377,35 @@ internal class ComposerController(
         current = ComposerState(editorEpoch = current.editorEpoch + 1, work = null, editUnavailable = true)
     }
 
+    fun cancelEdit(editorPristine: Boolean) {
+        if (!editing || !editable) return
+        val saved = durable
+        if (!editorPristine || saved == null || freshEditStamp != saved.stamp ||
+            saved.stamp.revision != 0 || current.payload != saved.payload || current.mediaIds != saved.stamp.mediaIds ||
+            current.draftId != saved.stamp.id || current.panel != null || current.problem != null ||
+            current.editConflict != null || current.photoMetadata != null || current.photoImportRejections.isNotEmpty() ||
+            current.placeNotice != null || current.posted != null || autosave?.isActive == true
+        ) {
+            show(ComposerPanel.Discard)
+            return
+        }
+        execute(ComposerWork.DISCARD, ComposerProblem.DISCARD) {
+            val removed = try {
+                store.discardPristineEdit(saved.stamp)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            if (removed) {
+                durable = null
+                current = ComposerState(editorEpoch = current.editorEpoch + 1, work = null, editDiscarded = saved.stamp)
+            } else {
+                current = current.copy(panel = ComposerPanel.Discard)
+            }
+        }
+    }
+
     fun discard() {
         if (editing && current.panel != ComposerPanel.Discard) return
         val replacement = current.panel as? ComposerPanel.Replace
@@ -482,6 +512,29 @@ internal class ComposerController(
         }
     }
 
+    fun isNewPhotoPlaceholder(id: DraftId): Boolean =
+        store.slot == DraftSlot.New && durable?.stamp == DraftStamp(id, 0, emptyList()) &&
+            current.payload == null && current.day == null
+
+    fun cancelPhotoPlaceholder(id: DraftId): Job = scope.launch {
+        serial.withLock {
+            if (!editable || current.draftId != id || current.hasDraft || current.day != null) return@withLock
+            current = current.copy(work = ComposerWork.PICKER)
+            try {
+                if (store.discardUnusedPhotoDraft(id)) {
+                    durable = null
+                    current = current.copy(draftId = null, payload = null)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                current = current.copy(problem = ComposerProblem.DISCARD)
+            } finally {
+                current = current.copy(work = null)
+            }
+        }
+    }
+
     fun photoMetadataZone(): ZoneId = current.payload?.moment?.zoneId?.let(ZoneId::of) ?: ZoneId.systemDefault()
 
     fun finishPicker(
@@ -571,11 +624,15 @@ internal class ComposerController(
     }
 
     private fun recover() {
+        freshEditStamp = null
         current = current.copy(work = ComposerWork.OPEN, problem = null, editConflict = null, editUnavailable = false)
         scope.launch {
             serial.withLock {
                 try {
-                    val saved = store.recover() ?: if (editing) store.begin(moment(null)) else null
+                    val recovered = store.recover()
+                    val fresh = if (editing && recovered == null) store.beginFreshEdit(moment(null)) else null
+                    val saved = recovered ?: fresh ?: if (editing) store.begin(moment(null)) else null
+                    freshEditStamp = fresh?.stamp
                     durable = saved
                     current = current.copy(
                         draftId = saved?.stamp?.id,
@@ -594,6 +651,7 @@ internal class ComposerController(
     }
 
     private fun queueAutosave() {
+        freshEditStamp = null
         if (autosave?.isActive == true) return
         autosave = scope.launch {
             serial.withLock {
@@ -624,6 +682,7 @@ internal class ComposerController(
 
     private fun execute(work: ComposerWork, problem: ComposerProblem, block: suspend () -> Unit) {
         if (!editable) return
+        freshEditStamp = null
         val previousPanel = current.panel
         current = current.copy(
             work = work, panel = null, problem = null, posted = null, editConflict = null,

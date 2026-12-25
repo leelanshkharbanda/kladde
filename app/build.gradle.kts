@@ -7,13 +7,6 @@ plugins {
 
 val runMinifiedCompat = providers.gradleProperty("kladde.minifiedCompat").orNull == "true"
 val offlineSpeechFixtures = providers.gradleProperty("kladde.offlineSpeechFixtures")
-val k48BenchmarkRole = providers.gradleProperty("kladde.k48BenchmarkRole").orNull?.also { role ->
-    require(role == "trunk" || role == "head") { "K48 benchmark role must be trunk or head" }
-    val home = providers.environmentVariable("ANDROID_USER_HOME").orNull?.let { file(it).canonicalFile }
-    require(home?.isDirectory == true && home.name.startsWith("kladde-k48-android-home.")) {
-        "Set ANDROID_USER_HOME to an isolated kladde-k48-android-home. directory for K48"
-    }
-}
 
 fun optionalSigningValue(propertyName: String, envName: String): String? =
     providers.gradleProperty(propertyName).orNull?.takeIf { it.isNotBlank() }
@@ -90,15 +83,6 @@ android {
                 "proguard-rules.pro",
             )
         }
-        if (k48BenchmarkRole != null) {
-            create("benchmark") {
-                initWith(getByName("release"))
-                applicationIdSuffix = ".k48bench.$k48BenchmarkRole"
-                isDebuggable = false
-                signingConfig = signingConfigs.getByName("debug")
-                matchingFallbacks += "release"
-            }
-        }
         create("compat") {
             initWith(getByName("release"))
             applicationIdSuffix = ".compat"
@@ -143,7 +127,7 @@ android {
         unitTests {
             isIncludeAndroidResources = false
             all {
-                it.systemProperty("kladde.projectRoot", rootProject.projectDir.absolutePath)
+                it.systemProperty("kladde.projectRoot", layout.projectDirectory.dir("..").asFile.canonicalPath)
             }
         }
     }
@@ -173,6 +157,9 @@ composeCompiler {
 }
 
 dependencies {
+    implementation(project(":core-consent"))
+    implementation(project(":core-network"))
+    implementation(project(":core-domain"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -199,7 +186,6 @@ dependencies {
     implementation(libs.vosk.android)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.okhttp)
     implementation(libs.jsoup)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

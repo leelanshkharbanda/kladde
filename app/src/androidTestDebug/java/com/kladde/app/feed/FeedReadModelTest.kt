@@ -14,6 +14,9 @@ import com.kladde.app.database.MediaEntity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,6 +59,62 @@ class FeedReadModelTest {
             assertFalse(refreshed.hasOlder)
             assertEquals(listOf("after", "c", "b", "a", "f", "e", "d"), refreshed.rows.map { it.id })
             assertEquals(FeedDaySummary("2026-12-19", 4, 1), refreshed.days.getValue("2026-12-19"))
+        }
+    }
+
+    @Test
+    fun attachmentCountsFollowLoadedPagesAndRefreshAfterRemoval() = runBlocking {
+        withDatabase { database ->
+            val feed = FeedRepository(database, pageSize = 2)
+            val plain = entry("plain", "2026-12-18T18:26:00Z")
+            val mixed = entry("mixed", "2026-12-18T18:27:00Z")
+            val mood = entry("mood", "2026-12-18T18:28:00Z").copy(body = "", mood = 4)
+            val photo = entry("photo", "2026-12-18T18:29:00Z").copy(body = "", parentId = mixed.id)
+            listOf(plain, mixed, mood, photo).forEach { database.entryDao().insert(it) }
+            val media = database.mediaDao()
+            listOf("p1", "p2", "p3").forEach {
+                media.insert(MediaEntity(it, "image", "image/png", 8, 1, 1, createdMs = 1))
+            }
+            listOf("v1", "v2").forEach {
+                media.insert(MediaEntity(it, "audio", "audio/wav", 64, durationMs = 500, createdMs = 1))
+            }
+            media.insert(MediaEntity("unknown", "file", "application/octet-stream", 1, createdMs = 1))
+            media.insert(MediaEntity("unlinked", "image", "image/png", 8, 1, 1, createdMs = 1))
+            media.insertEntryMedia(listOf(
+                EntryMediaEntity(mixed.id, 0, "p1"), EntryMediaEntity(mixed.id, 1, "p2"),
+                EntryMediaEntity(mixed.id, 2, "v1"), EntryMediaEntity(mood.id, 0, "v2"),
+                EntryMediaEntity(photo.id, 0, "p3"), EntryMediaEntity(mixed.id, 3, "unknown"),
+            ))
+
+            val latest = feed.read(null).window
+            assertEquals(setOf(photo.id, mood.id), latest.attachments.keys)
+            assertEquals(FeedAttachmentCounts(photo.id, 1, 0, 0), latest.attachments[photo.id])
+            assertEquals(FeedAttachmentCounts(mood.id, 0, 1, 0), latest.attachments[mood.id])
+            val full = feed.extend(latest, FeedDirection.Older)
+            assertEquals(setOf(photo.id, mood.id, mixed.id), full.attachments.keys)
+            assertEquals(FeedAttachmentCounts(mixed.id, 2, 1, 1), full.attachments[mixed.id])
+            assertFalse(plain.id in full.attachments)
+            assertEquals(mixed.id, full.parentQuotes[photo.id]?.rootId)
+            val fromOldest = feed.read(FeedAnchor(plain.feedCursor, 0)).window
+            assertTrue(fromOldest.hasNewer)
+            assertFalse(photo.id in fromOldest.attachments)
+            val newer = feed.extend(fromOldest, FeedDirection.Newer)
+            assertEquals(FeedAttachmentCounts(photo.id, 1, 0, 0), newer.attachments[photo.id])
+
+            val changed = Channel<Unit>(Channel.CONFLATED)
+            val observer = launch { feed.changes.collect { changed.send(Unit) } }
+            try {
+                withTimeout(10_000) { changed.receive() }
+                media.clearEntryMedia(mixed.id)
+                withTimeout(10_000) { changed.receive() }
+                val anchor = FeedAnchor(mixed.feedCursor, 16)
+                val refreshed = feed.read(anchor)
+                assertEquals(anchor, refreshed.anchor)
+                assertFalse(mixed.id in refreshed.window.attachments)
+                assertEquals(FeedAttachmentCounts(photo.id, 1, 0, 0), refreshed.window.attachments[photo.id])
+            } finally {
+                observer.cancel()
+            }
         }
     }
 
