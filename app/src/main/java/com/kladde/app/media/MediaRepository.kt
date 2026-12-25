@@ -279,6 +279,8 @@ class MediaRepository private constructor(
                 maxBytes = TIMELINE_PREVIEW_MAX_BYTES.toLong(), checkpoint = onPublishStep,
             ) { context.ensureActive(); checkOpen() }
             source.close()
+            context.ensureActive()
+            checkOpen()
             storage.writeThumbnail(MediaThumbnailEntity(sourceId, thumb.id, thumb.byteCount, version))
         }
     }
