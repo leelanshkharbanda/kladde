@@ -1,11 +1,17 @@
 package com.kladde.app.memories
 
+import android.graphics.Bitmap
+import android.os.Build
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
@@ -14,6 +20,7 @@ import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.feed.FeedClock
 import com.kladde.app.gallery.MediaStoreDayGallery
+import java.io.File
 import java.time.LocalDate
 import java.time.MonthDay
 import java.time.ZoneOffset
@@ -67,7 +74,9 @@ class MemoriesScreenTest {
         rule.onNodeWithText("synthetic local read failure").assertDoesNotExist()
         assertEquals(1, calls.get())
 
-        rule.onNodeWithText(label(R.string.action_retry)).assertIsDisplayed().performClick()
+        val retry = rule.onNodeWithText(label(R.string.action_retry)).assertIsDisplayed()
+        captureEvidence("journal-read-failure.png")
+        retry.performClick()
         rule.waitUntil(5_000) { calls.get() == 2 }
         rule.onNodeWithText("June 10").assertIsDisplayed()
         rule.onNodeWithText(errorLabel).assertDoesNotExist()
@@ -76,7 +85,9 @@ class MemoriesScreenTest {
 
         recovered.complete(Unit)
         awaitText(post.preview)
-        rule.onNodeWithText(post.preview).assertIsDisplayed().performClick()
+        val recoveredEntry = rule.onNodeWithText(post.preview).assertIsDisplayed()
+        captureEvidence("recovered-same-date.png")
+        recoveredEntry.performClick()
         rule.runOnIdle { assertEquals(post.id, opened) }
     }
 
@@ -88,7 +99,9 @@ class MemoriesScreenTest {
         awaitText(label(R.string.memories_empty))
         rule.onNodeWithText(readErrorLabel()).assertDoesNotExist()
         rule.onNodeWithText(label(R.string.action_retry)).assertDoesNotExist()
-        rule.onNodeWithText(label(R.string.memories_calendar)).assertIsDisplayed().performClick()
+        val calendar = rule.onNodeWithText(label(R.string.memories_calendar)).assertIsDisplayed()
+        captureEvidence("genuine-empty.png")
+        calendar.performClick()
         rule.runOnIdle { assertEquals(1, calendarOpens) }
     }
 
@@ -106,6 +119,23 @@ class MemoriesScreenTest {
                     onOpenDay = {}, onOpenEntry = onOpenEntry,
                 )
             }
+        }
+    }
+
+    private fun captureEvidence(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("kladdeMemoriesEvidence") != "disposable") return
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        check(Build.PRODUCT.startsWith("sdk_") && Build.VERSION.SDK_INT == 37)
+        check(target.packageName == "com.kladde.app.debug")
+        val dir = File(target.filesDir, "memories-retry-evidence")
+        check(dir.isDirectory || dir.mkdirs())
+        val image = rule.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            File(dir, name).outputStream().use {
+                check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            image.recycle()
         }
     }
 
