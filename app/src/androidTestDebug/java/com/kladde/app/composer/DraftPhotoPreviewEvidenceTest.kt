@@ -73,7 +73,7 @@ class DraftPhotoPreviewEvidenceTest {
     private val evidence get() = args.getString("kladdeDraftPhotoEvidence") == "true"
     private val dark get() = args.getString("kladdeDraftPhotoTheme") == "dark"
     private val theme get() = if (dark) "dark" else "light"
-    private val expectDerived get() = args.getString("kladdeDraftPhotoExpected") == "derived"
+    private val expectDerived get() = args.getString("kladdeDraftPhotoExpected") != "legacy"
 
     @Test fun oneNewPhotoBeforeSave() = exercise(1)
 
