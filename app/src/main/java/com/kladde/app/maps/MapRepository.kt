@@ -135,7 +135,7 @@ internal class MapRepository(
             dao.getNamedPlaceEntry(scope.entryId)
         } else {
             val (firstDay, lastDay) = when (scope) {
-                MapScope.Journal -> "0001-01-01" to "9999-12-31"
+                MapScope.Journal -> "0000-01-01" to "9999-12-31"
                 is MapScope.Day -> scope.localDay to scope.localDay
                 is MapScope.Month -> YearMonth.parse(scope.yearMonth).let { it.atDay(1).toString() to it.atEndOfMonth().toString() }
                 is MapScope.Entry -> error("Entry scope is read by its exact ID")
