@@ -11,6 +11,7 @@ import com.kladde.app.R
 internal enum class KladdePlush {
     Nub,
     Bop,
+    Nudge,
 }
 
 @Composable
@@ -21,6 +22,7 @@ internal fun KladdePlushArt(
     val artwork = when (character) {
         KladdePlush.Nub -> R.drawable.plush_nub
         KladdePlush.Bop -> R.drawable.plush_bop
+        KladdePlush.Nudge -> R.drawable.plush_nudge
     }
     Image(
         painter = painterResource(artwork),
