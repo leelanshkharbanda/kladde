@@ -139,7 +139,9 @@ internal fun FeedScreen(
 
     fun currentAnchor(): FeedAnchor? {
         val current = controller.state.value
-        if (current.scrollRevision != visibleRevision) return current.anchor ?: position.read(generation)
+        if (current.scrollRevision != visibleRevision) {
+            return if (current.window == null) position.read(generation) else current.anchor
+        }
         return content.visibleAnchor(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
     }
 
@@ -239,10 +241,10 @@ internal fun FeedScreen(
                         when (item) {
                             FeedItem.Newer -> item(item.key, contentType = "page") {
                                 val edge = window.edge(FeedDirection.Newer)
-                                val event = edge?.let { FeedRequest.Extend(FeedDirection.Newer, it) }
-                                KladdeSecondaryButton(
-                                    stringResource(R.string.feed_load_newer), { event?.let(::request) },
-                                    Modifier.padding(vertical = 8.dp), enabled = state.pending == null,
+                                FeedHistoryActions(
+                                    onNewer = { edge?.let { request(FeedRequest.Extend(FeedDirection.Newer, it)) } },
+                                    onLatest = { edge?.let { request(FeedRequest.Latest(it)) } },
+                                    enabled = state.pending == null && edge != null,
                                 )
                             }
                             is FeedItem.Header -> stickyHeader(item.key, contentType = "header") {
