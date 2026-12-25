@@ -1,6 +1,7 @@
 package com.kladde.app.day
 
 import com.kladde.app.database.EntryEntity
+import com.kladde.app.database.FeedAttachmentCounts
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -16,6 +17,27 @@ class DayContractTest {
     private val date = LocalDate.parse("2026-10-21")
     private val zone = ZoneId.of("America/New_York")
     private val sameInstant = Instant.parse("2026-10-21T13:00:00Z")
+
+    @Test
+    fun attachmentProjectionOnlyKeepsExactSavedDayAndMatchingEntryIds() {
+        val day = DayTimeline.open(date, zone)
+        val photo = FeedAttachmentCounts("photo", 1, 0, 0)
+        val voice = FeedAttachmentCounts("voice", 0, 2, 0)
+        val journal = DayJournal.fromSaved(day.request, DaySavedEntries(
+            rows = listOf(entry("photo", date), entry("voice", date), entry("plain", date),
+                entry("wrong-day", date.minusDays(1))),
+            mentions = emptyMap(),
+            ownedPhotoCount = 1,
+            attachments = mapOf(
+                "photo" to photo, "voice" to voice,
+                "plain" to FeedAttachmentCounts("wrong-id", 2, 0, 0),
+                "wrong-day" to FeedAttachmentCounts("wrong-day", 1, 0, 0),
+                "draft" to FeedAttachmentCounts("draft", 1, 1, 0),
+            ),
+        ))
+        assertEquals(mapOf("photo" to photo, "voice" to voice), journal.attachments)
+        assertEquals(1, journal.ownedPhotoCount)
+    }
 
     @Test
     fun equalInstantsUseStableNamespacedKeysAndSavedMoodMinutes() {

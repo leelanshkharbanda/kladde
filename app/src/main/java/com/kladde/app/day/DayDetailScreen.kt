@@ -201,6 +201,7 @@ internal fun DayDetailScreen(
                         onOpenMood = { id, day -> onOpenMood(id, day) },
                         tags = saved?.tags?.get(row.entry.id).orEmpty(),
                         onOpenTag = onOpenTag,
+                        attachments = saved?.attachments?.get(row.entry.id),
                     )
                     is DayRow.External -> {
                         val time = row.source.displayTime(clock, request)
