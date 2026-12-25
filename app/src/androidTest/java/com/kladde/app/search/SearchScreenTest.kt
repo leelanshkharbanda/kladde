@@ -78,7 +78,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun oneWordRecoverySearchesOnlyThatWordAndRestoresTheOriginal() = runBlocking {
+    fun oneWordRecoverySearchesOnlyThatWordAndRestoresTheOriginal(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val session = VaultSession(UUID.randomUUID().toString(), ByteArray(32) { 33 })
         try {
