@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -64,8 +65,7 @@ import com.kladde.app.design.CompactCountBadge
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingIconButton
-import com.kladde.app.design.FloatingPanel
-import com.kladde.app.design.KladdeDottedRule
+import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
@@ -207,6 +207,9 @@ internal fun PersonDetailScreen(
                     DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
                 }
 
+                val historyDateFormatter = remember(locale) {
+                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+                }
                 val profileHeader: LazyListScope.() -> Unit = {
                     item("hero") {
                         PersonHeroHeader(
@@ -257,56 +260,54 @@ internal fun PersonDetailScreen(
                             header = profileHeader,
                         )
                     } else PersonHistory(
-                        repository, person.id, selectedDay, position, dateFormatter, use24Hours,
+                        repository, person.id, selectedDay, position, historyDateFormatter, use24Hours,
                         onOpenEntry, Modifier.weight(1f), profileHeader,
                     )
-                    FloatingPanel(
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 10.dp),
-                        shape = CircleShape,
-                        elevation = 4.dp,
+                    KladdeHairline(Modifier.padding(horizontal = KladdeSpacing.screenGutter))
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val addSource = remember { MutableInteractionSource() }
-                            val addLabel = if (activeNotes != null) stringResource(R.string.private_notes_new)
-                                else stringResource(R.string.people_new_post, person.handle)
-                            Row(
-                                Modifier
-                                    .weight(1f, fill = false)
-                                    .heightIn(min = KladdeSpacing.minTouchTarget)
-                                    .pressScale(addSource, tick = true)
-                                    .clip(CircleShape)
-                                    .clickable(interactionSource = addSource, role = Role.Button) {
-                                        if (activeNotes != null) notesPane.addRequested = true else onAddPost(person)
-                                    }
-                                    .semantics { contentDescription = addLabel }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                DesignGlyph(DesignIcon.Add, size = 18.dp, color = colors.mainText)
-                                BasicText(
-                                    stringResource(if (activeNotes != null) R.string.private_notes_new else R.string.people_write_entry),
-                                    Modifier.weight(1f, fill = false).clearAndSetSemantics {},
-                                    style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
-                                )
-                            }
-                            val editSource = remember { MutableInteractionSource() }
-                            val editLabel = stringResource(R.string.people_edit_title)
-                            Box(
-                                Modifier
-                                    .size(KladdeSpacing.minTouchTarget)
-                                    .pressScale(editSource, tick = true)
-                                    .clip(CircleShape)
-                                    .clickable(interactionSource = editSource, role = Role.Button) {
-                                        editing = true
-                                    }
-                                    .semantics { contentDescription = editLabel },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                DesignGlyph(DesignIcon.Edit, size = 18.dp, color = colors.mainText)
-                            }
+                        val addSource = remember { MutableInteractionSource() }
+                        val addLabel = if (activeNotes != null) stringResource(R.string.private_notes_new)
+                            else stringResource(R.string.people_new_post, person.handle)
+                        Row(
+                            Modifier
+                                .weight(1f, fill = false)
+                                .heightIn(min = KladdeSpacing.minTouchTarget)
+                                .pressScale(addSource, tick = true)
+                                .clip(CircleShape)
+                                .clickable(interactionSource = addSource, role = Role.Button) {
+                                    if (activeNotes != null) notesPane.addRequested = true else onAddPost(person)
+                                }
+                                .semantics { contentDescription = addLabel }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            DesignGlyph(DesignIcon.Add, size = 18.dp, color = colors.mainText)
+                            BasicText(
+                                stringResource(if (activeNotes != null) R.string.private_notes_new else R.string.people_write_entry),
+                                Modifier.weight(1f, fill = false).clearAndSetSemantics {},
+                                style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
+                            )
+                        }
+                        val editSource = remember { MutableInteractionSource() }
+                        val editLabel = stringResource(R.string.people_edit_title)
+                        Box(
+                            Modifier
+                                .size(KladdeSpacing.minTouchTarget)
+                                .pressScale(editSource, tick = true)
+                                .clip(CircleShape)
+                                .clickable(interactionSource = editSource, role = Role.Button) {
+                                    editing = true
+                                }
+                                .semantics { contentDescription = editLabel },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DesignGlyph(DesignIcon.Edit, size = 18.dp, color = colors.mainText)
                         }
                     }
                 }
@@ -345,22 +346,18 @@ private fun PersonHeroHeader(
     onClose: () -> Unit,
 ) {
     val colors = KladdeTheme.colors
-    val tint = if (colors.isDark) bg.copy(alpha = 0.14f) else bg.copy(alpha = 0.34f)
     val painter = avatar?.let { remember(it) { BitmapPainter(it) } }
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 6.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(tint)
-            .padding(12.dp),
+            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AvatarBadge(
             label = person.preferredLabel(),
             modifier = Modifier.clearAndSetSemantics {},
-            size = 56.dp,
+            size = 44.dp,
             backgroundColor = bg,
             textColor = fg,
             portrait = painter,
@@ -378,7 +375,15 @@ private fun PersonHeroHeader(
                 )
             }
         }
-        FloatingIconButton(onClose, stringResource(R.string.action_close)) { DesignGlyph(DesignIcon.Close) }
+        val closeSource = remember { MutableInteractionSource() }
+        val closeLabel = stringResource(R.string.action_close)
+        Box(
+            Modifier.size(KladdeSpacing.minTouchTarget).pressScale(closeSource, tick = true)
+                .clip(CircleShape)
+                .clickable(interactionSource = closeSource, role = Role.Button, onClick = onClose)
+                .semantics { contentDescription = closeLabel },
+            contentAlignment = Alignment.Center,
+        ) { DesignGlyph(DesignIcon.Close, size = 18.dp) }
     }
 }
 
@@ -415,13 +420,21 @@ private fun PersonActivityGridSection(
                     onClick = { onTogglePanel(PersonActivityPanel.DATES) },
                     modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget).semantics { selected = datesOpen },
                 ) {
-                    Text(stringResource(if (datesOpen) R.string.people_hide_activity_dates else R.string.people_activity_dates))
+                    Text(
+                        stringResource(if (datesOpen) R.string.people_hide_activity_dates else R.string.people_activity_dates),
+                        style = KladdeTheme.typography.secondary,
+                        color = if (datesOpen) colors.mainText else colors.secondaryText,
+                    )
                 }
                 TextButton(
                     onClick = { onTogglePanel(PersonActivityPanel.GRID) },
                     modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget).semantics { selected = gridOpen },
                 ) {
-                    Text(stringResource(if (gridOpen) R.string.people_hide_activity_grid else R.string.people_show_activity_grid))
+                    Text(
+                        stringResource(if (gridOpen) R.string.people_hide_activity_grid else R.string.people_show_activity_grid),
+                        style = KladdeTheme.typography.secondary,
+                        color = if (gridOpen) colors.mainText else colors.secondaryText,
+                    )
                 }
             }
             selectedDay?.let { day ->
@@ -429,6 +442,7 @@ private fun PersonActivityGridSection(
                     label = stringResource(R.string.people_filtered_day, day.format(dateFormatter)),
                     backgroundColor = colors.accent.copy(alpha = 0.14f),
                     contentColor = colors.accentInk,
+                    leading = { DesignGlyph(DesignIcon.Close, size = 14.dp, color = colors.accentInk) },
                     onClick = { onSelectDay(day) },
                 )
             }
@@ -506,49 +520,41 @@ private fun PersonActivityGridSection(
             }
         }
         if (panel == PersonActivityPanel.DATES && grid.activeDays.isNotEmpty()) {
-            FloatingPanel(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = KladdeSpacing.screenGutter),
-                shape = RoundedCornerShape(18.dp),
-                elevation = 2.dp,
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    grid.activeDays.forEachIndexed { idx, item ->
-                        val parsed = remember(item.day) { runCatching { LocalDate.parse(item.day) }.getOrNull() }
-                        if (parsed != null) {
-                            val isSelected = parsed == selectedDay
-                            val countText = pluralStringResource(
-                                R.plurals.people_entry_count,
-                                item.entryCount,
-                                item.entryCount,
+            Column(Modifier.fillMaxWidth().padding(horizontal = KladdeSpacing.screenGutter)) {
+                grid.activeDays.forEachIndexed { idx, item ->
+                    val parsed = remember(item.day) { runCatching { LocalDate.parse(item.day) }.getOrNull() }
+                    if (parsed != null) {
+                        val isSelected = parsed == selectedDay
+                        val countText = pluralStringResource(
+                            R.plurals.people_entry_count,
+                            item.entryCount,
+                            item.entryCount,
+                        )
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = KladdeSpacing.minTouchTarget)
+                                .clickable(role = Role.Button) { onSelectDay(parsed) }
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                                .semantics { selected = isSelected },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BasicText(
+                                parsed.format(dateFormatter),
+                                Modifier.weight(1f),
+                                style = KladdeTheme.typography.body.copy(
+                                    color = if (isSelected) colors.accentInk else colors.mainText,
+                                ),
                             )
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = KladdeSpacing.minTouchTarget)
-                                    .clickable(role = Role.Button) { onSelectDay(parsed) }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                                    .semantics { selected = isSelected },
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                BasicText(
-                                    parsed.format(dateFormatter),
-                                    Modifier.weight(1f),
-                                    style = KladdeTheme.typography.body.copy(
-                                        color = if (isSelected) colors.accentInk else colors.mainText,
-                                    ),
-                                )
-                                CompactCountBadge(
-                                    countText,
-                                    backgroundColor = if (isSelected) colors.accent.copy(alpha = 0.14f) else colors.chipBackground,
-                                    contentColor = if (isSelected) colors.accentInk else colors.mainText,
-                                )
-                            }
-                            if (idx < grid.activeDays.lastIndex) {
-                                KladdeDottedRule(Modifier.padding(horizontal = 16.dp))
-                            }
+                            CompactCountBadge(
+                                countText,
+                                backgroundColor = if (isSelected) colors.accent.copy(alpha = 0.14f) else colors.chipBackground,
+                                contentColor = if (isSelected) colors.accentInk else colors.mainText,
+                            )
+                        }
+                        if (idx < grid.activeDays.lastIndex) {
+                            KladdeHairline()
                         }
                     }
                 }
@@ -565,12 +571,7 @@ private fun PersonDetailTabs(
 ) {
     val colors = KladdeTheme.colors
     Row(
-        modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(colors.chipBackground)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        modifier.fillMaxWidth(),
     ) {
         listOf(
             PersonDetailTab.ENTRIES to R.string.people_tab_entries,
@@ -581,8 +582,6 @@ private fun PersonDetailTabs(
                 Modifier
                     .weight(1f)
                     .heightIn(min = KladdeSpacing.minTouchTarget)
-                    .clip(CircleShape)
-                    .background(if (active) colors.raisedPanel else Color.Transparent)
                     .clickable(role = Role.Tab) { onSelect(tab) }
                     .semantics { this.selected = active },
                 contentAlignment = Alignment.Center,
@@ -592,6 +591,11 @@ private fun PersonDetailTabs(
                     style = KladdeTheme.typography.rowTitle.copy(
                         color = if (active) colors.mainText else colors.secondaryText,
                     ),
+                )
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .height(if (active) 2.dp else 1.dp)
+                        .background(if (active) colors.mainText else colors.hairline),
                 )
             }
         }
@@ -659,7 +663,7 @@ private fun PersonHistory(
             state = list,
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("person-profile-list"),
             contentPadding = PaddingValues(bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             header()
             when {
@@ -697,7 +701,7 @@ private fun PersonHistory(
     }
 }
 
-private val PersonCardShape = RoundedCornerShape(20.dp)
+private val PersonHistoryShape = RoundedCornerShape(10.dp)
 private val EmptyActivityDayShape = RoundedCornerShape(7.dp)
 
 @Composable
@@ -714,37 +718,32 @@ private fun PersonEntryCard(
         runCatching { LocalDate.parse(entry.localDay).format(dateFormatter) }.getOrDefault(entry.localDay)
     }
     val source = remember { MutableInteractionSource() }
-    FloatingPanel(
-        modifier = modifier
-            .fillMaxWidth()
+    Column(
+        modifier.fillMaxWidth()
             .pressScale(source, tick = true)
-            .clip(PersonCardShape)
-            .clickable(interactionSource = source, role = Role.Button, onClick = onClick),
-        shape = PersonCardShape,
-        elevation = 2.dp,
+            .clip(PersonHistoryShape)
+            .clickable(interactionSource = source, role = Role.Button, onClick = onClick)
+            .heightIn(min = KladdeSpacing.minTouchTarget)
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        BasicText(
+            "$dayText · ${clock.time(entry.minute)}",
+            style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText),
+        )
+        if (body != null && body.isNotBlank()) {
             BasicText(
-                "$dayText · ${clock.time(entry.minute)}",
-                style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText),
+                body,
+                style = KladdeTheme.typography.body.copy(color = colors.mainText),
             )
-            if (body != null && body.isNotBlank()) {
-                BasicText(
-                    body,
-                    style = KladdeTheme.typography.body.copy(color = colors.mainText),
-                )
-            }
-            entry.mood?.let { mood ->
-                MetadataPill(
-                    label = stringResource(moodLabelRes(mood)),
-                    backgroundColor = colors.moodFill(mood).copy(alpha = 0.20f),
-                    borderTint = colors.moodFill(mood).copy(alpha = 0.52f),
-                    leading = { MoodFaceReactive(mood, size = 16.dp, announce = false) },
-                )
-            }
+        }
+        entry.mood?.let { mood ->
+            MetadataPill(
+                label = stringResource(moodLabelRes(mood)),
+                backgroundColor = colors.moodFill(mood).copy(alpha = 0.20f),
+                borderTint = colors.moodFill(mood).copy(alpha = 0.52f),
+                leading = { MoodFaceReactive(mood, size = 16.dp, announce = false) },
+            )
         }
     }
 }
