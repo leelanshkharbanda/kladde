@@ -42,6 +42,7 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -50,7 +51,11 @@ class TagContentFirstControlTest {
     @get:Rule val compose = createComposeRule()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
-    private val capture get() = InstrumentationRegistry.getArguments().getString("kladdeTagRecallEvidence") == "true"
+    private val arguments get() = InstrumentationRegistry.getArguments()
+    private val capture get() = arguments.getString("kladdeTagRecallEvidence") == "true"
+    private val dark get() = arguments.getString("kladdeTagRecallDark") == "true"
+    private val requireInitialBody get() = arguments.getString("kladdeTagRecallRequireInitialBody") == "true"
+    private val captureTheme get() = if (dark) "dark" else "light"
     private fun label(id: Int) = context.getString(id)
 
     @Test
@@ -61,7 +66,8 @@ class TagContentFirstControlTest {
             val entries = EntriesRepository(db)
             val details = DetailRepository(db, fixture.session)
             val tagName = "cedaronly"
-            val tag = AlbumTagId((tags.add(tagName) as TagWriteResult.Saved).tag.id)
+            val emoji = if (arguments.getString("kladdeTagRecallEmoji") == "true") "🍵" else null
+            val tag = AlbumTagId((tags.add(tagName, emoji) as TagWriteResult.Saved).tag.id)
             val today = LocalDate.of(2026, 12, 26)
             val recentDay = today.minusDays(1)
             val olderDay = today.minusDays(2)
@@ -74,7 +80,7 @@ class TagContentFirstControlTest {
             val navigation = KladdeNavigationState().apply { setPrivateVisible(true); navigate(route) }
             val writes = mutableListOf<AlbumTaggedPost>()
             compose.setContent {
-                KladdeTheme(reducedMotion = true) {
+                KladdeTheme(darkTheme = dark, reducedMotion = true) {
                     val visible by navigation.visible.collectAsState()
                     BackHandler(enabled = visible.canGoBack, onBack = navigation::back)
                     when (val current = visible.route) {
@@ -107,8 +113,10 @@ class TagContentFirstControlTest {
             val linked = compose.onNodeWithText(recent)
             val root = compose.onRoot().getUnclippedBoundsInRoot()
             val bounds = if (linked.isDisplayed()) linked.getUnclippedBoundsInRoot() else null
-            Log.i("KladdeTagRecall", "tag initial first body bounds=$bounds root=$root; no scroll yet")
-            if (capture) save("tag-initial-normal.png")
+            val completeInitialBody = bounds != null && bounds.top >= root.top && bounds.bottom <= root.bottom
+            Log.i("KladdeTagRecall", "theme=$captureTheme tag initial first body bounds=$bounds root=$root complete=$completeInitialBody; no scroll yet")
+            if (capture) save("tag-initial-$captureTheme.png")
+            if (requireInitialBody) assertTrue("The exact first saved body should fit in the initial normal viewport", completeInitialBody)
 
             compose.waitUntil(8_000) { state.month != null }
             val month = checkNotNull(state.month)
@@ -133,6 +141,7 @@ class TagContentFirstControlTest {
             tap(olderLabel)
             waitFor(older)
             compose.runOnIdle { assertEquals(olderDay, state.day) }
+            if (capture) save("tag-selected-day-$captureTheme.png")
             tap(label(R.string.album_tags_write))
             compose.runOnIdle { assertEquals(listOf(AlbumTaggedPost(tag, olderDay)), writes) }
             tap(older)
