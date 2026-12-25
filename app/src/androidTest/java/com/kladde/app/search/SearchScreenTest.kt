@@ -27,6 +27,9 @@ import com.kladde.app.entries.PublishResult
 import com.kladde.app.vault.VaultOpenMode
 import com.kladde.app.vault.VaultSession
 import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -130,6 +133,48 @@ class SearchScreenTest {
             waitFor(context.getString(R.string.search_no_matches))
             compose.onNodeWithText(offer).assertDoesNotExist()
             compose.onNodeWithText(context.getString(R.string.search_clear_filters)).assertIsDisplayed()
+        } finally {
+            session.close()
+            context.deleteDatabase(KladdeDatabase.fileNameForGeneration(session.generationId))
+        }
+    }
+
+    @Test
+    fun appliedDateChipsUseOneLocalizedDayOrARealRangeAndKeepExactRemoval() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val session = VaultSession(UUID.randomUUID().toString(), ByteArray(32) { 33 })
+        try {
+            val database = KladdeDatabaseFactory.openForSession(context, session, VaultOpenMode.CREATE)
+            val day = LocalDate.of(2026, 12, 26)
+            val earlier = day.minusDays(1)
+            val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(context.resources.configuration.locales[0])
+            val todayLabel = day.format(formatter)
+            val earlierLabel = earlier.format(formatter)
+            val state = SearchUiState(session)
+            val repository = SearchRepository(database, session)
+            state.openWithFilters(SearchFilters(dates = SearchDates(day, day)))
+            state.query("redwoodonly")
+            compose.setContent {
+                KladdeTheme(reducedMotion = true) {
+                    SearchScreen(repository, state, SearchActions({}, {}, {}, { _, _ -> }, {}))
+                }
+            }
+            fun displayed(label: String) {
+                waitFor("× $label")
+                compose.onNodeWithText("× $label").assertIsDisplayed()
+                compose.onNodeWithContentDescription(context.getString(R.string.search_remove_filter, label)).assertIsDisplayed()
+            }
+            displayed(todayLabel)
+            compose.runOnIdle { state.filters(SearchFilters(dates = SearchDates(earlier, day))) }
+            displayed(context.getString(R.string.search_dates_span, earlierLabel, todayLabel))
+            compose.runOnIdle { state.filters(SearchFilters(dates = SearchDates(from = day))) }
+            displayed(context.getString(R.string.search_from_applied, todayLabel))
+            compose.runOnIdle { state.filters(SearchFilters(dates = SearchDates(through = day))) }
+            val through = context.getString(R.string.search_through_applied, todayLabel)
+            displayed(through)
+            compose.onNodeWithContentDescription(context.getString(R.string.search_remove_filter, through)).performClick()
+            compose.runOnIdle { assertEquals(SearchRequest("redwoodonly"), state.requests.value) }
         } finally {
             session.close()
             context.deleteDatabase(KladdeDatabase.fileNameForGeneration(session.generationId))
