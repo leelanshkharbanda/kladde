@@ -86,9 +86,16 @@ internal fun LocalTranscriptPanel(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (idle) TranscriptDisclosure(expanded, { expanded = !expanded })
         if (state != null && (showControls || externalStatusText != null)) {
-            Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text(
+                status,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = KladdeTheme.typography.secondary,
+                color = KladdeTheme.colors.secondaryText,
+            )
         }
-        if (ready) row.text?.let { Text(it) }
+        if (ready) row.text?.let {
+            Text(it, style = KladdeTheme.typography.body, color = KladdeTheme.colors.mainText)
+        }
         if (canStart && showControls) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (pack in VoskPack.entries) {
