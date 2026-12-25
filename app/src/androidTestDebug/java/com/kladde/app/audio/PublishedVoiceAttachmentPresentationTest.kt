@@ -47,6 +47,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +87,7 @@ class PublishedVoiceAttachmentPresentationTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val speech = VaultSpeech(context, fixture.session, db)
             val visible = mutableStateOf(true)
+            val dark = mutableStateOf(false)
             val detail = DetailRepository(db, fixture.session)
             fun label(id: Int) = context.getString(id)
             fun awaitText(text: String) = compose.waitUntil(8_000) {
@@ -99,9 +101,20 @@ class PublishedVoiceAttachmentPresentationTest {
                 val image = compose.onRoot().captureToImage().asAndroidBitmap()
                 context.openFileOutput(name, 0).use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
             }
+            fun assertDarkTextPainted(text: String) {
+                val bitmap = compose.onNodeWithText(text).assertIsDisplayed().captureToImage().asAndroidBitmap()
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                val bright = pixels.count { pixel ->
+                    ((pixel ushr 16) and 0xff) > 100 &&
+                        ((pixel ushr 8) and 0xff) > 100 && (pixel and 0xff) > 100
+                }
+                // Semantics alone reported the old dark status, despite its entire rectangle being black.
+                assertTrue("Text must paint visible pixels on the dark canvas: $text", bright > 10)
+            }
             try {
                 compose.setContent {
-                    KladdeTheme(reducedMotion = true) {
+                    KladdeTheme(darkTheme = dark.value, reducedMotion = true) {
                         if (visible.value) EntryDetailScreen(
                             posted.entryId, detail, entries,
                             onClose = {}, onEdit = {}, voiceNotes = voice,
@@ -149,12 +162,21 @@ class PublishedVoiceAttachmentPresentationTest {
                 assertNull(db.mediaDao().getTranscript(clip.id))
                 assertEquals(0, remoteCalls.get())
 
+                // Dark status must be visibly painted, not only present in accessibility semantics.
+                compose.runOnIdle { dark.value = true }
+                compose.onNodeWithText(disclosure).performClick()
+                assertDarkTextPainted(label(R.string.speech_not_started))
+                capture("reader-voice-dark-idle.png")
+                compose.onNodeWithText(hidden).performClick()
+
                 // A failed attempt is never buried behind the optional disclosure.
                 db.mediaDao().upsertTranscript(TranscriptEntity(
                     mediaId = clip.id, state = TranscriptState.FAILED.code,
                     locale = "en-US", engine = "fixture", errorCode = SpeechFailure.NoSpeech.code, updatedMs = 1,
                 ))
                 awaitText(label(R.string.speech_no_words))
+                assertDarkTextPainted(label(R.string.speech_no_words))
+                capture("reader-voice-dark-failure.png")
                 compose.onNodeWithText(label(R.string.speech_retry)).assertIsDisplayed()
                 compose.onAllNodesWithText(disclosure).assertCountEquals(0)
 
@@ -164,7 +186,9 @@ class PublishedVoiceAttachmentPresentationTest {
                     locale = "en-US", engine = "fixture", text = "Saved synthetic transcript", updatedMs = 1,
                 ))
                 awaitText("Saved synthetic transcript")
-                compose.onNodeWithText("Saved synthetic transcript").assertIsDisplayed()
+                assertDarkTextPainted("Saved synthetic transcript")
+                assertDarkTextPainted(label(R.string.speech_ready))
+                capture("reader-voice-dark-saved.png")
                 compose.onAllNodesWithText(disclosure).assertCountEquals(0)
                 assertEquals(0, remoteCalls.get())
             } finally {
