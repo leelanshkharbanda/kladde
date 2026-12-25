@@ -389,7 +389,7 @@ internal fun FeedEntryRow(
                             MetadataPill(
                                 label = stringResource(moodLabelRes(mood)),
                                 backgroundColor = colors.moodFill(mood).copy(alpha = .20f),
-                                borderTint = colors.moodFill(mood).copy(alpha = .52f),
+                                borderTint = colors.moodRingColor(mood),
                                 leading = { MoodFaceReactive(mood, size = 16.dp, announce = false) },
                                 onClick = onOpenMood?.let { open -> { open(entry.id, entry.localDay) } },
                             )

@@ -68,7 +68,7 @@ data class KladdeColors(
     val controlOutline: Color = secondaryText,
 ) {
     // On a tinted surface these roles retain 4.5:1 for text and 3:1 for meaningful boundaries.
-    val accentInk = if (isDark) accent else Color(0xFF205DE0)
+    val accentInk = if (isDark) Color(0xFF78A0FF) else Color(0xFF1A4EC4)
     val destructiveInk = if (isDark) Color(0xFFFF554B) else Color(0xFFCB2020)
     val boundaryInk = secondaryText
 
@@ -101,10 +101,10 @@ val KladdeLightColors = KladdeColors(
     chipBackground = Color(0xFFF2F0EA),
     wash = Color(0xFFECEAE3),
     hairline = Color(0x14000000),
-    controlOutline = Color(0xFFD2CEC4),
+    controlOutline = Color(0xFF7C7972),
     mainText = Color(0xFF111114),
     secondaryText = Color(0xFF55555E),
-    tertiaryText = Color(0xFF676770),
+    tertiaryText = Color(0xFF62626B),
     accent = Color(0xFF2058DC),
     destructive = Color(0xFFC92424),
     ambientShadow = Color(0x12000000),
@@ -129,12 +129,12 @@ val KladdeDarkColors = KladdeColors(
     chipBackground = Color(0xFF1B1B20),
     wash = Color(0xFF25252C),
     hairline = Color(0x1AFFFFFF),
-    controlOutline = Color(0xFF33333D),
+    controlOutline = Color(0xFF7E7E8A),
     mainText = Color(0xFFF4F4F6),
     secondaryText = Color(0xFF94949E),
     tertiaryText = Color(0xFF8F8F99),
     accent = Color(0xFF5B8CFF),
-    destructive = Color(0xFFFF453A),
+    destructive = Color(0xFFFF554B),
     ambientShadow = Color(0x40000000),
     pillWeatherBg = Color(0xFF1B1B20),
     pillWeatherFg = Color(0xFFF4F4F6),

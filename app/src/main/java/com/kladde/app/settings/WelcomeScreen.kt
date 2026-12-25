@@ -427,7 +427,7 @@ private fun OwnerAvatar(name: String, image: ImageBitmap?, size: Dp = KladdeSpac
             .size(size + 12.dp)
             .clip(CircleShape)
             .background(colors.raisedPanel)
-            .border(1.dp, colors.controlOutline.copy(alpha = 0.72f), CircleShape)
+            .border(1.dp, colors.controlOutline, CircleShape)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {

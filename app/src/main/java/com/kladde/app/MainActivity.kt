@@ -3,6 +3,7 @@ package com.kladde.app
 import android.Manifest
 import android.app.KeyguardManager
 import android.app.LocaleManager
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -609,7 +610,21 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
-                KladdeTheme(darkTheme = dark) {
+                val uiModeManager = remember { getSystemService(UiModeManager::class.java) }
+                var systemHighContrast by remember(uiModeManager) {
+                    mutableStateOf((uiModeManager?.contrast ?: 0f) > 0f)
+                }
+                DisposableEffect(uiModeManager) {
+                    if (uiModeManager == null) return@DisposableEffect onDispose {}
+                    val listener = UiModeManager.ContrastChangeListener { contrast ->
+                        systemHighContrast = contrast > 0f
+                    }
+                    uiModeManager.addContrastChangeListener(mainExecutor, listener)
+                    systemHighContrast = uiModeManager.contrast > 0f
+                    onDispose { uiModeManager.removeContrastChangeListener(listener) }
+                }
+                val preferSolidPanels = (settings?.portable?.preferSolidPanels == true) || systemHighContrast
+                KladdeTheme(darkTheme = dark, preferSolidPanels = preferSolidPanels) {
                     CompositionLocalProvider(LocalTactile provides (settings?.portable?.hapticsEnabled ?: true)) {
                         KladdeGuardHost(
                             vaultState = state,

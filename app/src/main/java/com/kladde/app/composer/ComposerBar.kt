@@ -655,7 +655,7 @@ internal fun ComposerBar(
                         val solid = KladdeTheme.preferSolidPanels
                         val capsule = Modifier.clip(CircleShape).background(
                             if (solid) colors.chipBackground else colors.chipBackground.copy(alpha = if (colors.isDark) .62f else .72f),
-                        ).then(if (solid) Modifier else Modifier.border(.85.dp, colors.controlOutline.copy(alpha = .62f), CircleShape))
+                        ).border(.85.dp, colors.controlOutline, CircleShape)
                         if (voice != null && voiceDraft != null && captureState != VoiceCaptureState.Idle) {
                             VoiceCapturePanel(
                                 captureState, voice.capture, voiceDraft, voice.start,

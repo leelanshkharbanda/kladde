@@ -78,4 +78,127 @@ class DesignContractTest {
             }
         }
     }
+
+    @Test
+    fun tertiaryTextAndDestructiveMeetWcagContrastAcrossAllSurfaces() {
+        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
+            val mode = if (palette.isDark) "dark" else "light"
+            val frostedFill = if (palette.isDark) DarkFrostedGlassFill else LightFrostedGlassFill
+            val surfaces = listOf(
+                "canvas" to palette.canvas,
+                "raisedPanel" to palette.raisedPanel,
+                "chipBackground" to palette.chipBackground,
+                "wash" to palette.wash,
+                "frostedOverWhite" to frostedFill.compositeOver(Color.White),
+                "frostedOverBlack" to frostedFill.compositeOver(Color.Black),
+            )
+            for ((surfaceName, surface) in surfaces) {
+                assertTrue(
+                    "$mode tertiaryText on $surfaceName contrast < 4.5 (${contrastRatio(palette.tertiaryText, surface)})",
+                    contrastRatio(palette.tertiaryText, surface) >= 4.5,
+                )
+                assertTrue(
+                    "$mode destructive on $surfaceName contrast < 4.5 (${contrastRatio(palette.destructive, surface)})",
+                    contrastRatio(palette.destructive, surface) >= 4.5,
+                )
+                assertTrue(
+                    "$mode destructiveInk on $surfaceName contrast < 4.5 (${contrastRatio(palette.destructiveInk, surface)})",
+                    contrastRatio(palette.destructiveInk, surface) >= 4.5,
+                )
+            }
+            assertTrue(
+                "$mode canvas on destructive contrast < 4.5 (${contrastRatio(palette.canvas, palette.destructive)})",
+                contrastRatio(palette.canvas, palette.destructive) >= 4.5,
+            )
+        }
+    }
+
+    @Test
+    fun selectedAccentChipsAndFrostedGlassMeetWcagTextContrast() {
+        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
+            val mode = if (palette.isDark) "dark" else "light"
+            val frostedFill = if (palette.isDark) DarkFrostedGlassFill else LightFrostedGlassFill
+            val frostedWhite = frostedFill.compositeOver(Color.White)
+            val frostedBlack = frostedFill.compositeOver(Color.Black)
+
+            for ((underlayName, panel) in listOf("white" to frostedWhite, "black" to frostedBlack)) {
+                assertTrue(
+                    "$mode mainText on frosted $underlayName < 4.5",
+                    contrastRatio(palette.mainText, panel) >= 4.5,
+                )
+                assertTrue(
+                    "$mode secondaryText on frosted $underlayName < 4.5",
+                    contrastRatio(palette.secondaryText, panel) >= 4.5,
+                )
+                assertTrue(
+                    "$mode tertiaryText on frosted $underlayName < 4.5",
+                    contrastRatio(palette.tertiaryText, panel) >= 4.5,
+                )
+                assertTrue(
+                    "$mode accentInk on frosted $underlayName < 4.5",
+                    contrastRatio(palette.accentInk, panel) >= 4.5,
+                )
+            }
+
+            val chipTints = listOf(0.14f, if (palette.isDark) 0.16f else 0.10f)
+            val backings = listOf(
+                "canvas" to palette.canvas,
+                "raisedPanel" to palette.raisedPanel,
+                "chipBackground" to palette.chipBackground,
+                "wash" to palette.wash,
+                "frostedOverWhite" to frostedWhite,
+            )
+            for (alpha in chipTints) {
+                for ((backingName, backing) in backings) {
+                    val chipBg = palette.accent.copy(alpha = alpha).compositeOver(backing)
+                    assertTrue(
+                        "$mode accentInk on accent@$alpha over $backingName < 4.5 (${contrastRatio(palette.accentInk, chipBg)})",
+                        contrastRatio(palette.accentInk, chipBg) >= 4.5,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun componentBoundariesAndSharedBordersMeetWcagNonTextContrast() {
+        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
+            val mode = if (palette.isDark) "dark" else "light"
+            val frostedFill = if (palette.isDark) DarkFrostedGlassFill else LightFrostedGlassFill
+            val surfaces = listOf(
+                "canvas" to palette.canvas,
+                "raisedPanel" to palette.raisedPanel,
+                "chipBackground" to palette.chipBackground,
+                "wash" to palette.wash,
+                "frostedOverWhite" to frostedFill.compositeOver(Color.White),
+                "frostedOverBlack" to frostedFill.compositeOver(Color.Black),
+            )
+            for ((surfaceName, surface) in surfaces) {
+                assertTrue(
+                    "$mode controlOutline on $surfaceName < 3.0 (${contrastRatio(palette.controlOutline, surface)})",
+                    contrastRatio(palette.controlOutline, surface) >= 3.0,
+                )
+                assertTrue(
+                    "$mode boundaryInk on $surfaceName < 3.0 (${contrastRatio(palette.boundaryInk, surface)})",
+                    contrastRatio(palette.boundaryInk, surface) >= 3.0,
+                )
+                assertTrue(
+                    "$mode accentInk border on $surfaceName < 3.0 (${contrastRatio(palette.accentInk, surface)})",
+                    contrastRatio(palette.accentInk, surface) >= 3.0,
+                )
+                for (mood in 1..5) {
+                    val ring = palette.moodRingColor(mood)
+                    val moodPillBg = palette.moodFill(mood).copy(alpha = 0.20f).compositeOver(surface)
+                    assertTrue(
+                        "$mode mood $mood ring border on $surfaceName < 3.0 (${contrastRatio(ring, surface)})",
+                        contrastRatio(ring, surface) >= 3.0,
+                    )
+                    assertTrue(
+                        "$mode mood $mood ring border on pill fill over $surfaceName < 3.0 (${contrastRatio(ring, moodPillBg)})",
+                        contrastRatio(ring, moodPillBg) >= 3.0,
+                    )
+                }
+            }
+        }
+    }
 }

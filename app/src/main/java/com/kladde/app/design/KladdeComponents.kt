@@ -251,15 +251,15 @@ fun MetadataPill(
     }
     Box(modifier = modifier.then(action), contentAlignment = Alignment.Center) {
         val colors = KladdeTheme.colors
-        val useGlassBorder = !KladdeTheme.preferSolidPanels && (borderTint != null || backgroundColor == colors.chipBackground)
+        val showBorder = borderTint != null || backgroundColor == colors.chipBackground
         Row(
             modifier = Modifier
                 .background(backgroundColor, CircleShape)
                 .then(
-                    if (useGlassBorder) {
+                    if (showBorder) {
                         Modifier.border(
                             0.85.dp,
-                            borderTint ?: if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.09f),
+                            borderTint ?: colors.controlOutline,
                             CircleShape,
                         )
                     } else Modifier,
