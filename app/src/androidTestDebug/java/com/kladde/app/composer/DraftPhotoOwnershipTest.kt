@@ -65,6 +65,12 @@ class DraftPhotoOwnershipTest {
             assertTrue(loadDraftSessionPhoto(db.media, draftId, legacy.id) is LoadedPhoto.Ready)
             assertEquals(listOf(MediaPurpose.ATTACHMENT), reads.toList())
             assertEquals(LoadedPhoto.Unavailable, loadDraftSessionPhoto(db.media, wrong, legacy.id))
+            val audio = db.media.importAudio(
+                MediaOwner.Draft(draftId),
+                java.util.HexFormat.of().parseHex("524946462600000057415645666d74201000000001000100401f0000803e00000200100064617461020000000000").inputStream(),
+                durationMs = 1, declaredMime = "audio/wav",
+            )
+            assertEquals(LoadedPhoto.Unavailable, loadDraftSessionPhoto(db.media, draftId, audio.id))
             assertEquals(1, reads.size)
 
             // Authenticated but invalid image derivative; a deliberately open, still-owned draft can recover via original.
