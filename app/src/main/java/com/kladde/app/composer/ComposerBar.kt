@@ -10,6 +10,7 @@ import com.kladde.app.cloudspeech.VoiceTranscriptPanel
 import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -88,6 +90,7 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.MoodFaceReactive
 import com.kladde.app.design.moodLabelRes
+import com.kladde.app.design.pressScale
 import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.TextSpan
 import com.kladde.app.feed.rememberFeedClock
@@ -207,7 +210,7 @@ internal fun ComposerBar(
         }
     }
     if (state.work == ComposerWork.OPEN || state.problem == ComposerProblem.OPEN) {
-        JournalShelf(Modifier.journalShelfInset(), animate = false) {
+        JournalShelf(Modifier.journalShelfInset(), animate = false, quiet = !editing) {
             ComposerStatus(state, controller, openEntry)
         }
         return
@@ -481,6 +484,7 @@ internal fun ComposerBar(
         animate = !ime.isImeMoving && !morphActive,
         focusedGlowProvider = { if (collapsed || reduced) 0f else chromeProgress() },
         mood = state.payload?.mood,
+        quiet = !editing,
     ) {
         if (collapsed) {
             Column {
@@ -522,14 +526,15 @@ internal fun ComposerBar(
                     ) {
                         val moment = state.payload?.moment ?: composerMoment(state.day)
                         val backdated = moment.localDay != clock.today.toString()
-                        if (backdated || chromeRevealed) {
-                            Box(Modifier.then(if (backdated || morphActive) Modifier else Modifier.clipToBounds()
+                        val explicitMoment = backdated || state.payload?.manualTime == true
+                        if (explicitMoment || (editing && chromeRevealed)) {
+                            Box(Modifier.then(if (explicitMoment || morphActive) Modifier else Modifier.clipToBounds()
                                 .layout { measurable, constraints ->
                                     val child = measurable.measure(constraints.copy(minHeight = 0))
                                     val height = (child.height * chromeProgress()).roundToInt()
                                     layout(child.width, height) { child.placeRelative(0, height - child.height) }
                                 })
-                                .then(if (backdated || chromeInteractive) Modifier else Modifier.clearAndSetSemantics {})) {
+                                .then(if (explicitMoment || chromeInteractive) Modifier else Modifier.clearAndSetSemantics {})) {
                                 val momentLabel = stringResource(
                                     R.string.composer_moment, clock.date(moment.localDay), clock.time(moment.minute),
                                 )
@@ -540,6 +545,7 @@ internal fun ComposerBar(
                                 ComposerMomentPill(
                                     displayMoment,
                                     modifier = Modifier.semantics { contentDescription = momentDescription },
+                                    quiet = !editing,
                                     onClick = if (state.editable) ({ show(ComposerPanel.DateTime) }) else null,
                                 )
                             }
@@ -554,7 +560,12 @@ internal fun ComposerBar(
                             modifier = Modifier.fillMaxWidth()
                                 .heightIn(min = 48.dp, max = (availableHeight / 2).coerceAtLeast(48.dp))
                                 .focusRequester(requester)
-                                .onFocusChanged { focused = it.isFocused }
+                                .onFocusChanged {
+                                    if (!editing && it.isFocused && !focused && state.posted != null) {
+                                        controller.clearReceipt()
+                                    }
+                                    focused = it.isFocused
+                                }
                                 .semantics { contentDescription = hint },
                             textStyle = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText),
                             cursorBrush = SolidColor(KladdeTheme.colors.accent),
@@ -683,9 +694,17 @@ internal fun ComposerBar(
                         voiceNotice?.let { Text(stringResource(it)) }
                         val colors = KladdeTheme.colors
                         val solid = KladdeTheme.preferSolidPanels
-                        val capsule = Modifier.clip(CircleShape).background(
+                        val capsule = if (!editing) Modifier else Modifier.clip(CircleShape).background(
                             if (solid) colors.chipBackground else colors.chipBackground.copy(alpha = if (colors.isDark) .62f else .72f),
                         ).then(if (solid) Modifier else Modifier.border(.85.dp, colors.controlOutline.copy(alpha = .62f), CircleShape))
+                        val inlineReceipt = !editing && state.posted != null && state.problem == null && state.work == null &&
+                            captureState == VoiceCaptureState.Idle
+                        val voiceAction: @Composable () -> Unit = {
+                            ComposerTool(DesignIcon.Voice, R.string.composer_voice, state.editable && editorInteractive) {
+                                leaveEditorForAction()
+                                if (voice == null) unavailable = R.string.composer_voice else voice.start()
+                            }
+                        }
                         if (voice != null && voiceDraft != null && captureState != VoiceCaptureState.Idle) {
                             VoiceCapturePanel(
                                 captureState, voice.capture, voiceDraft, voice.start,
@@ -693,16 +712,19 @@ internal fun ComposerBar(
                                 enabled = state.editable,
                             )
                         } else ComposerToolbarLayout(
-                            horizontalGap = 6.dp, verticalGap = 4.dp,
+                            horizontalGap = if (editing) 6.dp else 0.dp,
+                            verticalGap = 4.dp,
                             progress = if (morphActive) ({ 1f }) else chromeProgress,
                             left = {
-                                Row(capsule.padding(horizontal = 2.dp)) {
+                                Row(capsule.then(if (editing) Modifier.padding(horizontal = 2.dp) else Modifier)) {
                                     ComposerTool(DesignIcon.Add, R.string.composer_add, state.editable && editorInteractive) { show(ComposerPanel.Add) }
-                                    ComposerTool(DesignIcon.Mood, R.string.composer_mood, state.editable && editorInteractive, onClick = ::openMood)
-                                    ComposerTool(DesignIcon.Tag, R.string.composer_tags, state.editable && editorInteractive) { show(ComposerPanel.Tags()) }
+                                    if (editing) {
+                                        ComposerTool(DesignIcon.Mood, R.string.composer_mood, state.editable && editorInteractive, onClick = ::openMood)
+                                        ComposerTool(DesignIcon.Tag, R.string.composer_tags, state.editable && editorInteractive) { show(ComposerPanel.Tags()) }
+                                    } else voiceAction()
                                 }
                             },
-                            shortcuts = if (preferences.composerShortcutsEnabled && chromeRevealed) {
+                            shortcuts = if (preferences.composerShortcutsEnabled && chromeRevealed && !inlineReceipt) {
                                 {
                                     Row(capsule.graphicsLayer { alpha = chromeProgress() }
                                         .then(if (chromeInteractive) Modifier else Modifier.clearAndSetSemantics {})) {
@@ -711,7 +733,7 @@ internal fun ComposerBar(
                                             TextButton(
                                                 enabled = state.editable && chromeInteractive,
                                                 modifier = Modifier.size(48.dp).semantics { contentDescription = description },
-                                                colors = ButtonDefaults.textButtonColors(contentColor = KladdeTheme.colors.mainText),
+                                                colors = ButtonDefaults.textButtonColors(contentColor = KladdeTheme.colors.secondaryText),
                                                 onClick = { insertToken(token) },
                                             ) { Text(token, style = KladdeTheme.typography.monoMeta) }
                                         }
@@ -719,19 +741,23 @@ internal fun ComposerBar(
                                 }
                             } else null,
                             right = {
-                                Row {
-                                    ComposerTool(DesignIcon.Voice, R.string.composer_voice, state.editable && editorInteractive) {
-                                        leaveEditorForAction()
-                                        if (voice == null) unavailable = R.string.composer_voice else voice.start()
+                                if (inlineReceipt) {
+                                    val posted = requireNotNull(state.posted)
+                                    key(posted.entryId) {
+                                        ComposerInlineReceipt(
+                                            onView = openEntry?.let { open -> { controller.clearReceipt(); open(posted.entryId) } },
+                                        )
                                     }
+                                } else Row {
+                                    if (editing) voiceAction()
                                     val saveEnabled = state.editable && editorInteractive && (editor.text.isNotBlank() || state.canSave)
                                     if (editing) {
                                         TextButton(onClick = { save(bypass = false) }, enabled = saveEnabled) {
                                             Text(stringResource(R.string.detail_save_changes))
                                         }
                                     } else {
-                                        ComposerTool(
-                                            DesignIcon.Save, R.string.composer_save, enabled = saveEnabled,
+                                        ComposerSaveButton(
+                                            enabled = saveEnabled,
                                             onLongClick = { save(bypass = true) },
                                             onClick = { save(bypass = false) },
                                         )
@@ -748,7 +774,7 @@ internal fun ComposerBar(
                                 color = KladdeTheme.colors.secondaryText,
                             )
                         }
-                        ComposerStatus(state, controller, openEntry)
+                        ComposerStatus(state, controller, openEntry, inlineReceipt = inlineReceipt)
                     }
                 },
                 prompt = if (morphActive) {
@@ -791,6 +817,8 @@ internal fun ComposerBar(
         placeNotice = state.placeNotice,
         onOpenDateTime = { show(ComposerPanel.DateTime) },
         onOpenPlace = { show(ComposerPanel.Place) },
+        onOpenMood = if (editing) null else ::openMood,
+        onOpenTags = if (editing) null else { { show(ComposerPanel.Tags()) } },
         onApplyMoment = controller::applyManualMoment,
         onApplyPlace = controller::applyManualPlace,
         onRememberLocationChange = onRememberLocationChange,
@@ -848,42 +876,66 @@ private fun ComposerTool(
     icon: DesignIcon,
     label: Int,
     enabled: Boolean,
-    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val colors = KladdeTheme.colors
-    val save = icon == DesignIcon.Save
-    val foreground = when {
-        save && enabled -> colors.canvas
-        enabled -> colors.mainText
-        else -> colors.secondaryText
-    }
+    val foreground = if (enabled) colors.secondaryText else colors.tertiaryText
     val name = stringResource(label)
+    val source = remember { MutableInteractionSource() }
     Box(
         Modifier.size(KladdeSpacing.minTouchTarget).clip(CircleShape)
             .combinedClickable(
+                interactionSource = source,
                 enabled = enabled,
                 role = Role.Button,
-                onLongClickLabel = if (onLongClick == null) null else stringResource(R.string.composer_save_now),
-                onLongClick = onLongClick,
                 onClick = onClick,
             )
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(34.dp).clip(CircleShape)
-                .background(if (!save) Color.Transparent else
-                    if (enabled) colors.accent else colors.hairline),
-            contentAlignment = Alignment.Center,
-        ) {
+        Box(Modifier.pressScale(source), contentAlignment = Alignment.Center) {
             DesignGlyph(icon, color = foreground)
         }
     }
 }
 
 @Composable
-private fun ComposerStatus(state: ComposerState, controller: ComposerController, openEntry: ((String) -> Unit)?) {
+private fun ComposerSaveButton(enabled: Boolean, onLongClick: () -> Unit, onClick: () -> Unit) {
+    val colors = KladdeTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val name = stringResource(R.string.composer_save)
+    Box(
+        Modifier.sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
+            .clip(CircleShape)
+            .combinedClickable(
+                interactionSource = source,
+                enabled = enabled,
+                role = Role.Button,
+                onLongClickLabel = stringResource(R.string.composer_save_now),
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.action_save),
+            modifier = Modifier.pressScale(source)
+                .background(if (enabled) colors.accent else colors.chipBackground, CircleShape)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            style = KladdeTheme.typography.rowTitle,
+            color = if (enabled) colors.canvas else colors.secondaryText,
+        )
+    }
+}
+
+@Composable
+private fun ComposerStatus(
+    state: ComposerState,
+    controller: ComposerController,
+    openEntry: ((String) -> Unit)?,
+    inlineReceipt: Boolean = false,
+) {
     if (state.work == null && state.photoImportRejections.isNotEmpty() &&
         (state.problem == ComposerProblem.PARTIAL_MEDIA || state.problem == ComposerProblem.MEDIA)
     ) {
@@ -907,7 +959,7 @@ private fun ComposerStatus(state: ComposerState, controller: ComposerController,
             ComposerProblem.MEDIA -> R.string.composer_attachment_error
             ComposerProblem.PARTIAL_MEDIA -> R.string.photo_import_partial
             ComposerProblem.PICKER -> R.string.composer_picker_error
-            null -> if (state.posted == null) null else R.string.composer_saved
+            null -> if (state.posted == null || inlineReceipt) null else R.string.composer_saved
         }
     } ?: return
     FlowRow(

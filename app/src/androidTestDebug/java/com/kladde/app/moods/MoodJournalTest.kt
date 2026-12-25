@@ -85,20 +85,20 @@ class MoodJournalTest {
         val original = journal.published().single()
 
         journal.mount(DraftSlot.Edit(original.id))
-        openMood()
+        openMood(editing = true)
         node(R.string.composer_clear_mood).performScrollTo().performClick()
         compose.onNodeWithContentDescription(label(R.string.action_cancel)).performClick()
         node(R.string.mood_bad).assertExists()
         node(R.string.detail_save_changes).assertIsEnabled()
 
-        openMood()
+        openMood(editing = true)
         node(R.string.composer_clear_mood).performScrollTo().performClick()
         node(R.string.action_done).performScrollTo().performClick()
         node(R.string.composer_empty_edit).assertExists()
         node(R.string.detail_save_changes).assertIsNotEnabled()
         assertEquals(original, journal.published().single())
 
-        chooseMood(R.string.mood_very_good)
+        chooseMood(R.string.mood_very_good, editing = true)
         node(R.string.action_done).performScrollTo().performClick()
         node(R.string.composer_empty_edit).assertDoesNotExist()
         node(R.string.detail_save_changes).assertIsEnabled().performClick()
@@ -132,10 +132,16 @@ class MoodJournalTest {
         assertEquals("", journal.published().single().body)
     }
 
-    private fun openMood() = compose.onNodeWithContentDescription(label(R.string.composer_mood)).performClick()
+    private fun openMood(editing: Boolean) {
+        if (editing) compose.onNodeWithContentDescription(label(R.string.composer_mood)).performClick()
+        else {
+            compose.onNodeWithContentDescription(label(R.string.composer_add)).performClick()
+            node(R.string.composer_mood).performScrollTo().performClick()
+        }
+    }
 
-    private fun chooseMood(name: Int) {
-        openMood()
+    private fun chooseMood(name: Int, editing: Boolean = false) {
+        openMood(editing)
         node(name).performScrollTo().performClick().assertIsSelected()
     }
 

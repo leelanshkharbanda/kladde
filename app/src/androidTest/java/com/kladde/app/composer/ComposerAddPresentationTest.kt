@@ -65,6 +65,8 @@ class ComposerAddPresentationTest {
                         onCamera = { actions += "camera" },
                         onOpenDateTime = { actions += "date" },
                         onOpenPlace = { actions += "place" },
+                        onOpenMood = { actions += "mood" },
+                        onOpenTags = { actions += "tags" },
                     )
                 }
             }
@@ -74,12 +76,12 @@ class ComposerAddPresentationTest {
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         }
         for (action in listOf("Take photo", "Choose photos", "Date and time", "Location",
-            "Insert mention", "Save without prompts", "Discard draft")) {
+            "Mood", "Tags", "Insert mention", "Save without prompts", "Discard draft")) {
             compose.onNodeWithText(action).performScrollTo().assertIsDisplayed()
                 .assertHeightIsAtLeast(48.dp).performClick()
         }
         compose.onNodeWithText("This deletes only this unsaved draft.").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
-        compose.runOnIdle { assertEquals(listOf("camera", "photos", "date", "place", "mention", "save"), actions) }
+        compose.runOnIdle { assertEquals(listOf("camera", "photos", "date", "place", "mood", "tags", "mention", "save"), actions) }
     }
 }
