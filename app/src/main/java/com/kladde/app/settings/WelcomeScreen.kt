@@ -61,6 +61,7 @@ import com.kladde.app.design.AvatarBadge
 import com.kladde.app.design.FloatingIconButton
 import com.kladde.app.design.avatarInitial
 import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.kladdeFocusRing
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeHairline
@@ -371,8 +372,11 @@ private fun ProfileLink(
     onClick: () -> Unit,
 ) {
     val colors = KladdeTheme.colors
+    val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+            .kladdeFocusRing(shape)
+            .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,

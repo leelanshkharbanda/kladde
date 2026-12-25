@@ -65,6 +65,33 @@ class DesignContractTest {
     }
 
     @Test
+    fun focusRingAndPrimarySeparatorMeetWcagNonTextContrast() {
+        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
+            val mode = if (palette.isDark) "dark" else "light"
+            assertTrue(
+                "$mode accent focus ring contrast against canvas < 5.0",
+                contrastRatio(palette.accent, palette.canvas) >= 5.0,
+            )
+            assertTrue(
+                "$mode accent focus ring contrast against raisedPanel < 5.0",
+                contrastRatio(palette.accent, palette.raisedPanel) >= 5.0,
+            )
+            assertTrue(
+                "$mode accent focus ring contrast against chipBackground < 5.0",
+                contrastRatio(palette.accent, palette.chipBackground) >= 5.0,
+            )
+            assertTrue(
+                "$mode canvas inner separator contrast against accent fill < 3.0",
+                contrastRatio(palette.canvas, palette.accent) >= 3.0,
+            )
+            assertTrue(
+                "$mode canvas inner separator contrast against destructive fill < 3.0",
+                contrastRatio(palette.canvas, palette.destructive) >= 3.0,
+            )
+        }
+    }
+
+    @Test
     fun floatingPanelFallbackIsOpaqueAndBothModesKeepTextReadable() {
         for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
             val solid = palette.floatingPanel(useTranslucent = false)
