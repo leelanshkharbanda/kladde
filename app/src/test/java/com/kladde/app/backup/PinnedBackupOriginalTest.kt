@@ -34,7 +34,9 @@ class PinnedBackupOriginalTest {
     private fun original(number: Int): BackupOriginal =
         BackupOriginal("00000000-0000-0000-0000-${number.toString(16).padStart(12, '0')}", 1_000L + number)
 
-    private class CountingList(private val originals: List<BackupOriginal>) : AbstractList<BackupOriginal>() {
+    private class CountingList(
+        private val originals: List<BackupOriginal>,
+    ) : AbstractList<BackupOriginal>() {
         override val size get() = originals.size
         var visits = 0
             private set

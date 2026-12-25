@@ -17,24 +17,58 @@ import java.util.Enumeration
 
 class KeyWrapperTest {
     private class UnrecoverableKeyStoreSpi : KeyStoreSpi() {
-        override fun engineGetKey(alias: String?, password: CharArray?): Key =
-            throw UnrecoverableKeyException("key lost")
+        override fun engineGetKey(
+            alias: String?,
+            password: CharArray?,
+        ): Key = throw UnrecoverableKeyException("key lost")
 
         override fun engineGetCertificateChain(alias: String?): Array<Certificate>? = null
+
         override fun engineGetCertificate(alias: String?): Certificate? = null
+
         override fun engineGetCreationDate(alias: String?): Date? = null
-        override fun engineSetKeyEntry(alias: String?, key: Key?, password: CharArray?, chain: Array<out Certificate>?) = Unit
-        override fun engineSetKeyEntry(alias: String?, key: ByteArray?, chain: Array<out Certificate>?) = Unit
-        override fun engineSetCertificateEntry(alias: String?, cert: Certificate?) = Unit
+
+        override fun engineSetKeyEntry(
+            alias: String?,
+            key: Key?,
+            password: CharArray?,
+            chain: Array<out Certificate>?,
+        ) = Unit
+
+        override fun engineSetKeyEntry(
+            alias: String?,
+            key: ByteArray?,
+            chain: Array<out Certificate>?,
+        ) = Unit
+
+        override fun engineSetCertificateEntry(
+            alias: String?,
+            cert: Certificate?,
+        ) = Unit
+
         override fun engineDeleteEntry(alias: String?) = Unit
+
         override fun engineAliases(): Enumeration<String> = Collections.emptyEnumeration()
+
         override fun engineContainsAlias(alias: String?): Boolean = true
+
         override fun engineSize(): Int = 1
+
         override fun engineIsKeyEntry(alias: String?): Boolean = true
+
         override fun engineIsCertificateEntry(alias: String?): Boolean = false
+
         override fun engineGetCertificateAlias(cert: Certificate?): String? = null
-        override fun engineStore(stream: OutputStream?, password: CharArray?) = Unit
-        override fun engineLoad(stream: InputStream?, password: CharArray?) = Unit
+
+        override fun engineStore(
+            stream: OutputStream?,
+            password: CharArray?,
+        ) = Unit
+
+        override fun engineLoad(
+            stream: InputStream?,
+            password: CharArray?,
+        ) = Unit
     }
 
     private fun wrapper(): AndroidKeystoreKeyWrapper {
@@ -45,15 +79,17 @@ class KeyWrapperTest {
     @Test
     fun wrapAndUnwrapMapUnrecoverableKeyExceptionToKeyInvalidatedException() {
         val subject = wrapper()
-        val wrapError = assertThrows(KeyInvalidatedException::class.java) {
-            subject.wrap("kladde_vault_wrap_test", byteArrayOf(1, 2, 3))
-        }
+        val wrapError =
+            assertThrows(KeyInvalidatedException::class.java) {
+                subject.wrap("kladde_vault_wrap_test", byteArrayOf(1, 2, 3))
+            }
         assertTrue(wrapError.cause is UnrecoverableKeyException)
         assertEquals("key lost", wrapError.cause?.message)
 
-        val unwrapError = assertThrows(KeyInvalidatedException::class.java) {
-            subject.unwrap("kladde_vault_wrap_test", WrappedSecret("AA==", "AA=="))
-        }
+        val unwrapError =
+            assertThrows(KeyInvalidatedException::class.java) {
+                subject.unwrap("kladde_vault_wrap_test", WrappedSecret("AA==", "AA=="))
+            }
         assertTrue(unwrapError.cause is UnrecoverableKeyException)
         assertEquals("key lost", unwrapError.cause?.message)
     }

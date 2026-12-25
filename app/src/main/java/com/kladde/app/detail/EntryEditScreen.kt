@@ -85,144 +85,192 @@ internal fun EntryEditScreen(
     tagging: TaggingRepository? = null,
     people: List<MentionPerson> = emptyList(),
     loadAvatar: (suspend (String) -> ImageBitmap?)? = null,
-): Unit = key(entryId, controller) {
-    val state by controller.state.collectAsStateWithLifecycle()
-    val matching = controller.editEntryId == entryId
-    val unavailable = !matching || state.editUnavailable
-    val offer = state.editConflict?.takeIf { matching && it.result.entryId == entryId }
-    var reviewedEntryId by remember { mutableStateOf<String?>(null) }
-    var choosingDate by remember { mutableStateOf(false) }
-    var pristineCheck by remember { mutableStateOf<(() -> Boolean)?>(null) }
-    val registerPristineCheck = remember { { check: (() -> Boolean)? -> pristineCheck = check } }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val latestClose by rememberUpdatedState(onClose)
-    val latestSaved by rememberUpdatedState(onSaved)
-    val canClose = state.work == null || state.work == ComposerWork.OPEN || unavailable
-    val close = {
-        if (canClose) {
-            val editorPristine = !choosingDate && reviewedEntryId == null && pristineCheck?.invoke() == true
-            keyboard?.hide()
-            if (unavailable || state.work == ComposerWork.OPEN || state.problem == ComposerProblem.OPEN) onClose()
-            else controller.cancelEdit(editorPristine)
+): Unit =
+    key(entryId, controller) {
+        val state by controller.state.collectAsStateWithLifecycle()
+        val matching = controller.editEntryId == entryId
+        val unavailable = !matching || state.editUnavailable
+        val offer = state.editConflict?.takeIf { matching && it.result.entryId == entryId }
+        var reviewedEntryId by remember { mutableStateOf<String?>(null) }
+        var choosingDate by remember { mutableStateOf(false) }
+        var pristineCheck by remember { mutableStateOf<(() -> Boolean)?>(null) }
+        val registerPristineCheck = remember { { check: (() -> Boolean)? -> pristineCheck = check } }
+        val keyboard = LocalSoftwareKeyboardController.current
+        val latestClose by rememberUpdatedState(onClose)
+        val latestSaved by rememberUpdatedState(onSaved)
+        val canClose = state.work == null || state.work == ComposerWork.OPEN || unavailable
+        val close = {
+            if (canClose) {
+                val editorPristine = !choosingDate && reviewedEntryId == null && pristineCheck?.invoke() == true
+                keyboard?.hide()
+                if (unavailable || state.work == ComposerWork.OPEN || state.problem == ComposerProblem.OPEN) {
+                    onClose()
+                } else {
+                    controller.cancelEdit(editorPristine)
+                }
+            }
         }
-    }
-    BackHandler(onBack = close)
-    LaunchedEffect(state.posted, state.editDiscarded, matching) {
-        if (!matching) return@LaunchedEffect
-        val saved = state.posted
-        if (saved != null) {
-            controller.clearReceipt()
-            latestSaved(saved.entryId)
-        } else if (state.editDiscarded != null) {
-            latestClose()
+        BackHandler(onBack = close)
+        LaunchedEffect(state.posted, state.editDiscarded, matching) {
+            if (!matching) return@LaunchedEffect
+            val saved = state.posted
+            if (saved != null) {
+                controller.clearReceipt()
+                latestSaved(saved.entryId)
+            } else if (state.editDiscarded != null) {
+                latestClose()
+            }
         }
-    }
 
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding().imePadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        val availableHeight = maxHeight
-        Column(
-            Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(KladdeTheme.colors.canvas)
+                .notebookDotGrid()
+                .safeDrawingPadding()
+                .imePadding(),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            KladdeSecondaryButton(
-                stringResource(if (unavailable) R.string.action_back else R.string.action_cancel),
-                close, enabled = canClose,
-            )
-            DetailHeading(stringResource(R.string.detail_edit))
-            if (unavailable) {
-                Text(stringResource(R.string.detail_unavailable))
-            } else if (state.posted == null && state.editDiscarded == null) {
-                offer?.let {
-                    EntryEditConflictActions(
-                        it.result, it.stamp, canReview = state.editable, canSaveAsNew = state.canSave,
-                        onReview = { reviewedEntryId = it },
-                        onSaveAsNew = { shown ->
-                            if (shown == it.stamp) controller.saveEditAsNew(it)
-                        },
+            val availableHeight = maxHeight
+            Column(
+                Modifier
+                    .widthIn(max = KladdeSpacing.maxContentWidth)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                KladdeSecondaryButton(
+                    stringResource(if (unavailable) R.string.action_back else R.string.action_cancel),
+                    close,
+                    enabled = canClose,
+                )
+                DetailHeading(stringResource(R.string.detail_edit))
+                if (unavailable) {
+                    Text(stringResource(R.string.detail_unavailable))
+                } else if (state.posted == null && state.editDiscarded == null) {
+                    offer?.let {
+                        EntryEditConflictActions(
+                            it.result,
+                            it.stamp,
+                            canReview = state.editable,
+                            canSaveAsNew = state.canSave,
+                            onReview = { reviewedEntryId = it },
+                            onSaveAsNew = { shown ->
+                                if (shown == it.stamp) controller.saveEditAsNew(it)
+                            },
+                        )
+                    }
+                    state.payload?.let { payload ->
+                        val clock = rememberFeedClock(preferences.use24HourClockOverride)
+                        val moment = payload.moment
+                        val display = stringResource(R.string.composer_moment, clock.date(moment.localDay), clock.time(moment.minute))
+                        val placeSummary =
+                            payload.place?.let { place ->
+                                placeDisplayText(place)?.let { text ->
+                                    if (isApproximatePlace(place)) {
+                                        stringResource(R.string.placement_location_with_approximate, text)
+                                    } else {
+                                        text
+                                    }
+                                }
+                            }
+                        val metadataStyle = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText)
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    keyboard?.hide()
+                                    choosingDate = true
+                                },
+                                enabled = state.editable,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(R.string.detail_change_date, display), style = metadataStyle)
+                            }
+                            TextButton(
+                                onClick = {
+                                    keyboard?.hide()
+                                    controller.show(ComposerPanel.Place)
+                                },
+                                enabled = state.editable,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    if (placeSummary != null) {
+                                        stringResource(R.string.placement_change_location, placeSummary)
+                                    } else {
+                                        stringResource(R.string.placement_add_location)
+                                    },
+                                    style = metadataStyle,
+                                )
+                            }
+                        }
+                    }
+                    ComposerBar(
+                        controller,
+                        preferences,
+                        collapse = false,
+                        availableHeight = availableHeight,
+                        openLibrary = openLibrary,
+                        openCamera = openCamera,
+                        media = media,
+                        editing = true,
+                        voiceNotes = voiceNotes,
+                        voice = voice,
+                        cloudSpeech = cloudSpeech,
+                        onOpenSourceSettings = onOpenSourceSettings,
+                        onRequestCurrentLocation = onRequestCurrentLocation,
+                        mapTiles = mapTiles,
+                        onRememberLocationChange = onRememberLocationChange,
+                        tagging = tagging,
+                        people = people,
+                        loadAvatar = loadAvatar,
+                        registerPristineCheck = registerPristineCheck,
                     )
                 }
-                state.payload?.let { payload ->
-                    val clock = rememberFeedClock(preferences.use24HourClockOverride)
-                    val moment = payload.moment
-                    val display = stringResource(R.string.composer_moment, clock.date(moment.localDay), clock.time(moment.minute))
-                    val placeSummary = payload.place?.let { place ->
-                        placeDisplayText(place)?.let { text ->
-                            if (isApproximatePlace(place)) {
-                                stringResource(R.string.placement_location_with_approximate, text)
-                            } else text
-                        }
-                    }
-                    val metadataStyle = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText)
-                    FlowRow(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        TextButton(
-                            onClick = { keyboard?.hide(); choosingDate = true },
-                            enabled = state.editable,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.detail_change_date, display), style = metadataStyle)
-                        }
-                        TextButton(
-                            onClick = { keyboard?.hide(); controller.show(ComposerPanel.Place) },
-                            enabled = state.editable,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(
-                                if (placeSummary != null) stringResource(R.string.placement_change_location, placeSummary)
-                                else stringResource(R.string.placement_add_location),
-                                style = metadataStyle,
-                            )
-                        }
-                    }
-                }
-                ComposerBar(
-                    controller, preferences, collapse = false, availableHeight = availableHeight,
-                    openLibrary = openLibrary, openCamera = openCamera, media = media, editing = true, voiceNotes = voiceNotes,
-                    voice = voice, cloudSpeech = cloudSpeech,
-                    onOpenSourceSettings = onOpenSourceSettings,
-                    onRequestCurrentLocation = onRequestCurrentLocation,
-                    mapTiles = mapTiles,
-                    onRememberLocationChange = onRememberLocationChange,
-                    tagging = tagging,
-                    people = people, loadAvatar = loadAvatar,
-                    registerPristineCheck = registerPristineCheck,
+            }
+        }
+
+        if (choosingDate && !unavailable) {
+            state.payload?.moment?.let { current ->
+                DateTimePickerDialog(
+                    moment = current,
+                    use24Hours = preferences.use24HourClockOverride,
+                    onCancel = { choosingDate = false },
+                    onApply = { edited ->
+                        controller.applyManualMoment(edited)
+                        choosingDate = false
+                    },
                 )
+            }
+        }
+        if (reviewedEntryId == entryId && !unavailable && state.posted == null && state.editDiscarded == null) {
+            state.payload?.let { draft ->
+                SavedEditComparison(entries, entryId, draft.body) { reviewedEntryId = null }
             }
         }
     }
 
-    if (choosingDate && !unavailable) state.payload?.moment?.let { current ->
-        DateTimePickerDialog(
-            moment = current,
-            use24Hours = preferences.use24HourClockOverride,
-            onCancel = { choosingDate = false },
-            onApply = { edited ->
-                controller.applyManualMoment(edited)
-                choosingDate = false
-            },
-        )
-    }
-    if (reviewedEntryId == entryId && !unavailable && state.posted == null && state.editDiscarded == null) {
-        state.payload?.let { draft ->
-            SavedEditComparison(entries, entryId, draft.body) { reviewedEntryId = null }
-        }
-    }
-}
-
 private sealed interface SavedVersion {
     data object Loading : SavedVersion
+
     data object Failed : SavedVersion
-    data class Result(val body: String?) : SavedVersion
+
+    data class Result(
+        val body: String?,
+    ) : SavedVersion
 }
 
 @Composable
-private fun SavedEditComparison(entries: EntriesRepository, entryId: String, draft: String, onClose: () -> Unit) {
+private fun SavedEditComparison(
+    entries: EntriesRepository,
+    entryId: String,
+    draft: String,
+    onClose: () -> Unit,
+) {
     val saved by produceState<SavedVersion>(SavedVersion.Loading, entries, entryId) {
         try {
             entries.observeEntry(entryId).collect { value = SavedVersion.Result(it?.body) }

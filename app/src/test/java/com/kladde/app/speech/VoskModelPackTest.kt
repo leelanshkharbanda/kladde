@@ -1,12 +1,12 @@
 package com.kladde.app.speech
 
-import java.io.File
-import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.security.MessageDigest
 
 class VoskModelPackTest {
     @get:Rule val temp = TemporaryFolder()
@@ -18,10 +18,11 @@ class VoskModelPackTest {
         val dir = File(root, pack.release).apply { mkdir() }
         val file = File(dir, "example.dat").apply { writeText("synthetic model marker") }
         val emptyConf = File(dir, "online_cmvn.conf").apply { writeBytes(ByteArray(0)) }
-        val expected = mapOf(
-            file.name to ApprovedModelFile(file.length(), hash(file)),
-            emptyConf.name to ApprovedModelFile(0L, hash(emptyConf)),
-        )
+        val expected =
+            mapOf(
+                file.name to ApprovedModelFile(file.length(), hash(file)),
+                emptyConf.name to ApprovedModelFile(0L, hash(emptyConf)),
+            )
         val ready = checkNotNull(VerifiedVoskPack.verify(pack, root, expected))
         assertEquals(pack, ready.pack)
         assertEquals(dir.canonicalFile, ready.directory)
@@ -41,6 +42,9 @@ class VoskModelPackTest {
         assertNull(VerifiedVoskPack.verify(pack, root, expected))
     }
 
-    private fun hash(file: File): String = MessageDigest.getInstance("SHA-256")
-        .digest(file.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    private fun hash(file: File): String =
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(file.readBytes())
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }

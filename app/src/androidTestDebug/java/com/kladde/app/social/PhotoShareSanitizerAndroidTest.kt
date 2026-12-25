@@ -84,22 +84,41 @@ class PhotoShareSanitizerAndroidTest {
 
     @Test
     fun normalizesTheRecordedOrientationBeforeDroppingMetadata() {
-        val jpeg = ByteArrayOutputStream().use { output ->
-            val pixels = IntArray(16 * 8) { if (it % 16 < 8) Color.RED else Color.BLUE }
-            val original = Bitmap.createBitmap(pixels, 16, 8, Bitmap.Config.ARGB_8888)
-            try {
-                check(original.compress(Bitmap.CompressFormat.JPEG, 100, output))
-                output.toByteArray()
-            } finally {
-                original.recycle()
+        val jpeg =
+            ByteArrayOutputStream().use { output ->
+                val pixels = IntArray(16 * 8) { if (it % 16 < 8) Color.RED else Color.BLUE }
+                val original = Bitmap.createBitmap(pixels, 16, 8, Bitmap.Config.ARGB_8888)
+                try {
+                    check(original.compress(Bitmap.CompressFormat.JPEG, 100, output))
+                    output.toByteArray()
+                } finally {
+                    original.recycle()
+                }
             }
-        }
-        val tiff = ByteBuffer.allocate(26).order(ByteOrder.LITTLE_ENDIAN)
-            .put(byteArrayOf(0x49, 0x49)).putShort(42).putInt(8)
-            .putShort(1).putShort(0x0112).putShort(3).putInt(1).putShort(6).putShort(0).putInt(0).array()
+        val tiff =
+            ByteBuffer
+                .allocate(26)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .put(byteArrayOf(0x49, 0x49))
+                .putShort(42)
+                .putInt(8)
+                .putShort(1)
+                .putShort(0x0112)
+                .putShort(3)
+                .putInt(1)
+                .putShort(6)
+                .putShort(0)
+                .putInt(0)
+                .array()
         val exif = byteArrayOf(0x45, 0x78, 0x69, 0x66, 0, 0) + tiff
-        val segment = ByteBuffer.allocate(exif.size + 4)
-            .put(0xff.toByte()).put(0xe1.toByte()).putShort((exif.size + 2).toShort()).put(exif).array()
+        val segment =
+            ByteBuffer
+                .allocate(exif.size + 4)
+                .put(0xff.toByte())
+                .put(0xe1.toByte())
+                .putShort((exif.size + 2).toShort())
+                .put(exif)
+                .array()
         val oriented = jpeg.copyOfRange(0, 2) + segment + jpeg.copyOfRange(2, jpeg.size)
 
         val sanitized = checkNotNull(PhotoShareSanitizer.prepare(oriented))
@@ -120,23 +139,32 @@ class PhotoShareSanitizerAndroidTest {
         }
     }
 
-    private fun makePng(opaque: Boolean): ByteArray = ByteArrayOutputStream().use { output ->
-        val first = if (opaque) Color.BLUE else Color.argb(0x80, 0x44, 0x55, 0x66)
-        val pixels = IntArray(16 * 8) { if (it % 16 < 8) first else Color.RED }
-        val bitmap = Bitmap.createBitmap(pixels, 16, 8, Bitmap.Config.ARGB_8888)
-        try {
-            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
-            output.toByteArray()
-        } finally {
-            bitmap.recycle()
+    private fun makePng(opaque: Boolean): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            val first = if (opaque) Color.BLUE else Color.argb(0x80, 0x44, 0x55, 0x66)
+            val pixels = IntArray(16 * 8) { if (it % 16 < 8) first else Color.RED }
+            val bitmap = Bitmap.createBitmap(pixels, 16, 8, Bitmap.Config.ARGB_8888)
+            try {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                output.toByteArray()
+            } finally {
+                bitmap.recycle()
+            }
         }
-    }
 
-    private fun injectLocation(png: ByteArray, marker: String): ByteArray {
+    private fun injectLocation(
+        png: ByteArray,
+        marker: String,
+    ): ByteArray {
         val value = "tEXtLocation\u0000$marker".toByteArray()
         val crc = CRC32().apply { update(value) }
-        val chunk = ByteBuffer.allocate(value.size + 8)
-            .putInt(value.size - 4).put(value).putInt(crc.value.toInt()).array()
+        val chunk =
+            ByteBuffer
+                .allocate(value.size + 8)
+                .putInt(value.size - 4)
+                .put(value)
+                .putInt(crc.value.toInt())
+                .array()
         return png.copyOfRange(0, 33) + chunk + png.copyOfRange(33, png.size)
     }
 }

@@ -25,16 +25,16 @@ import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.KladdeTheme
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @RunWith(AndroidJUnit4::class)
 class FeedDayJumpTest {
@@ -115,13 +115,26 @@ class FeedDayJumpTest {
     private fun date(day: LocalDate): String =
         day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(context.resources.configuration.locales[0]))
 
-    private fun header(day: LocalDate, count: Int): String =
-        context.getString(R.string.feed_day_summary, date(day), context.resources.getQuantityString(R.plurals.feed_entries_count, count, count))
+    private fun header(
+        day: LocalDate,
+        count: Int,
+    ): String =
+        context.getString(
+            R.string.feed_day_summary,
+            date(day),
+            context.resources.getQuantityString(R.plurals.feed_entries_count, count, count),
+        )
 
-    private fun withFeed(rows: List<EntryEntity>, test: (FeedPosition) -> Unit) {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java,
-        ).build()
+    private fun withFeed(
+        rows: List<EntryEntity>,
+        test: (FeedPosition) -> Unit,
+    ) {
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             runBlocking { rows.forEach { database.entryDao().insert(it) } }
@@ -129,10 +142,17 @@ class FeedDayJumpTest {
             val position = FeedPosition()
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) FeedScreen(
-                        repository, position, generation, "Me", null,
-                        actions = FeedActions(profile = {}), use24Hours = true,
-                    )
+                    if (visible.value) {
+                        FeedScreen(
+                            repository,
+                            position,
+                            generation,
+                            "Me",
+                            null,
+                            actions = FeedActions(profile = {}),
+                            use24Hours = true,
+                        )
+                    }
                 }
             }
             test(position)
@@ -143,13 +163,27 @@ class FeedDayJumpTest {
         }
     }
 
-    private fun entry(index: Int, day: LocalDate, minute: Int): EntryEntity {
-        val time = day.atStartOfDay().plusMinutes(minute.toLong()).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private fun entry(
+        index: Int,
+        day: LocalDate,
+        minute: Int,
+    ): EntryEntity {
+        val time =
+            day
+                .atStartOfDay()
+                .plusMinutes(minute.toLong())
+                .toInstant(ZoneOffset.UTC)
+                .toEpochMilli()
         return EntryEntity(
             id = "a1a1a1a1-0000-4000-8000-${index.toString().padStart(12, '0')}",
             body = "Synthetic journal entry $index.\nA second line.\nA third line.\nA fourth line.\nA fifth line.",
-            localDay = day.toString(), minute = minute, occurredMs = time,
-            zoneId = "UTC", offsetSec = 0, createdMs = time, updatedMs = time,
+            localDay = day.toString(),
+            minute = minute,
+            occurredMs = time,
+            zoneId = "UTC",
+            offsetSec = 0,
+            createdMs = time,
+            updatedMs = time,
         )
     }
 }

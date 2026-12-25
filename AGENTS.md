@@ -5,8 +5,39 @@ Guidance for coding agents and contributors working on **Kladde**.
 ## Toolchain and environment
 
 - **JDK**: 17 (Temurin in CI).
-- **Android SDK**: API 37 (`platforms;android-37.0`) and Build Tools `37.0.0` (`build-tools;37.0.0`) under `ANDROID_HOME`.
+- **Android SDK**: API 37 (`platforms;android-37.0`) and Build Tools `37.0.0` (`build-tools;37.0.0`) under `ANDROID_HOME`:
+  ```sh
+  "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+  ```
 - **Gradle**: Always invoke builds via `python3 tools/build.py` (which verifies the pinned Gradle wrapper checksums and SDK prerequisites before running `./gradlew`).
+- **Python 3**: Used for `tools/build.py`, manifest verification, and tool test suites.
+
+## Install pre-commit hooks
+
+Enable the tracked Git hooks once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The `.githooks/pre-commit` hook runs lightweight checks on staged files before each commit:
+- Verifies the configured Git author and blocks third-party assets under `docs/reference/`.
+- Blocks keystore/secret filenames, private key headers, common API tokens, and files larger than 5 MiB.
+- Checks Python syntax (`py_compile`) for staged `.py` files and runs `tools/test_build.py` when `tools/` or `gradle/wrapper/` changes.
+- Runs `spotlessCheck` when staged `.kt` or `.kts` files are modified.
+
+## Formatting (Spotless + ktlint)
+
+Kotlin (`.kt`) and Gradle Kotlin DSL (`.kts`) formatting is enforced using Spotless with `ktlint`, configured via `.editorconfig` and aligned with `kotlin.code.style=official` in `gradle.properties`.
+
+- **Auto-format all Kotlin and Gradle Kotlin DSL files:**
+  ```sh
+  python3 tools/build.py --no-daemon spotlessApply
+  ```
+- **Check formatting in strict mode (matches CI):**
+  ```sh
+  python3 tools/build.py --no-daemon spotlessCheck
+  ```
 
 ## Local verification commands
 
@@ -23,12 +54,12 @@ This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) u
 - Keep any new `test_*.py` modules under `tools/` import-safe (guard CLI or `sys.stdin` execution behind `if __name__ == "__main__":`, as in `tools/test_search_sql.py`) so `unittest` discovery never blocks or mutates state at import time.
 - Do not add APK-artifact or emulator-dependent scripts (such as `tools/verify-k02-apk.py`) to `tools/run_python_tests.py`.
 
-### Android Gradle build, lint, and unit tests
+### Android formatting, Gradle build, lint, and unit tests
 
 Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0`:
 
 ```sh
-python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+python3 tools/build.py spotlessCheck :core-consent:test :core-network:test :core-domain:test :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 ```
 
 The build assembles the debug instrumentation APK without running device tests. For instrumented tests on an isolated API 37 emulator, run `./gradlew :app:connectedDebugAndroidTest`.

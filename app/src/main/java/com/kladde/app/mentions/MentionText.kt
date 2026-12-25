@@ -17,17 +17,24 @@ internal sealed interface MentionChoice {
     val handle: String
     val identity: DraftIdentity
 
-    data class Existing(val person: MentionPerson) : MentionChoice {
+    data class Existing(
+        val person: MentionPerson,
+    ) : MentionChoice {
         override val handle get() = person.handle
         override val identity get() = DraftIdentity.Existing(person.id)
     }
 
-    data class Create(override val handle: String) : MentionChoice {
+    data class Create(
+        override val handle: String,
+    ) : MentionChoice {
         override val identity get() = DraftIdentity.Pending(handle)
     }
 }
 
-internal data class MentionPrompt(val span: TextSpan, val choices: List<MentionChoice>)
+internal data class MentionPrompt(
+    val span: TextSpan,
+    val choices: List<MentionChoice>,
+)
 
 internal data class MentionPrompts(
     val active: MentionPrompt? = null,
@@ -44,7 +51,10 @@ private const val CLOSING = ")]}>,;!?…\u201D\u2019\"'"
 
 internal fun isMentionHandle(handle: String): Boolean = handlePattern.matches(handle)
 
-internal fun mentionHandleAt(body: String, span: TextSpan): String? {
+internal fun mentionHandleAt(
+    body: String,
+    span: TextSpan,
+): String? {
     if (span.start !in body.indices || span.end !in (span.start + 2)..body.length) return null
     if (explicitToken(body, span.start) != span) return null
     return body.substring(span.start + 1, span.end)
@@ -73,28 +83,42 @@ internal fun findActiveMentionPrompt(
     links: List<TextSpan>,
     people: List<MentionPerson>,
     key: (String) -> String,
-): MentionPrompt? {
-    return if (selection.anchor == selection.focus) {
-        body.lastIndexOf('@', selection.focus - 1).takeIf { it >= 0 }
+): MentionPrompt? =
+    if (selection.anchor == selection.focus) {
+        body
+            .lastIndexOf('@', selection.focus - 1)
+            .takeIf { it >= 0 }
             ?.let { explicitToken(body, it, allowTrailingHyphen = true) }
             ?.takeIf { selection.focus <= it.end && !it.overlapsAny(links) }
             ?.let { token ->
                 val query = body.substring(token.start + 1, selection.focus)
                 val queryKey = if (query.isEmpty()) "" else key(query)
-                val matches = people.filter {
-                    it.handleKey.startsWith(queryKey) || it.normalizedDisplayNameKey(key)?.startsWith(queryKey) == true
-                }.sortedByDescending { it.handleKey == queryKey }.map { MentionChoice.Existing(it) }
+                val matches =
+                    people
+                        .filter {
+                            it.handleKey.startsWith(queryKey) || it.normalizedDisplayNameKey(key)?.startsWith(queryKey) == true
+                        }.sortedByDescending { it.handleKey == queryKey }
+                        .map { MentionChoice.Existing(it) }
                 val handle = body.substring(token.start + 1, token.end)
-                val handleKey = if (!isMentionHandle(handle)) null else if (handle == query) queryKey else key(handle)
-                val choices = if (handleKey != null && people.none { it.handleKey == handleKey }) {
-                    matches + MentionChoice.Create(handle)
-                } else {
-                    matches
-                }
+                val handleKey =
+                    if (!isMentionHandle(handle)) {
+                        null
+                    } else if (handle == query) {
+                        queryKey
+                    } else {
+                        key(handle)
+                    }
+                val choices =
+                    if (handleKey != null && people.none { it.handleKey == handleKey }) {
+                        matches + MentionChoice.Create(handle)
+                    } else {
+                        matches
+                    }
                 MentionPrompt(token, choices)
             }
-    } else null
-}
+    } else {
+        null
+    }
 
 internal fun findNameMentionPrompts(
     body: String,
@@ -104,9 +128,14 @@ internal fun findNameMentionPrompts(
     checkActive: () -> Unit = {},
 ): List<MentionPrompt> = MentionNameIndex(people, key).find(body, links, checkActive)
 
-internal class MentionNameIndex(people: List<MentionPerson>, private val key: (String) -> String) {
-    private val names = people.mapNotNull { person -> person.normalizedDisplayNameKey(key)?.let { it to person } }
-        .groupBy({ it.first }, { it.second })
+internal class MentionNameIndex(
+    people: List<MentionPerson>,
+    private val key: (String) -> String,
+) {
+    private val names =
+        people
+            .mapNotNull { person -> person.normalizedDisplayNameKey(key)?.let { it to person } }
+            .groupBy({ it.first }, { it.second })
     private val countsByFirstWord = HashMap<String, MutableSet<Int>>(names.size)
 
     init {
@@ -117,7 +146,11 @@ internal class MentionNameIndex(people: List<MentionPerson>, private val key: (S
         }
     }
 
-    fun find(body: String, links: List<TextSpan>, checkActive: () -> Unit = {}): List<MentionPrompt> {
+    fun find(
+        body: String,
+        links: List<TextSpan>,
+        checkActive: () -> Unit = {},
+    ): List<MentionPrompt> {
         if (countsByFirstWord.isEmpty()) return emptyList()
         val words = wordPattern.findAll(body).onEach { checkActive() }.toList()
         return buildList {
@@ -127,9 +160,10 @@ internal class MentionNameIndex(people: List<MentionPerson>, private val key: (S
                 val start = first.range.first
                 if (start < nextStart) continue
                 val firstWordKey = key(first.value)
-                val counts = countsByFirstWord[firstWordKey]
-                    ?: wordPattern.find(firstWordKey)?.value?.let(countsByFirstWord::get)
-                    ?: continue
+                val counts =
+                    countsByFirstWord[firstWordKey]
+                        ?: wordPattern.find(firstWordKey)?.value?.let(countsByFirstWord::get)
+                        ?: continue
                 for (count in counts) {
                     val last = words.getOrNull(index + count - 1) ?: continue
                     val end = last.range.last + 1
@@ -138,7 +172,9 @@ internal class MentionNameIndex(people: List<MentionPerson>, private val key: (S
                     val choices = names[lookupKey] ?: continue
                     if (span.overlapsAny(links) || linkLike(body, start, rejectAt = true) ||
                         linkLike(body, end - 1, rejectAt = true)
-                    ) continue
+                    ) {
+                        continue
+                    }
                     add(MentionPrompt(span, choices.map { MentionChoice.Existing(it) }))
                     nextStart = end
                     break
@@ -148,14 +184,24 @@ internal class MentionNameIndex(people: List<MentionPerson>, private val key: (S
     }
 }
 
-private fun explicitToken(body: String, start: Int, allowTrailingHyphen: Boolean = false): TextSpan? {
+private fun explicitToken(
+    body: String,
+    start: Int,
+    allowTrailingHyphen: Boolean = false,
+): TextSpan? {
     if (body[start] != '@' || !startsAtBoundary(body, start) || linkLike(body, start)) return null
-    val handleEnd = handlePattern.matchAt(body, start + 1)?.range?.last?.plus(1) ?: start + 1
-    val end = if (allowTrailingHyphen && handleEnd > start + 1 && body.getOrNull(handleEnd) == '-') {
-        handleEnd + 1
-    } else {
-        handleEnd
-    }
+    val handleEnd =
+        handlePattern
+            .matchAt(body, start + 1)
+            ?.range
+            ?.last
+            ?.plus(1) ?: start + 1
+    val end =
+        if (allowTrailingHyphen && handleEnd > start + 1 && body.getOrNull(handleEnd) == '-') {
+            handleEnd + 1
+        } else {
+            handleEnd
+        }
     val next = body.getOrNull(end)
     if (next != null && !next.isWhitespace() && next !in CLOSING && !body.codePointAt(end).isSymbol()) {
         val after = body.getOrNull(end + 1)
@@ -164,7 +210,10 @@ private fun explicitToken(body: String, start: Int, allowTrailingHyphen: Boolean
     return TextSpan(start, end)
 }
 
-private fun startsAtBoundary(body: String, start: Int): Boolean {
+private fun startsAtBoundary(
+    body: String,
+    start: Int,
+): Boolean {
     if (start == 0) return true
     val previous = body[start - 1]
     if (previous in "\"'") return start == 1 || body[start - 2].let { it.isWhitespace() || it in OPENING }
@@ -173,10 +222,18 @@ private fun startsAtBoundary(body: String, start: Int): Boolean {
     if (previousPoint.isSymbol()) return true
     val type = Character.getType(previousPoint)
     if (type != Character.NON_SPACING_MARK.toInt() && type != Character.MODIFIER_SYMBOL.toInt()) return false
-    return trailingGrapheme.find(body.substring(0, start))?.value?.codePointAt(0)?.isSymbol() == true
+    return trailingGrapheme
+        .find(body.substring(0, start))
+        ?.value
+        ?.codePointAt(0)
+        ?.isSymbol() == true
 }
 
-private fun linkLike(body: String, offset: Int, rejectAt: Boolean = false): Boolean {
+private fun linkLike(
+    body: String,
+    offset: Int,
+    rejectAt: Boolean = false,
+): Boolean {
     var start = offset
     while (start > 0 && !body[start - 1].isWhitespace()) start--
     var end = offset + 1
@@ -190,5 +247,4 @@ private fun MentionPerson.normalizedDisplayNameKey(key: (String) -> String): Str
 
 private fun Int.isSymbol(): Boolean = Character.getType(this) == Character.OTHER_SYMBOL.toInt()
 
-private fun TextSpan.overlapsAny(others: List<TextSpan>): Boolean =
-    others.any { start < it.end && it.start < end }
+private fun TextSpan.overlapsAny(others: List<TextSpan>): Boolean = others.any { start < it.end && it.start < end }

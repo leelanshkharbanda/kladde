@@ -3,13 +3,6 @@ package com.kladde.app.importer
 import com.kladde.app.backup.BackupCollection
 import com.kladde.app.backup.BackupManifest
 import com.kladde.app.backup.BackupMemberDigest
-import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
-import java.io.FilterInputStream
-import java.io.IOException
-import java.io.InputStream
-import java.security.MessageDigest
-import java.util.zip.ZipInputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
@@ -17,13 +10,30 @@ import kotlinx.serialization.json.JsonObject
 import org.pgpainless.PGPainless
 import org.pgpainless.decryption_verification.ConsumerOptions
 import org.pgpainless.util.Passphrase
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 
 internal enum class RestoreIssue { UNREADABLE, UNSUPPORTED_VERSION, INVALID_CONTENT, NO_STAGING_SPACE }
-internal class RestoreRejected(val issue: RestoreIssue) : IOException("Backup rejected")
+
+internal class RestoreRejected(
+    val issue: RestoreIssue,
+) : IOException("Backup rejected")
 
 internal interface RestoreArchiveSink {
-    suspend fun addRecord(collection: BackupCollection, value: JsonObject)
-    suspend fun stageOriginal(id: String, source: InputStream)
+    suspend fun addRecord(
+        collection: BackupCollection,
+        value: JsonObject,
+    )
+
+    suspend fun stageOriginal(
+        id: String,
+        source: InputStream,
+    )
 }
 
 internal fun rejectUnless(valid: Boolean) {
@@ -84,13 +94,15 @@ internal object RestoreArchive {
                         when {
                             collection != null -> {
                                 rejectUnless(!reachedOriginals)
-                                val count = jsonl(source) { item ->
-                                    scope.ensureActive()
-                                    rejectUnless(++rows <= MAX_ROWS)
-                                    sink.addRecord(collection, item)
-                                }
+                                val count =
+                                    jsonl(source) { item ->
+                                        scope.ensureActive()
+                                        rejectUnless(++rows <= MAX_ROWS)
+                                        sink.addRecord(collection, item)
+                                    }
                                 counts[collection.path] = count
                             }
+
                             name.startsWith("media/") -> {
                                 val id = name.removePrefix("media/")
                                 rejectUnless(portableId.matches(id) && BackupCollection.Media.path in counts)
@@ -98,17 +110,25 @@ internal object RestoreArchive {
                                 sink.stageOriginal(id, source)
                                 rejectUnless(source.read() == -1 && member.count > 0)
                             }
+
                             name == MANIFEST -> {
                                 val contents = ByteArrayOutputStream()
                                 drain(source, scratch) { size -> contents.write(scratch, 0, size) }
                                 val bytes = contents.toByteArray()
                                 try {
-                                    expected = json.decodeFromString(BackupManifest.serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
+                                    expected =
+                                        json.decodeFromString(
+                                            BackupManifest.serializer(),
+                                            bytes.decodeToString(throwOnInvalidSequence = true),
+                                        )
                                 } finally {
                                     bytes.fill(0)
                                 }
                             }
-                            else -> throw RestoreRejected(RestoreIssue.INVALID_CONTENT)
+
+                            else -> {
+                                throw RestoreRejected(RestoreIssue.INVALID_CONTENT)
+                            }
                         }
                         if (name != MANIFEST) actual[name] = BackupMemberDigest(member.count, digest.digest().toHexString())
                         zip.closeEntry()
@@ -122,9 +142,11 @@ internal object RestoreArchive {
             if (manifest.formatVersion != 1 || manifest.roomSchemaVersion !in supportedSchemas) {
                 throw RestoreRejected(RestoreIssue.UNSUPPORTED_VERSION)
             }
-            val required = BackupCollection.entries.filter {
-                manifest.roomSchemaVersion >= 4 || it != BackupCollection.PersonNoteDraft
-            }.mapTo(hashSetOf(), BackupCollection::path)
+            val required =
+                BackupCollection.entries
+                    .filter {
+                        manifest.roomSchemaVersion >= 4 || it != BackupCollection.PersonNoteDraft
+                    }.mapTo(hashSetOf(), BackupCollection::path)
             rejectUnless(
                 manifest.snapshotUtcMs > 0 && counts.keys.containsAll(required) &&
                     manifest.collectionCounts == counts && manifest.members == actual,
@@ -137,12 +159,20 @@ internal object RestoreArchive {
         }
     }
 
-    internal fun validateNextMember(name: String, isDirectory: Boolean, manifestSeen: Boolean, seen: Set<String>) {
+    internal fun validateNextMember(
+        name: String,
+        isDirectory: Boolean,
+        manifestSeen: Boolean,
+        seen: Set<String>,
+    ) {
         rejectUnless(!isDirectory && !manifestSeen && name !in seen)
         rejectUnless(if (name == MANIFEST) seen.size <= MAX_MEMBERS - 1 else seen.size < MAX_MEMBERS - 1)
     }
 
-    private suspend fun jsonl(source: InputStream, save: suspend (JsonObject) -> Unit): Int {
+    private suspend fun jsonl(
+        source: InputStream,
+        save: suspend (JsonObject) -> Unit,
+    ): Int {
         val chunk = ByteArray(BUFFER_SIZE)
         var line = ByteArray(4096)
         var used = 0
@@ -165,9 +195,10 @@ internal object RestoreArchive {
                         val segmentLen = nl - offset
                         if (used == 0) {
                             rejectUnless(segmentLen in 1..MAX_RECORD_BYTES)
-                            val item = json.parseToJsonElement(
-                                chunk.decodeToString(offset, nl, throwOnInvalidSequence = true),
-                            )
+                            val item =
+                                json.parseToJsonElement(
+                                    chunk.decodeToString(offset, nl, throwOnInvalidSequence = true),
+                                )
                             rejectUnless(item is JsonObject)
                             save(item as JsonObject)
                             rows += 1
@@ -181,9 +212,10 @@ internal object RestoreArchive {
                             }
                             System.arraycopy(chunk, offset, line, used, segmentLen)
                             used += segmentLen
-                            val item = json.parseToJsonElement(
-                                line.decodeToString(0, used, throwOnInvalidSequence = true),
-                            )
+                            val item =
+                                json.parseToJsonElement(
+                                    line.decodeToString(0, used, throwOnInvalidSequence = true),
+                                )
                             rejectUnless(item is JsonObject)
                             save(item as JsonObject)
                             line.fill(0, 0, used)
@@ -214,7 +246,11 @@ internal object RestoreArchive {
         }
     }
 
-    private fun drain(input: InputStream, buffer: ByteArray, accept: (Int) -> Unit) {
+    private fun drain(
+        input: InputStream,
+        buffer: ByteArray,
+        accept: (Int) -> Unit,
+    ) {
         while (true) {
             val size = input.read(buffer)
             if (size == -1) return
@@ -223,7 +259,9 @@ internal object RestoreArchive {
         }
     }
 
-    internal class ByteBound(private val max: Long) {
+    internal class ByteBound(
+        private val max: Long,
+    ) {
         var count = 0L
             private set
 
@@ -251,7 +289,11 @@ internal object RestoreArchive {
             return value
         }
 
-        override fun read(bytes: ByteArray, offset: Int, count: Int): Int {
+        override fun read(
+            bytes: ByteArray,
+            offset: Int,
+            count: Int,
+        ): Int {
             ensureActive()
             val read = super.read(bytes, offset, count)
             if (read > 0) {
@@ -263,10 +305,12 @@ internal object RestoreArchive {
         }
 
         override fun skip(n: Long): Long = 0
+
         override fun close() = Unit
     }
 
-    private fun InputStream.leaveOpen() = object : FilterInputStream(this) {
-        override fun close() = Unit
-    }
+    private fun InputStream.leaveOpen() =
+        object : FilterInputStream(this) {
+            override fun close() = Unit
+        }
 }

@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
@@ -55,16 +55,18 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.mooddetail.DailyMood
 import com.kladde.app.mooddetail.MoodRepository
-import java.text.NumberFormat
-import java.time.LocalDate
-import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.YearMonth
 
 @Stable
-internal class CalendarCursor(today: LocalDate) {
+internal class CalendarCursor(
+    today: LocalDate,
+) {
     val list = LazyListState()
     var year by mutableIntStateOf(today.year)
         private set
@@ -73,13 +75,20 @@ internal class CalendarCursor(today: LocalDate) {
     var listMode by mutableStateOf(false)
         private set
 
-    fun showYear(year: Int, today: LocalDate) {
+    fun showYear(
+        year: Int,
+        today: LocalDate,
+    ) {
         if (year in 1..today.year) this.year = year
     }
 
-    fun select(day: LocalDate) { selected = day }
+    fun select(day: LocalDate) {
+        selected = day
+    }
 
-    fun toggleMode() { listMode = !listMode }
+    fun toggleMode() {
+        listMode = !listMode
+    }
 
     fun clear(today: LocalDate) {
         selected = null
@@ -88,7 +97,10 @@ internal class CalendarCursor(today: LocalDate) {
     }
 }
 
-internal class CalendarDayReveal(val day: LocalDate, val complete: (CalendarDayReveal) -> Unit)
+internal class CalendarDayReveal(
+    val day: LocalDate,
+    val complete: (CalendarDayReveal) -> Unit,
+)
 
 internal data class CalendarFilterProjection(
     val activeCount: Int,
@@ -96,13 +108,19 @@ internal data class CalendarFilterProjection(
     val observeYear: ((Int) -> Flow<Map<LocalDate, DailyMood>>)? = null,
     val observeMonth: (YearMonth) -> Flow<Map<LocalDate, DailyMood>>,
 ) {
-    init { require(activeCount >= 0) }
+    init {
+        require(activeCount >= 0)
+    }
 }
 
 private sealed interface YearLoad {
     data object Waiting : YearLoad
+
     data object Failed : YearLoad
-    data class Ready(val months: Map<YearMonth, CalendarMonth>) : YearLoad
+
+    data class Ready(
+        val months: Map<YearMonth, CalendarMonth>,
+    ) : YearLoad
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -123,43 +141,63 @@ internal fun CalendarScreen(
     val months = remember(displayYear, today) { calendarMonths(displayYear, today) }
     val useYearQuery = filters == null || filters.observeYear != null
     var yearRevision by remember(displayYear, moods, filters) { mutableIntStateOf(0) }
-    val yearSource = remember(useYearQuery, displayYear, moods, filters, yearRevision) {
-        if (!useYearQuery) null
-        else {
-            val flow = filters?.observeYear?.invoke(displayYear)
-                ?: moods.observeRange(LocalDate.of(displayYear, 1, 1), LocalDate.of(displayYear, 12, 31))
-            flow.map<Map<LocalDate, DailyMood>, YearLoad> { allDays ->
-                val byMonth = allDays.entries.groupBy { YearMonth.from(it.key) }
-                    .mapValues { (ym, list) -> CalendarMonth(ym, list.associate { it.key to it.value }) }
-                YearLoad.Ready(byMonth)
-            }.catch { emit(YearLoad.Failed) }
+    val yearSource =
+        remember(useYearQuery, displayYear, moods, filters, yearRevision) {
+            if (!useYearQuery) {
+                null
+            } else {
+                val flow =
+                    filters?.observeYear?.invoke(displayYear)
+                        ?: moods.observeRange(LocalDate.of(displayYear, 1, 1), LocalDate.of(displayYear, 12, 31))
+                flow
+                    .map<Map<LocalDate, DailyMood>, YearLoad> { allDays ->
+                        val byMonth =
+                            allDays.entries
+                                .groupBy { YearMonth.from(it.key) }
+                                .mapValues { (ym, list) -> CalendarMonth(ym, list.associate { it.key to it.value }) }
+                        YearLoad.Ready(byMonth)
+                    }.catch { emit(YearLoad.Failed) }
+            }
         }
-    }
-    val yearLoad: YearLoad? = if (yearSource == null) null else key(yearSource) {
-        yearSource.collectAsState(initial = YearLoad.Waiting).value
-    }
+    val yearLoad: YearLoad? =
+        if (yearSource == null) {
+            null
+        } else {
+            key(yearSource) {
+                yearSource.collectAsState(initial = YearLoad.Waiting).value
+            }
+        }
     var editingYear by remember { mutableStateOf(false) }
     var pendingAnchor by remember { mutableStateOf<CalendarModeAnchor?>(null) }
     var pendingDay by remember { mutableStateOf<CalendarDayReveal?>(null) }
     val list = cursor.list
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val initialWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.roundToPx() }
+    val initialWidthPx =
+        with(density) {
+            LocalConfiguration.current.screenWidthDp.dp
+                .roundToPx()
+        }
     var viewportWidthPx by remember(initialWidthPx) { mutableIntStateOf(initialWidthPx) }
     val lockedToList = with(density) { viewportWidthPx.toDp() } < (7 * 48 + 16).dp || density.fontScale > 1.35f
     val showList = lockedToList || cursor.listMode
     val currentMode = stringResource(if (showList) R.string.calendar_list_mode else R.string.calendar_grid_mode)
     Box(
-        modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding().onSizeChanged { viewportWidthPx = it.width },
+        modifier
+            .fillMaxSize()
+            .background(colors.canvas)
+            .safeDrawingPadding()
+            .onSizeChanged { viewportWidthPx = it.width },
         contentAlignment = Alignment.TopCenter,
     ) {
         LaunchedEffect(pendingAnchor, showList) {
             val anchor = pendingAnchor ?: return@LaunchedEffect
             list.scrollToItem(anchor.monthIndex)
             pendingAnchor = null
-            pendingDay = anchor.day?.let { date ->
-                CalendarDayReveal(date) { if (pendingDay === it) pendingDay = null }
-            }
+            pendingDay =
+                anchor.day?.let { date ->
+                    CalendarDayReveal(date) { if (pendingDay === it) pendingDay = null }
+                }
         }
         Column(Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxSize()) {
             Row(
@@ -197,20 +235,29 @@ internal fun CalendarScreen(
                 CalendarToolbarAction(
                     stringResource(if (showList) R.string.calendar_show_grid else R.string.calendar_show_list),
                     {
-                        pendingAnchor = calendarModeAnchor(months, list.layoutInfo.visibleItemsInfo.firstOrNull()?.key, cursor.selected)
+                        pendingAnchor =
+                            calendarModeAnchor(
+                                months,
+                                list.layoutInfo.visibleItemsInfo
+                                    .firstOrNull()
+                                    ?.key,
+                                cursor.selected,
+                            )
                         pendingDay = null
                         cursor.toggleMode()
                     },
                     modifier = Modifier.semantics { stateDescription = currentMode },
                     enabled = !lockedToList,
                 )
-                val filterLabel = when {
-                    filters == null -> stringResource(R.string.calendar_filters_unavailable)
-                    filters.activeCount == 0 -> stringResource(R.string.calendar_filters)
-                    else -> stringResource(R.string.calendar_active_filters, numbers.format(filters.activeCount))
-                }
+                val filterLabel =
+                    when {
+                        filters == null -> stringResource(R.string.calendar_filters_unavailable)
+                        filters.activeCount == 0 -> stringResource(R.string.calendar_filters)
+                        else -> stringResource(R.string.calendar_active_filters, numbers.format(filters.activeCount))
+                    }
                 CalendarToolbarAction(
-                    filterLabel, { filters?.onOpen?.invoke() },
+                    filterLabel,
+                    { filters?.onOpen?.invoke() },
                     enabled = filters != null,
                     active = (filters?.activeCount ?: 0) > 0,
                 )
@@ -238,12 +285,13 @@ internal fun CalendarScreen(
                 items(months, key = YearMonth::toString, contentType = { "month" }) { month ->
                     val reveal = pendingDay?.takeIf { YearMonth.from(it.day) == month }
                     val monthSelected = cursor.selected?.takeIf { YearMonth.from(it) == month }
-                    val preloaded = when (val loaded = yearLoad) {
-                        null -> null
-                        YearLoad.Waiting -> MonthLoad.Waiting
-                        YearLoad.Failed -> MonthLoad.Failed
-                        is YearLoad.Ready -> MonthLoad.Ready(loaded.months[month] ?: CalendarMonth(month, emptyMap()))
-                    }
+                    val preloaded =
+                        when (val loaded = yearLoad) {
+                            null -> null
+                            YearLoad.Waiting -> MonthLoad.Waiting
+                            YearLoad.Failed -> MonthLoad.Failed
+                            is YearLoad.Ready -> MonthLoad.Ready(loaded.months[month] ?: CalendarMonth(month, emptyMap()))
+                        }
                     CalendarMonthView(
                         month = month,
                         moods = moods,
@@ -287,14 +335,27 @@ private fun CalendarToolbarAction(
     val colors = KladdeTheme.colors
     TextButton(select, modifier.heightIn(min = 48.dp), enabled = enabled) {
         Text(
-            label, style = KladdeTheme.typography.chip,
-            color = if (active) colors.accentInk else if (enabled) colors.mainText else colors.secondaryText,
+            label,
+            style = KladdeTheme.typography.chip,
+            color =
+                if (active) {
+                    colors.accentInk
+                } else if (enabled) {
+                    colors.mainText
+                } else {
+                    colors.secondaryText
+                },
         )
     }
 }
 
 @Composable
-private fun CalendarYearDialog(year: Int, latest: Int, onClose: () -> Unit, onYear: (Int) -> Unit) {
+private fun CalendarYearDialog(
+    year: Int,
+    latest: Int,
+    onClose: () -> Unit,
+    onYear: (Int) -> Unit,
+) {
     var input by remember(year) { mutableStateOf(year.toString()) }
     val chosen = input.mapNotNull { it.digitToIntOrNull() }.joinToString("").toIntOrNull()
     AlertDialog(

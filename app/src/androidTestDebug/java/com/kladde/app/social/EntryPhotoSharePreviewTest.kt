@@ -36,17 +36,27 @@ class EntryPhotoSharePreviewTest {
 
     @Test
     fun photoSlotOpensSanitizedPreviewCancelsAndConfirmsOnce() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val bytes = syntheticPng()
-            val entry = EntryEntity(
-                id = "e1111111-1111-1111-1111-111111111111", body = "Synthetic photo note",
-                occurredMs = 1_796_922_600_000L, zoneId = "UTC", offsetSec = 0,
-                localDay = "2026-12-10", minute = 600, createdMs = 1_796_922_600_000L, updatedMs = 1_796_922_600_000L,
-            )
+            val entry =
+                EntryEntity(
+                    id = "e1111111-1111-1111-1111-111111111111",
+                    body = "Synthetic photo note",
+                    occurredMs = 1_796_922_600_000L,
+                    zoneId = "UTC",
+                    offsetSec = 0,
+                    localDay = "2026-12-10",
+                    minute = 600,
+                    createdMs = 1_796_922_600_000L,
+                    updatedMs = 1_796_922_600_000L,
+                )
             runBlocking {
                 database.entryDao().insert(entry)
                 database.mediaDao().insert(MediaEntity("m1", "image", "image/png", bytes.size.toLong(), 2, 1, createdMs = 0))
@@ -55,29 +65,36 @@ class EntryPhotoSharePreviewTest {
             var available = true
             val confirmed = mutableListOf<String>()
             val confirmation = PhotoShareConfirmation(database.mediaDao()) { visible.value && it.entryId == entry.id }
-            val host = EntryPhotoShareHost(
-                isCurrent = { visible.value },
-                prepare = { entryId, mediaId ->
-                    if (!available) return@EntryPhotoShareHost null
-                    val request = confirmation.begin(entryId, mediaId) ?: return@EntryPhotoShareHost null
-                    val selected = confirmation.resolve(request) ?: return@EntryPhotoShareHost null
-                    confirmation.present(request, PreparedSharePhoto.fromSelectedBytes(request, selected, bytes))
-                },
-                cancel = { preview -> if (preview != null) confirmation.cancel(preview.request) },
-                onConfirmed = { preview ->
-                    val taken = confirmation.confirm(preview) ?: return@EntryPhotoShareHost false
-                    confirmed += "${taken.entryId}:${taken.mediaId}:${taken.mime}"
-                    taken.clear()
-                    true
-                },
-                close = confirmation::close,
-            )
+            val host =
+                EntryPhotoShareHost(
+                    isCurrent = { visible.value },
+                    prepare = { entryId, mediaId ->
+                        if (!available) return@EntryPhotoShareHost null
+                        val request = confirmation.begin(entryId, mediaId) ?: return@EntryPhotoShareHost null
+                        val selected = confirmation.resolve(request) ?: return@EntryPhotoShareHost null
+                        confirmation.present(request, PreparedSharePhoto.fromSelectedBytes(request, selected, bytes))
+                    },
+                    cancel = { preview -> if (preview != null) confirmation.cancel(preview.request) },
+                    onConfirmed = { preview ->
+                        val taken = confirmation.confirm(preview) ?: return@EntryPhotoShareHost false
+                        confirmed += "${taken.entryId}:${taken.mediaId}:${taken.mime}"
+                        taken.clear()
+                        true
+                    },
+                    close = confirmation::close,
+                )
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) EntryDetailScreen(
-                        entry.id, DetailRepository(database), EntriesRepository(database),
-                        onClose = {}, onEdit = {}, photoShare = host,
-                    )
+                    if (visible.value) {
+                        EntryDetailScreen(
+                            entry.id,
+                            DetailRepository(database),
+                            EntriesRepository(database),
+                            onClose = {},
+                            onEdit = {},
+                            photoShare = host,
+                        )
+                    }
                 }
             }
             val slot = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.social_preview_photo_slot, 1)
@@ -116,13 +133,14 @@ class EntryPhotoSharePreviewTest {
 
     private fun label(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    private fun syntheticPng(): ByteArray = ByteArrayOutputStream().use { output ->
-        val bitmap = Bitmap.createBitmap(intArrayOf(Color.RED, Color.BLUE), 2, 1, Bitmap.Config.ARGB_8888)
-        try {
-            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
-            output.toByteArray()
-        } finally {
-            bitmap.recycle()
+    private fun syntheticPng(): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            val bitmap = Bitmap.createBitmap(intArrayOf(Color.RED, Color.BLUE), 2, 1, Bitmap.Config.ARGB_8888)
+            try {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                output.toByteArray()
+            } finally {
+                bitmap.recycle()
+            }
         }
-    }
 }

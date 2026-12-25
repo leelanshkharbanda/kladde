@@ -53,12 +53,12 @@ import com.kladde.app.tags.AlbumTagId
 import com.kladde.app.tags.AlbumTagLibraryRoute
 import com.kladde.app.tags.AlbumTagNavigationState
 import com.kladde.app.tags.TagsRepository
-import java.time.LocalDate
-import java.time.MonthDay
-import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.MonthDay
+import java.time.YearMonth
 
 @Composable
 internal fun MainActivity.ProfileRouteHost(
@@ -84,31 +84,39 @@ internal fun MainActivity.ProfileRouteHost(
         fun currentEdit() = profileScope.isActive && isCurrentEntryRoute(binding, route) && editingIdentity === currentEditor
         BackHandler { editingIdentity = null }
         OwnerIdentitySetupScreen(
-            owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
+            owner,
+            avatar,
+            data.saving,
+            data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
             onComplete = { name ->
-                if (currentEdit()) editSettings(afterSaving = { if (currentEdit()) editingIdentity = null }) {
-                    it.repository.ensureOwnerProfile(name, defaultName)
+                if (currentEdit()) {
+                    editSettings(afterSaving = { if (currentEdit()) editingIdentity = null }) {
+                        it.repository.ensureOwnerProfile(name, defaultName)
+                    }
                 }
             },
             onChoosePhoto = {
                 if (currentEdit()) {
                     photoPickerUnavailable = false
                     val picker = Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
-                    val launched = openPrivatePicker(picker) { result ->
-                        val uri = result.data?.data
-                        if (result.resultCode == RESULT_OK && uri != null && currentEdit()) {
-                            editSettings(failure = R.string.settings_photo_failed) { active ->
-                                active.database.media.importOwnerPhoto(contentResolver, uri)
+                    val launched =
+                        openPrivatePicker(picker) { result ->
+                            val uri = result.data?.data
+                            if (result.resultCode == RESULT_OK && uri != null && currentEdit()) {
+                                editSettings(failure = R.string.settings_photo_failed) { active ->
+                                    active.database.media.importOwnerPhoto(contentResolver, uri)
+                                }
                             }
                         }
-                    }
                     if (!launched) photoPickerUnavailable = true
                 }
             },
             onRemovePhoto = {
-                if (currentEdit()) owner.avatarId?.let { id ->
-                    editSettings(failure = R.string.settings_photo_failed) { active ->
-                        active.database.media.unlink(MediaOwner.Profile, id)
+                if (currentEdit()) {
+                    owner.avatarId?.let { id ->
+                        editSettings(failure = R.string.settings_photo_failed) { active ->
+                            active.database.media.unlink(MediaOwner.Profile, id)
+                        }
                     }
                 }
             },
@@ -139,7 +147,8 @@ internal fun MainActivity.ProfileRouteHost(
         }
     }
     OwnerProfileScreen(
-        owner, avatar,
+        owner,
+        avatar,
         onSettings = { navigation.navigate(KladdeRoute.Settings) },
         onClose = navigation::back,
         onBookmarks = { navigation.navigate(KladdeRoute.Bookmarks) },
@@ -196,15 +205,22 @@ internal fun MainActivity.OnThisDayRouteHost(
     }
     val gallery = remember(binding) { MediaStoreDayGallery(this, binding.sourceConsent) }
     val photos = rememberAnniversaryPhotos(gallery, target, current)
-    val groups = remember(target, posts, photos.days) {
-        groupMemories(target, posts?.getOrNull().orEmpty(), photos.days)
-    }
+    val groups =
+        remember(target, posts, photos.days) {
+            groupMemories(target, posts?.getOrNull().orEmpty(), photos.days)
+        }
+
     fun open(next: KladdeRoute) {
         if (current()) navigation.navigate(next)
     }
     MemoriesScreen(
-        target, clock, groups, posts == null || photos.isLoading, posts?.isFailure == true,
-        gallery, photos.revision,
+        target,
+        clock,
+        groups,
+        posts == null || photos.isLoading,
+        posts?.isFailure == true,
+        gallery,
+        photos.revision,
         onBack = { if (current()) navigation.back() },
         onChooseDate = { if (current()) choosing = true },
         onToday = { if (current()) binding.anniversaryDate.value = null },
@@ -212,9 +228,11 @@ internal fun MainActivity.OnThisDayRouteHost(
         onOpenDay = { open(KladdeRoute.DayDetail(it.toString())) },
         onOpenEntry = { open(KladdeRoute.EntryDetail(it)) },
     )
-    if (choosing) AnniversaryDateDialog(selectedDay, clock.today, { choosing = false }) {
-        if (current()) binding.anniversaryDate.value = it
-        choosing = false
+    if (choosing) {
+        AnniversaryDateDialog(selectedDay, clock.today, { choosing = false }) {
+            if (current()) binding.anniversaryDate.value = it
+            choosing = false
+        }
     }
     return
 }
@@ -244,7 +262,9 @@ internal fun MainActivity.StatisticsRouteHost(
         }
     }
     StatisticsScreen(
-        month, stats, statisticsPosition,
+        month,
+        stats,
+        statisticsPosition,
         onMonth = { picked ->
             if (isCurrentEntryRoute(binding, route) && picked.year in 1..9999) {
                 statisticsPosition.month = picked
@@ -267,9 +287,7 @@ internal fun MainActivity.StatisticsRouteHost(
 }
 
 @Composable
-internal fun MainActivity.PeopleDirectoryRouteHost(
-    binding: OwnerSettingsSession,
-) {
+internal fun MainActivity.PeopleDirectoryRouteHost(binding: OwnerSettingsSession) {
     key(binding) {
         val people = remember(binding) { PeopleRepository(binding.database) }
         PeopleDirectoryScreen(
@@ -353,23 +371,24 @@ internal fun MainActivity.TagDetailRouteHost(
             tagId = tagId,
             today = LocalDate.now(),
             state = activity,
-            actions = AlbumTagActions(
-                back = { if (isCurrentEntryRoute(binding, route)) navigation.back() },
-                openPost = { id ->
-                    if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.EntryDetail(id))
-                },
-                write = { post ->
-                    if (post.tag == tagId && isCurrentEntryRoute(binding, route)) {
-                        scope.launch {
-                            val tag = tags.get(tagId.value)
-                            if (tag != null && isCurrentEntryRoute(binding, route)) {
-                                pendingComposerLaunch = ComposerLaunch.Tag(tag, post.day, ++launchNonce)
-                                navigation.navigate(KladdeRoute.Home)
+            actions =
+                AlbumTagActions(
+                    back = { if (isCurrentEntryRoute(binding, route)) navigation.back() },
+                    openPost = { id ->
+                        if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.EntryDetail(id))
+                    },
+                    write = { post ->
+                        if (post.tag == tagId && isCurrentEntryRoute(binding, route)) {
+                            scope.launch {
+                                val tag = tags.get(tagId.value)
+                                if (tag != null && isCurrentEntryRoute(binding, route)) {
+                                    pendingComposerLaunch = ComposerLaunch.Tag(tag, post.day, ++launchNonce)
+                                    navigation.navigate(KladdeRoute.Home)
+                                }
                             }
                         }
-                    }
-                },
-            ),
+                    },
+                ),
         )
     }
     return

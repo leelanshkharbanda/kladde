@@ -50,21 +50,27 @@ class VaultController(
         synchronized(visibility) { lockTimeout = timeout }
     }
 
-    suspend fun initialize(): VaultState = withContext(ioDispatcher) {
-        operations.withLock {
-            if (_state.value is VaultState.Open) _state.value else show(diskState())
+    suspend fun initialize(): VaultState =
+        withContext(ioDispatcher) {
+            operations.withLock {
+                if (_state.value is VaultState.Open) _state.value else show(diskState())
+            }
         }
-    }
 
-    suspend fun createVault(authenticate: suspend () -> AuthResult): VaultState = withContext(ioDispatcher) {
-        start(VaultOpenMode.CREATE, authenticate)
-    }
+    suspend fun createVault(authenticate: suspend () -> AuthResult): VaultState =
+        withContext(ioDispatcher) {
+            start(VaultOpenMode.CREATE, authenticate)
+        }
 
-    suspend fun unlock(authenticate: suspend () -> AuthResult): VaultState = withContext(ioDispatcher) {
-        start(VaultOpenMode.EXISTING, authenticate)
-    }
+    suspend fun unlock(authenticate: suspend () -> AuthResult): VaultState =
+        withContext(ioDispatcher) {
+            start(VaultOpenMode.EXISTING, authenticate)
+        }
 
-    private suspend fun start(mode: VaultOpenMode, authenticate: suspend () -> AuthResult): VaultState =
+    private suspend fun start(
+        mode: VaultOpenMode,
+        authenticate: suspend () -> AuthResult,
+    ): VaultState =
         operations.withLock {
             if (_state.value is VaultState.Open) return@withLock _state.value
             awaitClose()
@@ -72,10 +78,11 @@ class VaultController(
             val read = metadataStore.read()
             val current = diskState(read)
             val existing = (read as? MetadataReadResult.Present)?.metadata
-            val expected = when (mode) {
-                VaultOpenMode.CREATE -> current == VaultState.New
-                VaultOpenMode.EXISTING -> current is VaultState.Locked && existing != null
-            }
+            val expected =
+                when (mode) {
+                    VaultOpenMode.CREATE -> current == VaultState.New
+                    VaultOpenMode.EXISTING -> current is VaultState.Locked && existing != null
+                }
             if (!expected) {
                 val last = _state.value as? VaultState.RecoveryRequired
                 return@withLock show(
@@ -84,58 +91,72 @@ class VaultController(
             }
 
             val existingId = existing?.generationId
-            val denied = when (credentialStatusProvider()) {
-                DeviceCredentialStatus.NOT_CONFIGURED -> missingCredential(existingId)
-                DeviceCredentialStatus.UNAVAILABLE -> recovery(RecoveryReason.AUTHENTICATION_UNAVAILABLE, existingId, true)
-                DeviceCredentialStatus.AVAILABLE -> when (authenticate()) {
-                    AuthResult.Success -> null
-                    AuthResult.NoCredential -> missingCredential(existingId)
-                    AuthResult.Cancelled -> existingId?.let { VaultState.Locked(it, VaultError.AUTH_CANCELLED) } ?: VaultState.New
-                    AuthResult.Failed -> existingId?.let { VaultState.Locked(it, VaultError.AUTH_FAILED) } ?: VaultState.New
+            val denied =
+                when (credentialStatusProvider()) {
+                    DeviceCredentialStatus.NOT_CONFIGURED -> {
+                        missingCredential(existingId)
+                    }
+
+                    DeviceCredentialStatus.UNAVAILABLE -> {
+                        recovery(RecoveryReason.AUTHENTICATION_UNAVAILABLE, existingId, true)
+                    }
+
+                    DeviceCredentialStatus.AVAILABLE -> {
+                        when (authenticate()) {
+                            AuthResult.Success -> null
+                            AuthResult.NoCredential -> missingCredential(existingId)
+                            AuthResult.Cancelled -> existingId?.let { VaultState.Locked(it, VaultError.AUTH_CANCELLED) } ?: VaultState.New
+                            AuthResult.Failed -> existingId?.let { VaultState.Locked(it, VaultError.AUTH_FAILED) } ?: VaultState.New
+                        }
+                    }
                 }
-            }
             if (denied != null) return@withLock show(denied)
             currentCoroutineContext().ensureActive()
             if (!canOpen(epoch)) return@withLock show(diskState())
 
-            val selected = if (mode == VaultOpenMode.EXISTING) {
-                val ready = try {
-                    afterAuthenticatedExistingSelection()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    false
+            val selected =
+                if (mode == VaultOpenMode.EXISTING) {
+                    val ready =
+                        try {
+                            afterAuthenticatedExistingSelection()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            false
+                        }
+                    currentCoroutineContext().ensureActive()
+                    if (!canOpen(epoch)) return@withLock show(diskState())
+                    val after = metadataStore.read()
+                    if (!ready) {
+                        val currentId = (after as? MetadataReadResult.Present)?.metadata?.generationId
+                        return@withLock show(recovery(RecoveryReason.OPEN_FAILED, currentId, true))
+                    }
+                    if (after !is MetadataReadResult.Present || !after.metadata.setupComplete) {
+                        return@withLock show(diskState(after))
+                    }
+                    after.metadata
+                } else {
+                    null
                 }
-                currentCoroutineContext().ensureActive()
-                if (!canOpen(epoch)) return@withLock show(diskState())
-                val after = metadataStore.read()
-                if (!ready) {
-                    val currentId = (after as? MetadataReadResult.Present)?.metadata?.generationId
-                    return@withLock show(recovery(RecoveryReason.OPEN_FAILED, currentId, true))
-                }
-                if (after !is MetadataReadResult.Present || !after.metadata.setupComplete) {
-                    return@withLock show(diskState(after))
-                }
-                after.metadata
-            } else null
             val selectedId = selected?.generationId
             val generation = selectedId ?: UUID.randomUUID().toString()
             show(VaultState.Opening(generation))
             var key: ByteArray? = null
             var session: VaultSession? = null
             try {
-                val metadata = if (selected == null) {
-                    val generated = ByteArray(32).also(random::nextBytes)
-                    key = generated
-                    val alias = WrappedVaultMetadata.alias(generation)
-                    keyWrapper.ensureKey(alias)
-                    WrappedVaultMetadata(generation, keyWrapper.wrap(alias, generated), setupComplete = false)
-                        .also(metadataStore::writeAtomic)
-                } else {
-                    if (!keyWrapper.hasKey(selected.keystoreAlias)) throw KeyInvalidatedException()
-                    key = keyWrapper.unwrap(selected.keystoreAlias, selected.wrappedDbKey)
-                    selected
-                }
+                val metadata =
+                    if (selected == null) {
+                        val generated = ByteArray(32).also(random::nextBytes)
+                        key = generated
+                        val alias = WrappedVaultMetadata.alias(generation)
+                        keyWrapper.ensureKey(alias)
+                        WrappedVaultMetadata(generation, keyWrapper.wrap(alias, generated), setupComplete = false)
+                            .also(metadataStore::writeAtomic)
+                    } else {
+                        if (!keyWrapper.hasKey(selected.keystoreAlias)) throw KeyInvalidatedException()
+                        key = keyWrapper.unwrap(selected.keystoreAlias, selected.wrappedDbKey)
+                        selected
+                    }
                 val secret = checkNotNull(key)
                 require(secret.size == 32)
                 val opened = VaultSession(generation, secret)
@@ -170,8 +191,11 @@ class VaultController(
                 show(recovery(RecoveryReason.DATA_FILE_MISSING, generation, false))
             } catch (_: Exception) {
                 val after = diskState()
-                if (existing == null && after is VaultState.RecoveryRequired) show(after)
-                else show(recovery(RecoveryReason.OPEN_FAILED, selectedId, true))
+                if (existing == null && after is VaultState.RecoveryRequired) {
+                    show(after)
+                } else {
+                    show(recovery(RecoveryReason.OPEN_FAILED, selectedId, true))
+                }
             } finally {
                 synchronized(visibility) { openingSession = null }
                 try {
@@ -187,27 +211,30 @@ class VaultController(
         expected: WrappedVaultMetadata?,
         publish: suspend () -> T,
         fence: suspend (suspend () -> T) -> T?,
-    ): T? = withContext(ioDispatcher) {
-        operations.withLock {
-            val current = metadataStore.read()
-            if (current == MetadataReadResult.Corrupt ||
-                (current as? MetadataReadResult.Present)?.metadata != expected
-            ) return@withLock null
-            try {
-                fence {
-                    val session = synchronized(visibility) { invalidateOpen() }
-                    withContext(NonCancellable) {
-                        awaitClose()
-                        session?.close()
-                    }
-                    currentCoroutineContext().ensureActive()
-                    publish()
+    ): T? =
+        withContext(ioDispatcher) {
+            operations.withLock {
+                val current = metadataStore.read()
+                if (current == MetadataReadResult.Corrupt ||
+                    (current as? MetadataReadResult.Present)?.metadata != expected
+                ) {
+                    return@withLock null
                 }
-            } finally {
-                if (_state.value !is VaultState.Open) show(diskState())
+                try {
+                    fence {
+                        val session = synchronized(visibility) { invalidateOpen() }
+                        withContext(NonCancellable) {
+                            awaitClose()
+                            session?.close()
+                        }
+                        currentCoroutineContext().ensureActive()
+                        publish()
+                    }
+                } finally {
+                    if (_state.value !is VaultState.Open) show(diskState())
+                }
             }
         }
-    }
 
     fun lock() {
         val session = synchronized(visibility) { invalidateOpen() }
@@ -217,43 +244,50 @@ class VaultController(
     fun onScreenLocked() = lock()
 
     fun onAppBackgrounded(minimumGraceMs: Long = 0L) {
-        val session = synchronized(visibility) {
-            _curtainVisible.value = true
-            if (backgroundedAt != null) return
-            backgroundedAt = elapsedRealtimeMs()
-            val open = _state.value as? VaultState.Open
-            val grace = maxOf(lockTimeout.graceMs, minimumGraceMs.coerceAtLeast(0L))
-            activeGraceMs = grace
-            if (openingSession != null || (open != null && grace == 0L)) invalidateOpen()
-            else if (open != null) {
-                graceJob = open.session.scope.launch {
-                    delay(grace)
-                    val expired = synchronized(visibility) {
-                        if (backgroundedAt == null || _state.value !== open) null else invalidateOpen()
-                    }
-                    scheduleClose(expired)
+        val session =
+            synchronized(visibility) {
+                _curtainVisible.value = true
+                if (backgroundedAt != null) return
+                backgroundedAt = elapsedRealtimeMs()
+                val open = _state.value as? VaultState.Open
+                val grace = maxOf(lockTimeout.graceMs, minimumGraceMs.coerceAtLeast(0L))
+                activeGraceMs = grace
+                if (openingSession != null || (open != null && grace == 0L)) {
+                    invalidateOpen()
+                } else if (open != null) {
+                    graceJob =
+                        open.session.scope.launch {
+                            delay(grace)
+                            val expired =
+                                synchronized(visibility) {
+                                    if (backgroundedAt == null || _state.value !== open) null else invalidateOpen()
+                                }
+                            scheduleClose(expired)
+                        }
+                    null
+                } else {
+                    null
                 }
-                null
-            } else null
-        }
+            }
         scheduleClose(session)
     }
 
     fun onAppForegrounded(deviceIsKeyguardLocked: Boolean = false): VaultState {
-        val session = synchronized(visibility) {
-            val elapsed = backgroundedAt?.let { elapsedRealtimeMs() - it }
-            val grace = activeGraceMs
-            backgroundedAt = null
-            activeGraceMs = 0L
-            graceJob?.cancel()
-            graceJob = null
-            if (deviceIsKeyguardLocked || (elapsed != null && elapsed >= grace && _state.value is VaultState.Open)) {
-                invalidateOpen()
-            } else {
-                _curtainVisible.value = _state.value !is VaultState.Open
-                null
+        val session =
+            synchronized(visibility) {
+                val elapsed = backgroundedAt?.let { elapsedRealtimeMs() - it }
+                val grace = activeGraceMs
+                backgroundedAt = null
+                activeGraceMs = 0L
+                graceJob?.cancel()
+                graceJob = null
+                if (deviceIsKeyguardLocked || (elapsed != null && elapsed >= grace && _state.value is VaultState.Open)) {
+                    invalidateOpen()
+                } else {
+                    _curtainVisible.value = _state.value !is VaultState.Open
+                    null
+                }
             }
-        }
         scheduleClose(session)
         return _state.value
     }
@@ -280,52 +314,72 @@ class VaultController(
     private fun scheduleClose(session: VaultSession?): Job? {
         if (session == null) return null
         session.invalidate()
-        val job = synchronized(visibility) {
-            val previous = closeJob
-            closeScope.launch(start = CoroutineStart.LAZY) {
-                try {
-                    previous?.join()
-                    session.close()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                }
-            }.also { created ->
-                closeJob = created
-                created.invokeOnCompletion {
-                    synchronized(visibility) {
-                        if (closeJob === created) closeJob = null
+        val job =
+            synchronized(visibility) {
+                val previous = closeJob
+                closeScope
+                    .launch(start = CoroutineStart.LAZY) {
+                        try {
+                            previous?.join()
+                            session.close()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                        }
+                    }.also { created ->
+                        closeJob = created
+                        created.invokeOnCompletion {
+                            synchronized(visibility) {
+                                if (closeJob === created) closeJob = null
+                            }
+                        }
                     }
-                }
             }
-        }
         job.start()
         return job
     }
 
-    private fun canOpen(epoch: Long): Boolean = synchronized(visibility) {
-        lockEpoch == epoch && backgroundedAt == null
-    }
+    private fun canOpen(epoch: Long): Boolean =
+        synchronized(visibility) {
+            lockEpoch == epoch && backgroundedAt == null
+        }
 
-    private fun diskState(read: MetadataReadResult = metadataStore.read()): VaultState = when (read) {
-        MetadataReadResult.Missing -> VaultState.New
-        MetadataReadResult.Corrupt -> recovery(RecoveryReason.METADATA_CORRUPT, null, false)
-        is MetadataReadResult.Present -> if (read.metadata.setupComplete) VaultState.Locked(read.metadata.generationId)
-        else recovery(RecoveryReason.SETUP_INTERRUPTED, read.metadata.generationId, false)
-    }
+    private fun diskState(read: MetadataReadResult = metadataStore.read()): VaultState =
+        when (read) {
+            MetadataReadResult.Missing -> {
+                VaultState.New
+            }
 
-    private fun show(state: VaultState): VaultState = synchronized(visibility) {
-        _curtainVisible.value = true
-        _state.value = state
-        state
-    }
+            MetadataReadResult.Corrupt -> {
+                recovery(RecoveryReason.METADATA_CORRUPT, null, false)
+            }
 
-    private fun recovery(reason: RecoveryReason, generation: String?, canRetry: Boolean) =
-        VaultState.RecoveryRequired(reason, generation, canRetry)
+            is MetadataReadResult.Present -> {
+                if (read.metadata.setupComplete) {
+                    VaultState.Locked(read.metadata.generationId)
+                } else {
+                    recovery(RecoveryReason.SETUP_INTERRUPTED, read.metadata.generationId, false)
+                }
+            }
+        }
 
-    private fun missingCredential(generation: String?) = recovery(
-        if (generation == null) RecoveryReason.DEVICE_CREDENTIAL_REQUIRED else RecoveryReason.DEVICE_CREDENTIAL_REMOVED,
-        generation,
-        true,
-    )
+    private fun show(state: VaultState): VaultState =
+        synchronized(visibility) {
+            _curtainVisible.value = true
+            _state.value = state
+            state
+        }
+
+    private fun recovery(
+        reason: RecoveryReason,
+        generation: String?,
+        canRetry: Boolean,
+    ) = VaultState.RecoveryRequired(reason, generation, canRetry)
+
+    private fun missingCredential(generation: String?) =
+        recovery(
+            if (generation == null) RecoveryReason.DEVICE_CREDENTIAL_REQUIRED else RecoveryReason.DEVICE_CREDENTIAL_REMOVED,
+            generation,
+            true,
+        )
 }

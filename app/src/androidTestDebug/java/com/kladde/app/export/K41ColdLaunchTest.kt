@@ -35,12 +35,6 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.vault.VaultOpenMode
 import com.kladde.app.vault.VaultSession
-import java.io.File
-import java.security.SecureRandom
-import java.time.Instant
-import java.time.LocalDate
-import java.util.UUID
-import java.util.zip.ZipFile
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,6 +42,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.security.SecureRandom
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import java.util.zip.ZipFile
 
 /**
  * Lane 10 two-process cold-launch verification:
@@ -72,51 +72,101 @@ class K41ColdLaunchTest {
         val app = ApplicationProvider.getApplicationContext<Context>()
         return object : ContextWrapper(app) {
             override fun getApplicationContext(): Context = this
+
             override fun getNoBackupFilesDir() = File(root, "vault").apply { mkdirs() }
+
             override fun getDatabasePath(name: String) = File(File(root, "db").apply { mkdirs() }, name)
         }
     }
 
     @Test
-    fun seedDurableFixture(): Unit = runBlocking {
-        val root = rootDir()
-        root.deleteRecursively()
-        root.mkdirs()
-        val genId = UUID.randomUUID().toString()
-        val key = ByteArray(32).also(SecureRandom()::nextBytes)
-        val parentId = UUID.randomUUID().toString()
-        val replyId = UUID.randomUUID().toString()
-        val sentinelId = UUID.randomUUID().toString()
-        val personId = UUID.randomUUID().toString()
-        val wav = "524946462600000057415645666d74201000000001000100401f0000803e00000200100064617461020000000000"
-            .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-        val session = VaultSession(genId, key.copyOf())
-        try {
-            val db = KladdeDatabaseFactory.openForSession(scratchContext(root), session, VaultOpenMode.CREATE)
-            db.entryDao().insert(EntryEntity(parentId, "HIDDEN-PARENT-SENTINEL", at - 86_400_000, "UTC", 0,
-                day.minusDays(1).toString(), 540, createdMs = at - 86_400_000, updatedMs = at - 86_400_000))
-            db.entryDao().insert(EntryEntity(replyId, "Durable cold-launch reply @ana 🦊", at, "UTC", 0,
-                day.toString(), 540, mood = 4, parentId = parentId, createdMs = at, updatedMs = at))
-            db.entryDao().insert(EntryEntity(sentinelId, "UNRELATED-SENTINEL-2026-10-22", at + 86_400_000, "UTC", 0,
-                day.plusDays(1).toString(), 540, mood = 2, createdMs = at + 86_400_000, updatedMs = at + 86_400_000))
-            db.peopleDao().insertPerson(PersonEntity(id = personId, handle = "ana", handleKey = "ana",
-                displayName = "Ana", createdMs = at, updatedMs = at))
-            db.peopleDao().insertMentions(listOf(MentionEntity(replyId, 26, 30, personId)))
-            db.peopleDao().insertNote(PersonNoteEntity(UUID.randomUUID().toString(), personId, null, "HIDDEN-NOTE-SENTINEL", at, at))
-            db.media.importAudio(MediaOwner.Entry(replyId), wav.inputStream(), 1, "audio/wav")
+    fun seedDurableFixture(): Unit =
+        runBlocking {
+            val root = rootDir()
+            root.deleteRecursively()
+            root.mkdirs()
+            val genId = UUID.randomUUID().toString()
+            val key = ByteArray(32).also(SecureRandom()::nextBytes)
+            val parentId = UUID.randomUUID().toString()
+            val replyId = UUID.randomUUID().toString()
+            val sentinelId = UUID.randomUUID().toString()
+            val personId = UUID.randomUUID().toString()
+            val wav =
+                "524946462600000057415645666d74201000000001000100401f0000803e00000200100064617461020000000000"
+                    .chunked(2)
+                    .map { it.toInt(16).toByte() }
+                    .toByteArray()
+            val session = VaultSession(genId, key.copyOf())
+            try {
+                val db = KladdeDatabaseFactory.openForSession(scratchContext(root), session, VaultOpenMode.CREATE)
+                db.entryDao().insert(
+                    EntryEntity(
+                        parentId,
+                        "HIDDEN-PARENT-SENTINEL",
+                        at - 86_400_000,
+                        "UTC",
+                        0,
+                        day.minusDays(1).toString(),
+                        540,
+                        createdMs = at - 86_400_000,
+                        updatedMs = at - 86_400_000,
+                    ),
+                )
+                db.entryDao().insert(
+                    EntryEntity(
+                        replyId,
+                        "Durable cold-launch reply @ana 🦊",
+                        at,
+                        "UTC",
+                        0,
+                        day.toString(),
+                        540,
+                        mood = 4,
+                        parentId = parentId,
+                        createdMs = at,
+                        updatedMs = at,
+                    ),
+                )
+                db.entryDao().insert(
+                    EntryEntity(
+                        sentinelId,
+                        "UNRELATED-SENTINEL-2026-10-22",
+                        at + 86_400_000,
+                        "UTC",
+                        0,
+                        day.plusDays(1).toString(),
+                        540,
+                        mood = 2,
+                        createdMs = at + 86_400_000,
+                        updatedMs = at + 86_400_000,
+                    ),
+                )
+                db.peopleDao().insertPerson(
+                    PersonEntity(
+                        id = personId,
+                        handle = "ana",
+                        handleKey = "ana",
+                        displayName = "Ana",
+                        createdMs = at,
+                        updatedMs = at,
+                    ),
+                )
+                db.peopleDao().insertMentions(listOf(MentionEntity(replyId, 26, 30, personId)))
+                db.peopleDao().insertNote(PersonNoteEntity(UUID.randomUUID().toString(), personId, null, "HIDDEN-NOTE-SENTINEL", at, at))
+                db.media.importAudio(MediaOwner.Entry(replyId), wav.inputStream(), 1, "audio/wav")
 
-            // Persist synthetic metadata strictly for the second test process.
-            File(root, "synthetic-key.bin").writeBytes(key)
-            File(root, "meta.txt").writeText(listOf(genId, parentId, sentinelId, Process.myPid().toString()).joinToString("\n"))
-            Log.i("K41Lane", "lane10a SEEDED pid=${Process.myPid()} genId=$genId sentinelId=$sentinelId")
-        } finally {
-            session.close()
-            key.fill(0)
+                // Persist synthetic metadata strictly for the second test process.
+                File(root, "synthetic-key.bin").writeBytes(key)
+                File(root, "meta.txt").writeText(listOf(genId, parentId, sentinelId, Process.myPid().toString()).joinToString("\n"))
+                Log.i("K41Lane", "lane10a SEEDED pid=${Process.myPid()} genId=$genId sentinelId=$sentinelId")
+            } finally {
+                session.close()
+                key.fill(0)
+            }
         }
-    }
 
     @Test
-    fun exportAfterColdLaunch(): Unit {
+    fun exportAfterColdLaunch() {
         val root = rootDir()
         val meta = File(root, "meta.txt").readLines()
         val genId = meta[0]
@@ -168,11 +218,18 @@ class K41ColdLaunchTest {
             waitForText(app.getString(R.string.export_written))
 
             ZipFile(dest).use { zip ->
-                val names = zip.entries().asSequence().map { it.name }.toSet()
+                val names =
+                    zip
+                        .entries()
+                        .asSequence()
+                        .map { it.name }
+                        .toSet()
                 assertTrue(names.any { it.startsWith("media/") })
                 assertFalse(names.contains("private_notes.md"))
-                val text = names.filterNot { it.startsWith("media/") }
-                    .joinToString("\n") { zip.getInputStream(zip.getEntry(it)).reader(Charsets.UTF_8).readText() }
+                val text =
+                    names
+                        .filterNot { it.startsWith("media/") }
+                        .joinToString("\n") { zip.getInputStream(zip.getEntry(it)).reader(Charsets.UTF_8).readText() }
                 assertTrue(text.contains("Durable cold-launch reply @ana 🦊"))
                 assertTrue(text.contains("*Mood:* 4/5"))
                 assertFalse(text.contains("HIDDEN-PARENT-SENTINEL"))
@@ -197,7 +254,10 @@ class K41ColdLaunchTest {
         }
     }
 
-    private fun scrollToText(text: String, substring: Boolean = false) {
+    private fun scrollToText(
+        text: String,
+        substring: Boolean = false,
+    ) {
         runCatching { compose.onNode(hasScrollAction()).performScrollToNode(hasText(text, substring = substring)) }
     }
 
@@ -206,7 +266,10 @@ class K41ColdLaunchTest {
         compose.onNodeWithText(text).performClick()
     }
 
-    private fun waitForText(text: String, substring: Boolean = false) {
+    private fun waitForText(
+        text: String,
+        substring: Boolean = false,
+    ) {
         compose.waitUntil(8_000) {
             compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
         }
@@ -218,25 +281,57 @@ class K41ColdLaunchTest {
     private fun waitForEnabled(text: String) {
         compose.waitUntil(8_000) {
             compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() &&
-                runCatching { compose.onNodeWithText(text).assertIsEnabled(); true }.getOrDefault(false)
+                runCatching {
+                    compose.onNodeWithText(text).assertIsEnabled()
+                    true
+                }.getOrDefault(false)
         }
         scrollToText(text)
     }
 
-    private class SyntheticDoc(private val uri: Uri, private val file: File) : ContentProvider() {
+    private class SyntheticDoc(
+        private val uri: Uri,
+        private val file: File,
+    ) : ContentProvider() {
         override fun onCreate() = true
+
         override fun getType(uri: Uri) = "application/zip"
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+
+        override fun openFile(
+            uri: Uri,
+            mode: String,
+        ): ParcelFileDescriptor {
             require(uri == this.uri && mode == "wt")
             return ParcelFileDescriptor.open(
                 file,
                 ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE or ParcelFileDescriptor.MODE_WRITE_ONLY,
             )
         }
-        override fun query(uri: Uri, projection: Array<out String>?, selection: String?,
-            selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
-        override fun insert(uri: Uri, values: ContentValues?): Uri? = error("No second document")
-        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = error("No deletion")
-        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = error("No extra write")
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor? = null
+
+        override fun insert(
+            uri: Uri,
+            values: ContentValues?,
+        ): Uri? = error("No second document")
+
+        override fun delete(
+            uri: Uri,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ) = error("No deletion")
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ) = error("No extra write")
     }
 }

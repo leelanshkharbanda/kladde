@@ -8,7 +8,10 @@ plugins {
 val runMinifiedCompat = providers.gradleProperty("kladde.minifiedCompat").orNull == "true"
 val offlineSpeechFixtures = providers.gradleProperty("kladde.offlineSpeechFixtures")
 
-fun optionalSigningValue(propertyName: String, envName: String): String? =
+fun optionalSigningValue(
+    propertyName: String,
+    envName: String,
+): String? =
     providers.gradleProperty(propertyName).orNull?.takeIf { it.isNotBlank() }
         ?: providers.environmentVariable(envName).orNull?.takeIf { it.isNotBlank() }
 
@@ -16,12 +19,13 @@ val releaseStoreFile = optionalSigningValue("kladde.releaseStoreFile", "KEYSTORE
 val releaseStorePassword = optionalSigningValue("kladde.releaseStorePassword", "KEYSTORE_PASSWORD")
 val releaseKeyAlias = optionalSigningValue("kladde.releaseKeyAlias", "KEY_ALIAS")
 val releaseKeyPassword = optionalSigningValue("kladde.releaseKeyPassword", "KEY_PASSWORD")
-val releaseSigningValues = mapOf(
-    "kladde.releaseStoreFile / KEYSTORE_FILE" to releaseStoreFile,
-    "kladde.releaseStorePassword / KEYSTORE_PASSWORD" to releaseStorePassword,
-    "kladde.releaseKeyAlias / KEY_ALIAS" to releaseKeyAlias,
-    "kladde.releaseKeyPassword / KEY_PASSWORD" to releaseKeyPassword,
-)
+val releaseSigningValues =
+    mapOf(
+        "kladde.releaseStoreFile / KEYSTORE_FILE" to releaseStoreFile,
+        "kladde.releaseStorePassword / KEYSTORE_PASSWORD" to releaseStorePassword,
+        "kladde.releaseKeyAlias / KEY_ALIAS" to releaseKeyAlias,
+        "kladde.releaseKeyPassword / KEY_PASSWORD" to releaseKeyPassword,
+    )
 val hasAnyReleaseSigning = releaseSigningValues.values.any { it != null }
 val hasCompleteReleaseSigning = releaseSigningValues.values.all { it != null }
 if (hasAnyReleaseSigning && !hasCompleteReleaseSigning) {
@@ -40,11 +44,12 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = if (runMinifiedCompat) {
-            "com.kladde.app.compat.CompatRunner"
-        } else {
-            "androidx.test.runner.AndroidJUnitRunner"
-        }
+        testInstrumentationRunner =
+            if (runMinifiedCompat) {
+                "com.kladde.app.compat.CompatRunner"
+            } else {
+                "androidx.test.runner.AndroidJUnitRunner"
+            }
     }
 
     androidResources {
@@ -127,7 +132,12 @@ android {
         unitTests {
             isIncludeAndroidResources = false
             all {
-                it.systemProperty("kladde.projectRoot", layout.projectDirectory.dir("..").asFile.canonicalPath)
+                it.systemProperty(
+                    "kladde.projectRoot",
+                    layout.projectDirectory
+                        .dir("..")
+                        .asFile.canonicalPath,
+                )
             }
         }
     }
@@ -145,7 +155,11 @@ ksp {
 }
 
 kotlin {
-    jvmToolchain(libs.versions.jdk.get().toInt())
+    jvmToolchain(
+        libs.versions.jdk
+            .get()
+            .toInt(),
+    )
 }
 
 composeCompiler {

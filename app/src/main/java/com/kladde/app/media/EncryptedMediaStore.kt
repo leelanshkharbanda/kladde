@@ -24,7 +24,11 @@ internal class EncryptedMediaStore(
     private val generation: String,
     private val syncDirectory: (File) -> Unit = { FileChannel.open(it.toPath(), READ).use { dir -> dir.force(true) } },
 ) {
-    data class Stored(val id: String, val mime: String, val byteCount: Long)
+    data class Stored(
+        val id: String,
+        val mime: String,
+        val byteCount: Long,
+    )
 
     init {
         check(isId(generation)) { "Invalid vault generation" }
@@ -59,18 +63,25 @@ internal class EncryptedMediaStore(
                 prefixLength += count
             }
             val detected = detectMediaMime(buffer, prefixLength, kind, declaredMime)
-            val needsMp4AudioCheck = detected == null &&
-                isAmbiguousMp4AudioHeader(buffer, prefixLength, kind, declaredMime)
+            val needsMp4AudioCheck =
+                detected == null &&
+                    isAmbiguousMp4AudioHeader(buffer, prefixLength, kind, declaredMime)
             if (detected == null && !needsMp4AudioCheck) throw UnsupportedMediaTypeException()
             val resolvedMime = detected ?: "audio/mp4"
             var size = prefixLength.toLong()
             if (size > maxBytes) throw MediaSizeLimitException()
             Files.createFile(staged.toPath())
             FileOutputStream(staged).use { raw ->
-                val nonClosing = object : FilterOutputStream(raw) {
-                    override fun write(bytes: ByteArray, offset: Int, length: Int) = out.write(bytes, offset, length)
-                    override fun close() = flush()
-                }
+                val nonClosing =
+                    object : FilterOutputStream(raw) {
+                        override fun write(
+                            bytes: ByteArray,
+                            offset: Int,
+                            length: Int,
+                        ) = out.write(bytes, offset, length)
+
+                        override fun close() = flush()
+                    }
                 val bufferedOut = BufferedOutputStream(nonClosing, STREAM_BUFFER_BYTES)
                 key.newEncryptingStream(bufferedOut, associatedData(id, purpose)).use { encrypted ->
                     encrypted.write(buffer, 0, prefixLength)
@@ -93,11 +104,12 @@ internal class EncryptedMediaStore(
                 raw.fd.sync()
             }
             if (needsMp4AudioCheck) {
-                val audioOnly = FileChannel.open(staged.toPath(), READ).use { stagedChannel ->
-                    key.newSeekableDecryptingChannel(stagedChannel, associatedData(id, purpose)).use { decrypted ->
-                        isAudioOnlyMp4(decrypted, size, checkActive)
+                val audioOnly =
+                    FileChannel.open(staged.toPath(), READ).use { stagedChannel ->
+                        key.newSeekableDecryptingChannel(stagedChannel, associatedData(id, purpose)).use { decrypted ->
+                            isAudioOnlyMp4(decrypted, size, checkActive)
+                        }
                     }
-                }
                 if (!audioOnly) throw UnsupportedMediaTypeException()
             }
             checkpoint(PublishStep.FILE_SYNCED)
@@ -113,7 +125,11 @@ internal class EncryptedMediaStore(
         }
     }
 
-    fun open(id: String, purpose: MediaPurpose, key: StreamingAead): InputStream {
+    fun open(
+        id: String,
+        purpose: MediaPurpose,
+        key: StreamingAead,
+    ): InputStream {
         val raw = FileInputStream(objectFile(id))
         try {
             val bufferedRaw = BufferedInputStream(raw, STREAM_BUFFER_BYTES)
@@ -139,12 +155,14 @@ internal class EncryptedMediaStore(
 
     fun objectIds(): Set<String> = files().mapNotNull { it.name.takeIf(::isId) }.toSet()
 
-    fun sweep(protectedIds: Set<String>): Int = files().count { file ->
-        val name = file.name
-        val abandoned = (isId(name) && name !in protectedIds) ||
-            (name.endsWith(".stage") && isId(name.removeSuffix(".stage")))
-        abandoned && file.delete()
-    }
+    fun sweep(protectedIds: Set<String>): Int =
+        files().count { file ->
+            val name = file.name
+            val abandoned =
+                (isId(name) && name !in protectedIds) ||
+                    (name.endsWith(".stage") && isId(name.removeSuffix(".stage")))
+            abandoned && file.delete()
+        }
 
     private fun files(): Array<File> {
         if (!directory.exists()) return emptyArray()
@@ -156,8 +174,10 @@ internal class EncryptedMediaStore(
         return File(directory, id)
     }
 
-    private fun associatedData(id: String, purpose: MediaPurpose): ByteArray =
-        "$generation:$id:${purpose.code}".encodeToByteArray()
+    private fun associatedData(
+        id: String,
+        purpose: MediaPurpose,
+    ): ByteArray = "$generation:$id:${purpose.code}".encodeToByteArray()
 
     private fun ensureDirectory(path: File) {
         if (path.isDirectory) return
@@ -173,14 +193,19 @@ internal class EncryptedMediaStore(
 
         fun isId(id: String): Boolean = opaqueId.matches(id)
 
-        fun limit(kind: MediaKind): Long = when (kind) {
-            MediaKind.IMAGE -> 25L * 1024 * 1024
-            MediaKind.AUDIO -> 100L * 1024 * 1024
-        }
+        fun limit(kind: MediaKind): Long =
+            when (kind) {
+                MediaKind.IMAGE -> 25L * 1024 * 1024
+                MediaKind.AUDIO -> 100L * 1024 * 1024
+            }
     }
 }
 
-internal fun verifyMediaLength(input: InputStream, expected: Long, checkActive: () -> Unit = {}) {
+internal fun verifyMediaLength(
+    input: InputStream,
+    expected: Long,
+    checkActive: () -> Unit = {},
+) {
     val buffer = ByteArray(32 * 1024)
     try {
         var remaining = expected

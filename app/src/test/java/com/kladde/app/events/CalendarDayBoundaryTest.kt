@@ -1,10 +1,10 @@
 package com.kladde.app.events
 
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class CalendarDayBoundaryTest {
     private val calendar = CalendarId(7)
@@ -51,7 +51,18 @@ class CalendarDayBoundaryTest {
         }
     }
 
-    private fun instance(id: Long, start: String, end: String, allDay: Boolean = false) = CalendarInstance(
-        calendar, id, Instant.parse(start).toEpochMilli(), Instant.parse(end).toEpochMilli(), allDay, null, false,
+    private fun instance(
+        id: Long,
+        start: String,
+        end: String,
+        allDay: Boolean = false,
+    ) = CalendarInstance(
+        calendar,
+        id,
+        Instant.parse(start).toEpochMilli(),
+        Instant.parse(end).toEpochMilli(),
+        allDay,
+        null,
+        false,
     )
 }

@@ -6,12 +6,12 @@ import android.health.connect.datatypes.SleepSessionRecord
 import android.health.connect.datatypes.SleepSessionRecord.StageType
 import android.health.connect.datatypes.StepsRecord
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.Duration
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class HealthConnectRequestTest {

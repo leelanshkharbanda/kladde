@@ -13,7 +13,10 @@ import androidx.compose.ui.unit.dp
 
 @Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun Modifier.staggeredEntrance(index: Int, delayStepMs: Long = 18L): Modifier {
+internal fun Modifier.staggeredEntrance(
+    index: Int,
+    delayStepMs: Long = 18L,
+): Modifier {
     if (KladdeTheme.reducedMotion) return this
     val settled = rememberSaveable(index) { mutableStateOf(false) }
     val progress = remember(index) { Animatable(if (settled.value) 1f else 0f) }

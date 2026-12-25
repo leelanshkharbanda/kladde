@@ -20,7 +20,6 @@ import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.PublishResult
 import com.kladde.app.settings.PortablePreferences
 import com.kladde.app.vault.VaultOpenMode
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +30,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class EditVoicePresentationTest {
@@ -42,11 +42,12 @@ class EditVoicePresentationTest {
         VoiceMediaDeviceTest.Fixture().use { fixture ->
             val database = runBlocking { fixture.open(VaultOpenMode.CREATE) }
             val entries = EntriesRepository(database)
-            val entry = runBlocking {
-                val draft = checkNotNull(entries.begin(DraftSlot.New))
-                val written = checkNotNull(entries.autosave(draft.stamp.id, 1, draft.payload.copy(body = "A walk home.")))
-                (entries.publish(written.stamp) as PublishResult.Published).entryId
-            }
+            val entry =
+                runBlocking {
+                    val draft = checkNotNull(entries.begin(DraftSlot.New))
+                    val written = checkNotNull(entries.autosave(draft.stamp.id, 1, draft.payload.copy(body = "A walk home.")))
+                    (entries.publish(written.stamp) as PublishResult.Published).entryId
+                }
             val slot = DraftSlot.Edit(entry)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
             val editor = ComposerController(VaultComposerDrafts(entries, slot), scope)
@@ -61,20 +62,35 @@ class EditVoicePresentationTest {
                 try {
                     compose.setContent {
                         KladdeTheme(reducedMotion = true) {
-                            if (visible.value) EntryEditScreen(
-                                entry, editor, entries, PortablePreferences(),
-                                onClose = {}, onSaved = { saved.set(it) }, media = database.media, voiceNotes = notes,
-                                voice = VoiceComposerControls(
-                                    capture, start = { editor.prepareVoice(capture::start) }, notice = null, discardOnExit = true,
-                                ),
-                            )
+                            if (visible.value) {
+                                EntryEditScreen(
+                                    entry,
+                                    editor,
+                                    entries,
+                                    PortablePreferences(),
+                                    onClose = {},
+                                    onSaved = { saved.set(it) },
+                                    media = database.media,
+                                    voiceNotes = notes,
+                                    voice =
+                                        VoiceComposerControls(
+                                            capture,
+                                            start = { editor.prepareVoice(capture::start) },
+                                            notice = null,
+                                            discardOnExit = true,
+                                        ),
+                                )
+                            }
                         }
                     }
                     compose.waitUntil(8_000) { editor.state.value.editable }
                     val draftId = checkNotNull(editor.state.value.draftId)
+
                     fun record() {
-                        compose.onNodeWithContentDescription(context.getString(R.string.composer_voice))
-                            .performScrollTo().performClick()
+                        compose
+                            .onNodeWithContentDescription(context.getString(R.string.composer_voice))
+                            .performScrollTo()
+                            .performClick()
                         compose.waitUntil(8_000) {
                             compose.onAllNodesWithText(context.getString(R.string.voice_stop)).fetchSemanticsNodes().isNotEmpty()
                         }
@@ -92,7 +108,9 @@ class EditVoicePresentationTest {
                     record()
                     compose.onNodeWithText(context.getString(R.string.voice_keep)).performScrollTo().performClick()
                     compose.waitUntil(8_000) { editor.state.value.mediaIds.size == 1 }
-                    val keptId = editor.state.value.mediaIds.single()
+                    val keptId =
+                        editor.state.value.mediaIds
+                            .single()
                     assertEquals(emptyList<String>(), runBlocking { database.mediaDao().getEntryMedia(entry).map { it.mediaId } })
 
                     compose.onNodeWithText(context.getString(R.string.detail_save_changes)).performScrollTo().performClick()
@@ -113,9 +131,13 @@ class EditVoicePresentationTest {
         }
     }
 
-    private class TestRecording(private var take: VoiceTake?) : VoiceRecording {
+    private class TestRecording(
+        private var take: VoiceTake?,
+    ) : VoiceRecording {
         @Synchronized override fun read() = if (take != null) VoiceRecording.Read.IDLE else VoiceRecording.Read.ENDED
+
         @Synchronized override fun durationMs() = take?.durationMs ?: 0
+
         @Synchronized override fun finish(keep: Boolean): VoiceTake? {
             val result = take.also { take = null }
             if (keep) return result

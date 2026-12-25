@@ -6,13 +6,13 @@ import org.junit.Test
 
 class NetworkConsentPolicyTest {
     @Test
-    fun mapsConsentKeyRejectsLegacyOpenFreeMapHost(): Unit {
+    fun mapsConsentKeyRejectsLegacyOpenFreeMapHost() {
         assertTrue(NetworkConsentPolicy.isHostAllowed(JournalSource.MAPS, "tile.openstreetmap.org"))
         assertFalse(NetworkConsentPolicy.isHostAllowed(JournalSource.MAPS, "tiles.openfreemap.org"))
     }
 
     @Test
-    fun weatherAndCloudSourcesAllowOnlyDeclaredHosts(): Unit {
+    fun weatherAndCloudSourcesAllowOnlyDeclaredHosts() {
         assertTrue(NetworkConsentPolicy.isHostAllowed(JournalSource.WEATHER, "archive-api.open-meteo.com"))
         assertTrue(NetworkConsentPolicy.isHostAllowed(JournalSource.WEATHER, "api.open-meteo.com"))
         assertFalse(NetworkConsentPolicy.isHostAllowed(JournalSource.WEATHER, "tile.openstreetmap.org"))
@@ -22,7 +22,7 @@ class NetworkConsentPolicyTest {
     }
 
     @Test
-    fun deviceOnlySourcesNeverAuthorizeNetworkHosts(): Unit {
+    fun deviceOnlySourcesNeverAuthorizeNetworkHosts() {
         assertFalse(NetworkConsentPolicy.isNetworkSource(JournalSource.PHOTOS))
         assertFalse(NetworkConsentPolicy.isHostAllowed(JournalSource.PHOTOS, "example.com"))
         assertFalse(NetworkConsentPolicy.isHostAllowed(JournalSource.CALENDAR, "example.com"))

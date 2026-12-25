@@ -23,22 +23,24 @@ class EntryDetailPresentationTest {
         val body = "A rain-soaked walk home. #unresolved"
         val savedAt = 1796922600000L
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val fixture = DetailEntry(
-            entry = EntryEntity(
-                id = "synthetic-entry",
-                body = body,
-                occurredMs = savedAt,
-                zoneId = "Europe/Berlin",
-                offsetSec = 3600,
-                localDay = "2026-12-10",
-                minute = 1090,
-                mood = 4,
-                createdMs = savedAt,
-                updatedMs = savedAt,
-            ),
-            placeLabel = "Old town",
-            attachments = listOf(DetailAttachment("synthetic-image", MediaKind.IMAGE.code)),
-        )
+        val fixture =
+            DetailEntry(
+                entry =
+                    EntryEntity(
+                        id = "synthetic-entry",
+                        body = body,
+                        occurredMs = savedAt,
+                        zoneId = "Europe/Berlin",
+                        offsetSec = 3600,
+                        localDay = "2026-12-10",
+                        minute = 1090,
+                        mood = 4,
+                        createdMs = savedAt,
+                        updatedMs = savedAt,
+                    ),
+                placeLabel = "Old town",
+                attachments = listOf(DetailAttachment("synthetic-image", MediaKind.IMAGE.code)),
+            )
         compose.setContent {
             KladdeTheme(darkTheme = true, reducedMotion = true) {
                 EntryDetailContent(fixture, use24Hours = true)

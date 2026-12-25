@@ -25,9 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -73,10 +73,12 @@ internal fun TagAlbumHero(tag: TagOption) {
         Box(
             Modifier.matchParentSize().clearAndSetSemantics {}.drawWithCache {
                 val center = Offset(size.width * .54f, size.height * .28f)
-                val washBrush = Brush.radialGradient(
-                    listOf(colors.wash, colors.wash.copy(alpha = .48f), Color.Transparent),
-                    center, radius = size.width * .56f,
-                )
+                val washBrush =
+                    Brush.radialGradient(
+                        listOf(colors.wash, colors.wash.copy(alpha = .48f), Color.Transparent),
+                        center,
+                        radius = size.width * .56f,
+                    )
                 val dashColor = colors.accent.copy(alpha = if (colors.isDark) .27f else .22f)
                 val dashEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 5.dp.toPx()))
                 val dashStroke = 1.dp.toPx()
@@ -100,7 +102,8 @@ internal fun TagAlbumHero(tag: TagOption) {
         ) {
             TagBadge(tag.emoji, 96.dp)
             BasicText(
-                tag.name, Modifier.semantics { heading() },
+                tag.name,
+                Modifier.semantics { heading() },
                 style = KladdeTheme.typography.hero.copy(color = colors.mainText, textAlign = TextAlign.Center),
             )
         }
@@ -108,12 +111,18 @@ internal fun TagAlbumHero(tag: TagOption) {
 }
 
 @Composable
-internal fun TagBadge(emoji: String?, diameter: Dp) {
+internal fun TagBadge(
+    emoji: String?,
+    diameter: Dp,
+) {
     val colors = KladdeTheme.colors
     val large = diameter >= 48.dp
     Box(
-        Modifier.size(diameter).background(if (large) colors.raisedPanel else colors.wash, CircleShape)
-            .border(1.dp, colors.hairline, CircleShape).clearAndSetSemantics {},
+        Modifier
+            .size(diameter)
+            .background(if (large) colors.raisedPanel else colors.wash, CircleShape)
+            .border(1.dp, colors.hairline, CircleShape)
+            .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         if (emoji != null) {
@@ -123,14 +132,15 @@ internal fun TagBadge(emoji: String?, diameter: Dp) {
             Box(
                 Modifier.size(diameter * .52f).drawWithCache {
                     val unit = size.minDimension
-                    val outline = Path().apply {
-                        moveTo(unit * .10f, unit * .48f)
-                        lineTo(unit * .52f, unit * .10f)
-                        lineTo(unit * .90f, unit * .10f)
-                        lineTo(unit * .90f, unit * .49f)
-                        lineTo(unit * .49f, unit * .89f)
-                        close()
-                    }
+                    val outline =
+                        Path().apply {
+                            moveTo(unit * .10f, unit * .48f)
+                            lineTo(unit * .52f, unit * .10f)
+                            lineTo(unit * .90f, unit * .10f)
+                            lineTo(unit * .90f, unit * .49f)
+                            lineTo(unit * .49f, unit * .89f)
+                            close()
+                        }
                     val stroke = Stroke(unit * .085f, join = StrokeJoin.Round)
                     val dotRadius = unit * .062f
                     val dotCenter = Offset(unit * .70f, unit * .30f)
@@ -166,14 +176,20 @@ internal fun TagActivityStrip(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         KladdeHairline()
         TagText(
-            stringResource(R.string.album_tags_activity), Modifier.semantics { heading() },
+            stringResource(R.string.album_tags_activity),
+            Modifier.semantics { heading() },
             KladdeTheme.typography.section,
         )
-        TagText(stringResource(
-            R.string.album_tags_period,
-            monthLabel.format(YearMonth.from(range.start)),
-            monthLabel.format(YearMonth.from(range.endExclusive.minusDays(1))),
-        ), Modifier.tagAnnouncement(), style = KladdeTheme.typography.secondary, muted = true)
+        TagText(
+            stringResource(
+                R.string.album_tags_period,
+                monthLabel.format(YearMonth.from(range.start)),
+                monthLabel.format(YearMonth.from(range.endExclusive.minusDays(1))),
+            ),
+            Modifier.tagAnnouncement(),
+            style = KladdeTheme.typography.secondary,
+            muted = true,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FloatingIconButton({ onMonth(month.minusMonths(1)) }, stringResource(R.string.album_tags_prev_month)) {
                 DesignGlyph(DesignIcon.Back)
@@ -197,14 +213,15 @@ internal fun TagActivityStrip(
                     val colWidth = if (weeks.isEmpty()) 0f else size.width / weeks.size
                     val glyphUnit = 8.dp.toPx()
                     val glyphInset = (cell - glyphUnit) * 0.5f
-                    val glyphPath = Path().apply {
-                        moveTo(glyphUnit * .10f, glyphUnit * .48f)
-                        lineTo(glyphUnit * .52f, glyphUnit * .10f)
-                        lineTo(glyphUnit * .90f, glyphUnit * .10f)
-                        lineTo(glyphUnit * .90f, glyphUnit * .49f)
-                        lineTo(glyphUnit * .49f, glyphUnit * .89f)
-                        close()
-                    }
+                    val glyphPath =
+                        Path().apply {
+                            moveTo(glyphUnit * .10f, glyphUnit * .48f)
+                            lineTo(glyphUnit * .52f, glyphUnit * .10f)
+                            lineTo(glyphUnit * .90f, glyphUnit * .10f)
+                            lineTo(glyphUnit * .90f, glyphUnit * .49f)
+                            lineTo(glyphUnit * .49f, glyphUnit * .89f)
+                            close()
+                        }
                     val glyphStroke = Stroke(glyphUnit * .085f, join = StrokeJoin.Round, cap = StrokeCap.Round)
                     val glyphDotRadius = glyphUnit * .062f
                     val glyphDotCenter = Offset(glyphUnit * .70f, glyphUnit * .30f)
@@ -245,21 +262,28 @@ internal fun TagActivityStrip(
                     }
                 },
         )
-        if (config.fontScale < 1.5f) FlowRow(
-            Modifier.fillMaxWidth().clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            repeat(3) { index ->
-                TagText(shortMonth.format(month.minusMonths(2L - index)), style = KladdeTheme.typography.chip, muted = true)
+        if (config.fontScale < 1.5f) {
+            FlowRow(
+                Modifier.fillMaxWidth().clearAndSetSemantics {},
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                repeat(3) { index ->
+                    TagText(shortMonth.format(month.minusMonths(2L - index)), style = KladdeTheme.typography.chip, muted = true)
+                }
             }
         }
         TagText(
             pluralStringResource(R.plurals.album_tags_days, activeDays.size, activeDays.size),
-            style = KladdeTheme.typography.secondary, muted = true,
+            style = KladdeTheme.typography.secondary,
+            muted = true,
         )
-        if (activeDays.isNotEmpty()) KladdeSecondaryButton(
-            stringResource(R.string.album_tags_choose_day), onChooseDay, Modifier.focusRequester(focus),
-        )
+        if (activeDays.isNotEmpty()) {
+            KladdeSecondaryButton(
+                stringResource(R.string.album_tags_choose_day),
+                onChooseDay,
+                Modifier.focusRequester(focus),
+            )
+        }
     }
 }
 
@@ -283,11 +307,19 @@ internal fun TagDatePicker(
 }
 
 @Composable
-private fun TagDateRow(label: String, count: Int?, selected: Boolean, onSelect: () -> Unit) {
+private fun TagDateRow(
+    label: String,
+    count: Int?,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
     Column(
-        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = KladdeSpacing.minTouchTarget)
             .background(if (selected) KladdeTheme.colors.wash else Color.Transparent, RoundedCornerShape(12.dp))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(8.dp),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         TagText(label, style = KladdeTheme.typography.rowTitle)

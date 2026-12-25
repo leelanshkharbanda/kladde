@@ -12,11 +12,11 @@ import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.day.DaySourceGate
 import com.kladde.app.day.DaySourceState
 import com.kladde.app.day.DayTimelineLanes
-import java.io.Closeable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import java.io.Closeable
 
 @Composable
 internal fun rememberDayHealthLane(
@@ -34,13 +34,14 @@ internal fun rememberDayHealthLane(
     }.collectAsState(initial = consent.status(JournalSource.HEALTH_HISTORY))
 
     DisposableEffect(sourceGate, consent, sources) {
-        val handles = HealthKind.entries.map { kind ->
-            val daySource = kind.toDaySource()
-            sourceGate.onInvalidate(daySource) {
-                sources.disable(daySource)
-                snapshotFlow.update { it.withResult(kind, HealthResult.Disabled) }
+        val handles =
+            HealthKind.entries.map { kind ->
+                val daySource = kind.toDaySource()
+                sourceGate.onInvalidate(daySource) {
+                    sources.disable(daySource)
+                    snapshotFlow.update { it.withResult(kind, HealthResult.Disabled) }
+                }
             }
-        }
         onDispose {
             handles.forEach(Closeable::close)
         }
@@ -87,13 +88,14 @@ internal fun rememberDayHealthLane(
             }
             val ticket = sources.load(daySource)
             snapshotFlow.update { it.withResult(kind, HealthResult.Loading) }
-            val published = withContext(Dispatchers.IO) {
-                loadHealthDay(sourceGate, readHealth, ticket) { done, result, state ->
-                    if (sources.publish(done, state)) {
-                        snapshotFlow.update { it.withResult(kind, result) }
+            val published =
+                withContext(Dispatchers.IO) {
+                    loadHealthDay(sourceGate, readHealth, ticket) { done, result, state ->
+                        if (sources.publish(done, state)) {
+                            snapshotFlow.update { it.withResult(kind, result) }
+                        }
                     }
                 }
-            }
             if (!published) {
                 val after = consent.status(kind.source)
                 when {
@@ -102,6 +104,7 @@ internal fun rememberDayHealthLane(
                         sources.disable(daySource)
                         snapshotFlow.update { it.withResult(kind, HealthResult.Disabled) }
                     }
+
                     !after.access.allowsRead(kind.source) -> {
                         val unsupported = after.access == SourceAccess.UNAVAILABLE && !providerAvailable()
                         if (unsupported) {
@@ -120,6 +123,7 @@ internal fun rememberDayHealthLane(
                             snapshotFlow.update { it.withResult(kind, HealthResult.Unavailable(HealthProblem.DENIED)) }
                         }
                     }
+
                     else -> {
                         if (sources.invalidate(ticket)) {
                             snapshotFlow.update { it.withResult(kind, HealthResult.Disabled) }

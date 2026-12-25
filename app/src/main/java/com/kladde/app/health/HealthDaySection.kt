@@ -47,11 +47,15 @@ import java.util.Locale
 private sealed interface HealthTimelineEntry {
     val sortInstant: Instant
 
-    data class Wake(val summary: SleepSummary) : HealthTimelineEntry {
+    data class Wake(
+        val summary: SleepSummary,
+    ) : HealthTimelineEntry {
         override val sortInstant: Instant get() = summary.wakeTime
     }
 
-    data class Workout(val record: WorkoutRecord) : HealthTimelineEntry {
+    data class Workout(
+        val record: WorkoutRecord,
+    ) : HealthTimelineEntry {
         override val sortInstant: Instant get() = record.time.start
     }
 }
@@ -81,8 +85,10 @@ internal fun HealthSummaryChips(
     modifier: Modifier = Modifier,
 ) {
     val steps = (snapshot.steps as? HealthResult.Ready)?.value as? HealthValue.Steps
-    val workouts = ((snapshot.workouts as? HealthResult.Ready)?.value as? HealthValue.Workouts)
-        ?.sessions?.takeIf { it.isNotEmpty() }
+    val workouts =
+        ((snapshot.workouts as? HealthResult.Ready)?.value as? HealthValue.Workouts)
+            ?.sessions
+            ?.takeIf { it.isNotEmpty() }
     if (steps == null && workouts == null) return
 
     val colors = KladdeTheme.colors
@@ -95,11 +101,12 @@ internal fun HealthSummaryChips(
         if (steps != null) {
             val formatted = NumberFormat.getIntegerInstance(locale).format(steps.count)
             HealthStatChip(
-                text = pluralStringResource(
-                    R.plurals.health_steps_chip,
-                    steps.count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                    formatted,
-                ),
+                text =
+                    pluralStringResource(
+                        R.plurals.health_steps_chip,
+                        steps.count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                        formatted,
+                    ),
                 background = colors.pillStepsBg,
                 foreground = colors.pillStepsFg,
             )
@@ -121,10 +128,11 @@ private fun HealthStatChip(
     foreground: Color,
 ) {
     Box(
-        modifier = Modifier
-            .background(background, RoundedCornerShape(999.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .semantics(mergeDescendants = true) {},
+        modifier =
+            Modifier
+                .background(background, RoundedCornerShape(999.dp))
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .semantics(mergeDescendants = true) {},
     ) {
         BasicText(
             text = text,
@@ -140,10 +148,16 @@ internal fun HealthTimelineRows(
     use24Hours: Boolean? = null,
     modifier: Modifier = Modifier,
 ) {
-    val sleepRows = ((snapshot.sleep as? HealthResult.Ready)?.value as? HealthValue.Sleep)
-        ?.sessions.orEmpty().map(HealthTimelineEntry::Wake)
-    val workoutRows = ((snapshot.workouts as? HealthResult.Ready)?.value as? HealthValue.Workouts)
-        ?.sessions.orEmpty().map(HealthTimelineEntry::Workout)
+    val sleepRows =
+        ((snapshot.sleep as? HealthResult.Ready)?.value as? HealthValue.Sleep)
+            ?.sessions
+            .orEmpty()
+            .map(HealthTimelineEntry::Wake)
+    val workoutRows =
+        ((snapshot.workouts as? HealthResult.Ready)?.value as? HealthValue.Workouts)
+            ?.sessions
+            .orEmpty()
+            .map(HealthTimelineEntry::Workout)
     val entries = (sleepRows + workoutRows).sortedBy { it.sortInstant }
     if (entries.isEmpty()) return
 
@@ -178,18 +192,26 @@ internal fun DayHealthRow(
     val timeFormatter = DateTimeFormatter.ofPattern(if (use24) "HH:mm" else "h:mm a", locale)
     when (row.id.source) {
         DaySource.SLEEP -> {
-            val summary = ((snapshot.sleep as? HealthResult.Ready)?.value as? HealthValue.Sleep)
-                ?.sessions?.firstOrNull { it.id == row.id.item } ?: return
+            val summary =
+                ((snapshot.sleep as? HealthResult.Ready)?.value as? HealthValue.Sleep)
+                    ?.sessions
+                    ?.firstOrNull { it.id == row.id.item } ?: return
             SleepTimelineRow(summary, zone, timeFormatter)
             KladdeHairline()
         }
+
         DaySource.WORKOUTS -> {
-            val record = ((snapshot.workouts as? HealthResult.Ready)?.value as? HealthValue.Workouts)
-                ?.sessions?.firstOrNull { it.id == row.id.item } ?: return
+            val record =
+                ((snapshot.workouts as? HealthResult.Ready)?.value as? HealthValue.Workouts)
+                    ?.sessions
+                    ?.firstOrNull { it.id == row.id.item } ?: return
             WorkoutTimelineRow(record, zone, timeFormatter)
             KladdeHairline()
         }
-        else -> Unit
+
+        else -> {
+            Unit
+        }
     }
 }
 
@@ -205,17 +227,19 @@ private fun SleepTimelineRow(
     val sourceLabel = stringResource(R.string.health_source_label)
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)
-            .semantics(mergeDescendants = true) {},
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp)
+                .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(32.dp)
-                .background(colors.pillWeatherBg, CircleShape),
+            modifier =
+                Modifier
+                    .size(32.dp)
+                    .background(colors.pillWeatherBg, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
@@ -259,17 +283,19 @@ private fun WorkoutTimelineRow(
     val sourceLabel = stringResource(R.string.health_source_label)
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)
-            .semantics(mergeDescendants = true) {},
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp)
+                .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(32.dp)
-                .background(colors.pillWorkoutBg, CircleShape),
+            modifier =
+                Modifier
+                    .size(32.dp)
+                    .background(colors.pillWorkoutBg, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
@@ -304,13 +330,14 @@ internal fun HealthAvailabilityNotices(
     onOpenHealthSettings: ((JournalSource) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val unavailable = listOf(
-        HealthKind.STEPS to snapshot.steps,
-        HealthKind.SLEEP to snapshot.sleep,
-        HealthKind.WORKOUTS to snapshot.workouts,
-    ).mapNotNull { (kind, result) ->
-        (result as? HealthResult.Unavailable)?.let { kind to it.problem }
-    }
+    val unavailable =
+        listOf(
+            HealthKind.STEPS to snapshot.steps,
+            HealthKind.SLEEP to snapshot.sleep,
+            HealthKind.WORKOUTS to snapshot.workouts,
+        ).mapNotNull { (kind, result) ->
+            (result as? HealthResult.Unavailable)?.let { kind to it.problem }
+        }
     if (unavailable.isEmpty()) return
 
     val haptics = LocalHapticFeedback.current
@@ -319,14 +346,16 @@ internal fun HealthAvailabilityNotices(
 
     val unsupportedShown = unavailable.any { it.second == HealthProblem.UNSUPPORTED }
     val historyShown = unavailable.any { it.second == HealthProblem.HISTORY_UNAVAILABLE }
-    val specific = unavailable.filter {
-        it.second != HealthProblem.UNSUPPORTED && it.second != HealthProblem.HISTORY_UNAVAILABLE
-    }
+    val specific =
+        unavailable.filter {
+            it.second != HealthProblem.UNSUPPORTED && it.second != HealthProblem.HISTORY_UNAVAILABLE
+        }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (unsupportedShown) {
@@ -342,42 +371,53 @@ internal fun HealthAvailabilityNotices(
             NoticeCard(
                 message = stringResource(R.string.health_history_restricted),
                 actionLabel = onOpenHealthSettings?.let { stringResource(R.string.health_open_settings) },
-                onAction = onOpenHealthSettings?.let { open ->
-                    {
-                        if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        open(JournalSource.HEALTH_HISTORY)
-                    }
-                },
+                onAction =
+                    onOpenHealthSettings?.let { open ->
+                        {
+                            if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            open(JournalSource.HEALTH_HISTORY)
+                        }
+                    },
                 background = colors.chipBackground,
                 textColor = colors.secondaryText,
             )
         }
         specific.forEach { (kind, problem) ->
-            val message = when (problem) {
-                HealthProblem.DENIED -> when (kind) {
-                    HealthKind.STEPS -> stringResource(R.string.health_steps_denied)
-                    HealthKind.SLEEP -> stringResource(R.string.health_sleep_denied)
-                    HealthKind.WORKOUTS -> stringResource(R.string.health_workouts_denied)
+            val message =
+                when (problem) {
+                    HealthProblem.DENIED -> {
+                        when (kind) {
+                            HealthKind.STEPS -> stringResource(R.string.health_steps_denied)
+                            HealthKind.SLEEP -> stringResource(R.string.health_sleep_denied)
+                            HealthKind.WORKOUTS -> stringResource(R.string.health_workouts_denied)
+                        }
+                    }
+
+                    HealthProblem.SERVICE_UNAVAILABLE, HealthProblem.INVALID_RESPONSE -> {
+                        when (kind) {
+                            HealthKind.STEPS -> stringResource(R.string.health_steps_unavailable)
+                            HealthKind.SLEEP -> stringResource(R.string.health_sleep_unavailable)
+                            HealthKind.WORKOUTS -> stringResource(R.string.health_workouts_unavailable)
+                        }
+                    }
+
+                    HealthProblem.UNSUPPORTED, HealthProblem.HISTORY_UNAVAILABLE -> {
+                        return@forEach
+                    }
                 }
-                HealthProblem.SERVICE_UNAVAILABLE, HealthProblem.INVALID_RESPONSE -> when (kind) {
-                    HealthKind.STEPS -> stringResource(R.string.health_steps_unavailable)
-                    HealthKind.SLEEP -> stringResource(R.string.health_sleep_unavailable)
-                    HealthKind.WORKOUTS -> stringResource(R.string.health_workouts_unavailable)
-                }
-                HealthProblem.UNSUPPORTED, HealthProblem.HISTORY_UNAVAILABLE -> return@forEach
-            }
             val allowSettings = problem == HealthProblem.DENIED && onOpenHealthSettings != null
             NoticeCard(
                 message = message,
                 actionLabel = if (allowSettings) stringResource(R.string.health_open_settings) else null,
-                onAction = if (allowSettings) {
-                    {
-                        if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        onOpenHealthSettings(kind.source)
-                    }
-                } else {
-                    null
-                },
+                onAction =
+                    if (allowSettings) {
+                        {
+                            if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onOpenHealthSettings(kind.source)
+                        }
+                    } else {
+                        null
+                    },
                 background = colors.chipBackground,
                 textColor = colors.secondaryText,
             )
@@ -394,10 +434,11 @@ private fun NoticeCard(
     textColor: Color,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(background, RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BasicText(
@@ -439,21 +480,29 @@ internal fun formatHealthDuration(duration: Duration): String {
     }
 }
 
-internal fun workoutTypeLabel(exerciseType: Int): Int = when (exerciseType) {
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING,
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING_TREADMILL,
-    -> R.string.health_workout_running
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING -> R.string.health_workout_walking
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_BIKING,
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_BIKING_STATIONARY,
-    -> R.string.health_workout_cycling
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_HIKING -> R.string.health_workout_hiking
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_SWIMMING_OPEN_WATER,
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_SWIMMING_POOL,
-    -> R.string.health_workout_swimming
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_STRENGTH_TRAINING,
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_WEIGHTLIFTING,
-    -> R.string.health_workout_strength
-    ExerciseSessionType.EXERCISE_SESSION_TYPE_YOGA -> R.string.health_workout_yoga
-    else -> R.string.health_workout_generic
-}
+internal fun workoutTypeLabel(exerciseType: Int): Int =
+    when (exerciseType) {
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING,
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING_TREADMILL,
+        -> R.string.health_workout_running
+
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING -> R.string.health_workout_walking
+
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_BIKING,
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_BIKING_STATIONARY,
+        -> R.string.health_workout_cycling
+
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_HIKING -> R.string.health_workout_hiking
+
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_SWIMMING_OPEN_WATER,
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_SWIMMING_POOL,
+        -> R.string.health_workout_swimming
+
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_STRENGTH_TRAINING,
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_WEIGHTLIFTING,
+        -> R.string.health_workout_strength
+
+        ExerciseSessionType.EXERCISE_SESSION_TYPE_YOGA -> R.string.health_workout_yoga
+
+        else -> R.string.health_workout_generic
+    }

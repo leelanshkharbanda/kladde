@@ -27,8 +27,6 @@ import com.kladde.app.photos.mergeMetadataSuggestion
 import com.kladde.app.photos.resolvePhotoMetadata
 import com.kladde.app.tagging.TagOption
 import com.kladde.app.tagging.TagSelection
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -40,23 +38,46 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.LocalDate
+import java.time.ZoneId
 
-internal data class ComposerPrompts(val mood: Boolean, val tags: Boolean)
+internal data class ComposerPrompts(
+    val mood: Boolean,
+    val tags: Boolean,
+)
 
 internal sealed interface ComposerPanel {
     data object Add : ComposerPanel
+
     data object DateTime : ComposerPanel
+
     data object Place : ComposerPanel
-    data class Mood(val selection: MoodSelection, val prompts: ComposerPrompts?) : ComposerPanel
-    data class Tags(val saving: Boolean = false) : ComposerPanel
+
+    data class Mood(
+        val selection: MoodSelection,
+        val prompts: ComposerPrompts?,
+    ) : ComposerPanel
+
+    data class Tags(
+        val saving: Boolean = false,
+    ) : ComposerPanel
+
     data object Discard : ComposerPanel
-    data class Replace(val day: LocalDate, val tag: TagOption? = null) : ComposerPanel
+
+    data class Replace(
+        val day: LocalDate,
+        val tag: TagOption? = null,
+    ) : ComposerPanel
 }
 
 internal enum class ComposerWork { OPEN, SAVE, DISCARD, PICKER }
+
 internal enum class ComposerProblem { OPEN, DRAFT, SAVE, DISCARD, MEDIA, PARTIAL_MEDIA, PICKER }
 
-internal class ComposerEditConflict(val result: PublishResult.EditConflict, val stamp: DraftStamp)
+internal class ComposerEditConflict(
+    val result: PublishResult.EditConflict,
+    val stamp: DraftStamp,
+)
 
 internal data class ComposerState(
     val draftId: DraftId? = null,
@@ -77,10 +98,11 @@ internal data class ComposerState(
 ) {
     val editable get() = work == null && problem != ComposerProblem.OPEN && !editUnavailable && editDiscarded == null
     val canSave get() = editable && payload?.hasPublishableContent(mediaIds.size) == true
-    val hasDraft get() = payload?.let {
-        it.body.isNotEmpty() || it.mood != null || it.tags.isNotEmpty() || it.place != null ||
-            it.manualTime || it.manualPlace || mediaIds.isNotEmpty()
-    } == true
+    val hasDraft get() =
+        payload?.let {
+            it.body.isNotEmpty() || it.mood != null || it.tags.isNotEmpty() || it.place != null ||
+                it.manualTime || it.manualPlace || mediaIds.isNotEmpty()
+        } == true
 }
 
 internal class ComposerController(
@@ -93,7 +115,9 @@ internal class ComposerController(
     val state = mutable.asStateFlow()
     private var current: ComposerState
         get() = mutable.value
-        set(value) { mutable.value = value }
+        set(value) {
+            mutable.value = value
+        }
 
     private val serial = Mutex()
     private var durable: JournalDraft? = null
@@ -122,12 +146,13 @@ internal class ComposerController(
         if (!editable || !editing) return
         val payload = current.payload ?: return
         if (payload.moment == moment && payload.manualTime) return
-        current = current.copy(
-            payload = payload.copy(moment = moment, manualTime = true),
-            photoMetadata = current.photoMetadata?.copy(moment = null)?.takeUnless { it.isEmpty },
-            problem = null,
-            editConflict = null,
-        )
+        current =
+            current.copy(
+                payload = payload.copy(moment = moment, manualTime = true),
+                photoMetadata = current.photoMetadata?.copy(moment = null)?.takeUnless { it.isEmpty },
+                problem = null,
+                editConflict = null,
+            )
         queueAutosave()
     }
 
@@ -138,29 +163,34 @@ internal class ComposerController(
             current = current.copy(panel = null)
             return
         }
-        current = current.copy(
-            payload = payload.copy(moment = moment, manualTime = true),
-            panel = null,
-            photoMetadata = current.photoMetadata?.copy(moment = null)?.takeUnless { it.isEmpty },
-            posted = null,
-            problem = null,
-            editConflict = null,
-        )
+        current =
+            current.copy(
+                payload = payload.copy(moment = moment, manualTime = true),
+                panel = null,
+                photoMetadata = current.photoMetadata?.copy(moment = null)?.takeUnless { it.isEmpty },
+                posted = null,
+                problem = null,
+                editConflict = null,
+            )
         queueAutosave()
     }
 
-    fun applyManualPlace(place: DraftPlace?, notice: Int? = null) {
+    fun applyManualPlace(
+        place: DraftPlace?,
+        notice: Int? = null,
+    ) {
         if (!editable) return
         val payload = current.payload ?: DraftPayload(moment(current.day))
-        current = current.copy(
-            payload = payload.copy(place = place, manualPlace = true),
-            panel = if (notice != null) ComposerPanel.Place else null,
-            placeNotice = notice,
-            photoMetadata = current.photoMetadata?.copy(place = null)?.takeUnless { it.isEmpty },
-            posted = null,
-            problem = null,
-            editConflict = null,
-        )
+        current =
+            current.copy(
+                payload = payload.copy(place = place, manualPlace = true),
+                panel = if (notice != null) ComposerPanel.Place else null,
+                placeNotice = notice,
+                photoMetadata = current.photoMetadata?.copy(place = null)?.takeUnless { it.isEmpty },
+                posted = null,
+                problem = null,
+                editConflict = null,
+            )
         queueAutosave()
     }
 
@@ -172,12 +202,13 @@ internal class ComposerController(
     fun applyPhotoMoment(moment: EntryMoment) {
         if (!editable || current.photoMetadata?.moment != moment) return
         val payload = current.payload?.takeUnless { it.manualTime } ?: return
-        current = current.copy(
-            payload = payload.copy(moment = moment),
-            photoMetadata = current.photoMetadata?.copy(moment = null)?.takeUnless { it.isEmpty },
-            problem = null,
-            editConflict = null,
-        )
+        current =
+            current.copy(
+                payload = payload.copy(moment = moment),
+                photoMetadata = current.photoMetadata?.copy(moment = null)?.takeUnless { it.isEmpty },
+                problem = null,
+                editConflict = null,
+            )
         queueAutosave()
     }
 
@@ -188,12 +219,13 @@ internal class ComposerController(
     fun applyPhotoPlace(place: DraftPlace) {
         if (!editable || current.photoMetadata?.place != place) return
         val payload = current.payload?.takeUnless { it.manualPlace } ?: return
-        current = current.copy(
-            payload = payload.copy(place = place),
-            photoMetadata = current.photoMetadata?.copy(place = null)?.takeUnless { it.isEmpty },
-            problem = null,
-            editConflict = null,
-        )
+        current =
+            current.copy(
+                payload = payload.copy(place = place),
+                photoMetadata = current.photoMetadata?.copy(place = null)?.takeUnless { it.isEmpty },
+                problem = null,
+                editConflict = null,
+            )
         queueAutosave()
     }
 
@@ -205,7 +237,11 @@ internal class ComposerController(
         current = current.copy(photoMetadata = null)
     }
 
-    fun edit(value: ComposerText, epoch: Int, replaced: TextSpan? = null) {
+    fun edit(
+        value: ComposerText,
+        epoch: Int,
+        replaced: TextSpan? = null,
+    ) {
         if (epoch != current.editorEpoch || !editable || (current.payload == null && value.body.isEmpty())) return
         val payload = (current.payload ?: DraftPayload(moment(current.day))).withText(value, replaced, graphemeBoundaries)
         if (payload == current.payload) return
@@ -213,7 +249,11 @@ internal class ComposerController(
         queueAutosave()
     }
 
-    fun selectMention(prompt: MentionPrompt, choice: MentionChoice, epoch: Int): AppliedMention? {
+    fun selectMention(
+        prompt: MentionPrompt,
+        choice: MentionChoice,
+        epoch: Int,
+    ): AppliedMention? {
         if (epoch != current.editorEpoch || !editable) return null
         val base = current.payload ?: DraftPayload(moment(current.day))
         val (updated, applied) = base.applyMention(prompt, choice, graphemeBoundaries) ?: return null
@@ -222,7 +262,10 @@ internal class ComposerController(
         return applied
     }
 
-    fun prefillMention(personId: String, handle: String) {
+    fun prefillMention(
+        personId: String,
+        handle: String,
+    ) {
         if (!editable || editing || !isMentionHandle(handle)) return
         val base = current.payload ?: DraftPayload(moment(current.day))
         val prefix = if (base.body.isEmpty() || base.body.last().isWhitespace()) "" else " "
@@ -230,22 +273,27 @@ internal class ComposerController(
         val start = base.body.length + prefix.length
         val end = start + token.length
         val body = base.body + prefix + token + " "
-        val next = base.copy(
-            body = body,
-            selection = TextSelection(body.length, body.length),
-            mentions = base.mentions + DraftMention(DraftIdentity.Existing(personId), TextSpan(start, end)),
-        )
-        current = current.copy(
-            payload = next,
-            editorEpoch = current.editorEpoch + 1,
-            posted = null,
-            problem = null,
-            editConflict = null,
-        )
+        val next =
+            base.copy(
+                body = body,
+                selection = TextSelection(body.length, body.length),
+                mentions = base.mentions + DraftMention(DraftIdentity.Existing(personId), TextSpan(start, end)),
+            )
+        current =
+            current.copy(
+                payload = next,
+                editorEpoch = current.editorEpoch + 1,
+                posted = null,
+                problem = null,
+                editConflict = null,
+            )
         queueAutosave()
     }
 
-    fun prefillTag(tag: TagOption, requestedDay: LocalDate?) {
+    fun prefillTag(
+        tag: TagOption,
+        requestedDay: LocalDate?,
+    ) {
         if (!editable || editing) return
         if (current.hasDraft && requestedDay != null && current.payload?.moment?.localDay != requestedDay.toString()) {
             current = current.copy(panel = ComposerPanel.Replace(requestedDay, tag))
@@ -264,17 +312,25 @@ internal class ComposerController(
         if (editable) current = current.copy(panel = panel, placeNotice = if (panel == ComposerPanel.Place) current.placeNotice else null)
     }
 
-    fun applyTags(panel: ComposerPanel.Tags, baseline: List<DraftTag>, selected: List<DraftTag>?): Boolean {
+    fun applyTags(
+        panel: ComposerPanel.Tags,
+        baseline: List<DraftTag>,
+        selected: List<DraftTag>?,
+    ): Boolean {
         if (!editable || current.panel !== panel) return false
         val payload = current.payload ?: DraftPayload(moment(current.day))
         if (selected != null && baseline != payload.tags) return false
         if (selected == null || selected == payload.tags) {
             current = current.copy(panel = null)
         } else {
-            current = current.copy(
-                payload = payload.copy(tags = selected), panel = null,
-                posted = null, problem = null, editConflict = null,
-            )
+            current =
+                current.copy(
+                    payload = payload.copy(tags = selected),
+                    panel = null,
+                    posted = null,
+                    problem = null,
+                    editConflict = null,
+                )
             queueAutosave()
         }
         if (panel.saving) save(ComposerPrompts(mood = false, tags = false), bypass = true)
@@ -288,7 +344,10 @@ internal class ComposerController(
         current = current.copy(panel = ComposerPanel.Mood(MoodSelection(MoodSelection.Session(current.payload?.mood)), prompts))
     }
 
-    fun stageMood(from: ComposerPanel.Mood, level: Int?) {
+    fun stageMood(
+        from: ComposerPanel.Mood,
+        level: Int?,
+    ) {
         val panel = activeMood(from) ?: return
         if (level == null && panel.prompts != null) return
         current = current.copy(panel = panel.copy(selection = panel.selection.stage(level)))
@@ -306,15 +365,22 @@ internal class ComposerController(
             current = current.copy(panel = null)
         } else {
             val draft = saved ?: DraftPayload(moment(current.day))
-            current = current.copy(
-                payload = draft.copy(mood = choice), panel = null, posted = null, editConflict = null,
-            )
+            current =
+                current.copy(
+                    payload = draft.copy(mood = choice),
+                    panel = null,
+                    posted = null,
+                    editConflict = null,
+                )
             queueAutosave()
         }
         panel.prompts?.let { save(it.copy(mood = false)) }
     }
 
-    fun skipMood(from: ComposerPanel.Mood, bypass: Boolean = false) {
+    fun skipMood(
+        from: ComposerPanel.Mood,
+        bypass: Boolean = false,
+    ) {
         val prompts = activeMood(from)?.prompts ?: return
         current = current.copy(panel = null)
         save(prompts.copy(mood = false), bypass)
@@ -325,25 +391,43 @@ internal class ComposerController(
             editable && it.selection.session === from.selection.session
         }
 
-    fun save(prompts: ComposerPrompts, bypass: Boolean = false) {
+    fun save(
+        prompts: ComposerPrompts,
+        bypass: Boolean = false,
+    ) {
         if (!editable || !current.canSave) return
         val payload = checkNotNull(current.payload)
         when {
-            !editing && !bypass && prompts.mood && payload.mood == null -> openMood(prompts)
-            !editing && !bypass && prompts.tags && payload.tags.isEmpty() -> show(ComposerPanel.Tags(saving = true))
-            else -> execute(ComposerWork.SAVE, ComposerProblem.SAVE) {
-                val stamp = persist()?.stamp ?: error("No draft to publish")
-                when (val result = store.publish(stamp)) {
-                    is PublishResult.Published -> finishPublication(result)
-                    is PublishResult.EditConflict -> {
-                        check(editing) { "Only an edit can conflict" }
-                        current = current.copy(editConflict = ComposerEditConflict(result, stamp))
+            !editing && !bypass && prompts.mood && payload.mood == null -> {
+                openMood(prompts)
+            }
+
+            !editing && !bypass && prompts.tags && payload.tags.isEmpty() -> {
+                show(ComposerPanel.Tags(saving = true))
+            }
+
+            else -> {
+                execute(ComposerWork.SAVE, ComposerProblem.SAVE) {
+                    val stamp = persist()?.stamp ?: error("No draft to publish")
+                    when (val result = store.publish(stamp)) {
+                        is PublishResult.Published -> {
+                            finishPublication(result)
+                        }
+
+                        is PublishResult.EditConflict -> {
+                            check(editing) { "Only an edit can conflict" }
+                            current = current.copy(editConflict = ComposerEditConflict(result, stamp))
+                        }
+
+                        PublishResult.DraftClosed -> {
+                            check(editing) { "Draft did not publish" }
+                            closeUnavailableEdit()
+                        }
+
+                        else -> {
+                            error("Draft did not publish")
+                        }
                     }
-                    PublishResult.DraftClosed -> {
-                        check(editing) { "Draft did not publish" }
-                        closeUnavailableEdit()
-                    }
-                    else -> error("Draft did not publish")
                 }
             }
         }
@@ -357,7 +441,9 @@ internal class ComposerController(
         val saved = durable ?: return
         if (!editable || !editing || current.editConflict !== conflict || saved.stamp != conflict.stamp ||
             current.payload != saved.payload || current.mediaIds != saved.stamp.mediaIds
-        ) return
+        ) {
+            return
+        }
         execute(ComposerWork.SAVE, ComposerProblem.SAVE) {
             when (val result = store.publishEditAsNew(conflict.stamp)) {
                 is PublishResult.Published -> finishPublication(result)
@@ -390,13 +476,14 @@ internal class ComposerController(
             return
         }
         execute(ComposerWork.DISCARD, ComposerProblem.DISCARD) {
-            val removed = try {
-                store.discardPristineEdit(saved.stamp)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                false
-            }
+            val removed =
+                try {
+                    store.discardPristineEdit(saved.stamp)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    false
+                }
             if (removed) {
                 durable = null
                 current = ComposerState(editorEpoch = current.editorEpoch + 1, work = null, editDiscarded = saved.stamp)
@@ -416,10 +503,13 @@ internal class ComposerController(
                 check(!editing || removed) { "Edit draft was not discarded" }
             }
             durable = null
-            current = ComposerState(
-                day = replacement?.day, editorEpoch = current.editorEpoch + 1, work = null,
-                editDiscarded = stamp.takeIf { editing },
-            )
+            current =
+                ComposerState(
+                    day = replacement?.day,
+                    editorEpoch = current.editorEpoch + 1,
+                    work = null,
+                    editDiscarded = stamp.takeIf { editing },
+                )
             if (replacement?.tag != null) prefillTag(replacement.tag, replacement.day)
         }
     }
@@ -428,7 +518,10 @@ internal class ComposerController(
         if (id in current.mediaIds) updateAttachmentOrder { it - id }
     }
 
-    fun moveMedia(id: String, delta: Int) {
+    fun moveMedia(
+        id: String,
+        delta: Int,
+    ) {
         if (delta != -1 && delta != 1) return
         val displayed = current.mediaIds
         val from = displayed.indexOf(id)
@@ -444,8 +537,9 @@ internal class ComposerController(
         execute(ComposerWork.DISCARD, ComposerProblem.MEDIA) {
             val saved = persist() ?: error("No draft attachment")
             currentCoroutineContext().ensureActive()
-            val updated = store.orderAttachments(saved.stamp, order(saved.stamp.mediaIds))
-                ?: error("Draft attachment order changed")
+            val updated =
+                store.orderAttachments(saved.stamp, order(saved.stamp.mediaIds))
+                    ?: error("Draft attachment order changed")
             currentCoroutineContext().ensureActive()
             durable = updated
             current = current.copy(mediaIds = updated.stamp.mediaIds)
@@ -464,8 +558,9 @@ internal class ComposerController(
         execute(ComposerWork.PICKER, ComposerProblem.MEDIA) {
             val saved = persist(force = true) ?: error("No draft for voice note")
             if (!attach(saved.stamp.id)) return@execute
-            val updated = store.recover()?.takeIf { it.stamp.id == saved.stamp.id }
-                ?: error("Voice note draft closed")
+            val updated =
+                store.recover()?.takeIf { it.stamp.id == saved.stamp.id }
+                    ?: error("Voice note draft closed")
             currentCoroutineContext().ensureActive()
             durable = updated
             current = current.copy(payload = current.payload ?: updated.payload, mediaIds = updated.stamp.mediaIds)
@@ -476,34 +571,39 @@ internal class ComposerController(
         day: LocalDate,
         isCurrent: () -> Boolean,
         import: suspend (DraftId) -> Boolean,
-    ): GalleryAttachment = serial.withLock {
-        if (!isCurrent() || !editable || store.slot != DraftSlot.New) return@withLock GalleryAttachment.UNAVAILABLE
-        if (current.payload?.moment?.localDay != day.toString() && current.hasDraft) {
-            return@withLock GalleryAttachment.OTHER_DAY_DRAFT
+    ): GalleryAttachment =
+        serial.withLock {
+            if (!isCurrent() || !editable || store.slot != DraftSlot.New) return@withLock GalleryAttachment.UNAVAILABLE
+            if (current.payload?.moment?.localDay != day.toString() && current.hasDraft) {
+                return@withLock GalleryAttachment.OTHER_DAY_DRAFT
+            }
+            val previous = current
+            current =
+                current.copy(
+                    day = day,
+                    payload = current.payload?.takeIf { it.moment.localDay == day.toString() } ?: DraftPayload(moment(day)),
+                    work = ComposerWork.PICKER,
+                )
+            try {
+                val stamp = persist(force = true)?.stamp ?: return@withLock GalleryAttachment.UNAVAILABLE
+                if (!isCurrent() || !import(stamp.id)) return@withLock GalleryAttachment.UNAVAILABLE
+                currentCoroutineContext().ensureActive()
+                val updated = store.recover()?.takeIf { it.stamp.id == stamp.id } ?: return@withLock GalleryAttachment.UNAVAILABLE
+                durable = updated
+                current = current.copy(mediaIds = updated.stamp.mediaIds, problem = null, photoImportRejections = emptyMap())
+                GalleryAttachment.ATTACHED
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                GalleryAttachment.UNAVAILABLE
+            } finally {
+                if (durable == null) {
+                    current = previous
+                } else {
+                    current = current.copy(work = null)
+                }
+            }
         }
-        val previous = current
-        current = current.copy(
-            day = day,
-            payload = current.payload?.takeIf { it.moment.localDay == day.toString() } ?: DraftPayload(moment(day)),
-            work = ComposerWork.PICKER,
-        )
-        try {
-            val stamp = persist(force = true)?.stamp ?: return@withLock GalleryAttachment.UNAVAILABLE
-            if (!isCurrent() || !import(stamp.id)) return@withLock GalleryAttachment.UNAVAILABLE
-            currentCoroutineContext().ensureActive()
-            val updated = store.recover()?.takeIf { it.stamp.id == stamp.id } ?: return@withLock GalleryAttachment.UNAVAILABLE
-            durable = updated
-            current = current.copy(mediaIds = updated.stamp.mediaIds, problem = null, photoImportRejections = emptyMap())
-            GalleryAttachment.ATTACHED
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            GalleryAttachment.UNAVAILABLE
-        } finally {
-            if (durable == null) current = previous
-            else current = current.copy(work = null)
-        }
-    }
 
     fun preparePicker(launch: (DraftId) -> Boolean) {
         execute(ComposerWork.PICKER, ComposerProblem.PICKER) {
@@ -516,26 +616,31 @@ internal class ComposerController(
         store.slot == DraftSlot.New && durable?.stamp == DraftStamp(id, 0, emptyList()) &&
             current.payload == null && current.day == null
 
-    fun cancelPhotoPlaceholder(id: DraftId): Job = scope.launch {
-        serial.withLock {
-            if (!editable || current.draftId != id || current.hasDraft || current.day != null) return@withLock
-            current = current.copy(work = ComposerWork.PICKER)
-            try {
-                if (store.discardUnusedPhotoDraft(id)) {
-                    durable = null
-                    current = current.copy(draftId = null, payload = null)
+    fun cancelPhotoPlaceholder(id: DraftId): Job =
+        scope.launch {
+            serial.withLock {
+                if (!editable || current.draftId != id || current.hasDraft || current.day != null) return@withLock
+                current = current.copy(work = ComposerWork.PICKER)
+                try {
+                    if (store.discardUnusedPhotoDraft(id)) {
+                        durable = null
+                        current = current.copy(draftId = null, payload = null)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    current = current.copy(problem = ComposerProblem.DISCARD)
+                } finally {
+                    current = current.copy(work = null)
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                current = current.copy(problem = ComposerProblem.DISCARD)
-            } finally {
-                current = current.copy(work = null)
             }
         }
-    }
 
-    fun photoMetadataZone(): ZoneId = current.payload?.moment?.zoneId?.let(ZoneId::of) ?: ZoneId.systemDefault()
+    fun photoMetadataZone(): ZoneId =
+        current.payload
+            ?.moment
+            ?.zoneId
+            ?.let(ZoneId::of) ?: ZoneId.systemDefault()
 
     fun finishPicker(
         id: DraftId,
@@ -548,51 +653,59 @@ internal class ComposerController(
                 if (durable?.stamp?.id != id || !editable) return@withLock
                 val priorPhotos = current.mediaIds.isNotEmpty()
                 val priorPayload = current.payload
-                current = current.copy(
-                    work = ComposerWork.PICKER, editConflict = null, problem = null, photoImportRejections = emptyMap(),
-                )
+                current =
+                    current.copy(
+                        work = ComposerWork.PICKER,
+                        editConflict = null,
+                        problem = null,
+                        photoImportRejections = emptyMap(),
+                    )
                 try {
                     val results = import()
                     currentCoroutineContext().ensureActive()
-                    val rejections = buildMap {
-                        results.forEachIndexed { index, item ->
-                            if (item is PhotoItem.Rejected) {
-                                if (item.reason == PhotoRejection.DRAFT_CLOSED) return@withLock
-                                put(index + 1, item.reason)
+                    val rejections =
+                        buildMap {
+                            results.forEachIndexed { index, item ->
+                                if (item is PhotoItem.Rejected) {
+                                    if (item.reason == PhotoRejection.DRAFT_CLOSED) return@withLock
+                                    put(index + 1, item.reason)
+                                }
                             }
                         }
-                    }
                     val updated = store.recover()?.takeIf { it.stamp.id == id } ?: return@withLock
                     currentCoroutineContext().ensureActive()
                     durable = updated
                     val attachedAny = results.any { it is PhotoItem.Attached }
                     val extracted = if (attachedAny) extractedMetadata?.invoke() else null
                     val basePayload = priorPayload ?: updated.payload
-                    val resolution = extracted?.let {
-                        val hasContent = basePayload.body.isNotBlank() || basePayload.mood != null || basePayload.tags.isNotEmpty()
-                        resolvePhotoMetadata(
-                            currentMoment = basePayload.moment,
-                            currentPlace = basePayload.place,
-                            draftHasExistingContent = hasContent,
-                            hasPriorPhotos = priorPhotos,
-                            autoUsePhotoTimestamp = autoUsePhotoTimestamp,
-                            extracted = it,
-                            manualTime = basePayload.manualTime,
-                            manualPlace = basePayload.manualPlace,
-                        )
-                    }
+                    val resolution =
+                        extracted?.let {
+                            val hasContent = basePayload.body.isNotBlank() || basePayload.mood != null || basePayload.tags.isNotEmpty()
+                            resolvePhotoMetadata(
+                                currentMoment = basePayload.moment,
+                                currentPlace = basePayload.place,
+                                draftHasExistingContent = hasContent,
+                                hasPriorPhotos = priorPhotos,
+                                autoUsePhotoTimestamp = autoUsePhotoTimestamp,
+                                extracted = it,
+                                manualTime = basePayload.manualTime,
+                                manualPlace = basePayload.manualPlace,
+                            )
+                        }
                     val nextPayload = resolution?.autoApplyMoment?.let { basePayload.copy(moment = it) } ?: basePayload
-                    current = current.copy(
-                        payload = nextPayload,
-                        mediaIds = updated.stamp.mediaIds,
-                        problem = when {
-                            rejections.size == results.size -> ComposerProblem.MEDIA
-                            rejections.isNotEmpty() -> ComposerProblem.PARTIAL_MEDIA
-                            else -> null
-                        },
-                        photoImportRejections = rejections,
-                        photoMetadata = mergeMetadataSuggestion(current.photoMetadata, resolution?.prompt),
-                    )
+                    current =
+                        current.copy(
+                            payload = nextPayload,
+                            mediaIds = updated.stamp.mediaIds,
+                            problem =
+                                when {
+                                    rejections.size == results.size -> ComposerProblem.MEDIA
+                                    rejections.isNotEmpty() -> ComposerProblem.PARTIAL_MEDIA
+                                    else -> null
+                                },
+                            photoImportRejections = rejections,
+                            photoMetadata = mergeMetadataSuggestion(current.photoMetadata, resolution?.prompt),
+                        )
                     if (resolution?.autoApplyMoment != null) {
                         val persisted = store.write(updated.stamp.id, updated.stamp.revision + 1, nextPayload)
                         if (persisted != null) durable = persisted
@@ -634,13 +747,14 @@ internal class ComposerController(
                     val saved = recovered ?: fresh ?: if (editing) store.begin(moment(null)) else null
                     freshEditStamp = fresh?.stamp
                     durable = saved
-                    current = current.copy(
-                        draftId = saved?.stamp?.id,
-                        payload = saved?.payload,
-                        mediaIds = saved?.stamp?.mediaIds.orEmpty(),
-                        work = null,
-                        editUnavailable = editing && saved == null,
-                    )
+                    current =
+                        current.copy(
+                            draftId = saved?.stamp?.id,
+                            payload = saved?.payload,
+                            mediaIds = saved?.stamp?.mediaIds.orEmpty(),
+                            work = null,
+                            editUnavailable = editing && saved == null,
+                        )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -653,41 +767,55 @@ internal class ComposerController(
     private fun queueAutosave() {
         freshEditStamp = null
         if (autosave?.isActive == true) return
-        autosave = scope.launch {
-            serial.withLock {
-                try {
-                    while (current.work == null && current.payload != durable?.payload) {
-                        if (persist() == null) break
+        autosave =
+            scope.launch {
+                serial.withLock {
+                    try {
+                        while (current.work == null && current.payload != durable?.payload) {
+                            if (persist() == null) break
+                        }
+                        if (current.problem == ComposerProblem.DRAFT) current = current.copy(problem = null)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        if (current.work == null) current = current.copy(problem = ComposerProblem.DRAFT)
                     }
-                    if (current.problem == ComposerProblem.DRAFT) current = current.copy(problem = null)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    if (current.work == null) current = current.copy(problem = ComposerProblem.DRAFT)
                 }
             }
-        }
     }
 
     private suspend fun persist(force: Boolean = false): JournalDraft? {
         val payload = current.payload ?: if (force) DraftPayload(moment(current.day)) else return null
         if (durable == null && !force && !current.hasDraft) return null
         val start = durable ?: checkNotNull(store.begin(payload.moment)).also { durable = it }
-        val updated = if (payload == start.payload) start
-        else store.write(start.stamp.id, start.stamp.revision + 1, payload) ?: error("Draft revision changed")
+        val updated =
+            if (payload == start.payload) {
+                start
+            } else {
+                store.write(start.stamp.id, start.stamp.revision + 1, payload) ?: error("Draft revision changed")
+            }
         durable = updated
         current = current.copy(draftId = updated.stamp.id, mediaIds = updated.stamp.mediaIds)
         return updated
     }
 
-    private fun execute(work: ComposerWork, problem: ComposerProblem, block: suspend () -> Unit) {
+    private fun execute(
+        work: ComposerWork,
+        problem: ComposerProblem,
+        block: suspend () -> Unit,
+    ) {
         if (!editable) return
         freshEditStamp = null
         val previousPanel = current.panel
-        current = current.copy(
-            work = work, panel = null, problem = null, posted = null, editConflict = null,
-            photoImportRejections = emptyMap(),
-        )
+        current =
+            current.copy(
+                work = work,
+                panel = null,
+                problem = null,
+                posted = null,
+                editConflict = null,
+                photoImportRejections = emptyMap(),
+            )
         scope.launch {
             serial.withLock {
                 try {
@@ -696,11 +824,12 @@ internal class ComposerController(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    current = current.copy(
-                        work = null,
-                        panel = previousPanel.takeIf { work == ComposerWork.DISCARD },
-                        problem = problem,
-                    )
+                    current =
+                        current.copy(
+                            work = null,
+                            panel = previousPanel.takeIf { work == ComposerWork.DISCARD },
+                            problem = problem,
+                        )
                 }
             }
         }

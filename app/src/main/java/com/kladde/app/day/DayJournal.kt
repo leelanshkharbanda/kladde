@@ -43,14 +43,28 @@ internal data class DayJournal(
     val moodRows: List<EntryEntity> get() = rows.filter { it.mood != null }
 
     companion object {
-        fun fromSaved(request: DayRequest, saved: DaySavedEntries): DayJournal {
+        fun fromSaved(
+            request: DayRequest,
+            saved: DaySavedEntries,
+        ): DayJournal {
             val savedDay = request.date.toString()
-            val rows = saved.rows.filter { it.localDay == savedDay }
-                .sortedWith(compareBy(EntryEntity::occurredMs, EntryEntity::id))
-            val mentions = rows.associate { row ->
-                row.id to saved.mentions[row.id].orEmpty().filter { it.entryId == row.id }.sortedBy(DayMention::start)
-            }
-            val people = mentions.values.flatten().distinctBy(DayMention::personId).map(DayMention::person)
+            val rows =
+                saved.rows
+                    .filter { it.localDay == savedDay }
+                    .sortedWith(compareBy(EntryEntity::occurredMs, EntryEntity::id))
+            val mentions =
+                rows.associate { row ->
+                    row.id to
+                        saved.mentions[row.id]
+                            .orEmpty()
+                            .filter { it.entryId == row.id }
+                            .sortedBy(DayMention::start)
+                }
+            val people =
+                mentions.values
+                    .flatten()
+                    .distinctBy(DayMention::personId)
+                    .map(DayMention::person)
             val tags = rows.associate { row -> row.id to saved.tags[row.id].orEmpty() }
             return DayJournal(request, rows, mentions, people, saved.ownedPhotoCount, tags, saved.weatherPlaces)
         }

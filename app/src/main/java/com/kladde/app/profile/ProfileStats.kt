@@ -9,7 +9,10 @@ internal data class ProfileOverview(
     val currentStreak: Int,
 )
 
-internal data class ProfileDayCount(val day: LocalDate, val postCount: Int)
+internal data class ProfileDayCount(
+    val day: LocalDate,
+    val postCount: Int,
+)
 
 internal data class ProfileMonth(
     val month: YearMonth,

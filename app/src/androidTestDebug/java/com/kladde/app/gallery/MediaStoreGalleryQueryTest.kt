@@ -6,10 +6,6 @@ import android.os.OperationCanceledException
 import android.provider.MediaStore.Images.Media
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kladde.app.day.DayWindow
-import java.time.LocalDate
-import java.time.ZoneId
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -26,6 +22,10 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class MediaStoreGalleryQueryTest {
@@ -48,44 +48,54 @@ class MediaStoreGalleryQueryTest {
     }
 
     @Test
-    fun preCancelledCallerDoesNotReachTheProvider() = runBlocking<Unit> {
-        var invoked = false
-        var failure: Throwable? = null
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            coroutineContext.cancel()
-            failure = runCatching { readGalleryQuery { invoked = true; emptyList<GalleryRow>() } }.exceptionOrNull()
-        }.join()
-        assertFalse(invoked)
-        assertTrue(failure is CancellationException)
-    }
-
-    @Test
-    fun androidCancellationRemainsCancellationNotUnavailable() = runBlocking<Unit> {
-        val canceled = OperationCanceledException("synthetic")
-        val failure = runCatching { readGalleryQuery<GalleryRow> { throw canceled } }.exceptionOrNull()
-        assertTrue(failure is CancellationException)
-        assertSame(canceled, failure?.cause)
-        assertNull(readGalleryQuery<GalleryRow> { throw IllegalStateException("synthetic provider failure") })
-    }
-
-    @Test
-    fun cancellingTheCallerSignalsAnInFlightProviderWithoutPublishingRows() = runBlocking<Unit> {
-        val inProvider = CompletableDeferred<CancellationSignal>()
-        val released = CountDownLatch(1)
-        val worker = async {
-            readGalleryQuery<GalleryRow> { signal ->
-                signal.setOnCancelListener { released.countDown() }
-                inProvider.complete(signal)
-                check(released.await(5, TimeUnit.SECONDS))
-                signal.throwIfCanceled()
-                error("A canceled provider read must not yield a gallery row.")
-            }
+    fun preCancelledCallerDoesNotReachTheProvider() =
+        runBlocking<Unit> {
+            var invoked = false
+            var failure: Throwable? = null
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                coroutineContext.cancel()
+                failure =
+                    runCatching {
+                        readGalleryQuery {
+                            invoked = true
+                            emptyList<GalleryRow>()
+                        }
+                    }.exceptionOrNull()
+            }.join()
+            assertFalse(invoked)
+            assertTrue(failure is CancellationException)
         }
-        val signal = withTimeout(3_000) { inProvider.await() }
-        worker.cancelAndJoin()
-        assertTrue(signal.isCanceled)
-        assertTrue(runCatching { worker.await() }.exceptionOrNull() is CancellationException)
-    }
+
+    @Test
+    fun androidCancellationRemainsCancellationNotUnavailable() =
+        runBlocking<Unit> {
+            val canceled = OperationCanceledException("synthetic")
+            val failure = runCatching { readGalleryQuery<GalleryRow> { throw canceled } }.exceptionOrNull()
+            assertTrue(failure is CancellationException)
+            assertSame(canceled, failure?.cause)
+            assertNull(readGalleryQuery<GalleryRow> { throw IllegalStateException("synthetic provider failure") })
+        }
+
+    @Test
+    fun cancellingTheCallerSignalsAnInFlightProviderWithoutPublishingRows() =
+        runBlocking<Unit> {
+            val inProvider = CompletableDeferred<CancellationSignal>()
+            val released = CountDownLatch(1)
+            val worker =
+                async {
+                    readGalleryQuery<GalleryRow> { signal ->
+                        signal.setOnCancelListener { released.countDown() }
+                        inProvider.complete(signal)
+                        check(released.await(5, TimeUnit.SECONDS))
+                        signal.throwIfCanceled()
+                        error("A canceled provider read must not yield a gallery row.")
+                    }
+                }
+            val signal = withTimeout(3_000) { inProvider.await() }
+            worker.cancelAndJoin()
+            assertTrue(signal.isCanceled)
+            assertTrue(runCatching { worker.await() }.exceptionOrNull() is CancellationException)
+        }
 
     @Test
     fun cursorReadsOnlyMetadataAndCapsRowsEvenIfProviderIgnoresLimit() {

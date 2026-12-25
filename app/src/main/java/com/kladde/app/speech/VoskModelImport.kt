@@ -1,5 +1,9 @@
 package com.kladde.app.speech
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.EOFException
 import java.io.File
@@ -13,11 +17,7 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.withContext
 
 internal data class AuditedVoskArchive(
     val pack: VoskPack,
@@ -36,21 +36,31 @@ internal data class AuditedVoskArchive(
         private const val MAX_CONTENT_BYTES = 256L * 1024 * 1024
         private val SHA256_HEX = Regex("[a-f0-9]{64}")
         private val SEGMENT = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+
         fun modelPath(path: String) = path.length <= 512 && path.split('/').all(SEGMENT::matches)
     }
 }
 
 internal sealed interface ModelImportResult {
-    data class Ready(val model: VerifiedVoskPack) : ModelImportResult
+    data class Ready(
+        val model: VerifiedVoskPack,
+    ) : ModelImportResult
+
     data object UnexpectedFile : ModelImportResult
+
     data object ExistingModelInvalid : ModelImportResult
+
     data object StorageUnavailable : ModelImportResult
 }
 
 /** Imports only a caller-selected, independently audited archive into app-owned no-backup storage. */
-internal class VoskModelImport(private val modelRoot: File) {
-    suspend fun import(audit: AuditedVoskArchive, openSelected: () -> InputStream?): ModelImportResult =
-        withContext(Dispatchers.IO) { install(audit, openSelected, currentCoroutineContext()) }
+internal class VoskModelImport(
+    private val modelRoot: File,
+) {
+    suspend fun import(
+        audit: AuditedVoskArchive,
+        openSelected: () -> InputStream?,
+    ): ModelImportResult = withContext(Dispatchers.IO) { install(audit, openSelected, currentCoroutineContext()) }
 
     private fun install(
         audit: AuditedVoskArchive,
@@ -58,21 +68,23 @@ internal class VoskModelImport(private val modelRoot: File) {
         cancellation: CoroutineContext,
     ): ModelImportResult {
         cancellation.ensureActive()
-        val root = try {
-            modelRoot.canonicalFile
-        } catch (_: IOException) {
-            return ModelImportResult.StorageUnavailable
-        }
+        val root =
+            try {
+                modelRoot.canonicalFile
+            } catch (_: IOException) {
+                return ModelImportResult.StorageUnavailable
+            }
         if (!root.isDirectory && !root.mkdirs()) return ModelImportResult.StorageUnavailable
         val model = File(root, audit.pack.release)
         if (Files.exists(model.toPath(), LinkOption.NOFOLLOW_LINKS)) {
             return verified(audit, root) ?: ModelImportResult.ExistingModelInvalid
         }
-        val stage = try {
-            Files.createTempDirectory(root.toPath(), "model-import-").toFile()
-        } catch (_: IOException) {
-            return ModelImportResult.StorageUnavailable
-        }
+        val stage =
+            try {
+                Files.createTempDirectory(root.toPath(), "model-import-").toFile()
+            } catch (_: IOException) {
+                return ModelImportResult.StorageUnavailable
+            }
         try {
             val zip = File(stage, "archive.zip")
             val input = openSelected() ?: return ModelImportResult.UnexpectedFile
@@ -164,8 +176,10 @@ internal class VoskModelImport(private val modelRoot: File) {
         if (input.read() != -1) throw EOFException("Unexpected model payload size")
     }
 
-    private fun verified(audit: AuditedVoskArchive, root: File) =
-        VerifiedVoskPack.verify(audit.pack, root, audit.files)?.let { ModelImportResult.Ready(it) }
+    private fun verified(
+        audit: AuditedVoskArchive,
+        root: File,
+    ) = VerifiedVoskPack.verify(audit.pack, root, audit.files)?.let { ModelImportResult.Ready(it) }
 
     private fun MessageDigest.finishHex() = digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }

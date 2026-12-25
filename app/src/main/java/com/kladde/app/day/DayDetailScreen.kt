@@ -28,8 +28,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -96,17 +96,21 @@ internal fun DayDetailScreen(
     val saved = timeline.journal
     val rows = remember(timeline) { timeline.timed() }
     val allDay = remember(timeline) { timeline.allDay() }
-    val date = remember(request.date, clock.locale) {
-        request.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(clock.locale))
-    }
+    val date =
+        remember(request.date, clock.locale) {
+            request.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(clock.locale))
+        }
     val isToday = request.date == clock.today
     Column(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             state = key(request.date) { rememberLazyListState() },
-            contentPadding = PaddingValues(
-                start = KladdeSpacing.screenGutter, end = KladdeSpacing.screenGutter, bottom = 12.dp,
-            ),
+            contentPadding =
+                PaddingValues(
+                    start = KladdeSpacing.screenGutter,
+                    end = KladdeSpacing.screenGutter,
+                    bottom = 12.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             item("day-hero") {
@@ -134,25 +138,37 @@ internal fun DayDetailScreen(
                     if (saved != null) {
                         if (saved.people.isNotEmpty()) DayPeople(saved.people, media, onOpenPerson)
                         DaySummary(
-                            timeline, saved, clock, useFahrenheit, libraryCount,
+                            timeline,
+                            saved,
+                            clock,
+                            useFahrenheit,
+                            libraryCount,
                             suppressHealthHints = healthNotices != null,
                         ) { onOpenMood(null, request.date.toString()) }
                         weatherContent?.invoke(saved)
                     }
                 }
             }
-            if (healthNotices != null) item("health-notices") {
-                healthNotices()
-            }
-            if (failed) item("retry") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DayHint(stringResource(R.string.day_unavailable))
-                    KladdeSecondaryButton(stringResource(R.string.action_retry), onRetry)
+            if (healthNotices != null) {
+                item("health-notices") {
+                    healthNotices()
                 }
-            } else if (saved == null) item("loading") {
-                CircularProgressIndicator()
-            } else if (rows.isEmpty() && allDay.isEmpty()) item("empty") {
-                DayHint(stringResource(R.string.day_no_posts))
+            }
+            if (failed) {
+                item("retry") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DayHint(stringResource(R.string.day_unavailable))
+                        KladdeSecondaryButton(stringResource(R.string.action_retry), onRetry)
+                    }
+                }
+            } else if (saved == null) {
+                item("loading") {
+                    CircularProgressIndicator()
+                }
+            } else if (rows.isEmpty() && allDay.isEmpty()) {
+                item("empty") {
+                    DayHint(stringResource(R.string.day_no_posts))
+                }
             }
             items(allDay, key = { "all-${it.id.stableKey()}" }) { row ->
                 DayExternalRow(row, stringResource(R.string.day_all_day), onOpenSource)
@@ -164,21 +180,35 @@ internal fun DayDetailScreen(
                 }
             }) { row ->
                 when (row) {
-                    is DayRow.Post -> FeedEntryRow(
-                        row.entry, author, authorPortrait, clock, onOpenEntry,
-                        continuesDay = false,
-                        onOpenMood = { id, day -> onOpenMood(id, day) },
-                        tags = saved?.tags?.get(row.entry.id).orEmpty(),
-                        onOpenTag = onOpenTag,
-                    )
+                    is DayRow.Post -> {
+                        FeedEntryRow(
+                            row.entry,
+                            author,
+                            authorPortrait,
+                            clock,
+                            onOpenEntry,
+                            continuesDay = false,
+                            onOpenMood = { id, day -> onOpenMood(id, day) },
+                            tags = saved?.tags?.get(row.entry.id).orEmpty(),
+                            onOpenTag = onOpenTag,
+                        )
+                    }
+
                     is DayRow.External -> {
                         val time = row.source.displayTime(clock, request)
                         when {
-                            row.source.id.source == DaySource.LIBRARY_PHOTOS && libraryPhoto != null ->
+                            row.source.id.source == DaySource.LIBRARY_PHOTOS && libraryPhoto != null -> {
                                 libraryPhoto(row.source, time)
+                            }
+
                             (row.source.id.source == DaySource.SLEEP || row.source.id.source == DaySource.WORKOUTS) &&
-                                healthRow != null -> healthRow(row.source)
-                            else -> DayExternalRow(row.source, time, onOpenSource)
+                                healthRow != null -> {
+                                healthRow(row.source)
+                            }
+
+                            else -> {
+                                DayExternalRow(row.source, time, onOpenSource)
+                            }
                         }
                     }
                 }
@@ -199,10 +229,14 @@ internal fun DayDetailScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FloatingIconButton(
-                    onPreviousDay ?: {}, stringResource(R.string.day_previous), enabled = onPreviousDay != null,
+                    onPreviousDay ?: {},
+                    stringResource(R.string.day_previous),
+                    enabled = onPreviousDay != null,
                 ) { DesignGlyph(DesignIcon.Back) }
                 FloatingIconButton(
-                    onNextDay ?: {}, stringResource(R.string.day_next), enabled = onNextDay != null,
+                    onNextDay ?: {},
+                    stringResource(R.string.day_next),
+                    enabled = onNextDay != null,
                 ) { DesignGlyph(DesignIcon.Chevron) }
             }
         }
@@ -210,7 +244,11 @@ internal fun DayDetailScreen(
 }
 
 @Composable
-private fun DayHeading(date: String, isToday: Boolean, modifier: Modifier = Modifier) {
+private fun DayHeading(
+    date: String,
+    isToday: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         BasicText(
             if (isToday) stringResource(R.string.label_today) else date,
@@ -223,23 +261,30 @@ private fun DayHeading(date: String, isToday: Boolean, modifier: Modifier = Modi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DayPeople(people: List<DayPerson>, media: MediaRepository, open: (String) -> Unit) {
+private fun DayPeople(
+    people: List<DayPerson>,
+    media: MediaRepository,
+    open: (String) -> Unit,
+) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        for (person in people) key(person.id) {
-            val label = person.displayName?.takeIf(String::isNotBlank) ?: "@${person.handle}"
-            val portrait by ownerAvatar(media, person.avatarId)
-            Box(
-                Modifier.sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
-                    .clickable(role = Role.Button) { open(person.id) }
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center,
-            ) {
-                AvatarBadge(
-                    label,
-                    Modifier.clearAndSetSemantics {},
-                    size = 36.dp,
-                    portrait = portrait?.let { remember(it) { BitmapPainter(it) } },
-                )
+        for (person in people) {
+            key(person.id) {
+                val label = person.displayName?.takeIf(String::isNotBlank) ?: "@${person.handle}"
+                val portrait by ownerAvatar(media, person.avatarId)
+                Box(
+                    Modifier
+                        .sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
+                        .clickable(role = Role.Button) { open(person.id) }
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AvatarBadge(
+                        label,
+                        Modifier.clearAndSetSemantics {},
+                        size = 36.dp,
+                        portrait = portrait?.let { remember(it) { BitmapPainter(it) } },
+                    )
+                }
             }
         }
     }
@@ -248,16 +293,26 @@ private fun DayPeople(people: List<DayPerson>, media: MediaRepository, open: (St
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DaySummary(
-    timeline: DayTimeline, saved: DayJournal, clock: FeedClock, useFahrenheit: Boolean,
-    libraryCount: (@Composable () -> Unit)?, suppressHealthHints: Boolean, onMood: () -> Unit,
+    timeline: DayTimeline,
+    saved: DayJournal,
+    clock: FeedClock,
+    useFahrenheit: Boolean,
+    libraryCount: (@Composable () -> Unit)?,
+    suppressHealthHints: Boolean,
+    onMood: () -> Unit,
 ) {
     val colors = KladdeTheme.colors
-    val mood = remember(saved) {
-        DailyMood.fromPosts(saved.request.date, saved.rows.map {
-            MoodPost(it.localDay, it.id, it.occurredMs, it.offsetSec, it.minute, it.mood)
-        })
-    }
+    val mood =
+        remember(saved) {
+            DailyMood.fromPosts(
+                saved.request.date,
+                saved.rows.map {
+                    MoodPost(it.localDay, it.id, it.occurredMs, it.offsetSec, it.minute, it.mood)
+                },
+            )
+        }
     val number = remember(clock.locale) { NumberFormat.getNumberInstance(clock.locale).apply { maximumFractionDigits = 0 } }
+
     fun ready(source: DaySource) = (timeline.sourceState(source) as? DaySourceState.Ready)?.value
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -276,10 +331,12 @@ private fun DaySummary(
             pluralStringResource(R.plurals.profile_activity_posts, saved.rows.size, saved.rows.size),
             backgroundColor = colors.pillEntriesBg,
         )
-        if (saved.ownedPhotoCount > 0) MetadataPill(
-            pluralStringResource(R.plurals.day_owned_photos, saved.ownedPhotoCount, saved.ownedPhotoCount),
-            backgroundColor = colors.pillPhotosBg,
-        )
+        if (saved.ownedPhotoCount > 0) {
+            MetadataPill(
+                pluralStringResource(R.plurals.day_owned_photos, saved.ownedPhotoCount, saved.ownedPhotoCount),
+                backgroundColor = colors.pillPhotosBg,
+            )
+        }
         libraryCount?.invoke()
         listOf(DaySource.CALENDAR, DaySource.WORKOUTS).forEach { source ->
             (ready(source) as? DaySourceValue.Rows)?.rows?.size?.takeIf { it > 0 }?.let { count ->
@@ -290,7 +347,9 @@ private fun DaySummary(
         }
         mood.daily.score?.let { score ->
             MetadataPill(
-                stringResource(moodLabelRes(score)), leading = { MoodFaceReactive(score, size = 16.dp, announce = false) }, onClick = onMood,
+                stringResource(moodLabelRes(score)),
+                leading = { MoodFaceReactive(score, size = 16.dp, announce = false) },
+                onClick = onMood,
             )
         }
     }
@@ -300,23 +359,43 @@ private fun DaySummary(
         if (suppressHealthHints && isHealth && (state is DaySourceState.Denied || state is DaySourceState.Unavailable)) {
             return@forEach
         }
-        val hint = when (state) {
-            DaySourceState.Loading -> R.string.day_source_loading
-            DaySourceState.Denied -> R.string.day_source_denied
-            is DaySourceState.Unavailable -> if (state.reason == DaySourceState.Reason.HISTORY_UNAVAILABLE) {
-                R.string.day_source_history_unavailable
-            } else R.string.day_source_unavailable
-            else -> null
-        }
+        val hint =
+            when (state) {
+                DaySourceState.Loading -> {
+                    R.string.day_source_loading
+                }
+
+                DaySourceState.Denied -> {
+                    R.string.day_source_denied
+                }
+
+                is DaySourceState.Unavailable -> {
+                    if (state.reason == DaySourceState.Reason.HISTORY_UNAVAILABLE) {
+                        R.string.day_source_history_unavailable
+                    } else {
+                        R.string.day_source_unavailable
+                    }
+                }
+
+                else -> {
+                    null
+                }
+            }
         if (hint != null) DayHint(stringResource(hint, stringResource(source.title())))
     }
 }
 
 @Composable
-private fun DayExternalRow(row: DaySourceRow, time: String, open: ((DaySourceRow) -> Unit)?) {
+private fun DayExternalRow(
+    row: DaySourceRow,
+    time: String,
+    open: ((DaySourceRow) -> Unit)?,
+) {
     val colors = KladdeTheme.colors
     Column(
-        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = KladdeSpacing.minTouchTarget)
             .then(if (open == null) Modifier else Modifier.clickable(role = Role.Button) { open(row) })
             .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -334,17 +413,21 @@ private fun DayHint(text: String) {
 
 private fun DaySourceId.stableKey(): String = "${source.name}:${namespace.length}:$namespace:$item"
 
-private fun DaySource.title(): Int = when (this) {
-    DaySource.LIBRARY_PHOTOS -> R.string.day_source_library
-    DaySource.CALENDAR -> R.string.day_source_calendar
-    DaySource.STEPS -> R.string.day_source_steps
-    DaySource.SLEEP -> R.string.day_source_sleep
-    DaySource.WORKOUTS -> R.string.day_source_workouts
-    DaySource.VISITS -> R.string.day_source_visits
-    DaySource.WEATHER -> R.string.day_source_weather
-}
+private fun DaySource.title(): Int =
+    when (this) {
+        DaySource.LIBRARY_PHOTOS -> R.string.day_source_library
+        DaySource.CALENDAR -> R.string.day_source_calendar
+        DaySource.STEPS -> R.string.day_source_steps
+        DaySource.SLEEP -> R.string.day_source_sleep
+        DaySource.WORKOUTS -> R.string.day_source_workouts
+        DaySource.VISITS -> R.string.day_source_visits
+        DaySource.WEATHER -> R.string.day_source_weather
+    }
 
-private fun DaySourceRow.displayTime(clock: FeedClock, request: DayRequest): String {
+private fun DaySourceRow.displayTime(
+    clock: FeedClock,
+    request: DayRequest,
+): String {
     fun format(instant: Instant): String {
         val local = instant.atZone(request.zone)
         val time = clock.time(local.hour * 60 + local.minute)

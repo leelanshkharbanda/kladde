@@ -4,25 +4,27 @@ import com.kladde.app.entries.DraftIdentity
 import com.kladde.app.entries.DraftMention
 import com.kladde.app.entries.TextSelection
 import com.kladde.app.entries.TextSpan
-import java.text.Normalizer
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.text.Normalizer
+import java.util.Locale
 
 class MentionsContractTest {
-    private val annas = listOf(
-        MentionPerson("one", "ana", "ana", "Anna", null),
-        MentionPerson("two", "ann2", "ann2", "Anna", null),
-    )
+    private val annas =
+        listOf(
+            MentionPerson("one", "ana", "ana", "Anna", null),
+            MentionPerson("two", "ann2", "ann2", "Anna", null),
+        )
 
     @Test
     fun nameIndexReusesPeopleButRechecksBodyAndLinkedRanges() {
         var nameReads = 0
-        val index = MentionNameIndex(annas) {
-            if (it == "Anna") nameReads++
-            key(it)
-        }
+        val index =
+            MentionNameIndex(annas) {
+                if (it == "Anna") nameReads++
+                key(it)
+            }
         val first = index.find("anna", emptyList()).single()
         assertEquals(listOf("ana", "ann2"), first.choices.map { it.handle })
         val changed = index.find("anna and anna", listOf(first.span))
@@ -30,7 +32,13 @@ class MentionsContractTest {
         assertEquals(2, nameReads)
         assertEquals(emptyList<MentionPrompt>(), index.find("anna@example.test", emptyList()))
         val updated = MentionNameIndex(annas.take(1), ::key)
-        assertEquals(1, updated.find("anna", emptyList()).single().choices.size)
+        assertEquals(
+            1,
+            updated
+                .find("anna", emptyList())
+                .single()
+                .choices.size,
+        )
     }
 
     @Test
@@ -46,11 +54,17 @@ class MentionsContractTest {
 
     @Test
     fun emailAddressesAndUrlFragmentsNeverBecomeMentionChoices() {
-        val literals = listOf(
-            "Anna@example.test", "\"Anna\"@localhost", "mailto:Anna@example.test",
-            "https://example.test/?person=@ana", "https://example.test/#@ana", "@ana.example",
-            "Anna!@localhost", "Anna?@localhost",
-        )
+        val literals =
+            listOf(
+                "Anna@example.test",
+                "\"Anna\"@localhost",
+                "mailto:Anna@example.test",
+                "https://example.test/?person=@ana",
+                "https://example.test/#@ana",
+                "@ana.example",
+                "Anna!@localhost",
+                "Anna?@localhost",
+            )
         for (literal in literals) {
             val caret = literal.indexOf('@') + 2
             assertEquals(literal, MentionPrompts(), prompts(literal, caret))
@@ -72,7 +86,13 @@ class MentionsContractTest {
             parsed.names.map { it.span },
         )
         assertEquals(listOf("one", "two"), parsed.names[0].choices.map { (it.identity as DraftIdentity.Existing).id })
-        assertEquals(DraftIdentity.Existing("three"), parsed.names[1].choices.single().identity)
+        assertEquals(
+            DraftIdentity.Existing("three"),
+            parsed.names[1]
+                .choices
+                .single()
+                .identity,
+        )
         assertNull(parsed.active)
     }
 
@@ -192,17 +212,24 @@ class MentionsContractTest {
             require(trimmed.isNotEmpty()) { "Empty key" }
             key(trimmed)
         }
-        val people = listOf(
-            MentionPerson("one", "empty", "empty", "", null),
-            MentionPerson("two", "spaces", "spaces", "   ", null),
-            MentionPerson("three", "nullname", "nullname", null, null),
-        )
+        val people =
+            listOf(
+                MentionPerson("one", "empty", "empty", "", null),
+                MentionPerson("two", "spaces", "spaces", "   ", null),
+                MentionPerson("three", "nullname", "nullname", null, null),
+            )
         val atRoot = findMentionPrompts("@", TextSelection(1, 1), null, emptyList(), people, strictKey)
         assertEquals(listOf("empty", "spaces", "nullname"), atRoot.active?.choices?.map { it.handle })
         assertEquals(emptyList<MentionPrompt>(), atRoot.names)
 
         val filtered = findMentionPrompts("@sp", TextSelection(3, 3), null, emptyList(), people, strictKey)
-        assertEquals(listOf("spaces"), filtered.active?.choices?.filterIsInstance<MentionChoice.Existing>()?.map { it.handle })
+        assertEquals(
+            listOf("spaces"),
+            filtered.active
+                ?.choices
+                ?.filterIsInstance<MentionChoice.Existing>()
+                ?.map { it.handle },
+        )
         assertEquals(emptyList<MentionPrompt>(), filtered.names)
     }
 
@@ -213,20 +240,39 @@ class MentionsContractTest {
             calls += value
             key(value)
         }
-        val people = listOf(
-            MentionPerson("one", "h1", "h1", "Anna", null, displayNameKey = "anna"),
-            MentionPerson("two", "h2", "h2", "Anna", null, displayNameKey = "anna"),
-        )
+        val people =
+            listOf(
+                MentionPerson("one", "h1", "h1", "Anna", null, displayNameKey = "anna"),
+                MentionPerson("two", "h2", "h2", "Anna", null, displayNameKey = "anna"),
+            )
         val noNameInBody = findMentionPrompts("Other @an", TextSelection(9, 9), null, emptyList(), people, trackingKey)
-        assertEquals(listOf("one", "two"), noNameInBody.active?.choices?.filterIsInstance<MentionChoice.Existing>()?.map { it.person.id })
+        assertEquals(
+            listOf("one", "two"),
+            noNameInBody.active
+                ?.choices
+                ?.filterIsInstance<MentionChoice.Existing>()
+                ?.map { it.person.id },
+        )
         assertEquals(emptyList<MentionPrompt>(), noNameInBody.names)
         assertEquals(false, calls.contains("Anna"))
 
         calls.clear()
         val withNameInBody = findMentionPrompts("Anna @an", TextSelection(8, 8), null, emptyList(), people, trackingKey)
-        assertEquals(listOf("one", "two"), withNameInBody.active?.choices?.filterIsInstance<MentionChoice.Existing>()?.map { it.person.id })
+        assertEquals(
+            listOf("one", "two"),
+            withNameInBody.active
+                ?.choices
+                ?.filterIsInstance<MentionChoice.Existing>()
+                ?.map { it.person.id },
+        )
         assertEquals(listOf(TextSpan(0, 4)), withNameInBody.names.map { it.span })
-        assertEquals(listOf("one", "two"), withNameInBody.names.single().choices.map { (it.identity as DraftIdentity.Existing).id })
+        assertEquals(
+            listOf("one", "two"),
+            withNameInBody.names
+                .single()
+                .choices
+                .map { (it.identity as DraftIdentity.Existing).id },
+        )
         assertEquals(1, calls.count { it == "Anna" })
     }
 
@@ -246,7 +292,14 @@ class MentionsContractTest {
         assertNull(activeNamePrompt(parsed, TextSelection(4, 6)))
         assertNull(activeNamePrompt(prompts("Anna @an", caret = 8), TextSelection(4, 4)))
         assertNull(applyChoice(applied.body, listOf(applied.span), namePrompt, secondAnna))
-        assertNull(applyChoice("@alice-", emptyList(), MentionPrompt(TextSpan(0, 7), listOf(MentionChoice.Create("alice-"))), MentionChoice.Create("alice-")))
+        assertNull(
+            applyChoice(
+                "@alice-",
+                emptyList(),
+                MentionPrompt(TextSpan(0, 7), listOf(MentionChoice.Create("alice-"))),
+                MentionChoice.Create("alice-"),
+            ),
+        )
     }
 
     @Test
@@ -278,13 +331,17 @@ class MentionsContractTest {
         links: List<TextSpan>,
         prompt: MentionPrompt,
         choice: MentionChoice,
-    ): AppliedMention? = applyMentionChoice(body, links, prompt, choice) { text ->
-        val boundaries = Regex("""\X""").findAll(text).map { it.range.last + 1 }.toSet() + 0
-        boundaries::contains
-    }
+    ): AppliedMention? =
+        applyMentionChoice(body, links, prompt, choice) { text ->
+            val boundaries = Regex("""\X""").findAll(text).map { it.range.last + 1 }.toSet() + 0
+            boundaries::contains
+        }
 
     private fun afterEdit(
-        before: String, after: String, mentions: List<DraftMention>, replaced: TextSpan?,
+        before: String,
+        after: String,
+        mentions: List<DraftMention>,
+        replaced: TextSpan?,
     ): List<DraftMention> {
         val boundaries = Regex("""\X""").findAll(after).map { it.range.last + 1 }.toSet() + 0
         return retainMentions(after, mentions, unchangedTextSpans(before, after, replaced, boundaries::contains))

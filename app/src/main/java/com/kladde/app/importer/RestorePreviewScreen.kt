@@ -46,8 +46,6 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.restore.ReplacementResult
 import com.kladde.app.restore.ReplacementReview
 import com.kladde.app.restore.RestoreReplacementConfirmation
-import java.text.DateFormat
-import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -55,6 +53,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 private val detachedCleanup = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -93,9 +93,10 @@ internal fun RestorePreviewScreen(
     var review by remember(document) { mutableStateOf<ReplacementReview?>(null) }
     var submitted by remember(document) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val validator = remember(context) {
-        ValidateRestore({ RoomRestoreStage.open(context) }, 3..KladdeDatabase.CURRENT_VERSION)
-    }
+    val validator =
+        remember(context) {
+            ValidateRestore({ RoomRestoreStage.open(context) }, 3..KladdeDatabase.CURRENT_VERSION)
+        }
     DisposableEffect(document) {
         onDispose {
             if (!submitted) closeDetachedPreview(preview)
@@ -104,8 +105,13 @@ internal fun RestorePreviewScreen(
     }
     BackHandler {
         if (submitted) return@BackHandler
-        if (reviewing) reviewing = false
-        else if (running?.isActive == true) running?.cancel() else close()
+        if (reviewing) {
+            reviewing = false
+        } else if (running?.isActive == true) {
+            running?.cancel()
+        } else {
+            close()
+        }
     }
     val complete = preview
     val prepared = review
@@ -127,15 +133,23 @@ internal fun RestorePreviewScreen(
     }
     val color = KladdeTheme.colors
     Column(
-        Modifier.fillMaxSize().background(color.canvas).safeDrawingPadding()
-            .verticalScroll(rememberScrollState()).padding(horizontal = KladdeSpacing.screenGutter, vertical = 14.dp),
+        Modifier
+            .fillMaxSize()
+            .background(color.canvas)
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         FloatingIconButton({
             if (running?.isActive == true) running?.cancel() else close()
         }, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
-        Text(stringResource(R.string.restore_inspect_title), Modifier.semantics { heading() },
-            color = color.mainText, style = KladdeTheme.typography.hero)
+        Text(
+            stringResource(R.string.restore_inspect_title),
+            Modifier.semantics { heading() },
+            color = color.mainText,
+            style = KladdeTheme.typography.hero,
+        )
         Text(stringResource(R.string.restore_inspect_body), color = color.secondaryText)
         if (authenticationError) {
             Text(stringResource(R.string.restore_inspect_auth), color = color.secondaryText)
@@ -147,11 +161,19 @@ internal fun RestorePreviewScreen(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 KladdeSecondaryButton(stringResource(R.string.action_cancel), { running?.cancel() })
             }
+
             complete != null -> {
                 val data = complete.summary
                 val language = LocalConfiguration.current.locales[0]
-                Text(stringResource(R.string.restore_inspect_verified), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color.mainText)
-                Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, language).format(Date(data.utcMillis)), color = color.secondaryText)
+                Text(
+                    stringResource(R.string.restore_inspect_verified),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = color.mainText,
+                )
+                Text(
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, language).format(Date(data.utcMillis)),
+                    color = color.secondaryText,
+                )
                 Text(pluralStringResource(R.plurals.restore_inspect_entries, data.entries, data.entries))
                 Text(pluralStringResource(R.plurals.restore_inspect_drafts, data.drafts, data.drafts))
                 Text(pluralStringResource(R.plurals.restore_inspect_people, data.people, data.people))
@@ -163,10 +185,14 @@ internal fun RestorePreviewScreen(
                 }
                 KladdeSecondaryButton(stringResource(R.string.action_close), close)
             }
+
             selected != null -> {
                 OutlinedTextField(
-                    password, { if (it.length <= 256) password = it }, Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.backup_passphrase)) }, singleLine = true,
+                    password,
+                    { if (it.length <= 256) password = it },
+                    Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.backup_passphrase)) },
+                    singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
@@ -177,25 +203,30 @@ internal fun RestorePreviewScreen(
                             val chars = password.toCharArray()
                             password = ""
                             error = null
-                            running = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                try {
-                                    when (val result = validator.read(selected::open, chars)) {
-                                        is RestoreOutcome.Preview -> {
-                                            if (!current()) closeDetachedPreview(result)
-                                            else {
-                                                preview = result
-                                                review = replacement?.prepare?.invoke(result)
+                            running =
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    try {
+                                        when (val result = validator.read(selected::open, chars)) {
+                                            is RestoreOutcome.Preview -> {
+                                                if (!current()) {
+                                                    closeDetachedPreview(result)
+                                                } else {
+                                                    preview = result
+                                                    review = replacement?.prepare?.invoke(result)
+                                                }
+                                            }
+
+                                            is RestoreOutcome.Rejected -> {
+                                                if (current()) error = result.issue
                                             }
                                         }
-                                        is RestoreOutcome.Rejected -> if (current()) error = result.issue
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } finally {
+                                        chars.fill('\u0000')
+                                        running = null
                                     }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } finally {
-                                    chars.fill('\u0000')
-                                    running = null
                                 }
-                            }
                         }
                     },
                     enabled = password.isNotEmpty(),
@@ -204,17 +235,21 @@ internal fun RestorePreviewScreen(
                     error = if (choose()) null else RestoreIssue.UNREADABLE
                 })
             }
-            else -> KladdeSecondaryButton(stringResource(R.string.restore_inspect_choose), {
-                error = if (choose()) null else RestoreIssue.UNREADABLE
-            })
+
+            else -> {
+                KladdeSecondaryButton(stringResource(R.string.restore_inspect_choose), {
+                    error = if (choose()) null else RestoreIssue.UNREADABLE
+                })
+            }
         }
         error?.let {
-            val message = when (it) {
-                RestoreIssue.UNSUPPORTED_VERSION -> R.string.restore_inspect_version
-                RestoreIssue.INVALID_CONTENT -> R.string.restore_inspect_invalid
-                RestoreIssue.UNREADABLE -> R.string.restore_inspect_failed
-                RestoreIssue.NO_STAGING_SPACE -> R.string.restore_inspect_space
-            }
+            val message =
+                when (it) {
+                    RestoreIssue.UNSUPPORTED_VERSION -> R.string.restore_inspect_version
+                    RestoreIssue.INVALID_CONTENT -> R.string.restore_inspect_invalid
+                    RestoreIssue.UNREADABLE -> R.string.restore_inspect_failed
+                    RestoreIssue.NO_STAGING_SPACE -> R.string.restore_inspect_space
+                }
             Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = color.secondaryText)
         }
     }

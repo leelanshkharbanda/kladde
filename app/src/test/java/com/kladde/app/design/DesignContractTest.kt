@@ -11,12 +11,14 @@ import kotlin.math.pow
 
 class DesignContractTest {
     private fun relativeLuminance(color: Color): Double {
-        fun channel(c: Float): Double =
-            if (c <= 0.03928f) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        fun channel(c: Float): Double = if (c <= 0.03928f) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
         return 0.2126 * channel(color.red) + 0.7152 * channel(color.green) + 0.0722 * channel(color.blue)
     }
 
-    private fun contrastRatio(fg: Color, bg: Color): Double {
+    private fun contrastRatio(
+        fg: Color,
+        bg: Color,
+    ): Double {
         val l1 = relativeLuminance(fg)
         val l2 = relativeLuminance(bg)
         return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)

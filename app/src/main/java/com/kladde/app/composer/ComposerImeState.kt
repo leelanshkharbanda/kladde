@@ -55,11 +55,15 @@ internal class ComposerImeState(
     var sawTarget: Boolean = false
 
     fun effectiveImePx(): Int = (ime.getBottom(density) - navBars.getBottom(density)).coerceAtLeast(0)
+
     fun effectiveSourcePx(): Int = (imeSource.getBottom(density) - navBars.getBottom(density)).coerceAtLeast(0)
+
     fun effectiveTargetPx(): Int = (imeTarget.getBottom(density) - navBars.getBottom(density)).coerceAtLeast(0)
 
     fun rawImePx(): Int = ime.getBottom(density).coerceAtLeast(0)
+
     fun rawSourcePx(): Int = imeSource.getBottom(density).coerceAtLeast(0)
+
     fun rawTargetPx(): Int = imeTarget.getBottom(density).coerceAtLeast(0)
 
     fun isSoftImeActive(): Boolean = rawImePx() > 0 || rawSourcePx() != rawTargetPx()
@@ -68,7 +72,11 @@ internal class ComposerImeState(
      * Pure snapshot read safe in layout, draw, and derivedStateOf.
      * Unrelated IMEs (sheetOwnsIme == true) never drive composer UI.
      */
-    fun resolveProgress(focused: Boolean, sheetOwnsIme: Boolean, keepFocusWhileHidden: Boolean): Float {
+    fun resolveProgress(
+        focused: Boolean,
+        sheetOwnsIme: Boolean,
+        keepFocusWhileHidden: Boolean,
+    ): Float {
         if (sheetOwnsIme) return 0f
         val nav = navBars.getBottom(density)
         val current = (ime.getBottom(density) - nav).coerceAtLeast(0)
@@ -116,13 +124,15 @@ internal fun rememberComposerImeState(
     val imeVisible = WindowInsets.isImeVisible
     val config = LocalConfiguration.current
     val density = LocalDensity.current
-    val hasHardKeyboard = config.keyboard != Configuration.KEYBOARD_NOKEYS &&
-        config.keyboard != Configuration.KEYBOARD_UNDEFINED &&
-        config.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+    val hasHardKeyboard =
+        config.keyboard != Configuration.KEYBOARD_NOKEYS &&
+            config.keyboard != Configuration.KEYBOARD_UNDEFINED &&
+            config.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
 
-    val state = remember(ime, imeSource, imeTarget, navBars, density) {
-        ComposerImeState(ime, imeSource, imeTarget, navBars, density)
-    }
+    val state =
+        remember(ime, imeSource, imeTarget, navBars, density) {
+            ComposerImeState(ime, imeSource, imeTarget, navBars, density)
+        }
     val latestFocused by rememberUpdatedState(focused)
     val latestSheetOwns by rememberUpdatedState(sheetOwnsIme)
     val latestKeepFocus by rememberUpdatedState(keepFocusWhileHidden)
@@ -160,7 +170,10 @@ internal fun rememberComposerImeState(
             if (state.fallback.value != 0f) state.fallback.snapTo(0f)
         }
 
-        suspend fun animateFallback(target: Float, reduced: Boolean) {
+        suspend fun animateFallback(
+            target: Float,
+            reduced: Boolean,
+        ) {
             if (reduced) {
                 fallbackJob?.cancel()
                 fallbackJob = null
@@ -183,21 +196,23 @@ internal fun rememberComposerImeState(
             if (dismissJob != null) return
             state.isClosing = true
             state.isImeMoving = true
-            dismissJob = launch {
-                // Confirm raw IME stays dismissed across frame boundaries (guards predictive-back cancel / handoff).
-                repeat(2) { withFrameNanos { } }
-                val stillDismissed = latestFocused && !latestSheetOwns && !latestKeepFocus &&
-                    state.imeOwned &&
-                    state.rawImePx() == 0 &&
-                    state.rawTargetPx() == 0 &&
-                    state.rawSourcePx() == state.rawTargetPx() &&
-                    !latestImeVisible
-                dismissJob = null
-                if (stillDismissed) {
-                    rawClosing = false
-                    latestOnDismissed()
+            dismissJob =
+                launch {
+                    // Confirm raw IME stays dismissed across frame boundaries (guards predictive-back cancel / handoff).
+                    repeat(2) { withFrameNanos { } }
+                    val stillDismissed =
+                        latestFocused && !latestSheetOwns && !latestKeepFocus &&
+                            state.imeOwned &&
+                            state.rawImePx() == 0 &&
+                            state.rawTargetPx() == 0 &&
+                            state.rawSourcePx() == state.rawTargetPx() &&
+                            !latestImeVisible
+                    dismissJob = null
+                    if (stillDismissed) {
+                        rawClosing = false
+                        latestOnDismissed()
+                    }
                 }
-            }
         }
 
         snapshotFlow {
@@ -227,23 +242,28 @@ internal fun rememberComposerImeState(
                 cancelConfirm()
                 cancelDismiss()
                 rawClosing = false
-                val finishingOwned = !input.sheetOwnsIme && state.imeOwned &&
-                    (input.current > 0 || animating || input.rawCurrent > 0 || rawAnimating)
+                val finishingOwned =
+                    !input.sheetOwnsIme && state.imeOwned &&
+                        (input.current > 0 || animating || input.rawCurrent > 0 || rawAnimating)
                 if (finishingOwned) {
-                    state.isClosing = when {
-                        rawAnimating -> input.rawTarget < input.rawSource
-                        animating -> input.target < input.source
-                        input.rawCurrent != prevRawBefore -> input.rawCurrent < prevRawBefore
-                        else -> input.current <= prevBefore
-                    }
+                    state.isClosing =
+                        when {
+                            rawAnimating -> input.rawTarget < input.rawSource
+                            animating -> input.target < input.source
+                            input.rawCurrent != prevRawBefore -> input.rawCurrent < prevRawBefore
+                            else -> input.current <= prevBefore
+                        }
                     state.isImeMoving = true
                     resetFallback()
                 } else {
                     state.imeOwned = false
                     state.isClosing = false
                     state.isImeMoving = false
-                    if (input.sheetOwnsIme || prevBefore > 0 || state.fallback.value == 0f) resetFallback()
-                    else animateFallback(0f, input.reducedMotion)
+                    if (input.sheetOwnsIme || prevBefore > 0 || state.fallback.value == 0f) {
+                        resetFallback()
+                    } else {
+                        animateFallback(0f, input.reducedMotion)
+                    }
                 }
                 return@collect
             }
@@ -259,43 +279,49 @@ internal fun rememberComposerImeState(
                 } else if ((state.sawTarget && input.current == input.target) || input.current > state.lastOpenPx) {
                     state.lastOpenPx = input.current
                 }
-                rawClosing = when {
-                    rawAnimating -> input.rawTarget < input.rawSource
-                    input.rawCurrent < prevRawBefore -> true
-                    input.rawCurrent > prevRawBefore -> false
-                    else -> rawClosing
-                }
-                state.isClosing = when {
-                    rawAnimating -> input.rawTarget < input.rawSource
-                    animating -> input.target < input.source
-                    input.rawCurrent < prevRawBefore -> true
-                    input.rawCurrent > prevRawBefore -> false
-                    input.current < prevBefore -> true
-                    input.current > prevBefore -> false
-                    else -> state.isClosing
-                }
+                rawClosing =
+                    when {
+                        rawAnimating -> input.rawTarget < input.rawSource
+                        input.rawCurrent < prevRawBefore -> true
+                        input.rawCurrent > prevRawBefore -> false
+                        else -> rawClosing
+                    }
+                state.isClosing =
+                    when {
+                        rawAnimating -> input.rawTarget < input.rawSource
+                        animating -> input.target < input.source
+                        input.rawCurrent < prevRawBefore -> true
+                        input.rawCurrent > prevRawBefore -> false
+                        input.current < prevBefore -> true
+                        input.current > prevBefore -> false
+                        else -> state.isClosing
+                    }
                 when {
                     !rawAnimating && !animating && input.rawCurrent > 0 && input.current >= state.lastOpenPx -> {
                         state.isClosing = false
                         state.isImeMoving = false
                     }
-                    else -> state.isImeMoving = true
+
+                    else -> {
+                        state.isImeMoving = true
+                    }
                 }
                 if (!state.sawTarget && !animating && !rawAnimating && input.current > 0 && input.current < state.lastOpenPx) {
                     val settledHeight = input.current
-                    confirmJob = launch {
-                        var stable = true
-                        repeat(2) {
-                            withFrameNanos { }
-                            if (state.effectiveImePx() != settledHeight) stable = false
+                    confirmJob =
+                        launch {
+                            var stable = true
+                            repeat(2) {
+                                withFrameNanos { }
+                                if (state.effectiveImePx() != settledHeight) stable = false
+                            }
+                            if (stable) {
+                                state.lastOpenPx = settledHeight
+                                state.isClosing = false
+                                state.isImeMoving = false
+                            }
+                            confirmJob = null
                         }
-                        if (stable) {
-                            state.lastOpenPx = settledHeight
-                            state.isClosing = false
-                            state.isImeMoving = false
-                        }
-                        confirmJob = null
-                    }
                 }
                 return@collect
             }
@@ -325,23 +351,28 @@ internal fun rememberComposerImeState(
             state.isImeMoving = false
             if (animating || rawAnimating || (!input.isImeVisible && !input.hasHardKeyboard)) {
                 cancelConfirm()
-                if (!animating && !rawAnimating && state.fallback.value > 0f) animateFallback(0f, input.reducedMotion)
-                else resetFallback()
+                if (!animating && !rawAnimating && state.fallback.value > 0f) {
+                    animateFallback(0f, input.reducedMotion)
+                } else {
+                    resetFallback()
+                }
             } else if (confirmJob == null && fallbackTarget != 1f) {
                 val waitFrames = if (input.isImeVisible) 4 else 14
-                confirmJob = launch {
-                    repeat(waitFrames) { withFrameNanos { } }
-                    val noInsetArrived = latestFocused && !latestSheetOwns &&
-                        !state.imeOwned &&
-                        (latestImeVisible || latestHasHardKeyboard) &&
-                        state.effectiveImePx() == 0 &&
-                        state.rawImePx() == 0 &&
-                        state.rawSourcePx() == state.rawTargetPx()
-                    if (noInsetArrived) {
-                        animateFallback(1f, latestReducedMotion)
+                confirmJob =
+                    launch {
+                        repeat(waitFrames) { withFrameNanos { } }
+                        val noInsetArrived =
+                            latestFocused && !latestSheetOwns &&
+                                !state.imeOwned &&
+                                (latestImeVisible || latestHasHardKeyboard) &&
+                                state.effectiveImePx() == 0 &&
+                                state.rawImePx() == 0 &&
+                                state.rawSourcePx() == state.rawTargetPx()
+                        if (noInsetArrived) {
+                            animateFallback(1f, latestReducedMotion)
+                        }
+                        confirmJob = null
                     }
-                    confirmJob = null
-                }
             }
         }
     }

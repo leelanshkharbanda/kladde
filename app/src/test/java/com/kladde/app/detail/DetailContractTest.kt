@@ -26,15 +26,16 @@ class DetailContractTest {
         assertFalse(tryClipboardWrite { throw RuntimeException("binder failure") })
     }
 
-    private fun sampleEntry(body: String) = EntryEntity(
-        id = "10000000-0000-4000-8000-000000000001",
-        body = body,
-        occurredMs = 0,
-        zoneId = "UTC",
-        offsetSec = 0,
-        localDay = "2026-10-21",
-        minute = 480,
-        createdMs = 0,
-        updatedMs = 0,
-    )
+    private fun sampleEntry(body: String) =
+        EntryEntity(
+            id = "10000000-0000-4000-8000-000000000001",
+            body = body,
+            occurredMs = 0,
+            zoneId = "UTC",
+            offsetSec = 0,
+            localDay = "2026-10-21",
+            minute = 480,
+            createdMs = 0,
+            updatedMs = 0,
+        )
 }

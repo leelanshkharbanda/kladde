@@ -4,7 +4,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
@@ -13,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,10 +39,12 @@ class EntryDetailSocialTest {
 
     @Test
     fun detailAndMenuUpdateTheBookmarkAndReplyingFromAChildSelectsTheSavedRoot() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
-            KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val root = entry("d7ef1f89-4f56-4a3b-8e54-67ba1ef4f3bd", "Synthetic root")
@@ -59,12 +61,21 @@ class EntryDetailSocialTest {
             val selected = mutableStateOf(root.id)
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) EntryDetailScreen(
-                        selected.value, detail, entries, onClose = {}, onEdit = {},
-                        social = social,
-                        onOpenRelatedEntry = { opened += it; selected.value = it },
-                        onReply = { replyRoots += it },
-                    )
+                    if (visible.value) {
+                        EntryDetailScreen(
+                            selected.value,
+                            detail,
+                            entries,
+                            onClose = {},
+                            onEdit = {},
+                            social = social,
+                            onOpenRelatedEntry = {
+                                opened += it
+                                selected.value = it
+                            },
+                            onReply = { replyRoots += it },
+                        )
+                    }
                 }
             }
             val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -88,7 +99,12 @@ class EntryDetailSocialTest {
             compose.waitUntil(8_000) { compose.onAllNodesWithText(original).fetchSemanticsNodes().size == 1 }
             compose.onNodeWithText(root.body).assertIsDisplayed()
             val followUp = context.getString(R.string.social_add_follow_up)
-            compose.onNodeWithText(followUp).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+            compose
+                .onNodeWithText(followUp)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertIsEnabled()
+                .performClick()
             compose.runOnIdle { assertEquals(listOf(root.id), replyRoots) }
             compose.onNodeWithContentDescription(context.getString(R.string.feed_entry_options)).performScrollTo().performClick()
             compose.onNode(hasText(followUp) and hasAnyAncestor(isPopup())).performClick()
@@ -102,10 +118,12 @@ class EntryDetailSocialTest {
 
     @Test
     fun replyEditorStopsShowingItsQuoteAndWriterWhenTheSavedRootDisappears() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(),
-            KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val root = entry("d7ef1f89-4f56-4a3b-8e54-67ba1ef4f3bd", "Synthetic root awaiting a reply")
@@ -115,8 +133,10 @@ class EntryDetailSocialTest {
             var closed = false
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) EntryReplyScreen(root.id, entries, onClose = { closed = true }) {
-                        Text(writer)
+                    if (visible.value) {
+                        EntryReplyScreen(root.id, entries, onClose = { closed = true }) {
+                            Text(writer)
+                        }
                     }
                 }
             }
@@ -139,9 +159,20 @@ class EntryDetailSocialTest {
         }
     }
 
-    private fun entry(id: String, body: String, parent: String? = null) = EntryEntity(
-        id = id, body = body, occurredMs = 1_796_922_600_000L, zoneId = "Europe/Berlin",
-        offsetSec = 3600, localDay = "2026-12-10", minute = 1090, parentId = parent,
-        createdMs = 1_796_922_600_000L, updatedMs = 1_796_922_600_000L,
+    private fun entry(
+        id: String,
+        body: String,
+        parent: String? = null,
+    ) = EntryEntity(
+        id = id,
+        body = body,
+        occurredMs = 1_796_922_600_000L,
+        zoneId = "Europe/Berlin",
+        offsetSec = 3600,
+        localDay = "2026-12-10",
+        minute = 1090,
+        parentId = parent,
+        createdMs = 1_796_922_600_000L,
+        updatedMs = 1_796_922_600_000L,
     )
 }

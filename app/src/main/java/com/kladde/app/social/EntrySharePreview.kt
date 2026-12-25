@@ -1,7 +1,9 @@
 package com.kladde.app.social
 
 internal sealed interface EntrySharePreview {
-    class TextOnly(text: String) : EntrySharePreview {
+    class TextOnly(
+        text: String,
+    ) : EntrySharePreview {
         @Volatile
         private var content: String? = text
 
@@ -11,5 +13,6 @@ internal sealed interface EntrySharePreview {
             content = null
         }
     }
+
     data object Unavailable : EntrySharePreview
 }

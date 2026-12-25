@@ -11,9 +11,16 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-internal data class DetailAttachment(val id: String, val kind: String?, val durationMs: Long? = null)
+internal data class DetailAttachment(
+    val id: String,
+    val kind: String?,
+    val durationMs: Long? = null,
+)
 
-internal data class DetailMention(val personId: String, val label: String)
+internal data class DetailMention(
+    val personId: String,
+    val label: String,
+)
 
 internal data class DetailEntry(
     val entry: EntryEntity,
@@ -35,11 +42,12 @@ internal class DetailRepository(
 
     fun observe(id: String) = access?.observe { updates(id) } ?: updates(id)
 
-    private fun updates(id: String) = database.invalidationTracker
-        .createFlow("entry", "entry_place", "entry_media", "media", "mention", "person")
-        .conflate()
-        .map { read(id) }
-        .distinctUntilChanged()
+    private fun updates(id: String) =
+        database.invalidationTracker
+            .createFlow("entry", "entry_place", "entry_media", "media", "mention", "person")
+            .conflate()
+            .map { read(id) }
+            .distinctUntilChanged()
 
     internal suspend fun read(id: String): DetailEntry? {
         checkVaultOpen()
@@ -49,14 +57,17 @@ internal class DetailRepository(
             val first = rows.firstOrNull() ?: return null
             val people = database.peopleDao()
             val mentionIds = people.getMentionsForEntry(id).map { it.personId }.distinct()
-            val mentions = if (mentionIds.isEmpty()) emptyList() else {
-                val byId = people.getPeopleByIds(mentionIds).associateBy { it.id }
-                mentionIds.mapNotNull { personId ->
-                    byId[personId]?.let { person ->
-                        DetailMention(person.id, person.displayName?.takeIf { it.isNotBlank() } ?: "@${person.handle}")
+            val mentions =
+                if (mentionIds.isEmpty()) {
+                    emptyList()
+                } else {
+                    val byId = people.getPeopleByIds(mentionIds).associateBy { it.id }
+                    mentionIds.mapNotNull { personId ->
+                        byId[personId]?.let { person ->
+                            DetailMention(person.id, person.displayName?.takeIf { it.isNotBlank() } ?: "@${person.handle}")
+                        }
                     }
                 }
-            }
             DetailEntry(
                 first.entry,
                 first.placeLabel ?: formatCoordinates(first.placeLatE7, first.placeLonE7),

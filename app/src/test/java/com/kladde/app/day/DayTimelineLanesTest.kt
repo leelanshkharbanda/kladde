@@ -1,11 +1,11 @@
 package com.kladde.app.day
 
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class DayTimelineLanesTest {
     @Test fun invalidatingOldPhotoReadDoesNotRemoveOtherLane() {
@@ -33,35 +33,53 @@ class DayTimelineLanesTest {
 
         val photoTicket = lanes.load(DaySource.LIBRARY_PHOTOS)
         val calendarTicket = lanes.load(DaySource.CALENDAR)
-        val photoRow = DaySourceRow(
-            id = DaySourceId(DaySource.LIBRARY_PHOTOS, "media", "101"),
-            time = DayEventTime.At(java.time.Instant.parse("2026-10-21T08:00:00Z")),
-            label = "Photo",
-        )
-        val eventRow = DaySourceRow(
-            id = DaySourceId(DaySource.CALENDAR, "7", "23:100"),
-            time = DayEventTime.Span(
-                java.time.Instant.parse("2026-10-21T09:00:00Z"),
-                java.time.Instant.parse("2026-10-21T10:00:00Z"),
-            ),
-            label = "Standup",
-        )
+        val photoRow =
+            DaySourceRow(
+                id = DaySourceId(DaySource.LIBRARY_PHOTOS, "media", "101"),
+                time = DayEventTime.At(java.time.Instant.parse("2026-10-21T08:00:00Z")),
+                label = "Photo",
+            )
+        val eventRow =
+            DaySourceRow(
+                id = DaySourceId(DaySource.CALENDAR, "7", "23:100"),
+                time =
+                    DayEventTime.Span(
+                        java.time.Instant.parse("2026-10-21T09:00:00Z"),
+                        java.time.Instant.parse("2026-10-21T10:00:00Z"),
+                    ),
+                label = "Standup",
+            )
         val photosReady = DaySourceState.Ready(DaySourceValue.Rows(listOf(photoRow)))
         val calendarReady = DaySourceState.Ready(DaySourceValue.Rows(listOf(eventRow)))
 
         assertTrue(lanes.publish(photoTicket, photosReady))
         assertTrue(lanes.publish(calendarTicket, calendarReady))
-        assertEquals(2, lanes.timeline.value.timed().size)
+        assertEquals(
+            2,
+            lanes.timeline.value
+                .timed()
+                .size,
+        )
 
         lanes.deny(DaySource.CALENDAR)
         assertEquals(DaySourceState.Denied, lanes.timeline.value.sourceState(DaySource.CALENDAR))
         assertEquals(photosReady, lanes.timeline.value.sourceState(DaySource.LIBRARY_PHOTOS))
-        assertEquals(1, lanes.timeline.value.timed().size)
+        assertEquals(
+            1,
+            lanes.timeline.value
+                .timed()
+                .size,
+        )
 
         lanes.disable(DaySource.CALENDAR)
         assertEquals(DaySourceState.Disabled, lanes.timeline.value.sourceState(DaySource.CALENDAR))
         assertEquals(photosReady, lanes.timeline.value.sourceState(DaySource.LIBRARY_PHOTOS))
-        assertEquals(1, lanes.timeline.value.timed().size)
+        assertEquals(
+            1,
+            lanes.timeline.value
+                .timed()
+                .size,
+        )
     }
 
     @Test fun healthLanesCoexistWithPhotosAndCalendarAndDropIndependently() {
@@ -75,30 +93,36 @@ class DayTimelineLanesTest {
         val sleepTicket = lanes.load(DaySource.SLEEP)
         val workoutsTicket = lanes.load(DaySource.WORKOUTS)
 
-        val photoRow = DaySourceRow(
-            id = DaySourceId(DaySource.LIBRARY_PHOTOS, "media", "101"),
-            time = DayEventTime.At(java.time.Instant.parse("2026-10-21T08:00:00Z")),
-            label = "Photo",
-        )
-        val eventRow = DaySourceRow(
-            id = DaySourceId(DaySource.CALENDAR, "7", "23:100"),
-            time = DayEventTime.Span(
-                java.time.Instant.parse("2026-10-21T09:00:00Z"),
-                java.time.Instant.parse("2026-10-21T10:00:00Z"),
-            ),
-            label = "Standup",
-        )
-        val sleepRow = DaySourceRow(
-            id = DaySourceId(DaySource.SLEEP, "health_connect", "night-1"),
-            time = DayEventTime.At(java.time.Instant.parse("2026-10-21T07:00:00Z")),
-        )
-        val workoutRow = DaySourceRow(
-            id = DaySourceId(DaySource.WORKOUTS, "health_connect", "run-1"),
-            time = DayEventTime.Span(
-                java.time.Instant.parse("2026-10-21T07:30:00Z"),
-                java.time.Instant.parse("2026-10-21T08:15:00Z"),
-            ),
-        )
+        val photoRow =
+            DaySourceRow(
+                id = DaySourceId(DaySource.LIBRARY_PHOTOS, "media", "101"),
+                time = DayEventTime.At(java.time.Instant.parse("2026-10-21T08:00:00Z")),
+                label = "Photo",
+            )
+        val eventRow =
+            DaySourceRow(
+                id = DaySourceId(DaySource.CALENDAR, "7", "23:100"),
+                time =
+                    DayEventTime.Span(
+                        java.time.Instant.parse("2026-10-21T09:00:00Z"),
+                        java.time.Instant.parse("2026-10-21T10:00:00Z"),
+                    ),
+                label = "Standup",
+            )
+        val sleepRow =
+            DaySourceRow(
+                id = DaySourceId(DaySource.SLEEP, "health_connect", "night-1"),
+                time = DayEventTime.At(java.time.Instant.parse("2026-10-21T07:00:00Z")),
+            )
+        val workoutRow =
+            DaySourceRow(
+                id = DaySourceId(DaySource.WORKOUTS, "health_connect", "run-1"),
+                time =
+                    DayEventTime.Span(
+                        java.time.Instant.parse("2026-10-21T07:30:00Z"),
+                        java.time.Instant.parse("2026-10-21T08:15:00Z"),
+                    ),
+            )
 
         val photosReady = DaySourceState.Ready(DaySourceValue.Rows(listOf(photoRow)))
         val calendarReady = DaySourceState.Ready(DaySourceValue.Rows(listOf(eventRow)))
@@ -111,7 +135,12 @@ class DayTimelineLanesTest {
         assertTrue(lanes.publish(stepsTicket, stepsReady))
         assertTrue(lanes.publish(sleepTicket, sleepReady))
         assertTrue(lanes.publish(workoutsTicket, workoutsReady))
-        assertEquals(4, lanes.timeline.value.timed().size)
+        assertEquals(
+            4,
+            lanes.timeline.value
+                .timed()
+                .size,
+        )
 
         // Revoking sleep drops only sleep, leaving steps, workouts, calendar, and photos intact.
         lanes.deny(DaySource.SLEEP)
@@ -120,7 +149,12 @@ class DayTimelineLanesTest {
         assertEquals(workoutsReady, lanes.timeline.value.sourceState(DaySource.WORKOUTS))
         assertEquals(calendarReady, lanes.timeline.value.sourceState(DaySource.CALENDAR))
         assertEquals(photosReady, lanes.timeline.value.sourceState(DaySource.LIBRARY_PHOTOS))
-        assertEquals(3, lanes.timeline.value.timed().size)
+        assertEquals(
+            3,
+            lanes.timeline.value
+                .timed()
+                .size,
+        )
 
         // A stale steps ticket cannot overwrite a newer load or disabled state.
         val staleSteps = lanes.load(DaySource.STEPS)

@@ -6,7 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 
-internal fun openJournalBrowser(context: Context, link: JournalLink): Boolean {
+internal fun openJournalBrowser(
+    context: Context,
+    link: JournalLink,
+): Boolean {
     val validated = linkDestination(link.url.toString()) ?: return false
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(validated.toString())).addCategory(Intent.CATEGORY_BROWSABLE)
     if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

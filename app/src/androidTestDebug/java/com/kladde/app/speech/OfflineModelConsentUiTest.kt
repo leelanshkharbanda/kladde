@@ -16,10 +16,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +23,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class OfflineModelConsentUiTest {
@@ -41,38 +41,45 @@ class OfflineModelConsentUiTest {
         assertEquals(setOf(VoskPack.English, VoskPack.German), audits.map { it.pack }.toSet())
         val english = audits.first { it.pack == VoskPack.English }
         val sizeMb = ((english.bytes + 999_999L) / 1_000_000).toInt()
-        val tempRoot = File(context.cacheDir, "k36-consent-ui-test").apply {
-            deleteRecursively()
-            mkdirs()
-        }
-        val badZip = File(tempRoot, "wrong.zip").apply {
-            writeBytes(ByteArrayOutputStream().also { out ->
-                ZipOutputStream(out).use { zip ->
-                    zip.putNextEntry(ZipEntry("unexpected.txt"))
-                    zip.write("not a vosk model".toByteArray())
-                    zip.closeEntry()
-                }
-            }.toByteArray())
-        }
+        val tempRoot =
+            File(context.cacheDir, "k36-consent-ui-test").apply {
+                deleteRecursively()
+                mkdirs()
+            }
+        val badZip =
+            File(tempRoot, "wrong.zip").apply {
+                writeBytes(
+                    ByteArrayOutputStream()
+                        .also { out ->
+                            ZipOutputStream(out).use { zip ->
+                                zip.putNextEntry(ZipEntry("unexpected.txt"))
+                                zip.write("not a vosk model".toByteArray())
+                                zip.closeEntry()
+                            }
+                        }.toByteArray(),
+                )
+            }
         try {
             var launchedMimeTypes: Array<String>? = null
             var nextUri: Uri? = null
             var installed = false
             var dismissed = false
-            val owner = object : ActivityResultRegistryOwner {
-                override val activityResultRegistry = object : ActivityResultRegistry() {
-                    override fun <I, O> onLaunch(
-                        requestCode: Int,
-                        contract: ActivityResultContract<I, O>,
-                        input: I,
-                        options: ActivityOptionsCompat?,
-                    ) {
-                        @Suppress("UNCHECKED_CAST")
-                        launchedMimeTypes = input as Array<String>
-                        dispatchResult(requestCode, nextUri)
-                    }
+            val owner =
+                object : ActivityResultRegistryOwner {
+                    override val activityResultRegistry =
+                        object : ActivityResultRegistry() {
+                            override fun <I, O> onLaunch(
+                                requestCode: Int,
+                                contract: ActivityResultContract<I, O>,
+                                input: I,
+                                options: ActivityOptionsCompat?,
+                            ) {
+                                @Suppress("UNCHECKED_CAST")
+                                launchedMimeTypes = input as Array<String>
+                                dispatchResult(requestCode, nextUri)
+                            }
+                        }
                 }
-            }
 
             compose.setContent {
                 KladdeTheme {

@@ -39,7 +39,10 @@ internal interface NotesDao {
         WHERE category_id = :categoryId
         """,
     )
-    suspend fun uncategorizeNotes(categoryId: String, now: Long)
+    suspend fun uncategorizeNotes(
+        categoryId: String,
+        now: Long,
+    )
 
     @Query(
         """
@@ -56,13 +59,19 @@ internal interface NotesDao {
         )
         """,
     )
-    suspend fun uncategorizeDrafts(categoryId: String, now: Long)
+    suspend fun uncategorizeDrafts(
+        categoryId: String,
+        now: Long,
+    )
 
     @Query("SELECT id, revision FROM person_note_draft WHERE person_id = :personId")
     suspend fun draftStampForPerson(personId: String): NoteDraftStamp?
 
     @Query("SELECT id, revision FROM person_note_draft WHERE person_id = :personId AND target_id = :noteId")
-    suspend fun draftStampForTarget(personId: String, noteId: String): NoteDraftStamp?
+    suspend fun draftStampForTarget(
+        personId: String,
+        noteId: String,
+    ): NoteDraftStamp?
 
     @Query("SELECT * FROM person_note_draft WHERE person_id = :personId")
     suspend fun draftForPerson(personId: String): NoteDraft?
@@ -79,7 +88,6 @@ internal interface NotesDao {
     @Query("DELETE FROM person_note_draft WHERE id = :id")
     suspend fun deleteDraft(id: String)
 }
-
 
 // Android chooses a connection from the statement type before SQLite prepares the query.
 // A leading WITH is classified as OTHER, even when the complete statement is read-only.

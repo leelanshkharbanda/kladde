@@ -11,7 +11,6 @@ import com.kladde.app.day.DaySourceRow
 import com.kladde.app.day.DaySourceState
 import com.kladde.app.day.DaySourceValue
 import com.kladde.app.day.DayWindow
-import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -20,20 +19,33 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformLatest
+import java.time.Instant
 
-internal data class LibraryPhotoId(val volume: String, val id: Long) {
-    init { require(volume.isNotBlank() && id > 0) }
+internal data class LibraryPhotoId(
+    val volume: String,
+    val id: Long,
+) {
+    init {
+        require(volume.isNotBlank() && id > 0)
+    }
 }
 
-internal data class GalleryOrderKey(val takenMs: Long, val identity: LibraryPhotoId)
+internal data class GalleryOrderKey(
+    val takenMs: Long,
+    val identity: LibraryPhotoId,
+)
 
-internal data class LibraryPhoto(val key: GalleryOrderKey, val generationModified: Long?) {
+internal data class LibraryPhoto(
+    val key: GalleryOrderKey,
+    val generationModified: Long?,
+) {
     val id get() = key.identity
 
-    fun dayRow() = DaySourceRow(
-        DaySourceId(DaySource.LIBRARY_PHOTOS, id.volume, id.id.toString()),
-        DayEventTime.At(Instant.ofEpochMilli(key.takenMs)),
-    )
+    fun dayRow() =
+        DaySourceRow(
+            DaySourceId(DaySource.LIBRARY_PHOTOS, id.volume, id.id.toString()),
+            DayEventTime.At(Instant.ofEpochMilli(key.takenMs)),
+        )
 }
 
 internal data class GalleryCursor(
@@ -41,16 +53,23 @@ internal data class GalleryCursor(
     val grantRevision: Long,
     val after: GalleryOrderKey,
 ) {
-    fun isCurrent(day: DayRequest, revision: Long): Boolean = this.day == day && grantRevision == revision
+    fun isCurrent(
+        day: DayRequest,
+        revision: Long,
+    ): Boolean = this.day == day && grantRevision == revision
 }
 
 internal enum class GalleryAccess { FULL, SELECTED }
 
 internal sealed interface GalleryResult {
     data object Disabled : GalleryResult
+
     data object Loading : GalleryResult
+
     data object Denied : GalleryResult
+
     data object Unavailable : GalleryResult
+
     data class Ready(
         val access: GalleryAccess,
         val photos: List<LibraryPhoto>,
@@ -58,15 +77,32 @@ internal sealed interface GalleryResult {
         val visibleCount: Int? = null,
     ) : GalleryResult
 
-    fun dayState(): DaySourceState.Complete = when (this) {
-        Disabled, Denied -> DaySourceState.Denied
-        Loading, Unavailable -> DaySourceState.Unavailable(DaySourceState.Reason.FAILED)
-        is Ready -> if (photos.isEmpty()) DaySourceState.Empty
-        else DaySourceState.Ready(DaySourceValue.Rows(photos.map(LibraryPhoto::dayRow)))
-    }
+    fun dayState(): DaySourceState.Complete =
+        when (this) {
+            Disabled, Denied -> {
+                DaySourceState.Denied
+            }
+
+            Loading, Unavailable -> {
+                DaySourceState.Unavailable(DaySourceState.Reason.FAILED)
+            }
+
+            is Ready -> {
+                if (photos.isEmpty()) {
+                    DaySourceState.Empty
+                } else {
+                    DaySourceState.Ready(DaySourceValue.Rows(photos.map(LibraryPhoto::dayRow)))
+                }
+            }
+        }
 }
 
-internal data class GalleryRow(val volume: String?, val id: Long, val takenMs: Long?, val generationModified: Long?)
+internal data class GalleryRow(
+    val volume: String?,
+    val id: Long,
+    val takenMs: Long?,
+    val generationModified: Long?,
+)
 
 internal fun GalleryRow.photo(window: DayWindow): LibraryPhoto? {
     val millis = takenMs?.takeIf { it > 0 } ?: return null
@@ -77,9 +113,10 @@ internal fun GalleryRow.photo(window: DayWindow): LibraryPhoto? {
 
 internal const val GALLERY_PAGE_SIZE = 48
 
-private val photoOrder = compareBy<GalleryOrderKey>(GalleryOrderKey::takenMs)
-    .thenBy { it.identity.volume }
-    .thenBy { it.identity.id }
+private val photoOrder =
+    compareBy<GalleryOrderKey>(GalleryOrderKey::takenMs)
+        .thenBy { it.identity.volume }
+        .thenBy { it.identity.id }
 
 internal fun projectGalleryPage(
     day: DayRequest,
@@ -100,12 +137,13 @@ internal fun projectGalleryPage(
     return GalleryResult.Ready(access, page, next)
 }
 
-internal fun SourceStatus.galleryAbsence(): GalleryResult = when {
-    !enabled -> GalleryResult.Disabled
-    access == SourceAccess.REQUESTING -> GalleryResult.Loading
-    access.allowsRead(JournalSource.PHOTOS) -> GalleryResult.Unavailable
-    else -> GalleryResult.Denied
-}
+internal fun SourceStatus.galleryAbsence(): GalleryResult =
+    when {
+        !enabled -> GalleryResult.Disabled
+        access == SourceAccess.REQUESTING -> GalleryResult.Loading
+        access.allowsRead(JournalSource.PHOTOS) -> GalleryResult.Unavailable
+        else -> GalleryResult.Denied
+    }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun observeGalleryPages(
@@ -114,9 +152,12 @@ internal fun observeGalleryPages(
     load: suspend () -> GalleryResult,
 ): Flow<GalleryResult> =
     state.map { it.access.allowsRead(JournalSource.PHOTOS) }.distinctUntilChanged().flatMapLatest { allowed ->
-        if (!allowed) state.map(SourceStatus::galleryAbsence)
-        else merge(changes(), state.map { Unit }).conflate().transformLatest {
-            emit(GalleryResult.Loading)
-            emit(load())
+        if (!allowed) {
+            state.map(SourceStatus::galleryAbsence)
+        } else {
+            merge(changes(), state.map { Unit }).conflate().transformLatest {
+                emit(GalleryResult.Loading)
+                emit(load())
+            }
         }
     }

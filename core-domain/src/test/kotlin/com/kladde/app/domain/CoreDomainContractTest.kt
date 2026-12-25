@@ -8,15 +8,15 @@ import com.kladde.app.day.DaySourceState
 import com.kladde.app.day.normalizeDaySource
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class CoreDomainContractTest {
     @Test
-    fun navigationStateTracksOpaqueRoutesOnly(): Unit {
+    fun navigationStateTracksOpaqueRoutesOnly() {
         val state = KladdeNavigationState()
         state.setPrivateVisible(true)
         state.navigate(KladdeRoute.DayDetail("2026-12-25"))
@@ -31,7 +31,7 @@ class CoreDomainContractTest {
     }
 
     @Test
-    fun dayWindowAndSourceNormalizationStayPureJvm(): Unit {
+    fun dayWindowAndSourceNormalizationStayPureJvm() {
         val req = DayRequest(LocalDate.of(2026, 12, 25), ZoneId.of("UTC"), DayOwnerToken(), 1L)
         val ticket = DaySourceRequest(req, DaySource.WEATHER, 1L)
         val normalized = normalizeDaySource(ticket, DaySourceState.Empty)

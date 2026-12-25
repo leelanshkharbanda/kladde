@@ -5,7 +5,10 @@ import com.kladde.app.vault.AuthResult
 import com.kladde.app.vault.WrappedVaultMetadata
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal data class ReplacementCutoff(val generationId: String?, val captureRevision: Long)
+internal data class ReplacementCutoff(
+    val generationId: String?,
+    val captureRevision: Long,
+)
 
 internal class ReplacementReview(
     val preview: RestoreOutcome.Preview,
@@ -30,6 +33,7 @@ internal class ReplacementReview(
 internal interface ReplacementAdmission {
     // Null is unknown, unresolved, or superseded. It is never treated as an empty inbox.
     suspend fun readyCutoff(previous: WrappedVaultMetadata?): ReplacementCutoff?
+
     // One process-owned admission fence. It must remain held after the old VaultSession closes.
     suspend fun withExact(
         cutoff: ReplacementCutoff,

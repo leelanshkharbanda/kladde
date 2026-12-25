@@ -30,7 +30,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.MainActivity
 import com.kladde.app.R
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -38,6 +37,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class K44WelcomeRestoreRouteTest {
@@ -60,11 +60,15 @@ class K44WelcomeRestoreRouteTest {
         val welcomeRestore = labels.getString(R.string.guard_restore)
         val checkBackup = labels.getString(R.string.restore_inspect_title)
         val choose = labels.getString(R.string.restore_inspect_choose)
-        val protectedActions = listOf(
-            R.string.restore_inspect_validate, R.string.restore_install_review,
-            R.string.restore_install_confirm_new, R.string.restore_install_confirm_replace,
-            R.string.restore_install_backup_first,
-        ).map(labels::getString)
+        val protectedActions =
+            listOf(
+                R.string.restore_inspect_validate,
+                R.string.restore_install_review,
+                R.string.restore_install_confirm_new,
+                R.string.restore_install_confirm_replace,
+                R.string.restore_install_backup_first,
+            ).map(labels::getString)
+
         fun noAuthorizedForm() {
             compose.onNode(hasSetTextAction()).assertDoesNotExist()
             protectedActions.forEach {
@@ -88,10 +92,11 @@ class K44WelcomeRestoreRouteTest {
             visibleButton(choose)
             noAuthorizedForm()
 
-            val filter = IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                addDataType("*/*")
-            }
+            val filter =
+                IntentFilter(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    addDataType("*/*")
+                }
             val monitor = instrumentation.addMonitor(filter, null, false)
             val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
             try {
@@ -116,27 +121,36 @@ class K44WelcomeRestoreRouteTest {
             }
         }
         requireEmptyAppVault(app)
-        instrumentation.sendStatus(2, Bundle().apply {
-            putString("stream", "\nK44_WELCOME_ROUTE new=true restoreButton=true picker=stock " +
-                "pickerCancelled=true archiveSelected=false preauthorizationOnly=true journalCreated=false\n")
-        })
+        instrumentation.sendStatus(
+            2,
+            Bundle().apply {
+                putString(
+                    "stream",
+                    "\nK44_WELCOME_ROUTE new=true restoreButton=true picker=stock " +
+                        "pickerCancelled=true archiveSelected=false preauthorizationOnly=true journalCreated=false\n",
+                )
+            },
+        )
     }
 
-    private fun isStockPicker(automation: UiAutomation): Boolean =
-        automation.rootInActiveWindow?.packageName?.toString() in STOCK_PICKERS
+    private fun isStockPicker(automation: UiAutomation): Boolean = automation.rootInActiveWindow?.packageName?.toString() in STOCK_PICKERS
 
     private fun requireEmptyAppVault(app: Context) {
         val metadata = File(app.noBackupFilesDir, "vault/metadata.json")
         check(!metadata.exists() && !File(metadata.path + ".created").exists())
     }
 
-    private fun awaitLabel(text: String) = compose.waitUntil(timeoutMillis = 5_000) {
-        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun awaitLabel(text: String) =
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
 
-    private fun visibleButton(text: String) = compose.onNode(
-        hasText(text) and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
-    ).assertIsDisplayed().assertIsEnabled()
+    private fun visibleButton(text: String) =
+        compose
+            .onNode(
+                hasText(text) and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
+            ).assertIsDisplayed()
+            .assertIsEnabled()
 
     private companion object {
         val STOCK_PICKERS = setOf("com.android.documentsui", "com.google.android.documentsui")

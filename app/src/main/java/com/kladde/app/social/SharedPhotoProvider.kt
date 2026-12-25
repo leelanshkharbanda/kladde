@@ -14,11 +14,15 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.util.UUID
 
-internal fun entryPhotoChooser(uri: Uri, mime: String): Intent {
-    val send = Intent(Intent.ACTION_SEND)
-        .setType(mime)
-        .putExtra(Intent.EXTRA_STREAM, uri)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+internal fun entryPhotoChooser(
+    uri: Uri,
+    mime: String,
+): Intent {
+    val send =
+        Intent(Intent.ACTION_SEND)
+            .setType(mime)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
     return Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }
@@ -42,7 +46,10 @@ internal class SharedPhotoGrantRegistry {
     private var active: Grant? = null
 
     @Synchronized
-    fun stage(bytes: ByteArray, mime: String): Grant? {
+    fun stage(
+        bytes: ByteArray,
+        mime: String,
+    ): Grant? {
         val displayName = displayNameFor(mime) ?: return null
         if (bytes.isEmpty()) return null
         active?.clear()
@@ -78,11 +85,12 @@ internal class SharedPhotoGrantRegistry {
     companion object {
         private val tokenPattern = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
-        fun displayNameFor(mime: String): String? = when (mime) {
-            "image/jpeg" -> "photo.jpg"
-            "image/png" -> "photo.png"
-            else -> null
-        }
+        fun displayNameFor(mime: String): String? =
+            when (mime) {
+                "image/jpeg" -> "photo.jpg"
+                "image/png" -> "photo.png"
+                else -> null
+            }
 
         fun extractToken(pathSegments: List<String>?): String? {
             if (pathSegments == null || pathSegments.size != 2 || pathSegments[0] != "photo") return null
@@ -107,18 +115,22 @@ class SharedPhotoProvider : ContentProvider() {
         val requested = projection ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         val columns = requested.filter { it == OpenableColumns.DISPLAY_NAME || it == OpenableColumns.SIZE }
         val cursor = MatrixCursor(columns.toTypedArray(), 1)
-        val row = columns.map { column ->
-            when (column) {
-                OpenableColumns.DISPLAY_NAME -> grant.displayName
-                OpenableColumns.SIZE -> grant.size
-                else -> null
+        val row =
+            columns.map { column ->
+                when (column) {
+                    OpenableColumns.DISPLAY_NAME -> grant.displayName
+                    OpenableColumns.SIZE -> grant.size
+                    else -> null
+                }
             }
-        }
         cursor.addRow(row)
         return cursor
     }
 
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+    ): ParcelFileDescriptor {
         if (mode != "r") throw FileNotFoundException("Only read access is permitted")
         val grant = resolve(uri) ?: throw FileNotFoundException("Shared photo is no longer available")
         val bytes = grant.copyBytes()
@@ -132,14 +144,23 @@ class SharedPhotoProvider : ContentProvider() {
         }
     }
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri? =
-        throw UnsupportedOperationException("Shared photos are read-only")
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? = throw UnsupportedOperationException("Shared photos are read-only")
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException("Shared photos are read-only")
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = throw UnsupportedOperationException("Shared photos are read-only")
 
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException("Shared photos are read-only")
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = throw UnsupportedOperationException("Shared photos are read-only")
 
     private fun resolve(uri: Uri): SharedPhotoGrantRegistry.Grant? {
         val expectedAuthority = context?.let(::authority) ?: return null
@@ -152,14 +173,23 @@ class SharedPhotoProvider : ContentProvider() {
 
         internal fun authority(context: Context): String = "${context.packageName}.share"
 
-        internal fun uriFor(context: Context, token: String): Uri = Uri.Builder()
-            .scheme("content")
-            .authority(authority(context))
-            .appendPath("photo")
-            .appendPath(token)
-            .build()
+        internal fun uriFor(
+            context: Context,
+            token: String,
+        ): Uri =
+            Uri
+                .Builder()
+                .scheme("content")
+                .authority(authority(context))
+                .appendPath("photo")
+                .appendPath(token)
+                .build()
 
-        internal fun stage(context: Context, bytes: ByteArray, mime: String): Uri? {
+        internal fun stage(
+            context: Context,
+            bytes: ByteArray,
+            mime: String,
+        ): Uri? {
             val previous = registry.clear()
             if (previous != null) {
                 context.revokeUriPermission(uriFor(context, previous.token), Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -168,7 +198,10 @@ class SharedPhotoProvider : ContentProvider() {
             return uriFor(context, grant.token)
         }
 
-        internal fun revoke(context: Context, uri: Uri?) {
+        internal fun revoke(
+            context: Context,
+            uri: Uri?,
+        ) {
             if (uri == null) return
             val token = SharedPhotoGrantRegistry.extractToken(uri.pathSegments)
             registry.revoke(token)

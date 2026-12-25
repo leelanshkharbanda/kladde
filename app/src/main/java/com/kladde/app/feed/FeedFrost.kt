@@ -37,7 +37,11 @@ internal fun Modifier.recordTimeline(layer: GraphicsLayer?): Modifier {
 }
 
 @Composable
-internal fun FrostedTimeline(layer: GraphicsLayer, canvas: Color, modifier: Modifier) {
+internal fun FrostedTimeline(
+    layer: GraphicsLayer,
+    canvas: Color,
+    modifier: Modifier,
+) {
     // Sample a padded quarter-resolution slice. Overscan keeps glyphs at the boundary
     // from smearing along the rim. The editable foreground never enters this layer.
     // Reuse a single GraphicsLayer and BlurEffect per density so 120 Hz dock height
@@ -48,10 +52,11 @@ internal fun FrostedTimeline(layer: GraphicsLayer, canvas: Color, modifier: Modi
     val factor = 4f
     val padPx = remember(density) { with(density) { 20.dp.toPx() } }
     val insetPx = remember(density) { with(density) { journalShelfVerticalInset.toPx() } }
-    val blurEffect = remember(density) {
-        val radius = with(density) { 14.dp.toPx() } / factor
-        BlurEffect(radius, radius, TileMode.Clamp)
-    }
+    val blurEffect =
+        remember(density) {
+            val radius = with(density) { 14.dp.toPx() } / factor
+            BlurEffect(radius, radius, TileMode.Clamp)
+        }
     val frost = rememberGraphicsLayer()
     Spacer(
         modifier.drawBehind {
@@ -66,10 +71,11 @@ internal fun FrostedTimeline(layer: GraphicsLayer, canvas: Color, modifier: Modi
                 drawRect(bg)
                 return@drawBehind
             }
-            val sample = IntSize(
-                ceil((size.width + 2f * padPx) / factor).toInt().coerceAtLeast(1),
-                ceil((size.height + 2f * padPx) / factor).toInt().coerceAtLeast(1),
-            )
+            val sample =
+                IntSize(
+                    ceil((size.width + 2f * padPx) / factor).toInt().coerceAtLeast(1),
+                    ceil((size.height + 2f * padPx) / factor).toInt().coerceAtLeast(1),
+                )
             val width = size.width
             val bottom = size.height + insetPx
             frost.record(size = sample) {

@@ -1,14 +1,14 @@
 package com.kladde.app.speech
 
-import java.io.EOFException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.EOFException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 class RecordingPcmTest {
     @Test
@@ -34,10 +34,21 @@ class RecordingPcmTest {
     }
 
     private fun wav(rate: Int = 16_000): ByteArray =
-        ByteBuffer.allocate(46).order(ByteOrder.LITTLE_ENDIAN)
-            .put("RIFF".encodeToByteArray()).putInt(38)
-            .put("WAVEfmt ".encodeToByteArray()).putInt(16)
-            .putShort(1.toShort()).putShort(1.toShort()).putInt(rate).putInt(rate * 2)
-            .putShort(2.toShort()).putShort(16.toShort())
-            .put("data".encodeToByteArray()).putInt(2).putShort(1.toShort()).array()
+        ByteBuffer
+            .allocate(46)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .put("RIFF".encodeToByteArray())
+            .putInt(38)
+            .put("WAVEfmt ".encodeToByteArray())
+            .putInt(16)
+            .putShort(1.toShort())
+            .putShort(1.toShort())
+            .putInt(rate)
+            .putInt(rate * 2)
+            .putShort(2.toShort())
+            .putShort(16.toShort())
+            .put("data".encodeToByteArray())
+            .putInt(2)
+            .putShort(1.toShort())
+            .array()
 }

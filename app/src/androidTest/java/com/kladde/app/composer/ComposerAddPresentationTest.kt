@@ -35,14 +35,27 @@ class ComposerAddPresentationTest {
     fun groupedActionsKeepTheirCallbacksAndDiscardStillRequiresConfirmation() {
         val panel = mutableStateOf<ComposerPanel?>(ComposerPanel.Add)
         val actions = mutableListOf<String>()
-        val store = object : ComposerDraftStore {
-            override suspend fun recover() = null
-            override suspend fun begin(moment: EntryMoment) = error("Unexpected draft creation")
-            override suspend fun write(id: DraftId, revision: Int, payload: DraftPayload) = error("Unexpected write")
-            override suspend fun discard(id: DraftId) = error("Unexpected deletion")
-            override suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>) = error("Unexpected reorder")
-            override suspend fun publish(stamp: DraftStamp) = error("Unexpected publication")
-        }
+        val store =
+            object : ComposerDraftStore {
+                override suspend fun recover() = null
+
+                override suspend fun begin(moment: EntryMoment) = error("Unexpected draft creation")
+
+                override suspend fun write(
+                    id: DraftId,
+                    revision: Int,
+                    payload: DraftPayload,
+                ) = error("Unexpected write")
+
+                override suspend fun discard(id: DraftId) = error("Unexpected deletion")
+
+                override suspend fun orderAttachments(
+                    stamp: DraftStamp,
+                    orderedIds: List<String>,
+                ) = error("Unexpected reorder")
+
+                override suspend fun publish(stamp: DraftStamp) = error("Unexpected publication")
+            }
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 KladdeTheme(reducedMotion = true) {
@@ -69,13 +82,27 @@ class ComposerAddPresentationTest {
             }
         }
         for (title in listOf("Attachments", "Entry details", "Draft")) {
-            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
+            compose
+                .onNodeWithText(title)
+                .performScrollTo()
+                .assertIsDisplayed()
                 .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         }
-        for (action in listOf("Take photo", "Choose photos", "Date and time", "Location",
-            "Insert mention", "Save without prompts", "Discard draft")) {
-            compose.onNodeWithText(action).performScrollTo().assertIsDisplayed()
-                .assertHeightIsAtLeast(48.dp).performClick()
+        for (action in listOf(
+            "Take photo",
+            "Choose photos",
+            "Date and time",
+            "Location",
+            "Insert mention",
+            "Save without prompts",
+            "Discard draft",
+        )) {
+            compose
+                .onNodeWithText(action)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+                .performClick()
         }
         compose.onNodeWithText("This deletes only this unsaved draft.").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()

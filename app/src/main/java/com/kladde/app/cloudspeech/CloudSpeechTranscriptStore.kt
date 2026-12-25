@@ -19,15 +19,22 @@ import kotlinx.coroutines.withContext
 
 internal interface TranscriptAttemptStore {
     fun observeTranscript(mediaId: String): Flow<TranscriptEntity?>
+
     suspend fun beginAttempt(attempt: SpeechAttempt): Boolean
+
     suspend fun readAudioBytes(mediaId: String): ByteArray?
+
     suspend fun completeAttempt(
         attempt: SpeechAttempt,
         text: String,
         stillAuthorized: () -> Boolean,
     ): Boolean
 
-    suspend fun failAttempt(attempt: SpeechAttempt, error: SpeechFailure): Boolean
+    suspend fun failAttempt(
+        attempt: SpeechAttempt,
+        error: SpeechFailure,
+    ): Boolean
+
     suspend fun cancelAttempt(attempt: SpeechAttempt): Boolean
 }
 
@@ -37,8 +44,7 @@ internal class VaultTranscriptAttemptStore(
     private val clock: () -> Long = System::currentTimeMillis,
     private val isExternalAttemptActive: (mediaId: String) -> Boolean = { false },
 ) : TranscriptAttemptStore {
-    override fun observeTranscript(mediaId: String): Flow<TranscriptEntity?> =
-        database.mediaDao().observeTranscript(mediaId)
+    override fun observeTranscript(mediaId: String): Flow<TranscriptEntity?> = database.mediaDao().observeTranscript(mediaId)
 
     override suspend fun beginAttempt(attempt: SpeechAttempt): Boolean {
         if (!vault.isOpen) return false
@@ -63,16 +69,21 @@ internal class VaultTranscriptAttemptStore(
         if (!vault.isOpen) return null
         val maxBytes = VOICE_HEADER_SIZE + VOICE_PCM_LIMIT
         return when (val read = database.media.openMedia(mediaId)) {
-            is MediaReadResult.Unavailable -> null
-            is MediaReadResult.Ready -> read.stream.use { stream ->
-                if (read.byteCount <= 0L || read.byteCount > maxBytes) return@use null
-                withContext(Dispatchers.IO) {
-                    val bytes = stream.readNBytes(maxBytes + 1)
-                    if (bytes.isEmpty() || bytes.size > maxBytes) {
-                        bytes.fill(0)
-                        null
-                    } else {
-                        bytes
+            is MediaReadResult.Unavailable -> {
+                null
+            }
+
+            is MediaReadResult.Ready -> {
+                read.stream.use { stream ->
+                    if (read.byteCount <= 0L || read.byteCount > maxBytes) return@use null
+                    withContext(Dispatchers.IO) {
+                        val bytes = stream.readNBytes(maxBytes + 1)
+                        if (bytes.isEmpty() || bytes.size > maxBytes) {
+                            bytes.fill(0)
+                            null
+                        } else {
+                            bytes
+                        }
                     }
                 }
             }
@@ -89,22 +100,27 @@ internal class VaultTranscriptAttemptStore(
         return database.withTransaction {
             if (!vault.isOpen || !stillAuthorized()) return@withTransaction false
             if (!isLinkedAudio(attempt)) return@withTransaction false
-            val next = SpeechAttempts.complete(database.mediaDao().getTranscript(mediaId), attempt, text, clock())
-                ?: return@withTransaction false
+            val next =
+                SpeechAttempts.complete(database.mediaDao().getTranscript(mediaId), attempt, text, clock())
+                    ?: return@withTransaction false
             database.mediaDao().upsertTranscript(next)
             SearchIndex(database).refreshForMedia(mediaId)
             true
         }
     }
 
-    override suspend fun failAttempt(attempt: SpeechAttempt, error: SpeechFailure): Boolean {
+    override suspend fun failAttempt(
+        attempt: SpeechAttempt,
+        error: SpeechFailure,
+    ): Boolean {
         if (!vault.isOpen) return false
         val mediaId = attempt.recording.mediaId
         return database.withTransaction {
             if (!vault.isOpen) return@withTransaction false
             if (database.mediaDao().getById(mediaId) == null) return@withTransaction false
-            val next = SpeechAttempts.fail(database.mediaDao().getTranscript(mediaId), attempt, error, clock())
-                ?: return@withTransaction false
+            val next =
+                SpeechAttempts.fail(database.mediaDao().getTranscript(mediaId), attempt, error, clock())
+                    ?: return@withTransaction false
             database.mediaDao().upsertTranscript(next)
             SearchIndex(database).refreshForMedia(mediaId)
             true
@@ -117,8 +133,9 @@ internal class VaultTranscriptAttemptStore(
         return database.withTransaction {
             if (!vault.isOpen) return@withTransaction false
             if (database.mediaDao().getById(mediaId) == null) return@withTransaction false
-            val next = SpeechAttempts.cancel(database.mediaDao().getTranscript(mediaId), attempt, clock())
-                ?: return@withTransaction false
+            val next =
+                SpeechAttempts.cancel(database.mediaDao().getTranscript(mediaId), attempt, clock())
+                    ?: return@withTransaction false
             database.mediaDao().upsertTranscript(next)
             SearchIndex(database).refreshForMedia(mediaId)
             true

@@ -6,21 +6,36 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-private data class SavedNavigation(val stack: List<KladdeRoute>, val pending: KladdeRoute?)
+private data class SavedNavigation(
+    val stack: List<KladdeRoute>,
+    val pending: KladdeRoute?,
+)
 
-data class VisibleNavigation(val route: KladdeRoute? = null, val canGoBack: Boolean = false)
+data class VisibleNavigation(
+    val route: KladdeRoute? = null,
+    val canGoBack: Boolean = false,
+)
 
-class KladdeNavigationState(serialized: String? = null) {
-    private val saved = serialized
-        ?.takeIf { it.length <= 16_384 }
-        ?.let { runCatching { Json.decodeFromString<SavedNavigation>(it) }.getOrNull() }
+class KladdeNavigationState(
+    serialized: String? = null,
+) {
+    private val saved =
+        serialized
+            ?.takeIf { it.length <= 16_384 }
+            ?.let { runCatching { Json.decodeFromString<SavedNavigation>(it) }.getOrNull() }
     private val stack = mutableListOf<KladdeRoute>(KladdeRoute.Home)
     private val homeReset = MutableStateFlow(0L)
     val homeRevision = homeReset.asStateFlow()
 
     init {
-        saved?.stack.orEmpty().take(63).filter(RouteSanitizer::isValid).forEach(::push)
+        saved
+            ?.stack
+            .orEmpty()
+            .take(63)
+            .filter(RouteSanitizer::isValid)
+            .forEach(::push)
     }
+
     private var pending = saved?.pending?.takeIf(RouteSanitizer::isValid)
     private var privateVisible = false
 
@@ -53,15 +68,21 @@ class KladdeNavigationState(serialized: String? = null) {
         if (privateVisible) receive(route)
     }
 
-    fun moveDay(from: KladdeRoute.DayDetail, to: KladdeRoute.DayDetail) {
+    fun moveDay(
+        from: KladdeRoute.DayDetail,
+        to: KladdeRoute.DayDetail,
+    ) {
         if (!privateVisible || stack.last() != from || !RouteSanitizer.isValid(to)) return
         stack[stack.lastIndex] = to
         publish()
     }
 
     fun back() {
-        if (!privateVisible) pending = null
-        else if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        if (!privateVisible) {
+            pending = null
+        } else if (stack.size > 1) {
+            stack.removeAt(stack.lastIndex)
+        }
         publish()
     }
 
@@ -85,17 +106,28 @@ class KladdeNavigationState(serialized: String? = null) {
     }
 
     private fun publish() {
-        state.value = if (privateVisible) VisibleNavigation(stack.last(), stack.size > 1)
-        else VisibleNavigation(canGoBack = pending != null)
+        state.value =
+            if (privateVisible) {
+                VisibleNavigation(stack.last(), stack.size > 1)
+            } else {
+                VisibleNavigation(canGoBack = pending != null)
+            }
     }
 }
 
 class GuardedPicker<T> {
     private sealed interface Slot<out T> {
         data object Idle : Slot<Nothing>
-        class Pending<T>(val accept: (T) -> Unit) : Slot<T>
+
+        class Pending<T>(
+            val accept: (T) -> Unit,
+        ) : Slot<T>
+
         data object Abandoned : Slot<Nothing>
-        class Ready(val complete: () -> Unit) : Slot<Nothing>
+
+        class Ready(
+            val complete: () -> Unit,
+        ) : Slot<Nothing>
     }
 
     private var slot: Slot<T> = Slot.Idle
@@ -107,11 +139,12 @@ class GuardedPicker<T> {
     }
 
     fun receive(result: T) {
-        slot = when (val current = slot) {
-            is Slot.Pending -> Slot.Ready { current.accept(result) }
-            Slot.Abandoned -> Slot.Idle
-            else -> current
-        }
+        slot =
+            when (val current = slot) {
+                is Slot.Pending -> Slot.Ready { current.accept(result) }
+                Slot.Abandoned -> Slot.Idle
+                else -> current
+            }
     }
 
     fun completeIfVisible(visible: Boolean) {
@@ -122,10 +155,11 @@ class GuardedPicker<T> {
     }
 
     fun clear() {
-        slot = when (slot) {
-            is Slot.Pending, Slot.Abandoned -> Slot.Abandoned
-            else -> Slot.Idle
-        }
+        slot =
+            when (slot) {
+                is Slot.Pending, Slot.Abandoned -> Slot.Abandoned
+                else -> Slot.Idle
+            }
     }
 
     fun launchFailed() {

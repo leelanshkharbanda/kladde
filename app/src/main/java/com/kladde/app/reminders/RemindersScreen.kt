@@ -137,12 +137,13 @@ internal fun RemindersScreen(
                         label = stringResource(R.string.reminder_add),
                         onClick = {
                             if (!state.busy && editing == null) {
-                                editing = ReminderDraft(
-                                    id = null,
-                                    minute = DEFAULT_REMINDER_MINUTE,
-                                    weekdays = ReminderRules.ALL_WEEKDAYS,
-                                    enabled = true,
-                                )
+                                editing =
+                                    ReminderDraft(
+                                        id = null,
+                                        minute = DEFAULT_REMINDER_MINUTE,
+                                        weekdays = ReminderRules.ALL_WEEKDAYS,
+                                        enabled = true,
+                                    )
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -176,12 +177,13 @@ internal fun RemindersScreen(
                                         onToggle = { onToggleEnabled(schedule.id, it) },
                                         onEdit = {
                                             if (!state.busy && editing == null) {
-                                                editing = ReminderDraft(
-                                                    id = schedule.id,
-                                                    minute = schedule.minute,
-                                                    weekdays = schedule.weekdays,
-                                                    enabled = schedule.enabled,
-                                                )
+                                                editing =
+                                                    ReminderDraft(
+                                                        id = schedule.id,
+                                                        minute = schedule.minute,
+                                                        weekdays = schedule.weekdays,
+                                                        enabled = schedule.enabled,
+                                                    )
                                             }
                                         },
                                         onDelete = {
@@ -290,9 +292,10 @@ private fun InlineCapturePanel(
     val haptics = LocalHapticFeedback.current
     val tactile = LocalTactile.current
     val titleText = stringResource(R.string.reminder_inline_title)
-    val statusText = stringResource(
-        if (enabled) R.string.reminder_enabled else R.string.reminder_disabled,
-    )
+    val statusText =
+        stringResource(
+            if (enabled) R.string.reminder_enabled else R.string.reminder_disabled,
+        )
     FloatingPanel(
         modifier = Modifier.fillMaxWidth().staggeredEntrance(0),
         shape = RoundedCornerShape(18.dp),
@@ -321,10 +324,11 @@ private fun InlineCapturePanel(
                         }
                     },
                     enabled = interactive,
-                    modifier = Modifier.semantics {
-                        contentDescription = titleText
-                        stateDescription = statusText
-                    },
+                    modifier =
+                        Modifier.semantics {
+                            contentDescription = titleText
+                            stateDescription = statusText
+                        },
                 )
             }
             BasicText(
@@ -404,9 +408,10 @@ private fun ReminderRow(
     val tactile = LocalTactile.current
     val timeText = ReminderRules.formatLocalTime(schedule.minute)
     val daySummary = weekdaySummaryLabel(schedule.weekdays)
-    val statusText = stringResource(
-        if (schedule.enabled) R.string.reminder_enabled else R.string.reminder_disabled,
-    )
+    val statusText =
+        stringResource(
+            if (schedule.enabled) R.string.reminder_enabled else R.string.reminder_disabled,
+        )
 
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -436,10 +441,11 @@ private fun ReminderRow(
                     }
                 },
                 enabled = enabled,
-                modifier = Modifier.semantics {
-                    contentDescription = "$timeText, $daySummary"
-                    stateDescription = statusText
-                },
+                modifier =
+                    Modifier.semantics {
+                        contentDescription = "$timeText, $daySummary"
+                        stateDescription = statusText
+                    },
             )
         }
         FlowRow(
@@ -475,9 +481,10 @@ private fun ReminderEditorSheet(
 
     val totalMinute = hour * 60 + minute
     val valid = ReminderRules.isValidMinute(totalMinute) && ReminderRules.isValidWeekdays(weekdays)
-    val nextOccurrence = remember(totalMinute, weekdays, now) {
-        ReminderSchedulerLogic.nextTriggerInstant(now, totalMinute, weekdays)
-    }
+    val nextOccurrence =
+        remember(totalMinute, weekdays, now) {
+            ReminderSchedulerLogic.nextTriggerInstant(now, totalMinute, weekdays)
+        }
     val haptics = LocalHapticFeedback.current
     val tactile = LocalTactile.current
 
@@ -542,8 +549,7 @@ private fun ReminderEditorSheet(
                             .clip(RoundedCornerShape(14.dp))
                             .background(
                                 if (selected) KladdeTheme.colors.accent.copy(alpha = 0.14f) else KladdeTheme.colors.chipBackground,
-                            )
-                            .toggleable(
+                            ).toggleable(
                                 value = selected,
                                 interactionSource = interaction,
                                 indication = null,
@@ -551,15 +557,15 @@ private fun ReminderEditorSheet(
                             ) {
                                 if (tactile) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 weekdays = ReminderRules.toggleDay(weekdays, index)
-                            }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            }.padding(horizontal = 14.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         BasicText(
                             label,
-                            style = KladdeTheme.typography.rowTitle.copy(
-                                color = if (selected) KladdeTheme.colors.accentInk else KladdeTheme.colors.mainText,
-                            ),
+                            style =
+                                KladdeTheme.typography.rowTitle.copy(
+                                    color = if (selected) KladdeTheme.colors.accentInk else KladdeTheme.colors.mainText,
+                                ),
                         )
                     }
                 }
@@ -571,12 +577,14 @@ private fun ReminderEditorSheet(
                     style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.destructiveInk),
                 )
             } else if (nextOccurrence != null) {
-                val formatted = remember(nextOccurrence) {
-                    nextOccurrence.format(
-                        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-                            .withLocale(Locale.getDefault()),
-                    )
-                }
+                val formatted =
+                    remember(nextOccurrence) {
+                        nextOccurrence.format(
+                            DateTimeFormatter
+                                .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                                .withLocale(Locale.getDefault()),
+                        )
+                    }
                 BasicText(
                     stringResource(R.string.reminder_preview, formatted),
                     style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
@@ -599,7 +607,11 @@ private fun ReminderEditorSheet(
 }
 
 @Composable
-private fun StepChip(label: String, description: String, onClick: () -> Unit) {
+private fun StepChip(
+    label: String,
+    description: String,
+    onClick: () -> Unit,
+) {
     val source = remember(label) { MutableInteractionSource() }
     Box(
         Modifier
@@ -620,15 +632,16 @@ private fun StepChip(label: String, description: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun dayChipLabels(): List<String> = listOf(
-    stringResource(R.string.reminder_day_mon),
-    stringResource(R.string.reminder_day_tue),
-    stringResource(R.string.reminder_day_wed),
-    stringResource(R.string.reminder_day_thu),
-    stringResource(R.string.reminder_day_fri),
-    stringResource(R.string.reminder_day_sat),
-    stringResource(R.string.reminder_day_sun),
-)
+private fun dayChipLabels(): List<String> =
+    listOf(
+        stringResource(R.string.reminder_day_mon),
+        stringResource(R.string.reminder_day_tue),
+        stringResource(R.string.reminder_day_wed),
+        stringResource(R.string.reminder_day_thu),
+        stringResource(R.string.reminder_day_fri),
+        stringResource(R.string.reminder_day_sat),
+        stringResource(R.string.reminder_day_sun),
+    )
 
 @Composable
 private fun weekdaySummaryLabel(weekdays: Int): String {

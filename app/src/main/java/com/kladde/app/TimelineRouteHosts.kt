@@ -57,10 +57,10 @@ import com.kladde.app.settings.ownerAvatar
 import com.kladde.app.visits.VisitCollectionStatus
 import com.kladde.app.visits.observeVisitDayLane
 import com.kladde.app.weather.DayWeather
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
+import java.time.LocalDate
 
 @Composable
 internal fun MainActivity.CalendarRouteHost(
@@ -71,7 +71,10 @@ internal fun MainActivity.CalendarRouteHost(
 ) {
     val moods = remember(binding) { MoodRepository(binding.database.moodDao()) }
     SearchFilteredCalendar(
-        moods, binding.searchRepository, binding.calendarFilters, binding.calendar,
+        moods,
+        binding.searchRepository,
+        binding.calendarFilters,
+        binding.calendar,
         rememberFeedClock(config.portable.use24HourClockOverride).today,
         onOpenDay = { day ->
             if (isCurrentEntryRoute(binding, route)) {
@@ -113,39 +116,43 @@ internal fun MainActivity.DayDetailRouteHost(
         }
     }
     val avatar by ownerAvatar(binding.database.media, owner.avatarId)
+
     fun open(destination: KladdeRoute) {
         if (isCurrentEntryRoute(binding, route)) navigation.navigate(destination)
     }
+
     fun step(to: LocalDate) {
         if (isCurrentEntryRoute(binding, route)) {
             navigation.moveDay(route, KladdeRoute.DayDetail(to.toString()))
         }
     }
     val current = { isCurrentEntryRoute(binding, route) }
-    val openCalendarRow = rememberDayCalendarOpener(
-        consent = binding.sourceConsent,
-        provider = calendarProvider,
-        sources = sources,
-        retry = retry,
-        isCurrent = current,
-        selectedCalendars = binding.calendarSelections.selected,
-        onOpenView = { request ->
-            try {
-                startActivity(request.asReadOnlyIntent())
-            } catch (_: ActivityNotFoundException) {
-                // No viewer installed; keep Day Detail open.
-            }
-        },
-    )
+    val openCalendarRow =
+        rememberDayCalendarOpener(
+            consent = binding.sourceConsent,
+            provider = calendarProvider,
+            sources = sources,
+            retry = retry,
+            isCurrent = current,
+            selectedCalendars = binding.calendarSelections.selected,
+            onOpenView = { request ->
+                try {
+                    startActivity(request.asReadOnlyIntent())
+                } catch (_: ActivityNotFoundException) {
+                    // No viewer installed; keep Day Detail open.
+                }
+            },
+        )
     val gallery = remember(binding) { MediaStoreDayGallery(this, binding.sourceConsent) }
     val photos = rememberDayPhotoLane(gallery, sources, current)
-    val healthSnapshot = rememberDayHealthLane(
-        consent = binding.sourceConsent,
-        readHealth = healthConnect::read,
-        sources = sources,
-        retry = retry,
-        providerAvailable = healthConnect::isAvailable,
-    )
+    val healthSnapshot =
+        rememberDayHealthLane(
+            consent = binding.sourceConsent,
+            readHealth = healthConnect::read,
+            sources = sources,
+            retry = retry,
+            providerAvailable = healthConnect::isAvailable,
+        )
     LaunchedEffect(binding, sources) {
         observeVisitDayLane(
             binding.sourceConsent,
@@ -157,13 +164,14 @@ internal fun MainActivity.DayDetailRouteHost(
         )
     }
     val timeline by sources.timeline.collectAsState()
-    val dayMapPreview = remember(binding, route.localDay, mapTiles) {
-        mapTiles?.let { tiles ->
-            observeDayMapPreview(tiles.status) {
-                MapRepository(binding.database, binding.vault).observePoints(MapScope.Day(route.localDay))
-            }
-        } ?: flowOf(emptyList())
-    }
+    val dayMapPreview =
+        remember(binding, route.localDay, mapTiles) {
+            mapTiles?.let { tiles ->
+                observeDayMapPreview(tiles.status) {
+                    MapRepository(binding.database, binding.vault).observePoints(MapScope.Day(route.localDay))
+                }
+            } ?: flowOf(emptyList())
+        }
     val dayMapPoints by key(dayMapPreview) { dayMapPreview.collectAsState(initial = emptyList()) }
     val openDayMap = { open(KladdeRoute.MapView("day", route.localDay)) }
     DayDetailScreen(
@@ -189,15 +197,18 @@ internal fun MainActivity.DayDetailRouteHost(
         onOpenMood = openStoredMood,
         onRetry = { retry++ },
         onOpenMap = openDayMap,
-        mapHeader = if (dayMapPoints.isNotEmpty()) {
-            {
-                DayMapHeader(
-                    points = dayMapPoints,
-                    tileSession = mapTiles,
-                    onOpenFullMap = openDayMap,
-                )
-            }
-        } else null,
+        mapHeader =
+            if (dayMapPoints.isNotEmpty()) {
+                {
+                    DayMapHeader(
+                        points = dayMapPoints,
+                        tileSession = mapTiles,
+                        onOpenFullMap = openDayMap,
+                    )
+                }
+            } else {
+                null
+            },
         onOpenSource = openCalendarRow,
         libraryCount = { DayLibraryCount(photos) },
         libraryPhoto = { row, time -> DayLibraryPhotoRow(gallery, photos, row, time) },
@@ -223,7 +234,9 @@ internal fun MainActivity.DayDetailRouteHost(
         },
     )
     DayGalleryViewer(
-        gallery, photos, current,
+        gallery,
+        photos,
+        current,
         attach = { photo, viewerCurrent ->
             gallery.withCurrentReference(initial.request, photo) { uri ->
                 binding.newComposer.attachGalleryPhoto(date, viewerCurrent) { draft ->
@@ -253,7 +266,8 @@ internal fun MainActivity.SearchRouteHost(
         if (isCurrentEntryRoute(binding, route)) navigation.navigate(destination)
     }
     SearchScreen(
-        binding.searchRepository, binding.search,
+        binding.searchRepository,
+        binding.search,
         SearchActions(
             openEntry = { open(KladdeRoute.EntryDetail(it)) },
             openPerson = { open(KladdeRoute.PersonDetail(it)) },

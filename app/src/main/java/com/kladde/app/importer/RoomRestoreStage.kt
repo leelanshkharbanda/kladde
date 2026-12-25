@@ -23,13 +23,13 @@ import com.kladde.app.settings.SettingsFormat
 import com.kladde.app.settings.SettingsRepository
 import com.kladde.app.vault.VaultOpenMode
 import com.kladde.app.vault.VaultSession
-import java.io.InputStream
-import java.security.SecureRandom
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import java.io.InputStream
+import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class RoomRestoreStage private constructor(
     private val storage: DetachedRestoreContext,
@@ -41,7 +41,10 @@ internal class RoomRestoreStage private constructor(
     private val pending = ArrayList<RestoreRecord>(STAGING_BATCH_SIZE)
     private var verified: BackupManifest? = null
 
-    override suspend fun addRecord(collection: BackupCollection, value: JsonObject) {
+    override suspend fun addRecord(
+        collection: BackupCollection,
+        value: JsonObject,
+    ) {
         val record = RestoreRecord(collection, value)
         record.validate()
         pending.add(record)
@@ -75,22 +78,36 @@ internal class RoomRestoreStage private constructor(
         pending.clear()
     }
 
-    override suspend fun stageOriginal(id: String, source: InputStream) {
+    override suspend fun stageOriginal(
+        id: String,
+        source: InputStream,
+    ) {
         flush()
         val sql = database.openHelper.writableDatabase
-        val declaration = sql.query("SELECT payload FROM restore_records WHERE kind='media' AND id=?", arrayOf(id)).use { row ->
-            if (!row.moveToFirst()) throw RestoreRejected(RestoreIssue.INVALID_CONTENT)
-            RestoreRecord(BackupCollection.Media, restoreJson.parseToJsonElement(row.getString(0)).jsonObject)
-        }
-        val purpose = if (sql.query("SELECT 1 FROM restore_avatars WHERE id=?", arrayOf(id)).use { it.moveToFirst() }) {
-            MediaPurpose.AVATAR
-        } else MediaPurpose.ATTACHMENT
+        val declaration =
+            sql.query("SELECT payload FROM restore_records WHERE kind='media' AND id=?", arrayOf(id)).use { row ->
+                if (!row.moveToFirst()) throw RestoreRejected(RestoreIssue.INVALID_CONTENT)
+                RestoreRecord(BackupCollection.Media, restoreJson.parseToJsonElement(row.getString(0)).jsonObject)
+            }
+        val purpose =
+            if (sql.query("SELECT 1 FROM restore_avatars WHERE id=?", arrayOf(id)).use { it.moveToFirst() }) {
+                MediaPurpose.AVATAR
+            } else {
+                MediaPurpose.ATTACHMENT
+            }
         rejectUnless(purpose != MediaPurpose.AVATAR || declaration.text("kind") == "image")
-        val entity = MediaEntity(
-            id, declaration.text("kind"), declaration.text("mime"), declaration.long("byte_count"),
-            declaration.numberOrNull("width_px")?.toInt(), declaration.numberOrNull("height_px")?.toInt(),
-            declaration.numberOrNull("duration_ms"), declaration.long("created_ms"), purpose.code,
-        )
+        val entity =
+            MediaEntity(
+                id,
+                declaration.text("kind"),
+                declaration.text("mime"),
+                declaration.long("byte_count"),
+                declaration.numberOrNull("width_px")?.toInt(),
+                declaration.numberOrNull("height_px")?.toInt(),
+                declaration.numberOrNull("duration_ms"),
+                declaration.long("created_ms"),
+                purpose.code,
+            )
         database.media.restoreDetachedOriginal(entity, source)
     }
 
@@ -100,6 +117,7 @@ internal class RoomRestoreStage private constructor(
         val opened = database
         opened.withTransaction {
             val sql = opened.openHelper.writableDatabase
+
             fun verify(q: String) = rejectUnless(!sql.query(q).use { it.moveToFirst() })
             verify("SELECT id FROM restore_records WHERE kind='media' EXCEPT SELECT id FROM media")
             verify("SELECT id FROM media EXCEPT SELECT id FROM restore_records WHERE kind='media'")
@@ -108,28 +126,35 @@ internal class RoomRestoreStage private constructor(
             for (kind in importOrder) {
                 var after = 0L
                 val plan = if (kind == BackupCollection.Preferences) null else backupRecordQueries.getValue(kind)
-                val insertStmt = plan?.let {
-                    val fields = it.fields()
-                    val columns = fields.joinToString(",") { col -> col.first() }
-                    val values = List(fields.size) { "?" }.joinToString(",")
-                    sql.compileStatement("INSERT INTO ${it.table} ($columns) VALUES ($values)")
-                }
+                val insertStmt =
+                    plan?.let {
+                        val fields = it.fields()
+                        val columns = fields.joinToString(",") { col -> col.first() }
+                        val values = List(fields.size) { "?" }.joinToString(",")
+                        sql.compileStatement("INSERT INTO ${it.table} ($columns) VALUES ($values)")
+                    }
                 try {
                     while (true) {
                         scope.ensureActive()
-                        val rows = sql.query(
-                            "SELECT rowid,payload FROM restore_records WHERE kind=? AND rowid>? ORDER BY rowid LIMIT $IMPORT_PAGE_SIZE",
-                            arrayOf<Any?>(kind.path, after),
-                        ).use { cursor ->
-                            buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1)) }
-                        }
+                        val rows =
+                            sql
+                                .query(
+                                    "SELECT rowid,payload FROM restore_records WHERE kind=? AND rowid>? ORDER BY rowid LIMIT $IMPORT_PAGE_SIZE",
+                                    arrayOf<Any?>(kind.path, after),
+                                ).use { cursor ->
+                                    buildList { while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1)) }
+                                }
                         if (rows.isEmpty()) break
                         for ((rowId, payload) in rows) {
                             val obj = restoreJson.parseToJsonElement(payload).jsonObject
                             if (kind == BackupCollection.Preferences) {
-                                val prefs = restoreJson.decodeFromJsonElement(PortablePreferences.serializer(), obj)
-                                    .copy(rememberLocationOnPost = false)
-                                opened.preferenceDao().put(VaultPreferenceEntity(SettingsRepository.KEY_PORTABLE_PREFS, SettingsFormat.encode(prefs)))
+                                val prefs =
+                                    restoreJson
+                                        .decodeFromJsonElement(PortablePreferences.serializer(), obj)
+                                        .copy(rememberLocationOnPost = false)
+                                opened.preferenceDao().put(
+                                    VaultPreferenceEntity(SettingsRepository.KEY_PORTABLE_PREFS, SettingsFormat.encode(prefs)),
+                                )
                             } else {
                                 val record = RestoreRecord(kind, obj)
                                 val stmt = checkNotNull(insertStmt)
@@ -157,11 +182,21 @@ internal class RoomRestoreStage private constructor(
             }
             verify("PRAGMA foreign_key_check")
             verify("SELECT e.id FROM entry e JOIN entry p ON p.id=e.parent_id WHERE p.parent_id IS NOT NULL OR e.id=e.parent_id")
-            verify("SELECT d.id FROM draft d LEFT JOIN entry e ON e.id=d.parent_id WHERE d.parent_id IS NOT NULL AND e.parent_id IS NOT NULL")
-            verify("SELECT t.media_id FROM transcript t JOIN media m ON t.media_id=m.id WHERE m.kind!='audio' OR NOT EXISTS(SELECT 1 FROM entry_media l WHERE l.media_id=m.id)")
-            verify("SELECT m.id FROM media m JOIN restore_avatars a ON a.id=m.id WHERE EXISTS(SELECT 1 FROM entry_media l WHERE l.media_id=m.id UNION ALL SELECT 1 FROM draft_media d WHERE d.media_id=m.id)")
-            verify("SELECT id FROM media WHERE id NOT IN (SELECT media_id FROM entry_media UNION SELECT media_id FROM draft_media UNION SELECT id FROM restore_avatars)")
-            verify("SELECT e.id FROM entry e WHERE e.mood IS NULL AND trim(e.body)='' AND NOT EXISTS(SELECT 1 FROM entry_media l WHERE l.entry_id=e.id)")
+            verify(
+                "SELECT d.id FROM draft d LEFT JOIN entry e ON e.id=d.parent_id WHERE d.parent_id IS NOT NULL AND e.parent_id IS NOT NULL",
+            )
+            verify(
+                "SELECT t.media_id FROM transcript t JOIN media m ON t.media_id=m.id WHERE m.kind!='audio' OR NOT EXISTS(SELECT 1 FROM entry_media l WHERE l.media_id=m.id)",
+            )
+            verify(
+                "SELECT m.id FROM media m JOIN restore_avatars a ON a.id=m.id WHERE EXISTS(SELECT 1 FROM entry_media l WHERE l.media_id=m.id UNION ALL SELECT 1 FROM draft_media d WHERE d.media_id=m.id)",
+            )
+            verify(
+                "SELECT id FROM media WHERE id NOT IN (SELECT media_id FROM entry_media UNION SELECT media_id FROM draft_media UNION SELECT id FROM restore_avatars)",
+            )
+            verify(
+                "SELECT e.id FROM entry e WHERE e.mood IS NULL AND trim(e.body)='' AND NOT EXISTS(SELECT 1 FROM entry_media l WHERE l.entry_id=e.id)",
+            )
             listOf("entry_media" to "entry_id", "draft_media" to "draft_id", "entry_tag" to "entry_id").forEach { (table, owner) ->
                 verify("SELECT $owner FROM $table GROUP BY $owner HAVING MIN(position)<>0 OR MAX(position)<>COUNT(*)-1")
             }
@@ -184,10 +219,11 @@ internal class RoomRestoreStage private constructor(
                 val mentions = mentionsByEntry[entry.id].orEmpty()
                 val tags = tagSpansByEntry[entry.id].orEmpty()
                 if (mentions.isEmpty() && tags.isEmpty()) continue
-                val spans = ArrayList<IntRange>(mentions.size + tags.size).apply {
-                    mentions.forEach { add(it.startU16 until it.endU16) }
-                    tags.forEach { add(it.startU16 until it.endU16) }
-                }
+                val spans =
+                    ArrayList<IntRange>(mentions.size + tags.size).apply {
+                        mentions.forEach { add(it.startU16 until it.endU16) }
+                        tags.forEach { add(it.startU16 until it.endU16) }
+                    }
                 JournalRules.validateNonOverlappingSpans(entry.body, spans)
                 val boundary = icuGraphemeBoundaries(entry.body)
                 rejectUnless(spans.all { boundary(it.first) && boundary(it.last + 1) })
@@ -203,9 +239,17 @@ internal class RoomRestoreStage private constructor(
         verifyRestoredDatabase(database, manifest)
         rememberRestoreVerification(database, manifest)
         verified = manifest
+
         fun count(kind: BackupCollection) = manifest.collectionCounts.getOrElse(kind.path) { 0 }
-        return RestorePreview(manifest.snapshotUtcMs, count(BackupCollection.Entry), count(BackupCollection.Draft),
-            count(BackupCollection.Person), count(BackupCollection.PersonNote), count(BackupCollection.Tag), count(BackupCollection.Media))
+        return RestorePreview(
+            manifest.snapshotUtcMs,
+            count(BackupCollection.Entry),
+            count(BackupCollection.Draft),
+            count(BackupCollection.Person),
+            count(BackupCollection.PersonNote),
+            count(BackupCollection.Tag),
+            count(BackupCollection.Media),
+        )
     }
 
     internal fun candidate(): RestoreCandidate? {
@@ -215,7 +259,8 @@ internal class RoomRestoreStage private constructor(
             expected = manifest,
             secret = session::copyDbKey,
             closeDetached = {
-                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)")
+                database.openHelper.writableDatabase
+                    .query("PRAGMA wal_checkpoint(TRUNCATE)")
                     .use { checkpoint -> check(checkpoint.moveToFirst() && checkpoint.getInt(0) == 0) }
                 session.close()
             },
@@ -237,13 +282,27 @@ internal class RoomRestoreStage private constructor(
         private const val STAGING_BATCH_SIZE = 2048
         private const val IMPORT_PAGE_SIZE = 512
         private const val SPAN_PAGE_SIZE = 500
-        private val importOrder = listOf(
-            BackupCollection.Entry, BackupCollection.Place, BackupCollection.Draft, BackupCollection.DraftMedia,
-            BackupCollection.EntryMedia, BackupCollection.Transcript, BackupCollection.Profile, BackupCollection.Person,
-            BackupCollection.Mention, BackupCollection.NoteCategory, BackupCollection.PersonNote, BackupCollection.PersonNoteDraft,
-            BackupCollection.Tag, BackupCollection.EntryTag, BackupCollection.TagSpan, BackupCollection.Visit,
-            BackupCollection.Reminder, BackupCollection.Preferences,
-        )
+        private val importOrder =
+            listOf(
+                BackupCollection.Entry,
+                BackupCollection.Place,
+                BackupCollection.Draft,
+                BackupCollection.DraftMedia,
+                BackupCollection.EntryMedia,
+                BackupCollection.Transcript,
+                BackupCollection.Profile,
+                BackupCollection.Person,
+                BackupCollection.Mention,
+                BackupCollection.NoteCategory,
+                BackupCollection.PersonNote,
+                BackupCollection.PersonNoteDraft,
+                BackupCollection.Tag,
+                BackupCollection.EntryTag,
+                BackupCollection.TagSpan,
+                BackupCollection.Visit,
+                BackupCollection.Reminder,
+                BackupCollection.Preferences,
+            )
 
         suspend fun open(context: Context): RoomRestoreStage {
             val detached = DetachedRestoreContext.create(context)
@@ -257,8 +316,9 @@ internal class RoomRestoreStage private constructor(
                 sql.execSQL("CREATE TABLE restore_avatars(id TEXT PRIMARY KEY NOT NULL)")
                 RoomRestoreStage(detached, key, session, database)
             } catch (failure: Exception) {
-                try { session.close() }
-                finally {
+                try {
+                    session.close()
+                } finally {
                     key.fill(0)
                     DetachedRestoreContext.release(detached)
                 }

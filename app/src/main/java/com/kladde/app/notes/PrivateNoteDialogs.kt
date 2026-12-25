@@ -59,7 +59,9 @@ internal fun NoteCategoryChoiceDialog(
                 LazyColumn(Modifier.sizeIn(maxHeight = 340.dp).selectableGroup()) {
                     item {
                         CategoryChoice(
-                            stringResource(R.string.private_notes_uncategorized), selected == null, enabled,
+                            stringResource(R.string.private_notes_uncategorized),
+                            selected == null,
+                            enabled,
                         ) { selected = null }
                     }
                     items(categories, key = { it.id }) { category ->
@@ -72,7 +74,8 @@ internal fun NoteCategoryChoiceDialog(
         },
         confirmButton = {
             KladdePrimaryButton(
-                stringResource(apply), { onSelect(selected) },
+                stringResource(apply),
+                { onSelect(selected) },
                 enabled = enabled && selectionExists && (allowSame || selected != current),
             )
         },
@@ -81,10 +84,16 @@ internal fun NoteCategoryChoiceDialog(
 }
 
 @Composable
-private fun CategoryChoice(name: String, selected: Boolean, enabled: Boolean, onChoose: () -> Unit) {
+private fun CategoryChoice(
+    name: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onChoose: () -> Unit,
+) {
     NoteText(
         name,
-        Modifier.fillMaxWidth()
+        Modifier
+            .fillMaxWidth()
             .background(if (selected) KladdeTheme.colors.chipBackground else Color.Transparent)
             .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
             .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onChoose)
@@ -117,10 +126,14 @@ internal fun NoteCategoriesDialog(
                             NoteText(category.name, Modifier.padding(vertical = 6.dp), KladdeTheme.typography.rowTitle)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 KladdeSecondaryButton(
-                                    stringResource(R.string.private_notes_category_rename), { onEdit(category) }, enabled = !busy,
+                                    stringResource(R.string.private_notes_category_rename),
+                                    { onEdit(category) },
+                                    enabled = !busy,
                                 )
                                 KladdeSecondaryButton(
-                                    stringResource(R.string.private_notes_category_remove), { onDelete(category) }, enabled = !busy,
+                                    stringResource(R.string.private_notes_category_remove),
+                                    { onDelete(category) },
+                                    enabled = !busy,
                                 )
                             }
                         }
@@ -149,9 +162,15 @@ internal fun NoteCategoryForm(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    name, { name = it; onNameChanged() }, Modifier.fillMaxWidth(),
+                    name,
+                    {
+                        name = it
+                        onNameChanged()
+                    },
+                    Modifier.fillMaxWidth(),
                     label = { NoteText(stringResource(R.string.private_notes_category_name)) },
-                    enabled = !busy, singleLine = true,
+                    enabled = !busy,
+                    singleLine = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     isError = feedback == R.string.private_notes_category_taken,
                 )
@@ -160,7 +179,8 @@ internal fun NoteCategoryForm(
         },
         confirmButton = {
             KladdePrimaryButton(
-                stringResource(R.string.private_notes_save), { onSave(name) },
+                stringResource(R.string.private_notes_save),
+                { onSave(name) },
                 enabled = !busy && name.isNotBlank() && name.trim() != category?.name,
             )
         },
@@ -263,7 +283,10 @@ internal fun NoteLeaveDialog(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 KladdeSecondaryButton(stringResource(R.string.private_notes_keep), onKeep, enabled = !busy)
                 KladdePrimaryButton(
-                    stringResource(R.string.private_notes_discard), onDiscard, enabled = !busy, destructive = true,
+                    stringResource(R.string.private_notes_discard),
+                    onDiscard,
+                    enabled = !busy,
+                    destructive = true,
                 )
             }
         },
@@ -271,9 +294,13 @@ internal fun NoteLeaveDialog(
 }
 
 @Composable
-private fun NoteTitle(@StringRes title: Int) = NoteText(stringResource(title), style = KladdeTheme.typography.section)
+private fun NoteTitle(
+    @StringRes title: Int,
+) = NoteText(stringResource(title), style = KladdeTheme.typography.section)
 
 @Composable
-private fun NoteFeedback(@StringRes feedback: Int?) {
+private fun NoteFeedback(
+    @StringRes feedback: Int?,
+) {
     feedback?.let { NoteText(stringResource(it), Modifier.noteAnnouncement()) }
 }

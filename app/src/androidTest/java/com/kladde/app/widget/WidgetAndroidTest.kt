@@ -37,8 +37,10 @@ class WidgetAndroidTest {
     }
 
     @Test fun installedShortcutTargetsThisVariantAndOnlyTheSystemCanBindTheTile() {
-        val shortcut = checkNotNull(context.getSystemService(ShortcutManager::class.java))
-            .manifestShortcuts.single { it.id == "new_entry" }
+        val shortcut =
+            checkNotNull(context.getSystemService(ShortcutManager::class.java))
+                .manifestShortcuts
+                .single { it.id == "new_entry" }
         assertTrue(shortcut.isEnabled)
         val action = checkNotNull(shortcut.intent)
         assertEquals(ExternalJournalAction.NEW_ENTRY, action.action)
@@ -46,15 +48,22 @@ class WidgetAndroidTest {
         assertTrue(action.extras?.isEmpty != false)
 
         val packages = context.packageManager
-        val widget = packages.getReceiverInfo(
-            ComponentName(context, RecentEntriesWidgetReceiver::class.java), PackageManager.ComponentInfoFlags.of(0),
-        )
+        val widget =
+            packages.getReceiverInfo(
+                ComponentName(context, RecentEntriesWidgetReceiver::class.java),
+                PackageManager.ComponentInfoFlags.of(0),
+            )
         assertFalse(widget.exported)
-        val tile = packages.getServiceInfo(
-            ComponentName(context, NewEntryTile::class.java), PackageManager.ComponentInfoFlags.of(0),
-        )
+        val tile =
+            packages.getServiceInfo(
+                ComponentName(context, NewEntryTile::class.java),
+                PackageManager.ComponentInfoFlags.of(0),
+            )
         assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", tile.permission)
         val quickTile = Intent(TileService.ACTION_QS_TILE).setPackage(context.packageName)
-        assertEquals(NewEntryTile::class.java.name, packages.resolveService(quickTile, PackageManager.ResolveInfoFlags.of(0))?.serviceInfo?.name)
+        assertEquals(
+            NewEntryTile::class.java.name,
+            packages.resolveService(quickTile, PackageManager.ResolveInfoFlags.of(0))?.serviceInfo?.name,
+        )
     }
 }

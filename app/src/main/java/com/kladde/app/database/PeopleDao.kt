@@ -6,9 +6,15 @@ import androidx.room.Embedded
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-internal data class PersonDirectoryRow(@Embedded val person: PersonEntity, val entryCount: Int)
+internal data class PersonDirectoryRow(
+    @Embedded val person: PersonEntity,
+    val entryCount: Int,
+)
 
-internal data class PersonActivity(val day: String, val entryCount: Int)
+internal data class PersonActivity(
+    val day: String,
+    val entryCount: Int,
+)
 
 internal data class PersonHistoryEntry(
     val id: String,
@@ -17,7 +23,10 @@ internal data class PersonHistoryEntry(
     val mood: Int?,
 )
 
-internal data class PersonHistoryBody(val id: String, val body: String)
+internal data class PersonHistoryBody(
+    val id: String,
+    val body: String,
+)
 
 @Dao
 internal interface PeopleDao {
@@ -58,10 +67,15 @@ internal interface PeopleDao {
         ORDER BY e.occurred_ms DESC, e.id DESC
         """,
     )
-    fun observeHistoryForDay(personId: String, day: String): Flow<List<PersonHistoryEntry>>
+    fun observeHistoryForDay(
+        personId: String,
+        day: String,
+    ): Flow<List<PersonHistoryEntry>>
 
-    fun observeHistory(personId: String, day: String?): Flow<List<PersonHistoryEntry>> =
-        if (day == null) observeAllHistory(personId) else observeHistoryForDay(personId, day)
+    fun observeHistory(
+        personId: String,
+        day: String?,
+    ): Flow<List<PersonHistoryEntry>> = if (day == null) observeAllHistory(personId) else observeHistoryForDay(personId, day)
 
     @Query(
         """
@@ -71,5 +85,9 @@ internal interface PeopleDao {
           AND EXISTS(SELECT 1 FROM mention m WHERE m.entry_id = e.id AND m.person_id = :personId)
         """,
     )
-    fun observeHistoryBodies(personId: String, day: String?, entryIds: List<String>): Flow<List<PersonHistoryBody>>
+    fun observeHistoryBodies(
+        personId: String,
+        day: String?,
+        entryIds: List<String>,
+    ): Flow<List<PersonHistoryBody>>
 }

@@ -9,31 +9,47 @@ internal data class SearchStatement(
 
 private val literalTerms = Regex("""[\p{L}\p{N}\p{Co}][\p{L}\p{N}\p{Co}\p{M}]*""")
 
-internal fun literalMatch(raw: String): String? = literalTerms.findAll(raw)
-    .joinToString(" ") { "\"${it.value}*\"" }
-    .ifEmpty { null }
+internal fun literalMatch(raw: String): String? =
+    literalTerms
+        .findAll(raw)
+        .joinToString(" ") { "\"${it.value}*\"" }
+        .ifEmpty { null }
 
 internal fun SearchRequest.statement(): SearchStatement {
-    fun rejected(reason: SearchInputError) = SearchStatement(
-        SEARCH_ROWS.replace("%JOIN%", "").replace("%WHERE%", "WHERE 0"), emptyList(), error = reason,
-    )
+    fun rejected(reason: SearchInputError) =
+        SearchStatement(
+            SEARCH_ROWS.replace("%JOIN%", "").replace("%WHERE%", "WHERE 0"),
+            emptyList(),
+            error = reason,
+        )
 
     if (query.length > 1024) return rejected(SearchInputError.TEXT_TOO_LONG)
     val hasText = query.isNotBlank()
-    val expression = if (hasText) {
-        literalMatch(query) ?: return rejected(SearchInputError.NO_SEARCHABLE_TEXT)
-    } else null
+    val expression =
+        if (hasText) {
+            literalMatch(query) ?: return rejected(SearchInputError.NO_SEARCHABLE_TEXT)
+        } else {
+            null
+        }
     if (filters.personIds.size.toLong() + filters.tagIds.size > 900) {
         return rejected(SearchInputError.TOO_MANY_SELECTIONS)
     }
 
     val values = mutableListOf<Any>()
     val conditions = mutableListOf<String>()
-    fun add(condition: String, vararg arguments: Any) {
+
+    fun add(
+        condition: String,
+        vararg arguments: Any,
+    ) {
         conditions += condition
         values.addAll(arguments)
     }
-    fun select(group: Collection<Any>, condition: (String) -> String) {
+
+    fun select(
+        group: Collection<Any>,
+        condition: (String) -> String,
+    ) {
         if (group.isNotEmpty()) add(condition(group.joinToString(",") { "?" }), *group.toTypedArray())
     }
 
@@ -59,11 +75,17 @@ internal fun SearchRequest.statement(): SearchStatement {
         }
     }
 
-    val join = if (expression == null) "" else "JOIN search_map AS s ON s.entry_id = e.id " +
-        "JOIN entry_fts ON entry_fts.rowid = s.rowid"
+    val join =
+        if (expression == null) {
+            ""
+        } else {
+            "JOIN search_map AS s ON s.entry_id = e.id " +
+                "JOIN entry_fts ON entry_fts.rowid = s.rowid"
+        }
     val where = if (conditions.isEmpty()) "" else conditions.joinToString(" AND ", prefix = "WHERE ")
     return SearchStatement(
-        SEARCH_ROWS.replace("%JOIN%", join).replace("%WHERE%", where), values,
+        SEARCH_ROWS.replace("%JOIN%", join).replace("%WHERE%", where),
+        values,
         filters.activeCount + if (hasText) 1 else 0,
     )
 }

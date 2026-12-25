@@ -40,10 +40,11 @@ class HomeNavigationTest {
     @Test
     fun restoringAnOldInteriorHomeDiscardsOnlyHistoryBeforeTheLastHome() {
         // Older builds wrote the suffix after the implicit root, including interior Home visits.
-        val legacy = buildJsonObject {
-            put("stack", Json.encodeToJsonElement(listOf(KladdeRoute.Search, KladdeRoute.Home, KladdeRoute.Settings)))
-            put("pending", JsonNull)
-        }.toString()
+        val legacy =
+            buildJsonObject {
+                put("stack", Json.encodeToJsonElement(listOf(KladdeRoute.Search, KladdeRoute.Home, KladdeRoute.Settings)))
+                put("pending", JsonNull)
+            }.toString()
         val nav = KladdeNavigationState(legacy).apply { setPrivateVisible(true) }
         assertEquals(VisibleNavigation(KladdeRoute.Settings, true), nav.visible.value)
         nav.back()

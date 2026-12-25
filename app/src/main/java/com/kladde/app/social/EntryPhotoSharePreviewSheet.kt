@@ -23,7 +23,9 @@ import com.kladde.app.design.KladdeTheme
 
 internal sealed interface EntryPhotoSharePreview {
     data object Loading : EntryPhotoSharePreview
+
     data object Unavailable : EntryPhotoSharePreview
+
     class Ready(
         val mediaId: String,
         val confirmation: PhotoShareConfirmation.Preview,
@@ -46,17 +48,24 @@ internal fun EntryPhotoSharePreviewSheet(
 ) {
     KladdeChooserSheet(title = stringResource(R.string.social_preview_photo_share), onCancel = onCancel) {
         when (preview) {
-            EntryPhotoSharePreview.Loading -> CircularProgressIndicator()
-            EntryPhotoSharePreview.Unavailable -> Text(stringResource(R.string.social_photo_share_unavailable))
+            EntryPhotoSharePreview.Loading -> {
+                CircularProgressIndicator()
+            }
+
+            EntryPhotoSharePreview.Unavailable -> {
+                Text(stringResource(R.string.social_photo_share_unavailable))
+            }
+
             is EntryPhotoSharePreview.Ready -> {
-                val bitmap = remember(preview) {
-                    val bytes = preview.confirmation.copyBytes() ?: return@remember null
-                    try {
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    } finally {
-                        bytes.fill(0)
+                val bitmap =
+                    remember(preview) {
+                        val bytes = preview.confirmation.copyBytes() ?: return@remember null
+                        try {
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        } finally {
+                            bytes.fill(0)
+                        }
                     }
-                }
                 DisposableEffect(bitmap) {
                     onDispose { bitmap?.recycle() }
                 }

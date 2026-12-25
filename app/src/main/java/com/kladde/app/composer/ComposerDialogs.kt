@@ -69,33 +69,41 @@ internal fun ComposerDialogs(
         return
     }
     when (panel) {
-        null -> Unit
-        ComposerPanel.Add -> KladdeChooserSheet(
-            title = stringResource(R.string.composer_add),
-            onCancel = onClose,
-        ) {
-            ComposerActionGroup(R.string.composer_group_attachments) {
-                ComposerMenuAction(R.string.composer_take_photo) {
-                    if (onCamera != null) onCamera() else onUnsupported(R.string.composer_camera)
+        null -> {
+            Unit
+        }
+
+        ComposerPanel.Add -> {
+            KladdeChooserSheet(
+                title = stringResource(R.string.composer_add),
+                onCancel = onClose,
+            ) {
+                ComposerActionGroup(R.string.composer_group_attachments) {
+                    ComposerMenuAction(R.string.composer_take_photo) {
+                        if (onCamera != null) onCamera() else onUnsupported(R.string.composer_camera)
+                    }
+                    onLibrary?.let { ComposerMenuAction(R.string.composer_choose_photos, it) }
                 }
-                onLibrary?.let { ComposerMenuAction(R.string.composer_choose_photos, it) }
-            }
-            ComposerActionGroup(R.string.composer_group_details) {
-                if (chooseDateInAdd) ComposerMenuAction(R.string.composer_date) {
-                    if (onOpenDateTime != null) onOpenDateTime() else onUnsupported(R.string.composer_date)
+                ComposerActionGroup(R.string.composer_group_details) {
+                    if (chooseDateInAdd) {
+                        ComposerMenuAction(R.string.composer_date) {
+                            if (onOpenDateTime != null) onOpenDateTime() else onUnsupported(R.string.composer_date)
+                        }
+                    }
+                    ComposerMenuAction(R.string.composer_place) {
+                        if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
+                    }
+                    ComposerMenuAction(R.string.composer_mention, onMention)
                 }
-                ComposerMenuAction(R.string.composer_place) {
-                    if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
-                }
-                ComposerMenuAction(R.string.composer_mention, onMention)
-            }
-            if (canSave || hasDraft) {
-                ComposerActionGroup(R.string.composer_group_draft) {
-                    if (canSave) ComposerMenuAction(R.string.composer_save_without_prompts, onSaveNow)
-                    if (hasDraft) ComposerMenuAction(R.string.composer_discard, onAskDiscard)
+                if (canSave || hasDraft) {
+                    ComposerActionGroup(R.string.composer_group_draft) {
+                        if (canSave) ComposerMenuAction(R.string.composer_save_without_prompts, onSaveNow)
+                        if (hasDraft) ComposerMenuAction(R.string.composer_discard, onAskDiscard)
+                    }
                 }
             }
         }
+
         ComposerPanel.DateTime -> {
             if (moment != null && onApplyMoment != null) {
                 DateTimePickerDialog(
@@ -106,6 +114,7 @@ internal fun ComposerDialogs(
                 )
             }
         }
+
         ComposerPanel.Place -> {
             if (onApplyPlace != null) {
                 PlacePickerDialog(
@@ -120,6 +129,7 @@ internal fun ComposerDialogs(
                 )
             }
         }
+
         is ComposerPanel.Mood -> {
             val prompting = panel.prompts != null
             MoodChoiceSheet(
@@ -137,7 +147,11 @@ internal fun ComposerDialogs(
                 }
             }
         }
-        is ComposerPanel.Tags -> Unit
+
+        is ComposerPanel.Tags -> {
+            Unit
+        }
+
         ComposerPanel.Discard, is ComposerPanel.Replace -> {
             val replace = panel is ComposerPanel.Replace
             AlertDialog(
@@ -156,7 +170,10 @@ internal fun ComposerDialogs(
 }
 
 @Composable
-private fun ComposerActionGroup(title: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun ComposerActionGroup(
+    title: Int,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column {
         BasicText(
             stringResource(title),
@@ -168,19 +185,29 @@ private fun ComposerActionGroup(title: Int, content: @Composable ColumnScope.() 
 }
 
 @Composable
-private fun ComposerMenuAction(label: Int, onClick: () -> Unit) {
+private fun ComposerMenuAction(
+    label: Int,
+    onClick: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(stringResource(label),
-            style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText))
+        BasicText(
+            stringResource(label),
+            style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText),
+        )
     }
 }
 
 @Composable
-private fun ComposerDialogButton(label: Int, onClick: () -> Unit) {
+private fun ComposerDialogButton(
+    label: Int,
+    onClick: () -> Unit,
+) {
     TextButton(onClick) { Text(stringResource(label)) }
 }

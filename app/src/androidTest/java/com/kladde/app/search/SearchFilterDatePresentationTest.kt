@@ -13,13 +13,13 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 class SearchFilterDatePresentationTest {
     @get:Rule val compose = createComposeRule()
@@ -27,10 +27,11 @@ class SearchFilterDatePresentationTest {
 
     @Test
     fun datePickerStagesExactDayAndManualInputStillValidatesBeforeApply() {
-        val initial = SearchFilters(
-            dates = SearchDates(LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 30)),
-            moods = setOf(4),
-        )
+        val initial =
+            SearchFilters(
+                dates = SearchDates(LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 30)),
+                moods = setOf(4),
+            )
         var applied: SearchFilters? = null
         compose.setContent {
             KladdeTheme(reducedMotion = true) {
@@ -42,8 +43,12 @@ class SearchFilterDatePresentationTest {
         val pickStart = context.getString(R.string.recall_pick_date, start)
         val pickEnd = context.getString(R.string.recall_pick_date, end)
         val chosen = LocalDate.of(2026, 12, 16)
-        val formatted = chosen.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-            .withLocale(context.resources.configuration.locales[0]))
+        val formatted =
+            chosen.format(
+                DateTimeFormatter
+                    .ofLocalizedDate(FormatStyle.FULL)
+                    .withLocale(context.resources.configuration.locales[0]),
+            )
         compose.onNodeWithContentDescription(pickStart).assertIsDisplayed().performClick()
         compose.onNodeWithText(formatted).assertIsDisplayed().performClick()
         compose.onNodeWithText(context.getString(R.string.action_done)).performClick()

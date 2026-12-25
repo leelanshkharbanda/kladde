@@ -1,12 +1,12 @@
 package com.kladde.app.mooddetail
 
 import com.kladde.app.database.MoodPeriod
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 class MoodSavedClockTest {
     @Test
@@ -17,11 +17,12 @@ class MoodSavedClockTest {
         val daylight = Instant.parse("2026-11-01T05:30:00Z")
         val standard = Instant.parse("2026-11-01T06:30:00Z")
         val unrated = Instant.parse("2026-11-01T07:00:00Z")
-        val posts = listOf(
-            post("daylight", daylight, savedZone, 2),
-            post("standard", standard, savedZone, 3),
-            post("unrated", unrated, savedZone, null),
-        )
+        val posts =
+            listOf(
+                post("daylight", daylight, savedZone, 2),
+                post("standard", standard, savedZone, 3),
+                post("unrated", unrated, savedZone, null),
+            )
 
         assertEquals(listOf(11, 12), listOf(daylight, standard).map { it.atZone(displayZone).hour })
         val mood = DailyMood.fromPosts(day, posts)
@@ -36,7 +37,12 @@ class MoodSavedClockTest {
         assertNull(mood.periods.getValue(MoodPeriod.EVENING).score)
     }
 
-    private fun post(id: String, instant: Instant, savedZone: ZoneId, rating: Int?): MoodPost {
+    private fun post(
+        id: String,
+        instant: Instant,
+        savedZone: ZoneId,
+        rating: Int?,
+    ): MoodPost {
         val saved = instant.atZone(savedZone)
         return MoodPost(
             day = saved.toLocalDate().toString(),

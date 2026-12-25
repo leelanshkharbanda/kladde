@@ -35,10 +35,12 @@ class MapVisibleTilesTest {
             for (key in visible) retained.tiles[key] = key
             retained.lookups = 0
             val drawn = mutableListOf<TileKey>()
-            assertTrue(retained.visitVisibleTiles(visible) { key, value ->
-                assertEquals(key, value)
-                drawn += key
-            })
+            assertTrue(
+                retained.visitVisibleTiles(visible) { key, value ->
+                    assertEquals(key, value)
+                    drawn += key
+                },
+            )
             assertEquals(visible, drawn)
             assertEquals(visible.size, retained.lookups)
             mostExamined = maxOf(mostExamined, retained.lookups)
@@ -64,9 +66,11 @@ class MapVisibleTilesTest {
         assertEquals(0, cache.lookups)
     }
 
-    private class CountingTiles(val tiles: MutableMap<TileKey, TileKey> = mutableMapOf()) :
-        MutableMap<TileKey, TileKey> by tiles {
+    private class CountingTiles(
+        val tiles: MutableMap<TileKey, TileKey> = mutableMapOf(),
+    ) : MutableMap<TileKey, TileKey> by tiles {
         var lookups = 0
+
         override fun get(key: TileKey): TileKey? {
             lookups++
             return tiles[key]

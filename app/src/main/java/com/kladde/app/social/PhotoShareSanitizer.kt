@@ -11,7 +11,10 @@ import java.io.IOException
 import java.io.OutputStream
 import java.nio.ByteBuffer
 
-internal class SanitizedPhoto(bytes: ByteArray, val mime: String) {
+internal class SanitizedPhoto(
+    bytes: ByteArray,
+    val mime: String,
+) {
     private var content: ByteArray? = bytes
 
     val size: Int get() = content?.size ?: 0
@@ -26,32 +29,42 @@ internal class SanitizedPhoto(bytes: ByteArray, val mime: String) {
 
 internal object PhotoShareSanitizer {
     @WorkerThread
-    fun prepare(ownedPhoto: ByteArray, maxOutputBytes: Int = MAX_OUTPUT_BYTES): SanitizedPhoto? {
+    fun prepare(
+        ownedPhoto: ByteArray,
+        maxOutputBytes: Int = MAX_OUTPUT_BYTES,
+    ): SanitizedPhoto? {
         require(maxOutputBytes in 1..MAX_OUTPUT_BYTES)
         if (ownedPhoto.size.toLong() !in 1..EncryptedMediaStore.limit(MediaKind.IMAGE)) return null
         val mime = detectMediaMime(ownedPhoto, ownedPhoto.size, MediaKind.IMAGE, null) ?: return null
         if (mime == "image/png" && !SharePng.isStatic(ownedPhoto)) return null
         return try {
             BoundedByteBuffer(maxOutputBytes).use { output ->
-                val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(ownedPhoto))) { decoder, info, _ ->
-                    val size = info.size
-                    if (info.isAnimated || size.width <= 0 || size.height <= 0) {
-                        throw IOException("Photo cannot be prepared as one static image")
+                val bitmap =
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(ownedPhoto))) { decoder, info, _ ->
+                        val size = info.size
+                        if (info.isAnimated || size.width <= 0 || size.height <= 0) {
+                            throw IOException("Photo cannot be prepared as one static image")
+                        }
+                        val sampleSize = computeShareSampleSize(size.width, size.height, MAX_SIDE, MAX_PIXELS)
+                        if (sampleSize > 1) decoder.setTargetSampleSize(sampleSize)
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                        decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
                     }
-                    val sampleSize = computeShareSampleSize(size.width, size.height, MAX_SIDE, MAX_PIXELS)
-                    if (sampleSize > 1) decoder.setTargetSampleSize(sampleSize)
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                    decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-                }
-                val outputMime = try {
-                    val preserveAlpha = hasTransparentPixel(bitmap)
-                    val format = if (preserveAlpha) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
-                    val quality = if (preserveAlpha) 100 else JPEG_QUALITY
-                    if (!bitmap.compress(format, quality, output)) null
-                    else if (preserveAlpha) "image/png" else "image/jpeg"
-                } finally {
-                    bitmap.recycle()
-                }
+                val outputMime =
+                    try {
+                        val preserveAlpha = hasTransparentPixel(bitmap)
+                        val format = if (preserveAlpha) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+                        val quality = if (preserveAlpha) 100 else JPEG_QUALITY
+                        if (!bitmap.compress(format, quality, output)) {
+                            null
+                        } else if (preserveAlpha) {
+                            "image/png"
+                        } else {
+                            "image/jpeg"
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
                 outputMime?.let { SanitizedPhoto(output.toByteArray(), it) }
             }
         } catch (_: IOException) {
@@ -73,11 +86,17 @@ internal object PhotoShareSanitizer {
         return false
     }
 
-    private class BoundedByteBuffer(private val limit: Int) : OutputStream() {
+    private class BoundedByteBuffer(
+        private val limit: Int,
+    ) : OutputStream() {
         private var bytes = ByteArray(minOf(32 * 1024, limit))
         private var size = 0
 
-        override fun write(source: ByteArray, offset: Int, length: Int) {
+        override fun write(
+            source: ByteArray,
+            offset: Int,
+            length: Int,
+        ) {
             makeRoom(length)
             source.copyInto(bytes, size, offset, offset + length)
             size += length

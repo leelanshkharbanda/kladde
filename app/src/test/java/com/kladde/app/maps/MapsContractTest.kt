@@ -11,8 +11,6 @@ import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
 import com.kladde.app.placement.ManualPlace
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -22,6 +20,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class MapsContractTest {
     @Test
@@ -116,158 +116,170 @@ class MapsContractTest {
     }
 
     @Test
-    fun legacyOpenFreeMapConsentKeyFailsClosedUntilExplicitOsmOptInThenRevokes() = runTest {
-        val rawPrefs = mutableMapOf(
-            "source_consent_v1_online_maps_openfreemap_v1" to "on",
-            "source_consent_v1_calendar" to "on",
-        )
-        val store = object : SourceConsentStore {
-            override suspend fun enabled(): Set<JournalSource> =
-                JournalSource.entries.filterTo(mutableSetOf()) {
-                    rawPrefs["source_consent_v1_${it.setting}"] == "on"
-                }
+    fun legacyOpenFreeMapConsentKeyFailsClosedUntilExplicitOsmOptInThenRevokes() =
+        runTest {
+            val rawPrefs =
+                mutableMapOf(
+                    "source_consent_v1_online_maps_openfreemap_v1" to "on",
+                    "source_consent_v1_calendar" to "on",
+                )
+            val store =
+                object : SourceConsentStore {
+                    override suspend fun enabled(): Set<JournalSource> =
+                        JournalSource.entries.filterTo(mutableSetOf()) {
+                            rawPrefs["source_consent_v1_${it.setting}"] == "on"
+                        }
 
-            override suspend fun write(source: JournalSource, enabled: Boolean) {
-                rawPrefs["source_consent_v1_${source.setting}"] = if (enabled) "on" else "off"
-            }
+                    override suspend fun write(
+                        source: JournalSource,
+                        enabled: Boolean,
+                    ) {
+                        rawPrefs["source_consent_v1_${source.setting}"] = if (enabled) "on" else "off"
+                    }
+                }
+            val gate = SourceConsentGate.open(store) { SourceAccess.READY }
+            gate.setForeground(true)
+
+            val requests = AtomicInteger(0)
+            val session =
+                MapTileSession(
+                    consent = gate,
+                    transport = {
+                        requests.incrementAndGet()
+                        byteArrayOf(1, 2, 3, 4)
+                    },
+                    decode = { FakeImageBitmap() },
+                )
+
+            // Prior OpenFreeMap grant does NOT enable OpenStreetMap tile requests
+            val key = TileKey(10, 550, 335)
+            assertFalse(gate.status(JournalSource.MAPS).enabled)
+            assertTrue(gate.status(JournalSource.CALENDAR).enabled)
+            assertEquals(TileResult.Unavailable, session.loadTile(key))
+            assertEquals(0, requests.get())
+            assertEquals(0, session.cachedTileCount())
+            assertNull(rawPrefs["source_consent_v1_online_maps_openstreetmap_v1"])
+
+            // Explicit new opt-in enables OpenStreetMap requests and writes distinct key
+            assertTrue(gate.setEnabled(JournalSource.MAPS, true))
+            assertEquals("on", rawPrefs["source_consent_v1_online_maps_openstreetmap_v1"])
+            assertTrue(session.loadTile(key) is TileResult.Ready)
+            assertEquals(1, requests.get())
+            assertEquals(1, session.cachedTileCount())
+
+            // Revoking clears cache, blocks further requests, and leaves unrelated grants untouched
+            assertTrue(gate.setEnabled(JournalSource.MAPS, false))
+            assertEquals("off", rawPrefs["source_consent_v1_online_maps_openstreetmap_v1"])
+            assertEquals(0, session.cachedTileCount())
+            assertEquals(TileResult.Unavailable, session.loadTile(key))
+            assertEquals(1, requests.get())
+            assertTrue(gate.status(JournalSource.CALENDAR).enabled)
+
+            session.close()
+            gate.close()
         }
-        val gate = SourceConsentGate.open(store) { SourceAccess.READY }
-        gate.setForeground(true)
-
-        val requests = AtomicInteger(0)
-        val session = MapTileSession(
-            consent = gate,
-            transport = {
-                requests.incrementAndGet()
-                byteArrayOf(1, 2, 3, 4)
-            },
-            decode = { FakeImageBitmap() },
-        )
-
-        // Prior OpenFreeMap grant does NOT enable OpenStreetMap tile requests
-        val key = TileKey(10, 550, 335)
-        assertFalse(gate.status(JournalSource.MAPS).enabled)
-        assertTrue(gate.status(JournalSource.CALENDAR).enabled)
-        assertEquals(TileResult.Unavailable, session.loadTile(key))
-        assertEquals(0, requests.get())
-        assertEquals(0, session.cachedTileCount())
-        assertNull(rawPrefs["source_consent_v1_online_maps_openstreetmap_v1"])
-
-        // Explicit new opt-in enables OpenStreetMap requests and writes distinct key
-        assertTrue(gate.setEnabled(JournalSource.MAPS, true))
-        assertEquals("on", rawPrefs["source_consent_v1_online_maps_openstreetmap_v1"])
-        assertTrue(session.loadTile(key) is TileResult.Ready)
-        assertEquals(1, requests.get())
-        assertEquals(1, session.cachedTileCount())
-
-        // Revoking clears cache, blocks further requests, and leaves unrelated grants untouched
-        assertTrue(gate.setEnabled(JournalSource.MAPS, false))
-        assertEquals("off", rawPrefs["source_consent_v1_online_maps_openstreetmap_v1"])
-        assertEquals(0, session.cachedTileCount())
-        assertEquals(TileResult.Unavailable, session.loadTile(key))
-        assertEquals(1, requests.get())
-        assertTrue(gate.status(JournalSource.CALENDAR).enabled)
-
-        session.close()
-        gate.close()
-    }
 
     @Test
-    fun revokingConsentCancelsInFlightTileLoadWithoutCaching() = runTest {
-        val store = InMemoryConsentStore()
-        val gate = SourceConsentGate.open(store) { SourceAccess.READY }
-        gate.setForeground(true)
-        assertTrue(gate.setEnabled(JournalSource.MAPS, true))
+    fun revokingConsentCancelsInFlightTileLoadWithoutCaching() =
+        runTest {
+            val store = InMemoryConsentStore()
+            val gate = SourceConsentGate.open(store) { SourceAccess.READY }
+            gate.setForeground(true)
+            assertTrue(gate.setEnabled(JournalSource.MAPS, true))
 
-        val started = CompletableDeferred<Unit>()
-        val release = CompletableDeferred<ByteArray?>()
-        val cancelled = AtomicBoolean(false)
-        val session = MapTileSession(
-            consent = gate,
-            transport = {
-                started.complete(Unit)
-                try {
-                    release.await()
-                } finally {
-                    cancelled.set(true)
-                }
-            },
-            decode = { FakeImageBitmap() },
-        )
+            val started = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<ByteArray?>()
+            val cancelled = AtomicBoolean(false)
+            val session =
+                MapTileSession(
+                    consent = gate,
+                    transport = {
+                        started.complete(Unit)
+                        try {
+                            release.await()
+                        } finally {
+                            cancelled.set(true)
+                        }
+                    },
+                    decode = { FakeImageBitmap() },
+                )
 
-        val key = TileKey(10, 550, 335)
-        val deferred = async { session.loadTile(key) }
-        started.await()
-        assertTrue(gate.setEnabled(JournalSource.MAPS, false))
-        release.complete(byteArrayOf(1, 2, 3))
+            val key = TileKey(10, 550, 335)
+            val deferred = async { session.loadTile(key) }
+            started.await()
+            assertTrue(gate.setEnabled(JournalSource.MAPS, false))
+            release.complete(byteArrayOf(1, 2, 3))
 
-        assertEquals(TileResult.Unavailable, deferred.await())
-        assertTrue(cancelled.get())
-        assertEquals(0, session.cachedTileCount())
-        assertNull(session.cachedTile(key))
+            assertEquals(TileResult.Unavailable, deferred.await())
+            assertTrue(cancelled.get())
+            assertEquals(0, session.cachedTileCount())
+            assertNull(session.cachedTile(key))
 
-        session.close()
-        gate.close()
-    }
+            session.close()
+            gate.close()
+        }
 
     @Test
-    fun tileSessionMakesNoRequestsBeforeConsentHandlesMissingTilesAndClearsOnDisable() = runTest {
-        val store = InMemoryConsentStore()
-        val gate = SourceConsentGate.open(store) { SourceAccess.READY }
-        gate.setForeground(true)
+    fun tileSessionMakesNoRequestsBeforeConsentHandlesMissingTilesAndClearsOnDisable() =
+        runTest {
+            val store = InMemoryConsentStore()
+            val gate = SourceConsentGate.open(store) { SourceAccess.READY }
+            gate.setForeground(true)
 
-        val requests = AtomicInteger(0)
-        var returnBytes: ByteArray? = byteArrayOf(1, 2, 3, 4)
-        val fakeBitmap = FakeImageBitmap()
-        val session = MapTileSession(
-            consent = gate,
-            transport = {
-                requests.incrementAndGet()
-                returnBytes
-            },
-            decode = { if (it.isNotEmpty()) fakeBitmap else null },
-        )
+            val requests = AtomicInteger(0)
+            var returnBytes: ByteArray? = byteArrayOf(1, 2, 3, 4)
+            val fakeBitmap = FakeImageBitmap()
+            val session =
+                MapTileSession(
+                    consent = gate,
+                    transport = {
+                        requests.incrementAndGet()
+                        returnBytes
+                    },
+                    decode = { if (it.isNotEmpty()) fakeBitmap else null },
+                )
 
-        // Default consent is off -> zero tile requests
-        val key = TileKey(10, 550, 335)
-        assertEquals(TileResult.Unavailable, session.loadTile(key))
-        assertEquals(0, requests.get())
-        assertEquals(0, session.cachedTileCount())
+            // Default consent is off -> zero tile requests
+            val key = TileKey(10, 550, 335)
+            assertEquals(TileResult.Unavailable, session.loadTile(key))
+            assertEquals(0, requests.get())
+            assertEquals(0, session.cachedTileCount())
 
-        // Enable online maps -> tile loads and caches
-        assertTrue(gate.setEnabled(JournalSource.MAPS, true))
-        val ready = session.loadTile(key)
-        assertTrue(ready is TileResult.Ready)
-        assertEquals(1, requests.get())
-        assertEquals(1, session.cachedTileCount())
+            // Enable online maps -> tile loads and caches
+            assertTrue(gate.setEnabled(JournalSource.MAPS, true))
+            val ready = session.loadTile(key)
+            assertTrue(ready is TileResult.Ready)
+            assertEquals(1, requests.get())
+            assertEquals(1, session.cachedTileCount())
 
-        // Missing tile returns Unavailable cleanly without caching
-        returnBytes = null
-        val missingKey = TileKey(10, 551, 335)
-        assertEquals(TileResult.Unavailable, session.loadTile(missingKey))
-        assertEquals(2, requests.get())
-        assertEquals(1, session.cachedTileCount())
+            // Missing tile returns Unavailable cleanly without caching
+            returnBytes = null
+            val missingKey = TileKey(10, 551, 335)
+            assertEquals(TileResult.Unavailable, session.loadTile(missingKey))
+            assertEquals(2, requests.get())
+            assertEquals(1, session.cachedTileCount())
 
-        // Disable online maps while viewing a cluster -> cache clears immediately, no further requests
-        assertTrue(gate.setEnabled(JournalSource.MAPS, false))
-        assertEquals(0, session.cachedTileCount())
-        assertNull(session.cachedTile(key))
-        returnBytes = byteArrayOf(5, 6, 7, 8)
-        assertEquals(TileResult.Unavailable, session.loadTile(key))
-        assertEquals(2, requests.get())
+            // Disable online maps while viewing a cluster -> cache clears immediately, no further requests
+            assertTrue(gate.setEnabled(JournalSource.MAPS, false))
+            assertEquals(0, session.cachedTileCount())
+            assertNull(session.cachedTile(key))
+            returnBytes = byteArrayOf(5, 6, 7, 8)
+            assertEquals(TileResult.Unavailable, session.loadTile(key))
+            assertEquals(2, requests.get())
 
-        session.close()
-        gate.close()
-    }
+            session.close()
+            gate.close()
+        }
 
     @Test
     fun scopesAndManualPickerRemainValidWithoutLocationAccess() {
-        val routes = listOf(
-            MapScope.Journal,
-            MapScope.Month("2026-10"),
-            MapScope.Day("2026-10-21"),
-            MapScope.Entry("11111111-1111-1111-1111-111111111111"),
-        )
+        val routes =
+            listOf(
+                MapScope.Journal,
+                MapScope.Month("2026-10"),
+                MapScope.Day("2026-10-21"),
+                MapScope.Entry("11111111-1111-1111-1111-111111111111"),
+            )
         routes.forEach { scope ->
             val route = scope.toRoute()
             assertTrue("Route should be valid: $route", RouteSanitizer.isValid(route))
@@ -276,10 +288,11 @@ class MapsContractTest {
         assertEquals(MapScope.Journal, MapScope.fromRoute(KladdeRoute.MapView("unknown", null)))
 
         // EntryPhoto route validates both UUIDs strictly
-        val entryPhotoValid = KladdeRoute.EntryPhoto(
-            "11111111-1111-1111-1111-111111111111",
-            "22222222-2222-2222-2222-222222222222",
-        )
+        val entryPhotoValid =
+            KladdeRoute.EntryPhoto(
+                "11111111-1111-1111-1111-111111111111",
+                "22222222-2222-2222-2222-222222222222",
+            )
         assertTrue(RouteSanitizer.isValid(entryPhotoValid))
         assertFalse(RouteSanitizer.isValid(KladdeRoute.EntryPhoto("bad", "22222222-2222-2222-2222-222222222222")))
         assertFalse(RouteSanitizer.isValid(KladdeRoute.EntryPhoto("11111111-1111-1111-1111-111111111111", "bad")))
@@ -310,8 +323,13 @@ class MapsContractTest {
 
     private class InMemoryConsentStore : SourceConsentStore {
         private val enabled = mutableSetOf<JournalSource>()
+
         override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
-        override suspend fun write(source: JournalSource, enabled: Boolean) {
+
+        override suspend fun write(
+            source: JournalSource,
+            enabled: Boolean,
+        ) {
             if (enabled) this.enabled.add(source) else this.enabled.remove(source)
         }
     }
@@ -322,6 +340,7 @@ class MapsContractTest {
         override val config: ImageBitmapConfig = ImageBitmapConfig.Argb8888
         override val colorSpace: ColorSpace = androidx.compose.ui.graphics.colorspace.ColorSpaces.Srgb
         override val hasAlpha: Boolean = true
+
         override fun readPixels(
             buffer: IntArray,
             startX: Int,
@@ -331,6 +350,7 @@ class MapsContractTest {
             bufferOffset: Int,
             stride: Int,
         ) = Unit
+
         override fun prepareToDraw() = Unit
     }
 }

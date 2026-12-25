@@ -27,15 +27,25 @@ internal val MAX_PHOTO_BYTES = EncryptedMediaStore.limit(MediaKind.IMAGE).toInt(
 internal enum class PhotoRejection { INVALID_IMAGE, TOO_LARGE, SOURCE_UNAVAILABLE, STORAGE_UNAVAILABLE, DRAFT_CLOSED }
 
 internal sealed interface PhotoItem {
-    data class Attached(val mediaId: String) : PhotoItem
-    data class Rejected(val reason: PhotoRejection) : PhotoItem
+    data class Attached(
+        val mediaId: String,
+    ) : PhotoItem
+
+    data class Rejected(
+        val reason: PhotoRejection,
+    ) : PhotoItem
 }
 
-internal class PhotoIntake(private val database: KladdeDatabase, private val session: VaultSession) {
+internal class PhotoIntake(
+    private val database: KladdeDatabase,
+    private val session: VaultSession,
+) {
     private val entries = EntriesRepository(database)
 
-    fun begin(draft: DraftId, source: PhotoSource): PhotoRequest? =
-        if (session.isOpen) PhotoRequest(draft, session, source) else null
+    fun begin(
+        draft: DraftId,
+        source: PhotoSource,
+    ): PhotoRequest? = if (session.isOpen) PhotoRequest(draft, session, source) else null
 
     suspend fun attachSelected(
         request: PhotoRequest,
@@ -44,8 +54,9 @@ internal class PhotoIntake(private val database: KladdeDatabase, private val ses
         metadataZone: ZoneId? = null,
         onMetadata: ((PhotoMetadata) -> Unit)? = null,
     ): List<PhotoItem> {
-        val result = readSelection(request, uris, resolver::openInputStream, metadataZone, onMetadata)
-            ?: throw CancellationException("Photo selection is no longer current")
+        val result =
+            readSelection(request, uris, resolver::openInputStream, metadataZone, onMetadata)
+                ?: throw CancellationException("Photo selection is no longer current")
         if (result.any { it is PhotoItem.Rejected && it.reason == PhotoRejection.DRAFT_CLOSED }) {
             throw CancellationException("Photo draft is no longer active")
         }
@@ -64,93 +75,110 @@ internal class PhotoIntake(private val database: KladdeDatabase, private val ses
         open: (Uri) -> InputStream?,
         metadataZone: ZoneId?,
         onMetadata: ((PhotoMetadata) -> Unit)?,
-    ): List<PhotoItem>? = importInSession {
-        if (!request.claim(session, PhotoSource.PICKER)) return@importInSession null
-        if (uris.size > MAX_SELECTED_PHOTOS) return@importInSession emptyList()
-        var reportedMoment = false
-        var reportedPlace = false
-        uris.distinct().map { uri ->
-            checkActive()
-            if (!entries.hasDraft(request.draftId)) return@map PhotoItem.Rejected(PhotoRejection.DRAFT_CLOSED)
-            if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority.isNullOrEmpty()) {
-                return@map PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
-            }
-            PhotoBytes().use { bytes ->
-                val context = currentCoroutineContext()
-                try {
-                    checkActive()
-                    val source = open(uri) ?: return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
-                    source.use {
-                        bytes.read(it, MAX_PHOTO_BYTES) {
-                            context.ensureActive()
-                            if (!session.isOpen) throw CancellationException("Vault session is closed")
-                        }
-                    }
-                } catch (_: MediaSizeLimitException) {
-                    return@use PhotoItem.Rejected(PhotoRejection.TOO_LARGE)
-                } catch (_: SecurityException) {
-                    return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
-                } catch (_: IOException) {
-                    return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
+    ): List<PhotoItem>? =
+        importInSession {
+            if (!request.claim(session, PhotoSource.PICKER)) return@importInSession null
+            if (uris.size > MAX_SELECTED_PHOTOS) return@importInSession emptyList()
+            var reportedMoment = false
+            var reportedPlace = false
+            uris.distinct().map { uri ->
+                checkActive()
+                if (!entries.hasDraft(request.draftId)) return@map PhotoItem.Rejected(PhotoRejection.DRAFT_CLOSED)
+                if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority.isNullOrEmpty()) {
+                    return@map PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
                 }
-                bytes.useContents { data, size ->
-                    val item = attach(request.draftId, data, size)
-                    if (item is PhotoItem.Attached && (!reportedMoment || !reportedPlace) && metadataZone != null && onMetadata != null) {
-                        val metadata = readAllPhotoMetadata(data, size, metadataZone)
-                        val moment = metadata.moment?.takeUnless { reportedMoment }
-                        val place = metadata.place?.takeUnless { reportedPlace }
-                        if (moment != null || place != null) {
-                            if (moment != null) reportedMoment = true
-                            if (place != null) reportedPlace = true
-                            onMetadata(PhotoMetadata(moment, place, moment != null && metadata.momentUsesFallbackZone))
+                PhotoBytes().use { bytes ->
+                    val context = currentCoroutineContext()
+                    try {
+                        checkActive()
+                        val source = open(uri) ?: return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
+                        source.use {
+                            bytes.read(it, MAX_PHOTO_BYTES) {
+                                context.ensureActive()
+                                if (!session.isOpen) throw CancellationException("Vault session is closed")
+                            }
                         }
+                    } catch (_: MediaSizeLimitException) {
+                        return@use PhotoItem.Rejected(PhotoRejection.TOO_LARGE)
+                    } catch (_: SecurityException) {
+                        return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
+                    } catch (_: IOException) {
+                        return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
                     }
-                    item
+                    bytes.useContents { data, size ->
+                        val item = attach(request.draftId, data, size)
+                        if (
+                            item is PhotoItem.Attached &&
+                            (!reportedMoment || !reportedPlace) &&
+                            metadataZone != null &&
+                            onMetadata != null
+                        ) {
+                            val metadata = readAllPhotoMetadata(data, size, metadataZone)
+                            val moment = metadata.moment?.takeUnless { reportedMoment }
+                            val place = metadata.place?.takeUnless { reportedPlace }
+                            if (moment != null || place != null) {
+                                if (moment != null) reportedMoment = true
+                                if (place != null) reportedPlace = true
+                                onMetadata(PhotoMetadata(moment, place, moment != null && metadata.momentUsesFallbackZone))
+                            }
+                        }
+                        item
+                    }
                 }
             }
         }
-    }
 
     suspend fun attachCamera(
         request: PhotoRequest,
         source: InputStream,
         metadataZone: ZoneId? = null,
         onMetadata: ((PhotoMetadata) -> Unit)? = null,
-    ): PhotoItem? = importInSession {
-        if (!request.claim(session, PhotoSource.CAMERA)) return@importInSession null
-        if (!entries.hasDraft(request.draftId)) return@importInSession PhotoItem.Rejected(PhotoRejection.DRAFT_CLOSED)
-        PhotoBytes().use { bytes ->
-            val context = currentCoroutineContext()
-            try {
-                bytes.read(source, MAX_PHOTO_BYTES) {
-                    context.ensureActive()
-                    if (!session.isOpen) throw CancellationException("Vault session is closed")
+    ): PhotoItem? =
+        importInSession {
+            if (!request.claim(session, PhotoSource.CAMERA)) return@importInSession null
+            if (!entries.hasDraft(request.draftId)) return@importInSession PhotoItem.Rejected(PhotoRejection.DRAFT_CLOSED)
+            PhotoBytes().use { bytes ->
+                val context = currentCoroutineContext()
+                try {
+                    bytes.read(source, MAX_PHOTO_BYTES) {
+                        context.ensureActive()
+                        if (!session.isOpen) throw CancellationException("Vault session is closed")
+                    }
+                } catch (_: MediaSizeLimitException) {
+                    return@use PhotoItem.Rejected(PhotoRejection.TOO_LARGE)
+                } catch (_: IOException) {
+                    return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
                 }
-            } catch (_: MediaSizeLimitException) {
-                return@use PhotoItem.Rejected(PhotoRejection.TOO_LARGE)
-            } catch (_: IOException) {
-                return@use PhotoItem.Rejected(PhotoRejection.SOURCE_UNAVAILABLE)
-            }
-            bytes.useContents { data, size ->
-                val item = attach(request.draftId, data, size, expectedMime = "image/jpeg")
-                if (item is PhotoItem.Attached && metadataZone != null && onMetadata != null) {
-                    val metadata = readAllPhotoMetadata(data, size, metadataZone)
-                    if (metadata.moment != null || metadata.place != null) onMetadata(metadata)
+                bytes.useContents { data, size ->
+                    val item = attach(request.draftId, data, size, expectedMime = "image/jpeg")
+                    if (item is PhotoItem.Attached && metadataZone != null && onMetadata != null) {
+                        val metadata = readAllPhotoMetadata(data, size, metadataZone)
+                        if (metadata.moment != null || metadata.place != null) onMetadata(metadata)
+                    }
+                    item
                 }
-                item
             }
         }
-    }
 
-    private suspend fun attach(draft: DraftId, bytes: ByteArray, size: Int, expectedMime: String? = null): PhotoItem {
+    private suspend fun attach(
+        draft: DraftId,
+        bytes: ByteArray,
+        size: Int,
+        expectedMime: String? = null,
+    ): PhotoItem {
         checkActive()
         return try {
             val photo = inspectPhoto(bytes, size)
             if (expectedMime != null && photo.mime != expectedMime) throw InvalidPhotoException()
             checkActive()
-            val row = database.media.importImage(
-                MediaOwner.Draft(draft.value), bytes.inputStream(0, size), photo.width, photo.height, photo.mime,
-            )
+            val row =
+                database.media.importImage(
+                    MediaOwner.Draft(draft.value),
+                    bytes.inputStream(0, size),
+                    photo.width,
+                    photo.height,
+                    photo.mime,
+                )
             PhotoItem.Attached(row.id)
         } catch (_: DraftMediaClosedException) {
             PhotoItem.Rejected(PhotoRejection.DRAFT_CLOSED)
@@ -165,17 +193,18 @@ internal class PhotoIntake(private val database: KladdeDatabase, private val ses
         }
     }
 
-    private suspend fun <T> importInSession(import: suspend () -> T): T = withContext(Dispatchers.IO) {
-        checkActive()
-        try {
-            import().also { checkActive() }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: IllegalStateException) {
+    private suspend fun <T> importInSession(import: suspend () -> T): T =
+        withContext(Dispatchers.IO) {
             checkActive()
-            throw failure
+            try {
+                import().also { checkActive() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: IllegalStateException) {
+                checkActive()
+                throw failure
+            }
         }
-    }
 
     private suspend fun checkActive() {
         currentCoroutineContext().ensureActive()

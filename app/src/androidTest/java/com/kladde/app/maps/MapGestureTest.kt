@@ -17,6 +17,7 @@ class MapGestureTest {
 
     private val store = MapCameraStore()
     private val marker get() = rule.onNodeWithContentDescription("Anchor", substring = true)
+
     private fun openMap() {
         store.saveCamera(MapScope.Journal, MapCamera(0, 0, 8f))
         val points = listOf(MapPoint("p", 0, 2_812_500, "Anchor", "2026-10-21"))

@@ -18,9 +18,16 @@ data class MapCamera(
     val zoom: Float,
 )
 
-data class TileKey(val z: Int, val x: Int, val y: Int)
+data class TileKey(
+    val z: Int,
+    val x: Int,
+    val y: Int,
+)
 
-data class ScreenPoint(val x: Float, val y: Float)
+data class ScreenPoint(
+    val x: Float,
+    val y: Float,
+)
 
 internal object MapProjection {
     const val MIN_ZOOM = 2f
@@ -29,22 +36,20 @@ internal object MapProjection {
     private const val MAX_MERCATOR_LAT_DEG = 85.05112878
     private const val LON_FULL_E7 = 3_600_000_000L
 
-    val DEFAULT_CAMERA = MapCamera(
-        centerLatE7 = 200_000_000,
-        centerLonE7 = 0,
-        zoom = 2.5f,
-    )
+    val DEFAULT_CAMERA =
+        MapCamera(
+            centerLatE7 = 200_000_000,
+            centerLonE7 = 0,
+            zoom = 2.5f,
+        )
 
-    fun clampLatDeg(latDeg: Double): Double =
-        latDeg.coerceIn(-MAX_MERCATOR_LAT_DEG, MAX_MERCATOR_LAT_DEG)
+    fun clampLatDeg(latDeg: Double): Double = latDeg.coerceIn(-MAX_MERCATOR_LAT_DEG, MAX_MERCATOR_LAT_DEG)
 
-    fun clampLatE7(latE7: Int): Int =
-        (clampLatDeg(latE7 / 1e7) * 1e7).roundToInt()
+    fun clampLatE7(latE7: Int): Int = (clampLatDeg(latE7 / 1e7) * 1e7).roundToInt()
 
     fun worldSizePx(zoom: Float): Double = TILE_SIZE_PX * 2.0.pow(zoom.toDouble())
 
-    fun lonToNormX(lonE7: Int): Double =
-        (LocalMapClusterer.normalizeLonE7(lonE7) / 1e7 + 180.0) / 360.0
+    fun lonToNormX(lonE7: Int): Double = (LocalMapClusterer.normalizeLonE7(lonE7) / 1e7 + 180.0) / 360.0
 
     fun latToNormY(latE7: Int): Double {
         val latRad = clampLatDeg(latE7 / 1e7) * PI / 180.0
@@ -95,7 +100,11 @@ internal object MapProjection {
         return normYToLatE7(normY) to normXToLonE7(normX)
     }
 
-    fun pan(camera: MapCamera, dragDxPx: Float, dragDyPx: Float): MapCamera {
+    fun pan(
+        camera: MapCamera,
+        dragDxPx: Float,
+        dragDyPx: Float,
+    ): MapCamera {
         val world = worldSizePx(camera.zoom)
         val nextX = lonToNormX(camera.centerLonE7) - dragDxPx / world
         val nextY = (latToNormY(camera.centerLatE7) - dragDyPx / world).coerceIn(0.0, 1.0)
@@ -105,8 +114,10 @@ internal object MapProjection {
         )
     }
 
-    fun zoomBy(camera: MapCamera, delta: Float): MapCamera =
-        camera.copy(zoom = (camera.zoom + delta).coerceIn(MIN_ZOOM, MAX_ZOOM))
+    fun zoomBy(
+        camera: MapCamera,
+        delta: Float,
+    ): MapCamera = camera.copy(zoom = (camera.zoom + delta).coerceIn(MIN_ZOOM, MAX_ZOOM))
 
     fun transform(
         camera: MapCamera,
@@ -117,8 +128,12 @@ internal object MapProjection {
         scale: Float,
     ): MapCamera {
         val zoomed = if (scale == 1f) camera else zoomBy(camera, log2(scale.toDouble()).toFloat())
-        val actualScale = if (zoomed.zoom == camera.zoom) 1f
-            else 2.0.pow((zoomed.zoom - camera.zoom).toDouble()).toFloat()
+        val actualScale =
+            if (zoomed.zoom == camera.zoom) {
+                1f
+            } else {
+                2.0.pow((zoomed.zoom - camera.zoom).toDouble()).toFloat()
+            }
         // Keep the point under the previous finger midpoint at the new midpoint after zooming.
         val dx = panX + focusX * (1f - actualScale)
         val dy = panY + focusY * (1f - actualScale)
@@ -128,7 +143,10 @@ internal object MapProjection {
     /**
      * Fits all valid points into view using the shortest longitude arc across the antimeridian.
      */
-    fun fitCamera(points: List<MapPoint>, fallback: MapCamera = DEFAULT_CAMERA): MapCamera {
+    fun fitCamera(
+        points: List<MapPoint>,
+        fallback: MapCamera = DEFAULT_CAMERA,
+    ): MapCamera {
         val valid = points.filter { it.latE7 in LocalMapClusterer.MIN_LAT_E7..LocalMapClusterer.MAX_LAT_E7 }
         if (valid.isEmpty()) return fallback
         val minLat = valid.minOf { it.latE7 }
@@ -148,9 +166,11 @@ internal object MapProjection {
         val lonSpanE7 = LON_FULL_E7 - maxGap
         val arcStart = sortedLons[gapEndIndex]
         val centerLonRaw = arcStart + lonSpanE7 / 2L
-        val centerLonE7 = LocalMapClusterer.normalizeLonE7(
-            (((centerLonRaw + LocalMapClusterer.LON_HALF_E7) % LON_FULL_E7 + LON_FULL_E7) % LON_FULL_E7 - LocalMapClusterer.LON_HALF_E7).toInt(),
-        )
+        val centerLonE7 =
+            LocalMapClusterer.normalizeLonE7(
+                (((centerLonRaw + LocalMapClusterer.LON_HALF_E7) % LON_FULL_E7 + LON_FULL_E7) % LON_FULL_E7 - LocalMapClusterer.LON_HALF_E7)
+                    .toInt(),
+            )
         val centerLatE7 = clampLatE7(((minLat.toLong() + maxLat.toLong()) / 2L).toInt())
 
         val latSpanDeg = (maxLat.toLong() - minLat.toLong()) / 1e7

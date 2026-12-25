@@ -74,11 +74,13 @@ internal fun TagChooserSheet(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             )
-            if (choices.isEmpty()) Text(
-                stringResource(if (query.isBlank()) R.string.recall_tags_empty else R.string.tag_no_matches),
-                style = KladdeTheme.typography.secondary,
-                color = KladdeTheme.colors.secondaryText,
-            )
+            if (choices.isEmpty()) {
+                Text(
+                    stringResource(if (query.isBlank()) R.string.recall_tags_empty else R.string.tag_no_matches),
+                    style = KladdeTheme.typography.secondary,
+                    color = KladdeTheme.colors.secondaryText,
+                )
+            }
             LazyColumn(Modifier.heightIn(max = 252.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(choices, key = { choice ->
                     when (val identity = choice.identity) {
@@ -88,7 +90,9 @@ internal fun TagChooserSheet(
                 }) { choice ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
-                            Modifier.weight(1f).heightIn(min = 48.dp)
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
                                 .toggleable(value = choice.selected, role = Role.Checkbox) {
                                     selection = selection?.toggle(choice)
                                 },
@@ -97,17 +101,21 @@ internal fun TagChooserSheet(
                             Checkbox(choice.selected, onCheckedChange = null, modifier = Modifier.padding(end = 10.dp))
                             Text(tagCaption(choice.name, choice.emoji), style = KladdeTheme.typography.body)
                         }
-                        if (choice.selected && choice.identity is DraftIdentity.Pending) TextButton(
-                            onClick = { editor = TagEmojiEditor(choice.name, choice.emoji.orEmpty(), choice) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text(stringResource(R.string.tag_edit_emoji)) }
+                        if (choice.selected && choice.identity is DraftIdentity.Pending) {
+                            TextButton(
+                                onClick = { editor = TagEmojiEditor(choice.name, choice.emoji.orEmpty(), choice) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text(stringResource(R.string.tag_edit_emoji)) }
+                        }
                     }
                 }
             }
-            if (proposed != null && !alreadyExists) TextButton(
-                onClick = { editor = TagEmojiEditor(proposed, "") },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.tag_create_named, proposed)) }
+            if (proposed != null && !alreadyExists) {
+                TextButton(
+                    onClick = { editor = TagEmojiEditor(proposed, "") },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.tag_create_named, proposed)) }
+            }
             FlowRow(
                 Modifier.fillMaxWidth().padding(bottom = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -135,16 +143,23 @@ internal fun TagChooserSheet(
                 KladdePrimaryButton(
                     stringResource(if (editing.choice == null) R.string.tag_create else R.string.action_done),
                     onClick = {
-                        val result = editing.choice?.let { active.editPendingEmoji(it, editing.emoji) }
-                            ?: active.create(editing.name, editing.emoji)
+                        val result =
+                            editing.choice?.let { active.editPendingEmoji(it, editing.emoji) }
+                                ?: active.create(editing.name, editing.emoji)
                         when (result) {
                             is TagCreation.Added -> {
                                 selection = result.selection
                                 query = ""
                                 editor = null
                             }
-                            TagCreation.InvalidEmoji -> editor = editing.copy(error = R.string.tag_emoji_invalid)
-                            TagCreation.InvalidName -> editor = editing.copy(error = R.string.tag_name_invalid)
+
+                            TagCreation.InvalidEmoji -> {
+                                editor = editing.copy(error = R.string.tag_emoji_invalid)
+                            }
+
+                            TagCreation.InvalidName -> {
+                                editor = editing.copy(error = R.string.tag_name_invalid)
+                            }
                         }
                     },
                 )
@@ -160,20 +175,34 @@ private fun SkipTags(onSkip: () -> Unit) {
     }
 }
 
-private data class TagEmojiEditor(val name: String, val emoji: String, val choice: TagChoice? = null, val error: Int? = null)
+private data class TagEmojiEditor(
+    val name: String,
+    val emoji: String,
+    val choice: TagChoice? = null,
+    val error: Int? = null,
+)
 
-private fun tagCaption(name: String, emoji: String?) = if (emoji == null) name else "$emoji $name"
+private fun tagCaption(
+    name: String,
+    emoji: String?,
+) = if (emoji == null) name else "$emoji $name"
 
 @Composable
-internal fun TagPills(tags: List<TagOption>, onOpen: ((String) -> Unit)? = null) {
+internal fun TagPills(
+    tags: List<TagOption>,
+    onOpen: ((String) -> Unit)? = null,
+) {
     if (tags.isEmpty()) return
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (tag in tags) TagPill(tag.name, tag.emoji, onOpen?.let { open -> { open(tag.id) } })
     }
 }
 
-
 @Composable
-internal fun TagPill(name: String, emoji: String?, onClick: (() -> Unit)? = null) {
+internal fun TagPill(
+    name: String,
+    emoji: String?,
+    onClick: (() -> Unit)? = null,
+) {
     MetadataPill(label = tagCaption(name, emoji), onClick = onClick)
 }

@@ -104,6 +104,7 @@ class AudioContractTest {
         assertThrows(IllegalArgumentException::class.java) { VoiceTake(ByteArray(36), 33) }
         assertThrows(IllegalArgumentException::class.java) { VoiceTake(ByteArray(32), 34) }
     }
+
     @Test
     fun idleReadDoesNotCreateFramesAndTwoSecondTakeAllocatesLessThanOneHundredKiB() {
         val pcm = VoicePcm()
@@ -113,12 +114,13 @@ class AudioContractTest {
         assertEquals(null, pcm.finish(keep = true))
         var remaining = 64_000
         while (remaining > 0) {
-            val read = pcm.readFrom { bytes, offset, max ->
-                capacity = bytes.size
-                val size = minOf(max, remaining)
-                bytes.fill(11, offset, offset + size)
-                size
-            }
+            val read =
+                pcm.readFrom { bytes, offset, max ->
+                    capacity = bytes.size
+                    val size = minOf(max, remaining)
+                    bytes.fill(11, offset, offset + size)
+                    size
+                }
             remaining -= read
         }
         checkNotNull(pcm.finish(keep = true)).use { take ->

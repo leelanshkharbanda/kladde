@@ -6,7 +6,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 /**
  * Immutable web URL value type exposed across `:app` without leaking `okhttp3.HttpUrl`.
  */
-class WebUrl internal constructor(internal val delegate: HttpUrl) {
+class WebUrl internal constructor(
+    internal val delegate: HttpUrl,
+) {
     val scheme: String get() = delegate.scheme
     val host: String get() = delegate.host
     val port: Int get() = delegate.port
@@ -34,17 +36,18 @@ class WebUrl internal constructor(internal val delegate: HttpUrl) {
     companion object {
         fun parse(raw: String): WebUrl? = raw.toHttpUrlOrNull()?.let(::WebUrl)
 
-        fun requireParse(raw: String): WebUrl =
-            requireNotNull(parse(raw)) { "Invalid URL: $raw" }
+        fun requireParse(raw: String): WebUrl = requireNotNull(parse(raw)) { "Invalid URL: $raw" }
 
         fun https(
             host: String,
             pathSegments: List<String>,
             queryParameters: List<Pair<String, String>> = emptyList(),
         ): WebUrl {
-            val builder = HttpUrl.Builder()
-                .scheme("https")
-                .host(host)
+            val builder =
+                HttpUrl
+                    .Builder()
+                    .scheme("https")
+                    .host(host)
             pathSegments.forEach(builder::addPathSegment)
             queryParameters.forEach { (k, v) -> builder.addQueryParameter(k, v) }
             return WebUrl(builder.build())

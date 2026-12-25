@@ -38,11 +38,6 @@ import com.kladde.app.gallery.GalleryOrderKey
 import com.kladde.app.gallery.LibraryPhoto
 import com.kladde.app.gallery.LibraryPhotoId
 import com.kladde.app.gallery.MediaStoreDayGallery
-import java.io.File
-import java.time.Instant
-import java.time.ZoneOffset
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -50,6 +45,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class K47StockPhotoGrantTest {
@@ -60,54 +60,65 @@ class K47StockPhotoGrantTest {
     private val media get() = context.contentResolver
 
     @Test
-    fun fullImageGrantLoadsTheOwnedFixtureThroughTheRealDayGallery() = runBlocking {
-        requireDisposable()
-        assertTrue(!state.contains("row"))
-        val uri = insertPhoto()
-        var saved = false
-        try {
-            withControllers(fullImages = true) { lane, gallery, queries ->
-                val photo = lane.photos.single { it.id == LibraryPhotoId(volume, ContentUris.parseId(uri)) }
-                assertEquals(taken.toEpochMilli(), photo.key.takenMs)
-                assertTrue(queries.get() > 0)
-                assertEquals(uri, gallery.withCurrentReference(lane.request, photo) { it })
-                saved = state.edit().putLong("row", photo.id.id).putLong("generation", photo.generationModified ?: -1L)
-                    .putInt("pid", Process.myPid()).commit()
-                assertTrue(saved)
-                Log.i("K47_STOCK_PHOTOS", "granted full=true selectedOnly=false dayPhoto=true realCalendar=true pid=${Process.myPid()}")
+    fun fullImageGrantLoadsTheOwnedFixtureThroughTheRealDayGallery() =
+        runBlocking {
+            requireDisposable()
+            assertTrue(!state.contains("row"))
+            val uri = insertPhoto()
+            var saved = false
+            try {
+                withControllers(fullImages = true) { lane, gallery, queries ->
+                    val photo = lane.photos.single { it.id == LibraryPhotoId(volume, ContentUris.parseId(uri)) }
+                    assertEquals(taken.toEpochMilli(), photo.key.takenMs)
+                    assertTrue(queries.get() > 0)
+                    assertEquals(uri, gallery.withCurrentReference(lane.request, photo) { it })
+                    saved =
+                        state
+                            .edit()
+                            .putLong("row", photo.id.id)
+                            .putLong("generation", photo.generationModified ?: -1L)
+                            .putInt("pid", Process.myPid())
+                            .commit()
+                    assertTrue(saved)
+                    Log.i("K47_STOCK_PHOTOS", "granted full=true selectedOnly=false dayPhoto=true realCalendar=true pid=${Process.myPid()}")
+                }
+            } finally {
+                if (!saved) media.delete(uri, null, null)
             }
-        } finally {
-            if (!saved) media.delete(uri, null, null)
         }
-    }
 
     @Test
-    fun nextProcessRejectsThePriorPhotoAfterOnlyTheImageGrantWasRevoked() = runBlocking {
-        requireDisposable()
-        val row = state.getLong("row", -1L)
-        assertTrue(row > 0)
-        val uri = Media.getContentUri(volume, row)
-        try {
-            val earlierPid = state.getInt("pid", -1)
-            assertTrue(earlierPid > 0 && earlierPid != Process.myPid())
-            val stale = LibraryPhoto(
-                GalleryOrderKey(taken.toEpochMilli(), LibraryPhotoId(volume, row)),
-                state.getLong("generation", -1L).takeIf { it >= 0 },
-            )
-            withControllers(fullImages = false) { lane, gallery, queries ->
-                assertTrue(lane.photos.isEmpty())
-                assertNull(lane.count)
-                assertNull(gallery.withCurrentReference<Unit>(lane.request, stale) { error("Revoked photo opened") })
-                assertEquals(0, queries.get())
-                // The test package owns this one row; the platform still lets its owner read it.
-                assertEquals(0xff, checkNotNull(media.openInputStream(uri)).use { it.read() })
-                Log.i("K47_STOCK_PHOTOS", "revoked full=false selectedOnly=false dayPhoto=false photoQueries=0 realCalendar=true pid=${Process.myPid()}")
+    fun nextProcessRejectsThePriorPhotoAfterOnlyTheImageGrantWasRevoked() =
+        runBlocking {
+            requireDisposable()
+            val row = state.getLong("row", -1L)
+            assertTrue(row > 0)
+            val uri = Media.getContentUri(volume, row)
+            try {
+                val earlierPid = state.getInt("pid", -1)
+                assertTrue(earlierPid > 0 && earlierPid != Process.myPid())
+                val stale =
+                    LibraryPhoto(
+                        GalleryOrderKey(taken.toEpochMilli(), LibraryPhotoId(volume, row)),
+                        state.getLong("generation", -1L).takeIf { it >= 0 },
+                    )
+                withControllers(fullImages = false) { lane, gallery, queries ->
+                    assertTrue(lane.photos.isEmpty())
+                    assertNull(lane.count)
+                    assertNull(gallery.withCurrentReference<Unit>(lane.request, stale) { error("Revoked photo opened") })
+                    assertEquals(0, queries.get())
+                    // The test package owns this one row; the platform still lets its owner read it.
+                    assertEquals(0xff, checkNotNull(media.openInputStream(uri)).use { it.read() })
+                    Log.i(
+                        "K47_STOCK_PHOTOS",
+                        "revoked full=false selectedOnly=false dayPhoto=false photoQueries=0 realCalendar=true pid=${Process.myPid()}",
+                    )
+                }
+            } finally {
+                assertEquals(1, media.delete(uri, null, null))
+                assertTrue(state.edit().clear().commit())
             }
-        } finally {
-            assertEquals(1, media.delete(uri, null, null))
-            assertTrue(state.edit().clear().commit())
         }
-    }
 
     private fun requireDisposable() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("k47StockPhotos") == "disposable")
@@ -122,10 +133,15 @@ class K47StockPhotoGrantTest {
         assertTrue(context.checkSelfPermission(READ_MEDIA_VISUAL_USER_SELECTED) != PERMISSION_GRANTED)
         assertEquals(PERMISSION_GRANTED, context.checkSelfPermission(READ_CALENDAR))
         assertEquals(if (fullImages) SourceAccess.READY else SourceAccess.UNAVAILABLE, platform.check(JournalSource.PHOTOS))
-        val store = object : SourceConsentStore {
-            override suspend fun enabled() = setOf(JournalSource.PHOTOS, JournalSource.CALENDAR)
-            override suspend fun write(source: JournalSource, enabled: Boolean) = error("App opt-ins must not change")
-        }
+        val store =
+            object : SourceConsentStore {
+                override suspend fun enabled() = setOf(JournalSource.PHOTOS, JournalSource.CALENDAR)
+
+                override suspend fun write(
+                    source: JournalSource,
+                    enabled: Boolean,
+                ) = error("App opt-ins must not change")
+            }
         SourceConsentGate.open(store, platform::check).use { gate ->
             gate.setForeground(true)
             var calendarAvailable = false
@@ -134,25 +150,56 @@ class K47StockPhotoGrantTest {
             }
             assertTrue(calendarAvailable)
             val queries = AtomicInteger()
-            val provider = object : ContentProvider() {
-                override fun onCreate() = true
-                override fun query(uri: Uri, projection: Array<out String>?, args: Bundle?, signal: CancellationSignal?): Cursor? {
-                    queries.incrementAndGet()
-                    return media.query(uri, projection, args, signal)
+            val provider =
+                object : ContentProvider() {
+                    override fun onCreate() = true
+
+                    override fun query(
+                        uri: Uri,
+                        projection: Array<out String>?,
+                        args: Bundle?,
+                        signal: CancellationSignal?,
+                    ): Cursor? {
+                        queries.incrementAndGet()
+                        return media.query(uri, projection, args, signal)
+                    }
+
+                    override fun query(
+                        uri: Uri,
+                        projection: Array<out String>?,
+                        where: String?,
+                        args: Array<out String>?,
+                        order: String?,
+                    ) = error("Unexpected legacy query")
+
+                    override fun getType(uri: Uri): String? = null
+
+                    override fun insert(
+                        uri: Uri,
+                        values: ContentValues?,
+                    ): Uri? = error("Unexpected write")
+
+                    override fun delete(
+                        uri: Uri,
+                        selection: String?,
+                        selectionArgs: Array<out String>?,
+                    ) = error("Unexpected delete")
+
+                    override fun update(
+                        uri: Uri,
+                        values: ContentValues?,
+                        selection: String?,
+                        selectionArgs: Array<out String>?,
+                    ) = error("Unexpected update")
                 }
-                override fun query(uri: Uri, projection: Array<out String>?, where: String?, args: Array<out String>?, order: String?) =
-                    error("Unexpected legacy query")
-                override fun getType(uri: Uri): String? = null
-                override fun insert(uri: Uri, values: ContentValues?): Uri? = error("Unexpected write")
-                override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = error("Unexpected delete")
-                override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) =
-                    error("Unexpected update")
-            }
-            val counted = object : ContextWrapper(context) {
-                private val resolver = ContentResolver.wrap(provider)
-                override fun getApplicationContext(): Context = this
-                override fun getContentResolver(): ContentResolver = resolver
-            }
+            val counted =
+                object : ContextWrapper(context) {
+                    private val resolver = ContentResolver.wrap(provider)
+
+                    override fun getApplicationContext(): Context = this
+
+                    override fun getContentResolver(): ContentResolver = resolver
+                }
             val timeline = DayTimelineLanes(DayTimeline.open(taken.atOffset(ZoneOffset.UTC).toLocalDate(), ZoneOffset.UTC))
             val gallery = MediaStoreDayGallery(counted, gate)
             val lane = DayPhotoLane(timeline, gallery.status().revision)
@@ -175,19 +222,32 @@ class K47StockPhotoGrantTest {
                 setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL, "+00:00")
                 saveAttributes()
             }
-            val uri = checkNotNull(media.insert(Media.getContentUri(volume), ContentValues().apply {
-                put(Media.DISPLAY_NAME, "kladde-k47-stock-${UUID.randomUUID()}.jpg")
-                put(Media.MIME_TYPE, "image/jpeg")
-                put(Media.RELATIVE_PATH, "Pictures/KladdeSynthetic")
-                put(Media.DATE_TAKEN, taken.toEpochMilli())
-                put(Media.IS_PENDING, 1)
-            }))
+            val uri =
+                checkNotNull(
+                    media.insert(
+                        Media.getContentUri(volume),
+                        ContentValues().apply {
+                            put(Media.DISPLAY_NAME, "kladde-k47-stock-${UUID.randomUUID()}.jpg")
+                            put(Media.MIME_TYPE, "image/jpeg")
+                            put(Media.RELATIVE_PATH, "Pictures/KladdeSynthetic")
+                            put(Media.DATE_TAKEN, taken.toEpochMilli())
+                            put(Media.IS_PENDING, 1)
+                        },
+                    ),
+                )
             try {
                 checkNotNull(media.openOutputStream(uri)).use { out -> jpeg.inputStream().use { it.copyTo(out) } }
-                check(media.update(uri, ContentValues().apply {
-                    put(Media.IS_PENDING, 0)
-                    put(Media.DATE_TAKEN, taken.toEpochMilli())
-                }, null, null) == 1)
+                check(
+                    media.update(
+                        uri,
+                        ContentValues().apply {
+                            put(Media.IS_PENDING, 0)
+                            put(Media.DATE_TAKEN, taken.toEpochMilli())
+                        },
+                        null,
+                        null,
+                    ) == 1,
+                )
                 return uri
             } catch (failure: Throwable) {
                 media.delete(uri, null, null)

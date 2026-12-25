@@ -3,7 +3,10 @@ package com.kladde.app.design
 import android.icu.text.BreakIterator
 import java.util.Locale
 
-internal fun avatarInitial(label: String, locale: Locale): String {
+internal fun avatarInitial(
+    label: String,
+    locale: Locale,
+): String {
     val trimmed = label.trim()
     if (trimmed.isEmpty()) return "·"
     val first = BreakIterator.getCharacterInstance(locale).apply { setText(trimmed) }.next()

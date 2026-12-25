@@ -1,8 +1,8 @@
 package com.kladde.app.navigation
 
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlinx.serialization.Serializable
 
 /**
  * Safe, content-free route identifiers.
@@ -17,22 +17,36 @@ sealed interface KladdeRoute {
     data object Composer : KladdeRoute
 
     @Serializable
-    data class EntryDetail(val entryId: String) : KladdeRoute
+    data class EntryDetail(
+        val entryId: String,
+    ) : KladdeRoute
 
     @Serializable
-    data class EntryRecording(val entryId: String, val mediaId: String) : KladdeRoute
+    data class EntryRecording(
+        val entryId: String,
+        val mediaId: String,
+    ) : KladdeRoute
 
     @Serializable
-    data class EntryPhoto(val entryId: String, val mediaId: String) : KladdeRoute
+    data class EntryPhoto(
+        val entryId: String,
+        val mediaId: String,
+    ) : KladdeRoute
 
     @Serializable
-    data class EntryEdit(val entryId: String) : KladdeRoute
+    data class EntryEdit(
+        val entryId: String,
+    ) : KladdeRoute
 
     @Serializable
-    data class EntryReply(val rootId: String) : KladdeRoute
+    data class EntryReply(
+        val rootId: String,
+    ) : KladdeRoute
 
     @Serializable
-    data class DayDetail(val localDay: String) : KladdeRoute
+    data class DayDetail(
+        val localDay: String,
+    ) : KladdeRoute
 
     @Serializable
     data object Search : KladdeRoute
@@ -47,13 +61,17 @@ sealed interface KladdeRoute {
     data object PeopleDirectory : KladdeRoute
 
     @Serializable
-    data class PersonDetail(val personId: String) : KladdeRoute
+    data class PersonDetail(
+        val personId: String,
+    ) : KladdeRoute
 
     @Serializable
     data object TagDirectory : KladdeRoute
 
     @Serializable
-    data class TagDetail(val tagId: String) : KladdeRoute
+    data class TagDetail(
+        val tagId: String,
+    ) : KladdeRoute
 
     @Serializable
     data object Bookmarks : KladdeRoute
@@ -62,7 +80,10 @@ sealed interface KladdeRoute {
     data object Statistics : KladdeRoute
 
     @Serializable
-    data class MapView(val scope: String = "journal", val targetId: String? = null) : KladdeRoute
+    data class MapView(
+        val scope: String = "journal",
+        val targetId: String? = null,
+    ) : KladdeRoute
 
     @Serializable
     data object OnThisDay : KladdeRoute
@@ -89,10 +110,11 @@ sealed interface KladdeRoute {
     data object DesignCatalog : KladdeRoute
 }
 
-fun KladdeRoute?.blocksScreenshots(allowJournalScreenshots: Boolean): Boolean = when (this) {
-    null, KladdeRoute.Backup, KladdeRoute.Restore -> true
-    else -> !allowJournalScreenshots
-}
+fun KladdeRoute?.blocksScreenshots(allowJournalScreenshots: Boolean): Boolean =
+    when (this) {
+        null, KladdeRoute.Backup, KladdeRoute.Restore -> true
+        else -> !allowJournalScreenshots
+    }
 
 object ExternalJournalAction {
     const val NEW_ENTRY = "com.kladde.app.action.NEW_ENTRY"
@@ -104,33 +126,66 @@ object RouteSanitizer {
     private val isoDay = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
     private val isoMonth = Regex("[0-9]{4}-[0-9]{2}")
 
-    fun fromExternalAction(action: String?, id: String?): KladdeRoute? = when (action) {
-        ExternalJournalAction.NEW_ENTRY -> KladdeRoute.Composer
-        ExternalJournalAction.RECENT_ENTRIES -> KladdeRoute.Home
-        "com.kladde.app.action.OPEN_DAY" -> id?.let { KladdeRoute.DayDetail(it) }?.takeIf(::isValid)
-        "com.kladde.app.action.OPEN_ENTRY" -> id?.let { KladdeRoute.EntryDetail(it.lowercase()) }?.takeIf(::isValid)
-        else -> null
-    }
-
-    fun isValid(route: KladdeRoute): Boolean = when (route) {
-        is KladdeRoute.EntryDetail -> uuid.matches(route.entryId)
-        is KladdeRoute.EntryRecording -> uuid.matches(route.entryId) && uuid.matches(route.mediaId)
-        is KladdeRoute.EntryPhoto -> uuid.matches(route.entryId) && uuid.matches(route.mediaId)
-        is KladdeRoute.EntryEdit -> uuid.matches(route.entryId)
-        is KladdeRoute.EntryReply -> uuid.matches(route.rootId)
-        is KladdeRoute.PersonDetail -> uuid.matches(route.personId)
-        is KladdeRoute.TagDetail -> uuid.matches(route.tagId)
-        is KladdeRoute.DayDetail -> isDay(route.localDay)
-        is KladdeRoute.MapView -> when (route.scope) {
-            "journal" -> route.targetId == null
-            "month" -> route.targetId?.let { isoMonth.matches(it) && runCatching { YearMonth.parse(it) }.isSuccess } == true
-            "day" -> route.targetId?.let(::isDay) == true
-            "entry" -> route.targetId?.let(uuid::matches) == true
-            else -> false
+    fun fromExternalAction(
+        action: String?,
+        id: String?,
+    ): KladdeRoute? =
+        when (action) {
+            ExternalJournalAction.NEW_ENTRY -> KladdeRoute.Composer
+            ExternalJournalAction.RECENT_ENTRIES -> KladdeRoute.Home
+            "com.kladde.app.action.OPEN_DAY" -> id?.let { KladdeRoute.DayDetail(it) }?.takeIf(::isValid)
+            "com.kladde.app.action.OPEN_ENTRY" -> id?.let { KladdeRoute.EntryDetail(it.lowercase()) }?.takeIf(::isValid)
+            else -> null
         }
-        else -> true
-    }
 
-    private fun isDay(value: String): Boolean =
-        isoDay.matches(value) && runCatching { LocalDate.parse(value) }.isSuccess
+    fun isValid(route: KladdeRoute): Boolean =
+        when (route) {
+            is KladdeRoute.EntryDetail -> {
+                uuid.matches(route.entryId)
+            }
+
+            is KladdeRoute.EntryRecording -> {
+                uuid.matches(route.entryId) && uuid.matches(route.mediaId)
+            }
+
+            is KladdeRoute.EntryPhoto -> {
+                uuid.matches(route.entryId) && uuid.matches(route.mediaId)
+            }
+
+            is KladdeRoute.EntryEdit -> {
+                uuid.matches(route.entryId)
+            }
+
+            is KladdeRoute.EntryReply -> {
+                uuid.matches(route.rootId)
+            }
+
+            is KladdeRoute.PersonDetail -> {
+                uuid.matches(route.personId)
+            }
+
+            is KladdeRoute.TagDetail -> {
+                uuid.matches(route.tagId)
+            }
+
+            is KladdeRoute.DayDetail -> {
+                isDay(route.localDay)
+            }
+
+            is KladdeRoute.MapView -> {
+                when (route.scope) {
+                    "journal" -> route.targetId == null
+                    "month" -> route.targetId?.let { isoMonth.matches(it) && runCatching { YearMonth.parse(it) }.isSuccess } == true
+                    "day" -> route.targetId?.let(::isDay) == true
+                    "entry" -> route.targetId?.let(uuid::matches) == true
+                    else -> false
+                }
+            }
+
+            else -> {
+                true
+            }
+        }
+
+    private fun isDay(value: String): Boolean = isoDay.matches(value) && runCatching { LocalDate.parse(value) }.isSuccess
 }

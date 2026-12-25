@@ -1,10 +1,10 @@
 package com.kladde.app.feed
 
 import android.os.Bundle
-import android.view.WindowManager
 import android.view.KeyEvent
-import androidx.activity.compose.BackHandler
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
@@ -39,10 +39,6 @@ import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.moods.MoodJournalDatabase
 import com.kladde.app.settings.PortablePreferences
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +50,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @RunWith(AndroidJUnit4::class)
 class TodaySaveReceiptTest {
@@ -78,8 +78,10 @@ class TodaySaveReceiptTest {
             val today = LocalDate.now()
             val older = today.minusDays(2)
             val entries = EntriesRepository(database)
-            if (scrolled) runBlocking {
-                repeat(62) { i -> database.entryDao().insert(entry(i, if (i < 32) today.minusDays(1) else older)) }
+            if (scrolled) {
+                runBlocking {
+                    repeat(62) { i -> database.entryDao().insert(entry(i, if (i < 32) today.minusDays(1) else older)) }
+                }
             }
             val repository = FeedRepository(database)
             val position = FeedPosition()
@@ -92,24 +94,43 @@ class TodaySaveReceiptTest {
                 compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             }
             compose.setContent {
-                if (visible.value) KladdeTheme(reducedMotion = true, preferSolidPanels = true) {
-                    val open: (String) -> Unit = { id -> opened += id; detail.value = id }
-                    BackHandler(enabled = detail.value != null) { detail.value = null }
-                    val target = detail.value
-                    if (target != null) EntryDetailScreen(
-                        target, details, entries, onClose = { detail.value = null }, onEdit = {},
-                        use24Hours = true,
-                    ) else FeedScreen(
-                        repository, position, generation, "Synthetic owner", null,
-                        actions = FeedActions(profile = {}, openEntry = open),
-                        use24Hours = true,
-                        editor = { collapsed, height ->
-                            ComposerBar(writer, PortablePreferences(), collapsed, height, openEntry = open)
-                        },
-                    )
+                if (visible.value) {
+                    KladdeTheme(reducedMotion = true, preferSolidPanels = true) {
+                        val open: (String) -> Unit = { id ->
+                            opened += id
+                            detail.value = id
+                        }
+                        BackHandler(enabled = detail.value != null) { detail.value = null }
+                        val target = detail.value
+                        if (target != null) {
+                            EntryDetailScreen(
+                                target,
+                                details,
+                                entries,
+                                onClose = { detail.value = null },
+                                onEdit = {},
+                                use24Hours = true,
+                            )
+                        } else {
+                            FeedScreen(
+                                repository,
+                                position,
+                                generation,
+                                "Synthetic owner",
+                                null,
+                                actions = FeedActions(profile = {}, openEntry = open),
+                                use24Hours = true,
+                                editor = { collapsed, height ->
+                                    ComposerBar(writer, PortablePreferences(), collapsed, height, openEntry = open)
+                                },
+                            )
+                        }
+                    }
                 }
             }
-            compose.waitUntil(8_000) { writer.state.value.editable && compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
+            compose.waitUntil(
+                8_000,
+            ) { writer.state.value.editable && compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
 
             if (scrolled) {
                 jump(older)
@@ -194,24 +215,40 @@ class TodaySaveReceiptTest {
         compose.waitUntil(8_000) { compose.onAllNodes(option).fetchSemanticsNodes().isEmpty() }
     }
 
-    private fun displayed(text: String) = runCatching {
-        compose.onNodeWithText(text).assertIsDisplayed()
-    }.isSuccess
+    private fun displayed(text: String) =
+        runCatching {
+            compose.onNodeWithText(text).assertIsDisplayed()
+        }.isSuccess
 
     private fun label(id: Int) = context.getString(id)
 
-    private fun record(message: String) = InstrumentationRegistry.getInstrumentation().sendStatus(
-        2, Bundle().apply { putString("stream", "\nTODAY_SAVE_RECEIPT $message\n") },
-    )
+    private fun record(message: String) =
+        InstrumentationRegistry.getInstrumentation().sendStatus(
+            2,
+            Bundle().apply { putString("stream", "\nTODAY_SAVE_RECEIPT $message\n") },
+        )
 
-    private fun entry(index: Int, day: LocalDate): EntryEntity {
+    private fun entry(
+        index: Int,
+        day: LocalDate,
+    ): EntryEntity {
         val minute = 720 - index
-        val time = day.atStartOfDay().plusMinutes(minute.toLong()).toInstant(ZoneOffset.UTC).toEpochMilli()
+        val time =
+            day
+                .atStartOfDay()
+                .plusMinutes(minute.toLong())
+                .toInstant(ZoneOffset.UTC)
+                .toEpochMilli()
         return EntryEntity(
             id = "a1a1a1a1-0000-4000-8000-${index.toString().padStart(12, '0')}",
             body = "Synthetic older journal entry $index.\nA second line.\nA third line.",
-            localDay = day.toString(), minute = minute, occurredMs = time, zoneId = "UTC",
-            offsetSec = 0, createdMs = time, updatedMs = time,
+            localDay = day.toString(),
+            minute = minute,
+            occurredMs = time,
+            zoneId = "UTC",
+            offsetSec = 0,
+            createdMs = time,
+            updatedMs = time,
         )
     }
 }

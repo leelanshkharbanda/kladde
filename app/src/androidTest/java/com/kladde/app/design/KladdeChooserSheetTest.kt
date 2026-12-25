@@ -30,16 +30,18 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
 
 class KladdeChooserSheetTest {
-    private val motionScale = object : MotionDurationScale {
-        override var scaleFactor by mutableFloatStateOf(1f)
-    }
+    private val motionScale =
+        object : MotionDurationScale {
+            override var scaleFactor by mutableFloatStateOf(1f)
+        }
+
     @get:Rule val compose = createComposeRule(effectContext = motionScale)
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
@@ -64,9 +66,15 @@ class KladdeChooserSheetTest {
                 if (open) {
                     var staged by remember { mutableStateOf(committed) }
                     MoodChoiceSheet(
-                        title = "Mood chooser", stagedMood = staged, onStage = { staged = it },
+                        title = "Mood chooser",
+                        stagedMood = staged,
+                        onStage = { staged = it },
                         canConfirm = staged != null || committed != null,
-                        onDone = { committed = staged; commits++; open = false },
+                        onDone = {
+                            committed = staged
+                            commits++
+                            open = false
+                        },
                         onCancel = { open = false },
                     )
                 }
@@ -93,7 +101,10 @@ class KladdeChooserSheetTest {
         done.assertIsNotEnabled()
         compose.onNodeWithText(good).performClick()
         done.performClick()
-        compose.runOnIdle { assertEquals(4, committed); assertEquals(1, commits) }
+        compose.runOnIdle {
+            assertEquals(4, committed)
+            assertEquals(1, commits)
+        }
 
         reopen()
         clear.performClick()
@@ -102,7 +113,10 @@ class KladdeChooserSheetTest {
         compose.onNodeWithText(good).assertIsSelected()
         clear.performClick()
         done.performClick()
-        compose.runOnIdle { assertEquals(null, committed); assertEquals(2, commits) }
+        compose.runOnIdle {
+            assertEquals(null, committed)
+            assertEquals(2, commits)
+        }
     }
 
     @Test fun nativeBackAndDownwardFlingDiscardTheChoice() {
@@ -127,15 +141,25 @@ class KladdeChooserSheetTest {
 
     @Test fun androidExportsEachMoodOnceWithItsOwnNameAndSelectedState() {
         openSheet(reduced = true)
-        val names = listOf(
-            R.string.mood_very_bad, R.string.mood_bad, R.string.mood_okay, R.string.mood_good, R.string.mood_very_good,
-        ).map(context::getString)
-        fun AccessibilityNodeInfo.subtree(): Sequence<AccessibilityNodeInfo> = sequence {
-            yield(this@subtree)
-            repeat(childCount) { getChild(it)?.let { child -> yieldAll(child.subtree()) } }
-        }
-        fun radio(name: String) = instrumentation.uiAutomation.rootInActiveWindow?.subtree()
-            ?.singleOrNull { it.text?.toString() == name && it.isCheckable && it.isEnabled && it.isVisibleToUser }
+        val names =
+            listOf(
+                R.string.mood_very_bad,
+                R.string.mood_bad,
+                R.string.mood_okay,
+                R.string.mood_good,
+                R.string.mood_very_good,
+            ).map(context::getString)
+
+        fun AccessibilityNodeInfo.subtree(): Sequence<AccessibilityNodeInfo> =
+            sequence {
+                yield(this@subtree)
+                repeat(childCount) { getChild(it)?.let { child -> yieldAll(child.subtree()) } }
+            }
+
+        fun radio(name: String) =
+            instrumentation.uiAutomation.rootInActiveWindow
+                ?.subtree()
+                ?.singleOrNull { it.text?.toString() == name && it.isCheckable && it.isEnabled && it.isVisibleToUser }
 
         compose.waitUntil(5_000) { names.all { radio(it)?.getChecked() == AccessibilityNodeInfo.CHECKED_STATE_FALSE } }
         for (name in names) {
@@ -148,8 +172,12 @@ class KladdeChooserSheetTest {
             choice.assertIsSelected()
             compose.waitUntil(5_000) {
                 names.all {
-                    val expected = if (it == name) AccessibilityNodeInfo.CHECKED_STATE_TRUE
-                    else AccessibilityNodeInfo.CHECKED_STATE_FALSE
+                    val expected =
+                        if (it == name) {
+                            AccessibilityNodeInfo.CHECKED_STATE_TRUE
+                        } else {
+                            AccessibilityNodeInfo.CHECKED_STATE_FALSE
+                        }
                     radio(it)?.getChecked() == expected
                 }
             }

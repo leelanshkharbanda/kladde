@@ -72,7 +72,9 @@ fun KladdeChooserSheet(
         ) {
             SheetHeader(title = title, onClose = onCancel, closeLabel = stringResource(R.string.action_cancel))
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = KladdeSpacing.screenGutter, vertical = KladdeSpacing.control),
                 verticalArrangement = Arrangement.spacedBy(KladdeSpacing.rowGroup),
                 content = content,
@@ -94,7 +96,11 @@ internal fun Modifier.trackSheetFraction(): Modifier {
     return onGloballyPositioned { coords ->
         if (!coords.isAttached) return@onGloballyPositioned
         val sheetCoords = coords.parentLayoutCoordinates?.takeIf { it.isAttached } ?: return@onGloballyPositioned
-        val rootHeight = coords.findRootCoordinates().size.height.toFloat()
+        val rootHeight =
+            coords
+                .findRootCoordinates()
+                .size.height
+                .toFloat()
         val sheetHeight = sheetCoords.size.height.toFloat()
         if (rootHeight <= 0f || sheetHeight <= 0f) return@onGloballyPositioned
         val visibleHeight = (rootHeight - sheetCoords.positionInRoot().y).coerceAtLeast(0f)

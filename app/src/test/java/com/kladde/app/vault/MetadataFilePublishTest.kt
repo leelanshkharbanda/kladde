@@ -1,8 +1,5 @@
 package com.kladde.app.vault
 
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.Path
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,13 +8,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
 
 class MetadataFilePublishTest {
     @get:Rule val temporary = TemporaryFolder()
 
     @Test
     fun firstPublishAndUpdateKeepTheMarkerAndReplaceTheBytes() {
-        val path = temporary.root.toPath().resolve("settings").resolve("preferences.txt")
+        val path =
+            temporary.root
+                .toPath()
+                .resolve("settings")
+                .resolve("preferences.txt")
         val marker = metadataMarker(path)
         assertFalse(Files.exists(path))
         assertFalse(Files.exists(marker))

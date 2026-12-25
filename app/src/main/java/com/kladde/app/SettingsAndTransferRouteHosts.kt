@@ -44,10 +44,10 @@ import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.OwnerSettingsState
 import com.kladde.app.settings.SettingsScreen
 import com.kladde.app.vault.VaultState
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @Composable
 internal fun MainActivity.SettingsRouteHost(
@@ -57,7 +57,9 @@ internal fun MainActivity.SettingsRouteHost(
     config: JournalSettings,
 ) {
     SettingsScreen(
-        config, data.saving, data.error,
+        config,
+        data.saving,
+        data.error,
         onUpdatePortable = { updated -> editSettings { it.repository.updatePortablePreferences { updated } } },
         onUpdateSecurity = { updated ->
             if (updated.screenshotBlockingEnabled) {
@@ -101,17 +103,25 @@ internal fun MainActivity.BackupRouteHost(
             if (current()) captures.syncFromSession(count)
         }
     }
-    val write = remember(binding, route, scope) {
-        VerifyBackup(RoomBackupSnapshot(binding.database, binding.vault, captures), current) { verifiedAt ->
-            val secured = binding.repository.updateSecurityPreferences { it.copy(lastVerifiedBackupMs = verifiedAt) }
-            if (current()) binding.state.value = binding.state.value.copy(
-                settings = binding.state.value.settings.copy(security = secured),
-            )
+    val write =
+        remember(binding, route, scope) {
+            VerifyBackup(RoomBackupSnapshot(binding.database, binding.vault, captures), current) { verifiedAt ->
+                val secured = binding.repository.updateSecurityPreferences { it.copy(lastVerifiedBackupMs = verifiedAt) }
+                if (current()) {
+                    binding.state.value =
+                        binding.state.value.copy(
+                            settings =
+                                binding.state.value.settings
+                                    .copy(security = secured),
+                        )
+                }
+            }
         }
-    }
     val expectedGeneration = binding.vault.generationId
     BackupScreen(
-        config.security.lastVerifiedBackupMs, pending, createdBackupDocument,
+        config.security.lastVerifiedBackupMs,
+        pending,
+        createdBackupDocument,
         onChoose = {
             current() && captures.pendingCount.value == 0 &&
                 openPrivatePicker(newBackupDocumentIntent(LocalDate.now())) { result ->
@@ -137,9 +147,10 @@ internal fun MainActivity.ExportRouteHost(
     binding: OwnerSettingsSession,
     config: JournalSettings,
 ) {
-    val documents = remember(binding) {
-        ReadableExportDocuments(RoomReadableExport(binding.database, binding.vault), contentResolver)
-    }
+    val documents =
+        remember(binding) {
+            ReadableExportDocuments(RoomReadableExport(binding.database, binding.vault), contentResolver)
+        }
     ReadableExportScreen(
         documents = documents,
         picked = pickedReadableExport?.takeIf { it.generation == binding.vault.generationId },
@@ -175,15 +186,16 @@ internal fun MainActivity.RemindersRouteHost(
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<Int?>(null) }
         RemindersScreen(
-            state = RemindersScreenState(
-                schedules = schedules,
-                notificationsAllowed = remindersAllowed,
-                busy = busy,
-                error = error,
-                inlineCaptureEnabled = inlineEnabled,
-                pendingInlineCount = pendingInlineCount,
-                failedInlineCount = inboxInlineFailures + decodeInlineFailures,
-            ),
+            state =
+                RemindersScreenState(
+                    schedules = schedules,
+                    notificationsAllowed = remindersAllowed,
+                    busy = busy,
+                    error = error,
+                    inlineCaptureEnabled = inlineEnabled,
+                    pendingInlineCount = pendingInlineCount,
+                    failedInlineCount = inboxInlineFailures + decodeInlineFailures,
+                ),
             onSave = { id, minute, weekdays, enabled ->
                 if (!busy) {
                     busy = true
@@ -223,9 +235,10 @@ internal fun MainActivity.RemindersRouteHost(
                 }
             },
             onOpenSettings = {
-                val settingsIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                }
+                val settingsIntent =
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    }
                 runCatching { launchPermissionFlow { reminderSettingsLauncher.launch(settingsIntent) } }
                     .onFailure { error = R.string.source_open_failed }
             },
@@ -235,52 +248,58 @@ internal fun MainActivity.RemindersRouteHost(
                     busy = true
                     error = null
                     scope.launch {
-                        val ok = runCatching {
-                            if (targetEnabled) {
-                                val grant = AndroidCaptureInboxHost.enableInlineReplies(
-                                    context = applicationContext,
-                                    database = binding.database,
-                                    vault = binding.vault,
-                                    visits = if (binding.sourceConsent.status(JournalSource.VISITS).enabled) {
-                                        binding.visits
-                                    } else {
-                                        null
-                                    },
-                                    inlineReplies = binding.inlineReplies,
-                                ) ?: return@runCatching false
-                                val saved = InlineReplyGrantMirror.credentialProtected(applicationContext)
-                                    ?.save(grant) == true
-                                if (!saved) {
-                                    AndroidCaptureInboxHost.stopInlineReplies(applicationContext, binding.vault)
-                                    return@runCatching false
-                                }
-                                binding.database.preferenceDao().put(
-                                    com.kladde.app.database.VaultPreferenceEntity(
-                                        ReminderInlineCapture.PREF_KEY,
-                                        "1",
-                                    ),
-                                )
-                                binding.inlineRepliesEnabled.value = true
-                                true
-                            } else {
-                                InlineReplyGrantMirror.credentialProtected(applicationContext)?.clear()
-                                ReminderScheduler.clearDeliveredNotifications(applicationContext)
-                                val stopped = AndroidCaptureInboxHost.stopInlineReplies(
-                                    applicationContext,
-                                    binding.vault,
-                                )
-                                if (stopped) {
+                        val ok =
+                            runCatching {
+                                if (targetEnabled) {
+                                    val grant =
+                                        AndroidCaptureInboxHost.enableInlineReplies(
+                                            context = applicationContext,
+                                            database = binding.database,
+                                            vault = binding.vault,
+                                            visits =
+                                                if (binding.sourceConsent.status(JournalSource.VISITS).enabled) {
+                                                    binding.visits
+                                                } else {
+                                                    null
+                                                },
+                                            inlineReplies = binding.inlineReplies,
+                                        ) ?: return@runCatching false
+                                    val saved =
+                                        InlineReplyGrantMirror
+                                            .credentialProtected(applicationContext)
+                                            ?.save(grant) == true
+                                    if (!saved) {
+                                        AndroidCaptureInboxHost.stopInlineReplies(applicationContext, binding.vault)
+                                        return@runCatching false
+                                    }
                                     binding.database.preferenceDao().put(
                                         com.kladde.app.database.VaultPreferenceEntity(
                                             ReminderInlineCapture.PREF_KEY,
-                                            "0",
+                                            "1",
                                         ),
                                     )
-                                    binding.inlineRepliesEnabled.value = false
+                                    binding.inlineRepliesEnabled.value = true
+                                    true
+                                } else {
+                                    InlineReplyGrantMirror.credentialProtected(applicationContext)?.clear()
+                                    ReminderScheduler.clearDeliveredNotifications(applicationContext)
+                                    val stopped =
+                                        AndroidCaptureInboxHost.stopInlineReplies(
+                                            applicationContext,
+                                            binding.vault,
+                                        )
+                                    if (stopped) {
+                                        binding.database.preferenceDao().put(
+                                            com.kladde.app.database.VaultPreferenceEntity(
+                                                ReminderInlineCapture.PREF_KEY,
+                                                "0",
+                                            ),
+                                        )
+                                        binding.inlineRepliesEnabled.value = false
+                                    }
+                                    stopped
                                 }
-                                stopped
-                            }
-                        }.getOrDefault(false)
+                            }.getOrDefault(false)
                         if (!ok) error = R.string.reminder_inline_enable_failed
                         busy = false
                     }
@@ -310,17 +329,23 @@ internal fun MainActivity.SourcesSettingsRouteHost(
         }
     }
     SourceSettingsScreen(
-        states, data.saving, data.error ?: R.string.source_open_failed.takeIf { sourceAccessFailed },
-        ::changeSource, ::requestSourcePermissions, ::openSourceSettings, navigation::back,
+        states,
+        data.saving,
+        data.error ?: R.string.source_open_failed.takeIf { sourceAccessFailed },
+        ::changeSource,
+        ::requestSourcePermissions,
+        ::openSourceSettings,
+        navigation::back,
         visitStatus = visits,
         onStartVisits = ::startVisits,
         onClearVisits = ::clearSavedVisits,
         onChooseCalendars = { choosingCalendars = true },
     )
     if (choosingCalendars && calendarAccess == SourceAccess.READY) {
-        val calendar = remember(binding) {
-            CalendarController(binding.sourceConsent, AndroidCalendarProvider(contentResolver))
-        }
+        val calendar =
+            remember(binding) {
+                CalendarController(binding.sourceConsent, AndroidCalendarProvider(contentResolver))
+            }
         CalendarSelectionSheet(
             controller = calendar,
             selections = binding.calendarSelections,
@@ -343,23 +368,25 @@ internal fun MainActivity.RestoreRouteHost(
     RestorePreviewScreen(
         restoreDocument,
         choose = {
-            isCurrentEntryRoute(binding, route) && openPrivatePicker(restoreDocumentIntent()) { result ->
-                val active = ownerSettings.get() ?: return@openPrivatePicker
-                if (active.vault.generationId == generation && isCurrentEntryRoute(active, route) &&
-                    result.resultCode == RESULT_OK
-                ) {
-                    restoreDocument = RestoreDocument.fromPicker(this, result.data?.data)
+            isCurrentEntryRoute(binding, route) &&
+                openPrivatePicker(restoreDocumentIntent()) { result ->
+                    val active = ownerSettings.get() ?: return@openPrivatePicker
+                    if (active.vault.generationId == generation && isCurrentEntryRoute(active, route) &&
+                        result.resultCode == RESULT_OK
+                    ) {
+                        restoreDocument = RestoreDocument.fromPicker(this, result.data?.data)
+                    }
                 }
-            }
         },
         close = {
             restoreDocument = null
             if (isCurrentEntryRoute(binding, route)) navigation.back()
         },
         isCurrent = { isCurrentEntryRoute(binding, route) },
-        replacement = restoreActions(firstJournal = false, backUpFirst = {
-            if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.Backup)
-        }),
+        replacement =
+            restoreActions(firstJournal = false, backUpFirst = {
+                if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.Backup)
+            }),
     )
     return
 }
@@ -371,7 +398,9 @@ internal fun MainActivity.PublicRestoreDestination() {
         choose = {
             if (!foregroundReady || publicRestoreState() == null || publicRestorePickerPending ||
                 waitingPublicRestore != null || restoreAuthentication?.isActive == true
-            ) false else {
+            ) {
+                false
+            } else {
                 restoreAuthenticationError = false
                 publicRestorePickerPending = true
                 try {
@@ -392,4 +421,3 @@ internal fun MainActivity.PublicRestoreDestination() {
         replacement = restoreActions(firstJournal = publicRestoreState() == VaultState.New),
     )
 }
-

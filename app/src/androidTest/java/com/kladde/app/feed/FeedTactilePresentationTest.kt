@@ -7,25 +7,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.design.KladdeTheme
-import java.time.LocalDate
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class FeedTactilePresentationTest {
@@ -40,8 +40,10 @@ class FeedTactilePresentationTest {
         compose.setContent {
             KladdeTheme(reducedMotion = true) {
                 FeedDayHeader(
-                    FeedDaySummary("2026-10-21", entries = 3, photos = 0), clock,
-                    FeedActions(profile = {}), openJump = { jumps++ },
+                    FeedDaySummary("2026-10-21", entries = 3, photos = 0),
+                    clock,
+                    FeedActions(profile = {}),
+                    openJump = { jumps++ },
                 )
             }
         }
@@ -62,9 +64,18 @@ class FeedTactilePresentationTest {
                 }
             }
         }
-        val title = compose.onNodeWithText("Journal").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val jump = compose.onNodeWithContentDescription("Jump to day")
-            .assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        val title =
+            compose
+                .onNodeWithText("Journal")
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val jump =
+            compose
+                .onNodeWithContentDescription("Jump to day")
+                .assertIsDisplayed()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
         val date = jump.fetchSemanticsNode().boundsInRoot
         val profile = compose.onNodeWithContentDescription("Profile").fetchSemanticsNode().boundsInRoot
         val search = compose.onNodeWithContentDescription("Search").fetchSemanticsNode().boundsInRoot
@@ -82,21 +93,36 @@ class FeedTactilePresentationTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 KladdeTheme(reducedMotion = true) {
                     Box(Modifier.width(320.dp)) {
-                        FeedToolbar("Robin", null, FeedActions(
-                            profile = { tapped += "profile" }, search = { tapped += "search" },
-                            calendar = { tapped += "calendar" },
-                        ), onJump = { tapped += "jump" })
+                        FeedToolbar(
+                            "Robin",
+                            null,
+                            FeedActions(
+                                profile = { tapped += "profile" },
+                                search = { tapped += "search" },
+                                calendar = { tapped += "calendar" },
+                            ),
+                            onJump = { tapped += "jump" },
+                        )
                     }
                 }
             }
         }
-        val title = compose.onNodeWithText("Journal").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val title =
+            compose
+                .onNodeWithText("Journal")
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
         compose.onNodeWithText("Jump to day", useUnmergedTree = true).assertIsDisplayed()
         val date = compose.onNodeWithContentDescription("Jump to day").fetchSemanticsNode().boundsInRoot
         assertTrue(title.right <= date.left || title.bottom <= date.top)
         listOf("Profile", "Search", "Calendar", "Jump to day").forEach {
-            compose.onNodeWithContentDescription(it).assertIsDisplayed()
-                .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
+            compose
+                .onNodeWithContentDescription(it)
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+                .assertWidthIsAtLeast(48.dp)
+                .performClick()
         }
         compose.runOnIdle { assertEquals(listOf("profile", "search", "calendar", "jump"), tapped) }
     }
@@ -104,17 +130,18 @@ class FeedTactilePresentationTest {
     @Test
     fun realEntryTextAndMenuUseTheSameStableId() {
         val id = "3a9554e6-a5ec-4a34-85cb-54a9b3ac9e06"
-        val row = EntryEntity(
-            id = id,
-            body = "The ferry left at sunrise.",
-            localDay = "2026-10-21",
-            minute = 435,
-            occurredMs = 1792562700000,
-            zoneId = "UTC",
-            offsetSec = 0,
-            createdMs = 1792562700000,
-            updatedMs = 1792562700000,
-        )
+        val row =
+            EntryEntity(
+                id = id,
+                body = "The ferry left at sunrise.",
+                localDay = "2026-10-21",
+                minute = 435,
+                occurredMs = 1792562700000,
+                zoneId = "UTC",
+                offsetSec = 0,
+                createdMs = 1792562700000,
+                updatedMs = 1792562700000,
+            )
         val opened = mutableListOf<String>()
         compose.setContent {
             KladdeTheme(darkTheme = true, preferSolidPanels = true, reducedMotion = true) {
@@ -129,25 +156,33 @@ class FeedTactilePresentationTest {
     }
 
     @Test fun mediaLabelsAndSavedIndicatorDescribeActualEntryWithoutNewActions() {
-        val row = EntryEntity(
-            id = "mixed",
-            body = "A journal moment",
-            occurredMs = 1792562700000,
-            zoneId = "UTC",
-            offsetSec = 0,
-            localDay = "2026-10-21",
-            minute = 435,
-            bookmarkedMs = 12L,
-            createdMs = 1792562700000,
-            updatedMs = 1792562700000,
-        )
+        val row =
+            EntryEntity(
+                id = "mixed",
+                body = "A journal moment",
+                occurredMs = 1792562700000,
+                zoneId = "UTC",
+                offsetSec = 0,
+                localDay = "2026-10-21",
+                minute = 435,
+                bookmarkedMs = 12L,
+                createdMs = 1792562700000,
+                updatedMs = 1792562700000,
+            )
         val entry = mutableStateOf(row)
         val counts = mutableStateOf<FeedAttachmentCounts?>(FeedAttachmentCounts(row.id, 2, 1, 0))
         val opened = mutableListOf<String>()
         compose.setContent {
             KladdeTheme(reducedMotion = true) {
-                FeedEntryRow(entry.value, "Robin", null, clock, { opened += it },
-                    continuesDay = false, attachments = counts.value)
+                FeedEntryRow(
+                    entry.value,
+                    "Robin",
+                    null,
+                    clock,
+                    { opened += it },
+                    continuesDay = false,
+                    attachments = counts.value,
+                )
             }
         }
         compose.onNodeWithText("2 photos · 1 voice note", useUnmergedTree = true).assertIsDisplayed()

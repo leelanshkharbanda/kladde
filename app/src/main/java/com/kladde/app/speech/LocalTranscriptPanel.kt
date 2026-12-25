@@ -1,8 +1,8 @@
 package com.kladde.app.speech
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,37 +48,89 @@ internal fun LocalTranscriptPanel(
     val ready = row?.state == TranscriptState.COMPLETE.code
     val installedMissing = (startResult as? SpeechStart.NeedsModel)?.takeIf { it.locale == selected.locale }
     val canStart = state != SpeechStatus.NoRecording && !ready && !active && !submitting
-    val externalStatusText = if (isExternalRow || state == SpeechStatus.NotStarted) {
-        externalStatus?.invoke(row)
-    } else {
-        null
-    }
-    val status = when {
-        externalStatusText != null && isExternalRow -> externalStatusText
-        row?.state == TranscriptState.QUEUED.code -> stringResource(R.string.speech_queued)
-        row?.state == TranscriptState.RUNNING.code -> stringResource(R.string.speech_working)
-        ready -> stringResource(R.string.speech_ready)
-        submitting -> stringResource(R.string.speech_checking)
-        state == SpeechStatus.NoRecording -> stringResource(R.string.speech_recording_unavailable)
-        installedMissing != null -> stringResource(
-            R.string.speech_model_needed, installedMissing.approximateDownloadMb ?: selected.approximateArchiveMb,
-        )
-        startResult == SpeechStart.ModelUnavailable -> stringResource(R.string.speech_model_unavailable)
-        startResult == SpeechStart.UnsupportedRecording -> stringResource(R.string.speech_recording_unavailable)
-        startResult == SpeechStart.UnsupportedLanguage -> stringResource(R.string.speech_language_unavailable)
-        startResult == SpeechStart.Busy -> stringResource(R.string.speech_another_working)
-        state == SpeechStatus.Interrupted -> stringResource(R.string.speech_interrupted)
-        row?.state == TranscriptState.CANCELLED.code -> stringResource(R.string.speech_cancelled)
-        row?.state == TranscriptState.FAILED.code -> stringResource(when (row.errorCode) {
-            SpeechFailure.UnsupportedInput.code -> R.string.speech_input_unsupported
-            SpeechFailure.PlaybackUnavailable.code -> R.string.speech_recording_unavailable
-            SpeechFailure.NoSpeech.code -> R.string.speech_no_words
-            SpeechFailure.TimedOut.code -> R.string.speech_timed_out
-            else -> R.string.speech_failed
-        })
-        externalStatusText != null -> externalStatusText
-        else -> stringResource(R.string.speech_not_started)
-    }
+    val externalStatusText =
+        if (isExternalRow || state == SpeechStatus.NotStarted) {
+            externalStatus?.invoke(row)
+        } else {
+            null
+        }
+    val status =
+        when {
+            externalStatusText != null && isExternalRow -> {
+                externalStatusText
+            }
+
+            row?.state == TranscriptState.QUEUED.code -> {
+                stringResource(R.string.speech_queued)
+            }
+
+            row?.state == TranscriptState.RUNNING.code -> {
+                stringResource(R.string.speech_working)
+            }
+
+            ready -> {
+                stringResource(R.string.speech_ready)
+            }
+
+            submitting -> {
+                stringResource(R.string.speech_checking)
+            }
+
+            state == SpeechStatus.NoRecording -> {
+                stringResource(R.string.speech_recording_unavailable)
+            }
+
+            installedMissing != null -> {
+                stringResource(
+                    R.string.speech_model_needed,
+                    installedMissing.approximateDownloadMb ?: selected.approximateArchiveMb,
+                )
+            }
+
+            startResult == SpeechStart.ModelUnavailable -> {
+                stringResource(R.string.speech_model_unavailable)
+            }
+
+            startResult == SpeechStart.UnsupportedRecording -> {
+                stringResource(R.string.speech_recording_unavailable)
+            }
+
+            startResult == SpeechStart.UnsupportedLanguage -> {
+                stringResource(R.string.speech_language_unavailable)
+            }
+
+            startResult == SpeechStart.Busy -> {
+                stringResource(R.string.speech_another_working)
+            }
+
+            state == SpeechStatus.Interrupted -> {
+                stringResource(R.string.speech_interrupted)
+            }
+
+            row?.state == TranscriptState.CANCELLED.code -> {
+                stringResource(R.string.speech_cancelled)
+            }
+
+            row?.state == TranscriptState.FAILED.code -> {
+                stringResource(
+                    when (row.errorCode) {
+                        SpeechFailure.UnsupportedInput.code -> R.string.speech_input_unsupported
+                        SpeechFailure.PlaybackUnavailable.code -> R.string.speech_recording_unavailable
+                        SpeechFailure.NoSpeech.code -> R.string.speech_no_words
+                        SpeechFailure.TimedOut.code -> R.string.speech_timed_out
+                        else -> R.string.speech_failed
+                    },
+                )
+            }
+
+            externalStatusText != null -> {
+                externalStatusText
+            }
+
+            else -> {
+                stringResource(R.string.speech_not_started)
+            }
+        }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (ready) row.text?.let { Text(it) }
@@ -87,7 +139,10 @@ internal fun LocalTranscriptPanel(
                 for (pack in VoskPack.entries) {
                     FilterChip(
                         selected = selected == pack,
-                        onClick = { selected = pack; startResult = null },
+                        onClick = {
+                            selected = pack
+                            startResult = null
+                        },
                         label = { Text(stringResource(if (pack == VoskPack.English) R.string.speech_english else R.string.speech_german)) },
                     )
                 }
@@ -95,8 +150,9 @@ internal fun LocalTranscriptPanel(
             if (installedMissing != null && mayProvideModel(selected)) {
                 TextButton(onClick = { onProvideModel(selected) }) { Text(stringResource(R.string.speech_manage_model)) }
             }
-            val retrying = state == SpeechStatus.Interrupted || row?.state == TranscriptState.FAILED.code ||
-                row?.state == TranscriptState.CANCELLED.code || startResult != null
+            val retrying =
+                state == SpeechStatus.Interrupted || row?.state == TranscriptState.FAILED.code ||
+                    row?.state == TranscriptState.CANCELLED.code || startResult != null
             TextButton(onClick = {
                 submitting = true
                 scope.launch {

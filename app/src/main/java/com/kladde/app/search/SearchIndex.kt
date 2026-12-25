@@ -5,13 +5,16 @@ import com.kladde.app.database.EntryFtsEntity
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.database.SearchMapEntity
 
-internal class SearchIndex(private val database: KladdeDatabase) {
+internal class SearchIndex(
+    private val database: KladdeDatabase,
+) {
     suspend fun refresh(entryId: String) {
         check(database.inTransaction())
-        val content = database.query(SimpleSQLiteQuery(INDEX_DOCUMENT, arrayOf(entryId))).use { cursor ->
-            check(cursor.moveToFirst())
-            if (cursor.isNull(0)) null else cursor.getString(0)
-        }
+        val content =
+            database.query(SimpleSQLiteQuery(INDEX_DOCUMENT, arrayOf(entryId))).use { cursor ->
+                check(cursor.moveToFirst())
+                if (cursor.isNull(0)) null else cursor.getString(0)
+            }
         if (content != null) database.searchDao().upsertDocument(entryId, content)
     }
 

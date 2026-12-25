@@ -5,28 +5,29 @@ import android.graphics.Bitmap
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Base64
-import org.junit.Assert.assertEquals
-import org.junit.Test
-import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PhotoImageInputTest {
     @Test
     fun embeddedOrientationSetsDisplayDimensions() {
-        val jpeg = Base64.getDecoder().decode(
-            "/9j/4AAQSkZJRgABAQAAAQABAAD/4QDaRXhpZgAATU0AKgAAAAgAAwESAAMAAAABAAYAAIdpAAQAAAABAAAAMoglAAQAAAABAAAA" +
-            "bAAAAAAAApADAAIAAAAUAAAAUJARAAIAAAAHAAAAZAAAAAAyMDI0OjExOjE3IDEzOjE1OjAwACswNTozMAAAAAQAAQACAAAAAk4A" +
-            "AAAAAgAFAAAAAwAAAKIAAwACAAAAAkUAAAAABAAFAAAAAwAAALoAAAAAAAAAHAAAAAEAAAAmAAAAAQAAAAAAAAABAAAATQAAAAEA" +
-            "AAAMAAAAAQAAAAAAAAAB/9sAQwAIBgYHBgUIBwcHCQkICgwUDQwLCwwZEhMPFB0aHx4dGhwcICQuJyAiLCMcHCg3KSwwMTQ0NB8n" +
-            "OT04MjwuMzQy/9sAQwEJCQkMCwwYDQ0YMiEcITIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIy" +
-            "MjIy/8AAEQgABAAIAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAG/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABQBAQAA" +
-            "AAAAAAAAAAAAAAAAAAb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCKAGg9/9k=",
-        )
+        val jpeg =
+            Base64.getDecoder().decode(
+                "/9j/4AAQSkZJRgABAQAAAQABAAD/4QDaRXhpZgAATU0AKgAAAAgAAwESAAMAAAABAAYAAIdpAAQAAAABAAAAMoglAAQAAAABAAAA" +
+                    "bAAAAAAAApADAAIAAAAUAAAAUJARAAIAAAAHAAAAZAAAAAAyMDI0OjExOjE3IDEzOjE1OjAwACswNTozMAAAAAQAAQACAAAAAk4A" +
+                    "AAAAAgAFAAAAAwAAAKIAAwACAAAAAkUAAAAABAAFAAAAAwAAALoAAAAAAAAAHAAAAAEAAAAmAAAAAQAAAAAAAAABAAAATQAAAAEA" +
+                    "AAAMAAAAAQAAAAAAAAAB/9sAQwAIBgYHBgUIBwcHCQkICgwUDQwLCwwZEhMPFB0aHx4dGhwcICQuJyAiLCMcHCg3KSwwMTQ0NB8n" +
+                    "OT04MjwuMzQy/9sAQwEJCQkMCwwYDQ0YMiEcITIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIy" +
+                    "MjIy/8AAEQgABAAIAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAG/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABQBAQAA" +
+                    "AAAAAAAAAAAAAAAAAAb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCKAGg9/9k=",
+            )
         assertEquals(PhotoImage(4, 8, "image/jpeg"), inspectPhoto(jpeg, jpeg.size))
     }
 
@@ -35,14 +36,16 @@ class PhotoImageInputTest {
         val fallback = ZoneId.of("America/New_York")
         val gpsOnly = exifJpeg { setLatLong(28.5, 77.2) }
         val timeOnly = exifJpeg { setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2026:10:31 21:15:00") }
-        val mixed = mergePhotoMetadata(
-            readAllPhotoMetadata(gpsOnly, gpsOnly.size, fallback),
-            readAllPhotoMetadata(timeOnly, timeOnly.size, fallback),
-        )
-        val knownOffset = exifJpeg {
-            setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2026:10:31 21:15:00")
-            setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL, "+05:30")
-        }
+        val mixed =
+            mergePhotoMetadata(
+                readAllPhotoMetadata(gpsOnly, gpsOnly.size, fallback),
+                readAllPhotoMetadata(timeOnly, timeOnly.size, fallback),
+            )
+        val knownOffset =
+            exifJpeg {
+                setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2026:10:31 21:15:00")
+                setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL, "+05:30")
+            }
         assertEquals("America/New_York", mixed.moment?.zoneId)
         assertEquals("2026-10-31", mixed.moment?.localDay)
         assertEquals(1275, mixed.moment?.minute)
@@ -71,19 +74,23 @@ class PhotoImageInputTest {
     @Test
     fun readablePngWithoutExifHasPixelsButNoTimeOrPlace() {
         val bitmap = Bitmap.createBitmap(2, 1, Bitmap.Config.ARGB_8888)
-        val png = try {
-            ByteArrayOutputStream().use { output ->
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
-                output.toByteArray()
+        val png =
+            try {
+                ByteArrayOutputStream().use { output ->
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                    output.toByteArray()
+                }
+            } finally {
+                bitmap.recycle()
             }
-        } finally {
-            bitmap.recycle()
-        }
         assertEquals(PhotoImage(2, 1, "image/png"), inspectPhoto(png, png.size))
         for (field in PhotoMetadataField.entries) {
-            assertEquals(PhotoMetadata(null, null), png.inputStream().use {
-                readPhotoMetadata(it, field, ZoneOffset.UTC)
-            })
+            assertEquals(
+                PhotoMetadata(null, null),
+                png.inputStream().use {
+                    readPhotoMetadata(it, field, ZoneOffset.UTC)
+                },
+            )
         }
     }
 }

@@ -56,21 +56,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class PendingAvatarCrop(val personId: String, val bitmap: Bitmap)
-
-private val avatarPalette = listOf(
-    Color(0xFFE3DBFF) to Color(0xFF45315F),
-    Color(0xFFFFDBBD) to Color(0xFF633328),
-    Color(0xFFBDE9DD) to Color(0xFF19453A),
-    Color(0xFFCCE6F7) to Color(0xFF153B51),
-    Color(0xFFFFD8E4) to Color(0xFF5D2337),
+internal data class PendingAvatarCrop(
+    val personId: String,
+    val bitmap: Bitmap,
 )
 
-internal fun personAvatarColors(seed: String): Pair<Color, Color> =
-    avatarPalette[Math.floorMod(seed.hashCode(), avatarPalette.size)]
+private val avatarPalette =
+    listOf(
+        Color(0xFFE3DBFF) to Color(0xFF45315F),
+        Color(0xFFFFDBBD) to Color(0xFF633328),
+        Color(0xFFBDE9DD) to Color(0xFF19453A),
+        Color(0xFFCCE6F7) to Color(0xFF153B51),
+        Color(0xFFFFD8E4) to Color(0xFF5D2337),
+    )
 
-internal fun PersonEntity.preferredLabel(): String =
-    displayName?.takeIf { it.isNotBlank() } ?: "@$handle"
+internal fun personAvatarColors(seed: String): Pair<Color, Color> = avatarPalette[Math.floorMod(seed.hashCode(), avatarPalette.size)]
+
+internal fun PersonEntity.preferredLabel(): String = displayName?.takeIf { it.isNotBlank() } ?: "@$handle"
 
 @Composable
 internal fun PersonEditorDialog(
@@ -105,19 +107,29 @@ internal fun PersonEditorDialog(
         takenPersonId = null
         scope.launch {
             try {
-                val result = if (existing == null) {
-                    repository.create(handle, displayName)
-                } else {
-                    repository.update(existing.id, handle, displayName)
-                }
+                val result =
+                    if (existing == null) {
+                        repository.create(handle, displayName)
+                    } else {
+                        repository.update(existing.id, handle, displayName)
+                    }
                 when (result) {
-                    is PersonWriteResult.Saved -> onSaved(result.personId)
+                    is PersonWriteResult.Saved -> {
+                        onSaved(result.personId)
+                    }
+
                     is PersonWriteResult.HandleTaken -> {
                         errorRes = R.string.people_error_handle_taken
                         takenPersonId = result.existingPersonId
                     }
-                    PersonWriteResult.InvalidHandle -> errorRes = R.string.people_error_invalid_handle
-                    PersonWriteResult.Missing -> errorRes = R.string.people_error_missing
+
+                    PersonWriteResult.InvalidHandle -> {
+                        errorRes = R.string.people_error_invalid_handle
+                    }
+
+                    PersonWriteResult.Missing -> {
+                        errorRes = R.string.people_error_missing
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -137,15 +149,17 @@ internal fun PersonEditorDialog(
         errorRes = null
         scope.launch {
             try {
-                val encoded = withContext(Dispatchers.IO) {
-                    renderCroppedAvatarPng(pending.bitmap, transform)
-                }
-                val saved = repository.replacePortrait(
-                    person.id,
-                    encoded.bytes,
-                    encoded.widthPx,
-                    encoded.heightPx,
-                )
+                val encoded =
+                    withContext(Dispatchers.IO) {
+                        renderCroppedAvatarPng(pending.bitmap, transform)
+                    }
+                val saved =
+                    repository.replacePortrait(
+                        person.id,
+                        encoded.bytes,
+                        encoded.widthPx,
+                        encoded.heightPx,
+                    )
                 onClearPendingPhoto()
                 if (saved == null) errorRes = R.string.people_error_missing
             } catch (cancelled: CancellationException) {
@@ -208,10 +222,12 @@ internal fun PersonEditorDialog(
                         onClearPendingPhoto()
                         onDeleted?.invoke()
                     }
+
                     PersonDeleteResult.Missing -> {
                         deletionPreview = null
                         errorRes = R.string.people_error_missing
                     }
+
                     is PersonDeleteResult.ReviewAgain -> {
                         deletionPreview = result.preview
                         deletionChanged = true
@@ -297,13 +313,14 @@ internal fun PersonEditorDialog(
                     }
                     if (onPickPhoto != null) {
                         KladdeSecondaryButton(
-                            label = stringResource(
-                                if (existing.avatarId == null && activePending == null) {
-                                    R.string.people_choose_photo
-                                } else {
-                                    R.string.people_change_photo
-                                },
-                            ),
+                            label =
+                                stringResource(
+                                    if (existing.avatarId == null && activePending == null) {
+                                        R.string.people_choose_photo
+                                    } else {
+                                        R.string.people_change_photo
+                                    },
+                                ),
                             onClick = { onPickPhoto(existing.id) },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !busy,
@@ -322,12 +339,14 @@ internal fun PersonEditorDialog(
                     supportingText = { Text(stringResource(R.string.people_handle_hint)) },
                     singleLine = true,
                     enabled = !busy,
-                    isError = errorRes == R.string.people_error_invalid_handle ||
-                        errorRes == R.string.people_error_handle_taken,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                    ),
+                    isError =
+                        errorRes == R.string.people_error_invalid_handle ||
+                            errorRes == R.string.people_error_handle_taken,
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                        ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -336,19 +355,21 @@ internal fun PersonEditorDialog(
                     label = { Text(stringResource(R.string.people_display_name_label)) },
                     singleLine = true,
                     enabled = !busy,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        autoCorrectEnabled = false,
-                    ),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            autoCorrectEnabled = false,
+                        ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 errorRes?.let { res ->
                     Text(
                         stringResource(res),
                         color = KladdeTheme.colors.destructive,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
                 takenPersonId?.let { existingId ->
@@ -366,9 +387,10 @@ internal fun PersonEditorDialog(
                     Text(
                         stringResource(res),
                         color = KladdeTheme.colors.destructive,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
                 if (existing != null && onDeleted != null) {
@@ -429,20 +451,25 @@ internal fun PersonEditorDialog(
 }
 
 @Composable
-private fun AvatarCropPreview(source: Bitmap, transform: AvatarCropTransform) {
+private fun AvatarCropPreview(
+    source: Bitmap,
+    transform: AvatarCropTransform,
+) {
     val normalized = transform.normalized()
-    val rotated = remember(source, normalized.rotationQuarterTurns) {
-        if (normalized.rotationQuarterTurns == 0) {
-            source
-        } else {
-            val matrix = Matrix().apply { postRotate(normalized.rotationQuarterTurns * 90f) }
-            Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+    val rotated =
+        remember(source, normalized.rotationQuarterTurns) {
+            if (normalized.rotationQuarterTurns == 0) {
+                source
+            } else {
+                val matrix = Matrix().apply { postRotate(normalized.rotationQuarterTurns * 90f) }
+                Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+            }
         }
-    }
     val image = remember(rotated) { rotated.asImageBitmap() }
-    val rect = remember(rotated.width, rotated.height, normalized) {
-        computeAvatarCropRect(rotated.width, rotated.height, normalized)
-    }
+    val rect =
+        remember(rotated.width, rotated.height, normalized) {
+            computeAvatarCropRect(rotated.width, rotated.height, normalized)
+        }
     Box(
         Modifier
             .size(144.dp)

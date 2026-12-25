@@ -91,8 +91,11 @@ internal fun DailyMoodSheet(
             Text(stringResource(R.string.mood_detail_method), style = type.body, color = colors.mainText)
             val score = mood.daily.score
             Text(
-                if (score == null) stringResource(R.string.mood_detail_no_ratings)
-                else stringResource(R.string.mood_detail_arithmetic, mood.daily.sum, mood.daily.count, score),
+                if (score == null) {
+                    stringResource(R.string.mood_detail_no_ratings)
+                } else {
+                    stringResource(R.string.mood_detail_arithmetic, mood.daily.sum, mood.daily.count, score)
+                },
                 style = type.secondary,
                 color = colors.secondaryText,
             )
@@ -104,21 +107,27 @@ internal fun DailyMoodSheet(
                 style = type.rowTitle,
                 color = colors.mainText,
             )
-            val ambiguousTimes = remember(mood.samples) {
-                mood.samples.groupBy { it.minute }
-                    .filterValues { atMinute -> atMinute.map { it.offsetSec }.distinct().size > 1 }.keys
-            }
-            for (sample in mood.samples) key(sample.entryId) {
-                val localTime = clock.time(sample.minute)
-                val time = if (sample.minute in ambiguousTimes) {
-                    stringResource(R.string.mood_detail_time_with_zone, localTime, sample.offsetSec.utcOffsetLabel())
-                } else {
-                    localTime
+            val ambiguousTimes =
+                remember(mood.samples) {
+                    mood.samples
+                        .groupBy { it.minute }
+                        .filterValues { atMinute -> atMinute.map { it.offsetSec }.distinct().size > 1 }
+                        .keys
                 }
-                KladdeSecondaryButton(
-                    stringResource(R.string.mood_detail_sample, time, stringResource(moodLabelRes(sample.rating))),
-                    onClick = { onOpenEntry(sample.entryId) },
-                )
+            for (sample in mood.samples) {
+                key(sample.entryId) {
+                    val localTime = clock.time(sample.minute)
+                    val time =
+                        if (sample.minute in ambiguousTimes) {
+                            stringResource(R.string.mood_detail_time_with_zone, localTime, sample.offsetSec.utcOffsetLabel())
+                        } else {
+                            localTime
+                        }
+                    KladdeSecondaryButton(
+                        stringResource(R.string.mood_detail_sample, time, stringResource(moodLabelRes(sample.rating))),
+                        onClick = { onOpenEntry(sample.entryId) },
+                    )
+                }
             }
         }
     }
@@ -163,10 +172,11 @@ internal fun RecordedMoodSheet(
 }
 
 private val MoodPeriod.label: Int
-    get() = when (this) {
-        MoodPeriod.MORNING -> R.string.mood_detail_morning
-        MoodPeriod.MIDDAY -> R.string.mood_detail_midday
-        MoodPeriod.EVENING -> R.string.mood_detail_evening
-    }
+    get() =
+        when (this) {
+            MoodPeriod.MORNING -> R.string.mood_detail_morning
+            MoodPeriod.MIDDAY -> R.string.mood_detail_midday
+            MoodPeriod.EVENING -> R.string.mood_detail_evening
+        }
 
 private fun Int.utcOffsetLabel(): String = if (this == 0) "UTC" else "UTC${ZoneOffset.ofTotalSeconds(this).id}"

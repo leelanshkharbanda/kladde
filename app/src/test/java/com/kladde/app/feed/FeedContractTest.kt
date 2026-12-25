@@ -21,15 +21,17 @@ class FeedContractTest {
 
     @Test
     fun itemsGroupsEntriesBySavedDayPreservingOrderAndNewerEdge() {
-        val rows = listOf(
-            entry("c", "2026-12-20", occurredMs = 1_000L),
-            entry("b", "2026-12-20", occurredMs = 1_000L),
-            entry("a", "2026-12-19", occurredMs = 999L),
-        )
-        val summaries = mapOf(
-            "2026-12-20" to FeedDaySummary("2026-12-20", entries = 2, photos = 1),
-            "2026-12-19" to FeedDaySummary("2026-12-19", entries = 1, photos = 0),
-        )
+        val rows =
+            listOf(
+                entry("c", "2026-12-20", occurredMs = 1_000L),
+                entry("b", "2026-12-20", occurredMs = 1_000L),
+                entry("a", "2026-12-19", occurredMs = 999L),
+            )
+        val summaries =
+            mapOf(
+                "2026-12-20" to FeedDaySummary("2026-12-20", entries = 2, photos = 1),
+                "2026-12-19" to FeedDaySummary("2026-12-19", entries = 1, photos = 0),
+            )
         val window = FeedWindow(rows, summaries, hasNewer = true, hasOlder = true)
         val items = window.items()
 
@@ -60,12 +62,13 @@ class FeedContractTest {
         assertNull(empty.edge(FeedDirection.Newer))
         assertNull(empty.edge(FeedDirection.Older))
 
-        val single = FeedWindow(
-            rows = listOf(entry("only", "2026-12-20", occurredMs = 500L)),
-            days = mapOf("2026-12-20" to FeedDaySummary("2026-12-20", 1, 0)),
-            hasNewer = false,
-            hasOlder = false,
-        )
+        val single =
+            FeedWindow(
+                rows = listOf(entry("only", "2026-12-20", occurredMs = 500L)),
+                days = mapOf("2026-12-20" to FeedDaySummary("2026-12-20", 1, 0)),
+                hasNewer = false,
+                hasOlder = false,
+            )
         assertNull(single.edge(FeedDirection.Newer))
         assertNull(single.edge(FeedDirection.Older))
     }
@@ -83,7 +86,11 @@ class FeedContractTest {
         assertNull(position.read("gen-2"))
     }
 
-    private fun entry(id: String, day: String, occurredMs: Long) = EntryEntity(
+    private fun entry(
+        id: String,
+        day: String,
+        occurredMs: Long,
+    ) = EntryEntity(
         id = id,
         body = "Synthetic $id",
         occurredMs = occurredMs,

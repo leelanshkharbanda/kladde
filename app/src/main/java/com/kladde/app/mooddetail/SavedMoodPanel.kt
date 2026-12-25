@@ -9,14 +9,21 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import com.kladde.app.R
 import com.kladde.app.design.KladdeChooserSheet
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
+import java.time.LocalDate
 
 internal sealed interface SavedMoodPanel {
     val day: LocalDate
 
-    data class Recorded(override val day: LocalDate, val entryId: String) : SavedMoodPanel
-    data class Day(override val day: LocalDate, val backTo: Recorded? = null) : SavedMoodPanel
+    data class Recorded(
+        override val day: LocalDate,
+        val entryId: String,
+    ) : SavedMoodPanel
+
+    data class Day(
+        override val day: LocalDate,
+        val backTo: Recorded? = null,
+    ) : SavedMoodPanel
 }
 
 @Composable
@@ -43,8 +50,11 @@ internal fun SavedMoodPanelSheet(
     val day = result?.getOrNull()
     if (day == null) {
         KladdeChooserSheet(stringResource(title), onClose) {
-            if (result == null) CircularProgressIndicator()
-            else Text(stringResource(R.string.mood_detail_load_failed))
+            if (result == null) {
+                CircularProgressIndicator()
+            } else {
+                Text(stringResource(R.string.mood_detail_load_failed))
+            }
         }
         return
     }
@@ -59,6 +69,9 @@ internal fun SavedMoodPanelSheet(
                 RecordedMoodSheet(day.day, sample, use24Hours, onOpenEntry, onOpenDay, onClose)
             }
         }
-        is SavedMoodPanel.Day -> DailyMoodSheet(day, use24Hours, onOpenEntry, onClose)
+
+        is SavedMoodPanel.Day -> {
+            DailyMoodSheet(day, use24Hours, onOpenEntry, onClose)
+        }
     }
 }

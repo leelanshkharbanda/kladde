@@ -1,12 +1,12 @@
 package com.kladde.app.profile
 
 import com.kladde.app.entries.EntryMoment
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class ProfileContractTest {
     @Test

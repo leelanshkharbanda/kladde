@@ -10,8 +10,8 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
@@ -95,9 +95,13 @@ class GuardPresentationTest {
             KladdeTheme {
                 SettingsScreen(
                     settings = JournalSettings(PortablePreferences(), privacy, null),
-                    busy = false, error = null,
+                    busy = false,
+                    error = null,
                     onUpdatePortable = {},
-                    onUpdateSecurity = { privacy = it; last = it },
+                    onUpdateSecurity = {
+                        privacy = it
+                        last = it
+                    },
                     onRestore = {},
                     onLockNow = {},
                     onClose = {},
@@ -109,7 +113,11 @@ class GuardPresentationTest {
         compose.onNodeWithText(label(R.string.guard_one_minute)).performClick()
         compose.runOnIdle { assertEquals(LocalSecurityPreferences(lockTimeoutCode = LockTimeout.ONE_MINUTE.name), last) }
         compose.onNodeWithText(label(R.string.guard_one_minute)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(label(R.string.guard_block_screenshots)).performScrollTo().performClick().assertIsOff()
+        compose
+            .onNodeWithText(label(R.string.guard_block_screenshots))
+            .performScrollTo()
+            .performClick()
+            .assertIsOff()
         compose.runOnIdle {
             assertEquals(LocalSecurityPreferences(lockTimeoutCode = LockTimeout.ONE_MINUTE.name, screenshotBlockingEnabled = false), last)
         }

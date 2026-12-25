@@ -47,10 +47,10 @@ import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 internal data class PickedReadableExport(
     val generation: String,
@@ -74,9 +74,10 @@ internal fun ReadableExportScreen(
     var includeMoods by remember { mutableStateOf(restored?.moods ?: true) }
     var includeAttachments by remember { mutableStateOf(restored?.attachments ?: false) }
     var includePrivateNotes by remember { mutableStateOf(restored?.relatedPrivateNotes ?: false) }
-    val dates = remember(start, end) {
-        runCatching { ExportDates(LocalDate.parse(start), LocalDate.parse(end)) }.getOrNull()
-    }
+    val dates =
+        remember(start, end) {
+            runCatching { ExportDates(LocalDate.parse(start), LocalDate.parse(end)) }.getOrNull()
+        }
     val selection = dates?.let { ExportSelection(it, includeMoods, includeAttachments, includePrivateNotes) }
     var preview by remember(documents) { mutableStateOf<VaultExportApproval?>(null) }
     var preparing by remember(documents) { mutableStateOf(false) }
@@ -121,109 +122,157 @@ internal fun ReadableExportScreen(
     val colors = KladdeTheme.colors
     CompositionLocalProvider(LocalContentColor provides colors.mainText) {
         Column(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding()) {
-        SheetHeader(stringResource(R.string.export_title), close)
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(R.string.export_plaintext), color = colors.destructive, style = KladdeTheme.typography.secondary)
-            ExportDateField(start, R.string.export_start, editable) { start = it; feedback = null }
-            ExportDateField(end, R.string.export_end, editable) { end = it; feedback = null }
-            if (dates == null) {
-                Text(
-                    stringResource(R.string.export_date_error),
-                    color = colors.destructive,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            ExportToggle(R.string.export_moods, includeMoods, editable) { includeMoods = it; feedback = null }
-            ExportToggle(R.string.export_attachments, includeAttachments, editable) { includeAttachments = it; feedback = null }
-            ExportToggle(R.string.export_related_notes, includePrivateNotes, editable) { includePrivateNotes = it; feedback = null }
-            if (preparing || writing) CircularProgressIndicator()
-            val ready = preview?.takeIf { it.preview.selection == selection }
-            ready?.preview?.let {
-                Text(
-                    stringResource(R.string.export_counts, it.entryCount, it.privateNoteCount),
-                    color = colors.mainText,
-                )
-                Text(
-                    stringResource(
-                        R.string.export_media_count, it.attachmentCount, Formatter.formatShortFileSize(context, it.attachmentBytes),
-                    ),
-                    color = colors.mainText,
-                )
-            }
-            if (destination != null) {
-                Text(
-                    stringResource(R.string.export_destination, destinationName ?: stringResource(R.string.export_selected_document)),
-                    color = colors.mainText,
-                )
-                KladdeSecondaryButton(stringResource(R.string.export_clear_destination), {
+            SheetHeader(stringResource(R.string.export_title), close)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.export_plaintext), color = colors.destructive, style = KladdeTheme.typography.secondary)
+                ExportDateField(start, R.string.export_start, editable) {
+                    start = it
                     feedback = null
-                    onClearDestination()
-                }, enabled = !writing)
-            }
-            feedback?.let {
-                Text(
-                    stringResource(it),
-                    color = colors.mainText,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            KladdePrimaryButton(
-                label = stringResource(if (destination == null) R.string.export_choose_file else R.string.export_confirm),
-                enabled = ready != null && ready.preview.entryCount > 0 && !preparing && !choosing && !writing,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = choose@{
-                    val approved = ready ?: return@choose
-                    if (destination == null) {
-                        if (choosing) return@choose
-                        choosing = true
-                        if (!onChoose(approved.scope)) {
-                            choosing = false
-                            feedback = R.string.export_picker_unavailable
-                        }
-                    } else if (!writing) {
-                        writing = true
+                }
+                ExportDateField(end, R.string.export_end, editable) {
+                    end = it
+                    feedback = null
+                }
+                if (dates == null) {
+                    Text(
+                        stringResource(R.string.export_date_error),
+                        color = colors.destructive,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                ExportToggle(R.string.export_moods, includeMoods, editable) {
+                    includeMoods = it
+                    feedback = null
+                }
+                ExportToggle(R.string.export_attachments, includeAttachments, editable) {
+                    includeAttachments = it
+                    feedback = null
+                }
+                ExportToggle(R.string.export_related_notes, includePrivateNotes, editable) {
+                    includePrivateNotes = it
+                    feedback = null
+                }
+                if (preparing || writing) CircularProgressIndicator()
+                val ready = preview?.takeIf { it.preview.selection == selection }
+                ready?.preview?.let {
+                    Text(
+                        stringResource(R.string.export_counts, it.entryCount, it.privateNoteCount),
+                        color = colors.mainText,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.export_media_count,
+                            it.attachmentCount,
+                            Formatter.formatShortFileSize(context, it.attachmentBytes),
+                        ),
+                        color = colors.mainText,
+                    )
+                }
+                if (destination != null) {
+                    Text(
+                        stringResource(R.string.export_destination, destinationName ?: stringResource(R.string.export_selected_document)),
+                        color = colors.mainText,
+                    )
+                    KladdeSecondaryButton(stringResource(R.string.export_clear_destination), {
                         feedback = null
-                        scope.launch {
-                            try {
-                                feedback = when (val result = documents.writeConfirmed(approved, destination)) {
-                                    is ExportDocumentResult.Written -> R.string.export_written
-                                    ExportDocumentResult.Cancelled -> R.string.export_cancelled
-                                    ExportDocumentResult.Empty, ExportDocumentResult.NeedsNewPreview -> R.string.export_review_changed
-                                    is ExportDocumentResult.Failed -> if (result.documentMayBeIncomplete) {
-                                        R.string.export_incomplete
-                                    } else R.string.export_write_failed
+                        onClearDestination()
+                    }, enabled = !writing)
+                }
+                feedback?.let {
+                    Text(
+                        stringResource(it),
+                        color = colors.mainText,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                KladdePrimaryButton(
+                    label = stringResource(if (destination == null) R.string.export_choose_file else R.string.export_confirm),
+                    enabled = ready != null && ready.preview.entryCount > 0 && !preparing && !choosing && !writing,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = choose@{
+                        val approved = ready ?: return@choose
+                        if (destination == null) {
+                            if (choosing) return@choose
+                            choosing = true
+                            if (!onChoose(approved.scope)) {
+                                choosing = false
+                                feedback = R.string.export_picker_unavailable
+                            }
+                        } else if (!writing) {
+                            writing = true
+                            feedback = null
+                            scope.launch {
+                                try {
+                                    feedback =
+                                        when (val result = documents.writeConfirmed(approved, destination)) {
+                                            is ExportDocumentResult.Written -> {
+                                                R.string.export_written
+                                            }
+
+                                            ExportDocumentResult.Cancelled -> {
+                                                R.string.export_cancelled
+                                            }
+
+                                            ExportDocumentResult.Empty, ExportDocumentResult.NeedsNewPreview -> {
+                                                R.string.export_review_changed
+                                            }
+
+                                            is ExportDocumentResult.Failed -> {
+                                                if (result.documentMayBeIncomplete) {
+                                                    R.string.export_incomplete
+                                                } else {
+                                                    R.string.export_write_failed
+                                                }
+                                            }
+                                        }
+                                    onClearDestination()
+                                } finally {
+                                    writing = false
                                 }
-                                onClearDestination()
-                            } finally {
-                                writing = false
                             }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         }
-    }
     }
 }
 
 @Composable
-private fun ExportDateField(value: String, @StringRes label: Int, enabled: Boolean, change: (String) -> Unit) {
+private fun ExportDateField(
+    value: String,
+    @StringRes label: Int,
+    enabled: Boolean,
+    change: (String) -> Unit,
+) {
     OutlinedTextField(
-        value, { if (it.length <= 10) change(it) },
-        Modifier.fillMaxWidth(), enabled = enabled, singleLine = true,
+        value,
+        { if (it.length <= 10) change(it) },
+        Modifier.fillMaxWidth(),
+        enabled = enabled,
+        singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
         label = { Text(stringResource(label)) },
     )
 }
 
 @Composable
-private fun ExportToggle(@StringRes label: Int, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
+private fun ExportToggle(
+    @StringRes label: Int,
+    checked: Boolean,
+    enabled: Boolean,
+    change: (Boolean) -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = KladdeSpacing.minTouchTarget)
             .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = change),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

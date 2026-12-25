@@ -3,35 +3,42 @@ package com.kladde.app.design
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import java.io.File
-import javax.imageio.ImageIO
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
+import java.io.File
+import javax.imageio.ImageIO
+import javax.xml.parsers.DocumentBuilderFactory
 
 class AlbumIdentityContractTest {
     @Test
     fun journalInksAndControlOutlinesStayReadableOnEveryAlbumSurface() {
-        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) with(palette) {
-            val float = floatingPanel(useTranslucent = true)
-            val surfaces = listOf(
-                canvas, raisedPanel, chipBackground, wash,
-                float.compositeOver(Color.Black), float.compositeOver(Color.White),
-            )
-            for (base in listOf(canvas, raisedPanel)) {
-                assertContrast(accent, base, 4.5f)
-                assertContrast(destructive, base, 4.5f)
-            }
-            for (surface in surfaces) {
-                for (ink in listOf(mainText, secondaryText, tertiaryText, accentInk, destructiveInk)) {
-                    assertContrast(ink, surface, 4.5f)
+        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
+            with(palette) {
+                val float = floatingPanel(useTranslucent = true)
+                val surfaces =
+                    listOf(
+                        canvas,
+                        raisedPanel,
+                        chipBackground,
+                        wash,
+                        float.compositeOver(Color.Black),
+                        float.compositeOver(Color.White),
+                    )
+                for (base in listOf(canvas, raisedPanel)) {
+                    assertContrast(accent, base, 4.5f)
+                    assertContrast(destructive, base, 4.5f)
                 }
-                assertContrast(boundaryInk, surface, 3f)
-                for (level in 0..5) assertContrast(moodRingColor(level), surface, 3f)
+                for (surface in surfaces) {
+                    for (ink in listOf(mainText, secondaryText, tertiaryText, accentInk, destructiveInk)) {
+                        assertContrast(ink, surface, 4.5f)
+                    }
+                    assertContrast(boundaryInk, surface, 3f)
+                    for (level in 0..5) assertContrast(moodRingColor(level), surface, 3f)
+                }
+                for (level in 1..5) assertContrast(moodInk, moodFill(level), 4.5f)
             }
-            for (level in 1..5) assertContrast(moodInk, moodFill(level), 4.5f)
         }
     }
 
@@ -39,6 +46,7 @@ class AlbumIdentityContractTest {
     fun inAppLeafAndStandaloneMarkUseTheSameInkAndStitches() {
         val root = File(System.getProperty("kladde.projectRoot") ?: "..")
         val reader = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
+
         fun read(path: String) = reader.parse(File(root, path)).documentElement
         val svg = read("assets/icon.svg")
         val drawable = "app/src/main/res/drawable"
@@ -84,22 +92,30 @@ class AlbumIdentityContractTest {
             assertEquals(432, image.width)
             assertEquals(432, image.height)
             var covered = 0
-            for (y in 0 until image.height) for (x in 0 until image.width) {
-                val alpha = image.getRGB(x, y) ushr 24
-                if (suffix == "bg") {
-                    assertEquals(255, alpha)
-                } else if (alpha > 0) {
-                    assertTrue("Layer $suffix clips the 33dp safe circle",
-                        (x + 0.5 - 216) * (x + 0.5 - 216) +
-                            (y + 0.5 - 216) * (y + 0.5 - 216) <= 132 * 132)
-                    covered++
+            for (y in 0 until image.height) {
+                for (x in 0 until image.width) {
+                    val alpha = image.getRGB(x, y) ushr 24
+                    if (suffix == "bg") {
+                        assertEquals(255, alpha)
+                    } else if (alpha > 0) {
+                        assertTrue(
+                            "Layer $suffix clips the 33dp safe circle",
+                            (x + 0.5 - 216) * (x + 0.5 - 216) +
+                                (y + 0.5 - 216) * (y + 0.5 - 216) <= 132 * 132,
+                        )
+                        covered++
+                    }
                 }
             }
             if (suffix != "bg") assertTrue(covered > 0)
         }
     }
 
-    private fun assertContrast(ink: Color, backing: Color, minimum: Float) {
+    private fun assertContrast(
+        ink: Color,
+        backing: Color,
+        minimum: Float,
+    ) {
         val a = ink.luminance()
         val b = backing.luminance()
         val ratio = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)

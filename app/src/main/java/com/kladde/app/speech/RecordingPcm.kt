@@ -29,12 +29,18 @@ internal class RecordingPcm private constructor(
         private const val HEADER_LENGTH = 44
         private const val MAX_PAYLOAD = SAMPLE_RATE * 2 * MAX_DURATION_SECONDS
 
-        fun open(source: InputStream, length: Long): RecordingPcm? {
+        fun open(
+            source: InputStream,
+            length: Long,
+        ): RecordingPcm? {
             if (length !in (HEADER_LENGTH + 2L)..(HEADER_LENGTH + MAX_PAYLOAD.toLong())) return null
             val header = source.readNBytes(HEADER_LENGTH)
             if (header.size != HEADER_LENGTH) return null
-            fun ascii(offset: Int, value: String) =
-                value.indices.all { header[offset + it].toInt() == value[it].code }
+
+            fun ascii(
+                offset: Int,
+                value: String,
+            ) = value.indices.all { header[offset + it].toInt() == value[it].code }
             val ints = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
             val count = ints.getInt(40)
             if (!ascii(0, "RIFF") || !ascii(8, "WAVE") || !ascii(12, "fmt ") || !ascii(36, "data") ||
@@ -43,7 +49,9 @@ internal class RecordingPcm private constructor(
                 ints.getInt(24) != SAMPLE_RATE || ints.getInt(28) != SAMPLE_RATE * 2 ||
                 ints.getShort(32).toInt() != 2 || ints.getShort(34).toInt() != 16 ||
                 count !in 2..MAX_PAYLOAD || count % 2 != 0 || count.toLong() + HEADER_LENGTH != length
-            ) return null
+            ) {
+                return null
+            }
             return RecordingPcm(source, count)
         }
     }

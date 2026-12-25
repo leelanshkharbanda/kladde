@@ -4,7 +4,11 @@ import androidx.room.Dao
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-internal data class ProfileTotals(val postCount: Int, val activeDays: Int, val bookmarkCount: Int)
+internal data class ProfileTotals(
+    val postCount: Int,
+    val activeDays: Int,
+    val bookmarkCount: Int,
+)
 
 internal data class ProfilePersonCount(
     val personId: String,
@@ -20,7 +24,10 @@ internal data class ProfileTagCount(
     val postCount: Int,
 )
 
-internal data class ProfileMoodCount(val rating: Int, val postCount: Int)
+internal data class ProfileMoodCount(
+    val rating: Int,
+    val postCount: Int,
+)
 
 internal data class ProfileOverviewRow(
     val ownerName: String?,
@@ -41,7 +48,8 @@ internal data class ProfileMonthRow(
 
 @Dao
 internal interface ProfileDao {
-    @Query("""
+    @Query(
+        """
         SELECT (SELECT name FROM profile WHERE singleton = 1) AS ownerName,
             (SELECT COUNT(*) FROM entry) AS postCount,
             (SELECT COUNT(*) FROM (SELECT DISTINCT local_day FROM entry)) AS activeDays,
@@ -56,10 +64,12 @@ internal interface ProfileDao {
                 )
                 SELECT MAX(days) FROM streak
             ) AS currentStreak
-    """)
+    """,
+    )
     fun observeOverview(today: String): Flow<ProfileOverviewRow>
 
-    @Query("""
+    @Query(
+        """
         SELECT kind, rowKey, name, extra, postCount, rating
         FROM (
             WITH monthEntries AS (
@@ -84,6 +94,10 @@ internal interface ProfileDao {
             FROM monthEntries WHERE mood IS NOT NULL GROUP BY mood
         )
         ORDER BY kind, CASE WHEN kind IN (1, 2) THEN postCount END DESC, sortKey, rowKey, rating
-    """)
-    fun observeMonth(first: String, last: String): Flow<List<ProfileMonthRow>>
+    """,
+    )
+    fun observeMonth(
+        first: String,
+        last: String,
+    ): Flow<List<ProfileMonthRow>>
 }

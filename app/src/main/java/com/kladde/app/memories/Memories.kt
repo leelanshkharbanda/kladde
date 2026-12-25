@@ -7,7 +7,11 @@ import java.time.LocalDate
 import java.time.MonthDay
 import java.time.ZoneId
 
-internal data class Anniversary(val day: MonthDay, val today: LocalDate, val zone: ZoneId) {
+internal data class Anniversary(
+    val day: MonthDay,
+    val today: LocalDate,
+    val zone: ZoneId,
+) {
     val currentYearStart get() = LocalDate.of(today.year, 1, 1)
     val storedMonthDay get() = day.toString().removePrefix("--")
 
@@ -15,7 +19,8 @@ internal data class Anniversary(val day: MonthDay, val today: LocalDate, val zon
 
     fun priorLibraryDays(): Sequence<LocalDate> {
         val firstSupportedYear = Instant.ofEpochMilli(1).atZone(zone).year
-        return ((today.year - 1) downTo firstSupportedYear).asSequence()
+        return ((today.year - 1) downTo firstSupportedYear)
+            .asSequence()
             .filter(day::isValidYear)
             .map(day::atYear)
     }
@@ -42,9 +47,10 @@ internal fun groupMemories(
     libraryDays: Map<LocalDate, AnniversaryPhotoPage>,
 ): List<MemoryYear> {
     val matchingPosts = posts.groupBy { LocalDate.parse(it.day) }.filterKeys(anniversary::matches)
-    val matchingPhotos = libraryDays.filter { (date, page) ->
-        anniversary.matches(date) && page.day.date == date && page.day.zone == anniversary.zone && page.photos.isNotEmpty()
-    }
+    val matchingPhotos =
+        libraryDays.filter { (date, page) ->
+            anniversary.matches(date) && page.day.date == date && page.day.zone == anniversary.zone && page.photos.isNotEmpty()
+        }
     return (matchingPosts.keys + matchingPhotos.keys).sortedDescending().map { date ->
         val dayPosts = matchingPosts[date].orEmpty()
         MemoryYear(date, dayPosts.firstOrNull()?.count ?: 0, dayPosts, matchingPhotos[date])

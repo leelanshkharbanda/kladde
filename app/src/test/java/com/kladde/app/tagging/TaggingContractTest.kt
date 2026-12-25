@@ -3,17 +3,17 @@ package com.kladde.app.tagging
 import com.kladde.app.composer.ComposerText
 import com.kladde.app.composer.withText
 import com.kladde.app.entries.DraftIdentity
-import com.kladde.app.entries.DraftTag
 import com.kladde.app.entries.DraftPayload
+import com.kladde.app.entries.DraftTag
 import com.kladde.app.entries.EntryMoment
 import com.kladde.app.entries.TextSelection
 import com.kladde.app.entries.TextSpan
-import java.time.Instant
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneOffset
 
 class TaggingContractTest {
     @Test
@@ -34,9 +34,10 @@ class TaggingContractTest {
 
     @Test
     fun inlineTokensUseUtf16AndDoNotAttachUrlFragmentsEmailsOrEmbeddedHashes() {
-        val body = "😀 (#TeA), #नमस्ते #cafe\u0301; C#word #pet.example mail@example.org(#no) " +
-            "https://example.org/path(#no) example.org/#no //example.org/#no \\#escaped " +
-            "#walk # fish # घर [#آخر] #next\u00A0#𐐀 （#茶）， #خانه\u200Cام।"
+        val body =
+            "😀 (#TeA), #नमस्ते #cafe\u0301; C#word #pet.example mail@example.org(#no) " +
+                "https://example.org/path(#no) example.org/#no //example.org/#no \\#escaped " +
+                "#walk # fish # घर [#آخر] #next\u00A0#𐐀 （#茶）， #خانه\u200Cام।"
         val spans = inlineTags(body)
         assertEquals(TextSpan(4, 8), spans.first())
         assertEquals(
@@ -116,14 +117,16 @@ class TaggingContractTest {
         val first = TextSpan(0, 6)
         val second = TextSpan(10, 16)
         val other = DraftTag(walk, true)
-        val opened = TagSelection.stage(
-            listOf(DraftTag(river, false, listOf(first, second)), DraftTag(river, true, listOf(first)), other),
-            listOf(TagOption(river.id, "River", "river", "🌊"), TagOption(walk.id, "Walk", "walk", null)),
-        )
-        val renamed = TagSelection.stage(
-            opened.tags,
-            listOf(TagOption(river.id, "Yesterday", "yesterday", null), TagOption(walk.id, "Walk", "walk", null)),
-        )
+        val opened =
+            TagSelection.stage(
+                listOf(DraftTag(river, false, listOf(first, second)), DraftTag(river, true, listOf(first)), other),
+                listOf(TagOption(river.id, "River", "river", "🌊"), TagOption(walk.id, "Walk", "walk", null)),
+            )
+        val renamed =
+            TagSelection.stage(
+                opened.tags,
+                listOf(TagOption(river.id, "Yesterday", "yesterday", null), TagOption(walk.id, "Walk", "walk", null)),
+            )
 
         val choices = renamed.choices()
         assertEquals(listOf(TagChoice(walk, "Walk", null, true), TagChoice(river, "Yesterday", null, true)), choices)

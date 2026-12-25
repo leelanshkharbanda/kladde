@@ -63,11 +63,21 @@ class DesignCatalogActivity : ComponentActivity() {
 }
 
 @Composable
-fun KladdeDesignCatalog(onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun KladdeDesignCatalog(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = KladdeTheme.colors
-    Box(modifier.fillMaxSize().background(colors.canvas).notebookDotGrid().safeDrawingPadding()) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(colors.canvas)
+            .notebookDotGrid()
+            .safeDrawingPadding(),
+    ) {
         Column(
-            Modifier.align(Alignment.TopCenter)
+            Modifier
+                .align(Alignment.TopCenter)
                 .widthIn(max = KladdeSpacing.maxContentWidth)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
@@ -106,7 +116,8 @@ private fun FeedSample() {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val markSize = 20.dp
         Row(
-            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FloatingIconButton({ action = R.string.k06_profile }, profile) {
@@ -129,11 +140,12 @@ private fun FeedSample() {
         eventCount = 1,
         workoutCount = 1,
         peopleLabels = listOf("A", "L", "M"),
-        peoplePortraits = listOf(
-            painterResource(R.drawable.k06_portrait_a),
-            painterResource(R.drawable.k06_portrait_l),
-            painterResource(R.drawable.k06_portrait_m),
-        ),
+        peoplePortraits =
+            listOf(
+                painterResource(R.drawable.k06_portrait_a),
+                painterResource(R.drawable.k06_portrait_l),
+                painterResource(R.drawable.k06_portrait_m),
+            ),
         accessibleSummary = stringResource(R.string.k06_day_summary, title),
         isHeading = true,
         onLongClickLabel = stringResource(R.string.feed_day_options),
@@ -193,7 +205,8 @@ private fun SampleAction(
     val colors = KladdeTheme.colors
     val description = stringResource(label)
     Box(
-        Modifier.sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
+        Modifier
+            .sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
@@ -223,7 +236,10 @@ private fun MoodSample() {
             stagedMood = staged,
             onStage = { staged = it },
             canConfirm = staged != null || committed != null,
-            onDone = { committed = staged; open = false },
+            onDone = {
+                committed = staged
+                open = false
+            },
             onCancel = { open = false },
         )
     }
@@ -234,21 +250,24 @@ private fun WeekStampSample() {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT
     val anchor = LocalDate.of(2026, 12, 20)
     val fullDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
-    WeekMoodStampStrip((6 downTo 0).map { offset ->
-        val date = anchor.minusDays(offset.toLong())
-        WeekStampItem(
-            label = date.dayOfWeek.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
-            dayNumber = date.dayOfMonth.toString(),
-            spokenDate = fullDate.format(date),
-            mark = when (offset) {
-                0 -> WeekStampMark.Rated(4)
-                2 -> WeekStampMark.Unrated
-                6 -> WeekStampMark.Unknown
-                else -> WeekStampMark.Empty
-            },
-            isActive = offset == 0,
-        )
-    })
+    WeekMoodStampStrip(
+        (6 downTo 0).map { offset ->
+            val date = anchor.minusDays(offset.toLong())
+            WeekStampItem(
+                label = date.dayOfWeek.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
+                dayNumber = date.dayOfMonth.toString(),
+                spokenDate = fullDate.format(date),
+                mark =
+                    when (offset) {
+                        0 -> WeekStampMark.Rated(4)
+                        2 -> WeekStampMark.Unrated
+                        6 -> WeekStampMark.Unknown
+                        else -> WeekStampMark.Empty
+                    },
+                isActive = offset == 0,
+            )
+        },
+    )
 }
 
 @Composable
@@ -263,12 +282,14 @@ private fun CalendarSample() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     days.forEach { day ->
                         val today = day == 21
-                        val description = stringResource(
-                            if (today) R.string.k06_day_today else R.string.k06_day,
-                            day,
-                        )
+                        val description =
+                            stringResource(
+                                if (today) R.string.k06_day_today else R.string.k06_day,
+                                day,
+                            )
                         Box(
-                            Modifier.size(KladdeSpacing.minTouchTarget)
+                            Modifier
+                                .size(KladdeSpacing.minTouchTarget)
                                 .clip(CircleShape)
                                 .clickable(role = Role.Button) { date = day }
                                 .semantics { contentDescription = description },
@@ -299,9 +320,11 @@ private fun CalendarSample() {
 private fun PersonSample() {
     val colors = KladdeTheme.colors
     Box(
-        Modifier.fillMaxWidth().background(
-            Brush.verticalGradient(listOf(colors.pillWeatherBg, colors.canvas)),
-        ).padding(vertical = 48.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(listOf(colors.pillWeatherBg, colors.canvas)),
+            ).padding(vertical = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         KladdeMark(

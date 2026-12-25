@@ -37,24 +37,25 @@ internal fun OfflineModelConsent(
     var picking by remember(audit) { mutableStateOf(false) }
     var importing by remember(audit) { mutableStateOf(false) }
     var message by remember(audit) { mutableStateOf<Int?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val selectedForThisRequest = picking
-        picking = false
-        if (uri == null || !selectedForThisRequest || !current()) return@rememberLauncherForActivityResult
-        importing = true
-        scope.launch {
-            try {
-                when (importer.import(audit) { context.contentResolver.openInputStream(uri) }) {
-                    is ModelImportResult.Ready -> if (current()) installed()
-                    ModelImportResult.UnexpectedFile -> message = R.string.speech_zip_mismatch
-                    ModelImportResult.ExistingModelInvalid -> message = R.string.speech_model_unavailable
-                    ModelImportResult.StorageUnavailable -> message = R.string.speech_model_storage_unavailable
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val selectedForThisRequest = picking
+            picking = false
+            if (uri == null || !selectedForThisRequest || !current()) return@rememberLauncherForActivityResult
+            importing = true
+            scope.launch {
+                try {
+                    when (importer.import(audit) { context.contentResolver.openInputStream(uri) }) {
+                        is ModelImportResult.Ready -> if (current()) installed()
+                        ModelImportResult.UnexpectedFile -> message = R.string.speech_zip_mismatch
+                        ModelImportResult.ExistingModelInvalid -> message = R.string.speech_model_unavailable
+                        ModelImportResult.StorageUnavailable -> message = R.string.speech_model_storage_unavailable
+                    }
+                } finally {
+                    importing = false
                 }
-            } finally {
-                importing = false
             }
         }
-    }
     val language = stringResource(if (audit.pack == VoskPack.English) R.string.speech_english else R.string.speech_german)
     val sizeMb = ((audit.bytes + 999_999L) / 1_000_000).toInt()
     AlertDialog(

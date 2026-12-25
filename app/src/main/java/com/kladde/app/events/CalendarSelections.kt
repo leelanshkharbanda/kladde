@@ -12,7 +12,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal fun CalendarSelection.visibleAmong(calendars: List<VisibleCalendar>) =
-    CalendarSelection(calendars.asSequence().map(VisibleCalendar::id).filter(ids::contains).toSet())
+    CalendarSelection(
+        calendars
+            .asSequence()
+            .map(VisibleCalendar::id)
+            .filter(ids::contains)
+            .toSet(),
+    )
 
 internal class CalendarSelections(
     initial: CalendarSelection,
@@ -23,34 +29,49 @@ internal class CalendarSelections(
     private val current = MutableStateFlow(CalendarSelection(initial.ids.toSet()))
     val selected = current.asStateFlow()
 
-    suspend fun replace(selection: CalendarSelection, isCurrent: () -> Boolean): Boolean = writes.withLock {
-        if (!isCurrent()) return@withLock false
-        val next = CalendarSelection(selection.ids.toSet())
-        if (current.value == next) return@withLock true
-        // Once the preference commits, retire the previous lane even if Settings closes.
-        withContext(NonCancellable) {
-            persist(next)
-            current.value = next
-            invalidate()
+    suspend fun replace(
+        selection: CalendarSelection,
+        isCurrent: () -> Boolean,
+    ): Boolean =
+        writes.withLock {
+            if (!isCurrent()) return@withLock false
+            val next = CalendarSelection(selection.ids.toSet())
+            if (current.value == next) return@withLock true
+            // Once the preference commits, retire the previous lane even if Settings closes.
+            withContext(NonCancellable) {
+                persist(next)
+                current.value = next
+                invalidate()
+            }
+            true
         }
-        true
-    }
 }
 
-internal suspend fun openCalendarSelections(dao: VaultPreferenceDao, consent: SourceConsentGate): CalendarSelections =
+internal suspend fun openCalendarSelections(
+    dao: VaultPreferenceDao,
+    consent: SourceConsentGate,
+): CalendarSelections =
     CalendarSelections(parseCalendarSelections(dao.get(CALENDAR_SELECTION_KEY)), { selection ->
-        val value = selection.ids.map(CalendarId::value).sorted().joinToString(",")
-        if (value.isEmpty()) dao.delete(CALENDAR_SELECTION_KEY)
-        else dao.put(VaultPreferenceEntity(CALENDAR_SELECTION_KEY, value))
+        val value =
+            selection.ids
+                .map(CalendarId::value)
+                .sorted()
+                .joinToString(",")
+        if (value.isEmpty()) {
+            dao.delete(CALENDAR_SELECTION_KEY)
+        } else {
+            dao.put(VaultPreferenceEntity(CALENDAR_SELECTION_KEY, value))
+        }
     }, { consent.invalidate(JournalSource.CALENDAR) })
 
 internal fun parseCalendarSelections(value: String?): CalendarSelection {
     if (value.isNullOrBlank()) return CalendarSelection(emptySet())
-    val ids = value.split(',').map { part ->
-        val id = part.toLongOrNull()
-        if (id == null || id <= 0L || id.toString() != part) return CalendarSelection(emptySet())
-        CalendarId(id)
-    }
+    val ids =
+        value.split(',').map { part ->
+            val id = part.toLongOrNull()
+            if (id == null || id <= 0L || id.toString() != part) return CalendarSelection(emptySet())
+            CalendarId(id)
+        }
     return CalendarSelection(ids.toSet())
 }
 

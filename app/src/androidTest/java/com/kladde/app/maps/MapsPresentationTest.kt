@@ -21,8 +21,6 @@ import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.design.KladdeTheme
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -33,6 +31,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 
 class MapsPresentationTest {
     @get:Rule
@@ -40,10 +40,11 @@ class MapsPresentationTest {
 
     @Test
     fun nearbyPointsClusterAndOpenExactTwoMembers() {
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Park bench", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-            MapPoint("entry:2", 525_202_000, 134_052_000, "Tea shop", "2026-10-20", MapPointKind.ENTRY, entryId = "2"),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Park bench", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+                MapPoint("entry:2", 525_202_000, 134_052_000, "Tea shop", "2026-10-20", MapPointKind.ENTRY, entryId = "2"),
+            )
         var openedEntryId: String? = null
         rule.setContent {
             KladdeTheme {
@@ -68,11 +69,12 @@ class MapsPresentationTest {
     fun disablingOnlineMapsKeepsSelectedClusterAndThreeIdenticalMembersUsable() {
         val lat = 525_200_000
         val lon = 134_050_000
-        val points = listOf(
-            MapPoint("entry:1", lat, lon, "Morning walk", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-            MapPoint("entry:2", lat, lon, "Evening walk", "2026-10-21", MapPointKind.ENTRY, entryId = "2"),
-            MapPoint("photo:p1", lat, lon, "River photo", "2026-10-21", MapPointKind.PHOTO, entryId = "1", mediaId = "p1"),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", lat, lon, "Morning walk", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+                MapPoint("entry:2", lat, lon, "Evening walk", "2026-10-21", MapPointKind.ENTRY, entryId = "2"),
+                MapPoint("photo:p1", lat, lon, "River photo", "2026-10-21", MapPointKind.PHOTO, entryId = "1", mediaId = "p1"),
+            )
         var tilesEnabled by mutableStateOf(true)
         rule.setContent {
             KladdeTheme {
@@ -143,39 +145,58 @@ class MapsPresentationTest {
         val allowEmpty = CompletableDeferred<Unit>()
         val allowPoint = CompletableDeferred<Unit>()
         val failAfterPoint = CompletableDeferred<Unit>()
-        val point = MapPoint(
-            "entry:recovered", 525_200_000, 134_050_000, "Recovered place",
-            "2026-10-21", MapPointKind.ENTRY, entryId = "recovered",
-        )
-        val points = flow<List<MapPoint>> {
-            when (attempts.incrementAndGet()) {
-                1 -> error("synthetic local failure")
-                2 -> {
-                    allowEmpty.await()
-                    emit(emptyList<MapPoint>())
-                    allowPoint.await()
-                    emit(listOf(point))
-                    failAfterPoint.await()
-                    error("synthetic subsequent local failure")
+        val point =
+            MapPoint(
+                "entry:recovered",
+                525_200_000,
+                134_050_000,
+                "Recovered place",
+                "2026-10-21",
+                MapPointKind.ENTRY,
+                entryId = "recovered",
+            )
+        val points =
+            flow<List<MapPoint>> {
+                when (attempts.incrementAndGet()) {
+                    1 -> {
+                        error("synthetic local failure")
+                    }
+
+                    2 -> {
+                        allowEmpty.await()
+                        emit(emptyList<MapPoint>())
+                        allowPoint.await()
+                        emit(listOf(point))
+                        failAfterPoint.await()
+                        error("synthetic subsequent local failure")
+                    }
+
+                    else -> {
+                        emit(emptyList<MapPoint>())
+                    }
                 }
-                else -> emit(emptyList<MapPoint>())
             }
-        }
         var opened: String? = null
         rule.setContent {
             KladdeTheme {
                 MapScreen(
-                    scope = MapScope.Day("2026-10-21"), pointsFlow = points, tileSession = null,
-                    onClose = {}, onOpenEntry = { opened = it },
+                    scope = MapScope.Day("2026-10-21"),
+                    pointsFlow = points,
+                    tileSession = null,
+                    onClose = {},
+                    onOpenEntry = { opened = it },
                     onOpenSources = { error("Retry must not change permissions or open Sources") },
                 )
             }
         }
 
         fun label(id: Int) = rule.activity.getString(id)
-        fun awaitText(text: String) = rule.waitUntil(5_000) {
-            rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
-        }
+
+        fun awaitText(text: String) =
+            rule.waitUntil(5_000) {
+                rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+            }
+
         fun assertFailed() {
             awaitText(label(R.string.maps_read_failed))
             rule.onNodeWithText(label(R.string.maps_read_failed)).assertIsDisplayed()
@@ -185,8 +206,10 @@ class MapsPresentationTest {
         }
         val dayTitle = rule.activity.getString(R.string.maps_title_day, "2026-10-21")
         rule.waitUntil(5_000) {
-            rule.onAllNodes(hasText(label(R.string.maps_read_failed)) or hasText(label(R.string.maps_empty_title)))
-                .fetchSemanticsNodes().isNotEmpty()
+            rule
+                .onAllNodes(hasText(label(R.string.maps_read_failed)) or hasText(label(R.string.maps_empty_title)))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         assertFailed()
         rule.onNodeWithText(dayTitle).assertIsDisplayed()
@@ -224,28 +247,40 @@ class MapsPresentationTest {
     fun changingScopeCancelsThePreviousReadWithoutShowingFailureOrOldPlaces() {
         val oldClosed = AtomicInteger()
         val newReads = AtomicInteger()
-        val oldFlow = flow {
-            try {
-                emit(listOf(MapPoint(
-                    "entry:old", 525_200_000, 134_050_000, "Previous day place", "2026-10-21",
-                    MapPointKind.ENTRY, entryId = "old",
-                )))
-                awaitCancellation()
-            } finally {
-                oldClosed.incrementAndGet()
+        val oldFlow =
+            flow {
+                try {
+                    emit(
+                        listOf(
+                            MapPoint(
+                                "entry:old",
+                                525_200_000,
+                                134_050_000,
+                                "Previous day place",
+                                "2026-10-21",
+                                MapPointKind.ENTRY,
+                                entryId = "old",
+                            ),
+                        ),
+                    )
+                    awaitCancellation()
+                } finally {
+                    oldClosed.incrementAndGet()
+                }
             }
-        }
-        val cancelledFlow = flow<List<MapPoint>> {
-            newReads.incrementAndGet()
-            throw CancellationException("synthetic vault closure")
-        }
+        val cancelledFlow =
+            flow<List<MapPoint>> {
+                newReads.incrementAndGet()
+                throw CancellationException("synthetic vault closure")
+            }
         var previous by mutableStateOf(true)
         rule.setContent {
             KladdeTheme {
                 MapScreen(
                     scope = MapScope.Day(if (previous) "2026-10-21" else "2026-10-22"),
                     pointsFlow = if (previous) oldFlow else cancelledFlow,
-                    tileSession = null, onClose = {},
+                    tileSession = null,
+                    onClose = {},
                 )
             }
         }
@@ -266,34 +301,44 @@ class MapsPresentationTest {
 
     @Test
     fun consentedTileSessionLoadsVisibleTilesShowsAttributionAndClearsOnRevoke() {
-        val store = object : SourceConsentStore {
-            private val enabled = mutableSetOf<JournalSource>()
-            override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
-            override suspend fun write(source: JournalSource, enabled: Boolean) {
-                if (enabled) this.enabled.add(source) else this.enabled.remove(source)
+        val store =
+            object : SourceConsentStore {
+                private val enabled = mutableSetOf<JournalSource>()
+
+                override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
+
+                override suspend fun write(
+                    source: JournalSource,
+                    enabled: Boolean,
+                ) {
+                    if (enabled) this.enabled.add(source) else this.enabled.remove(source)
+                }
             }
-        }
         val gate = runBlocking { SourceConsentGate.open(store) { SourceAccess.READY } }
         gate.setForeground(true)
-        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply {
-            eraseColor(Color.rgb(212, 228, 210))
-        }
-        val pngBytes = ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            out.toByteArray()
-        }
+        val bitmap =
+            Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(Color.rgb(212, 228, 210))
+            }
+        val pngBytes =
+            ByteArrayOutputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.toByteArray()
+            }
         val requests = AtomicInteger(0)
-        val session = MapTileSession(
-            consent = gate,
-            transport = {
-                requests.incrementAndGet()
-                pngBytes
-            },
-            decode = { decodeTileBitmap(it) ?: bitmap.asImageBitmap() },
-        )
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Station", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-        )
+        val session =
+            MapTileSession(
+                consent = gate,
+                transport = {
+                    requests.incrementAndGet()
+                    pngBytes
+                },
+                decode = { decodeTileBitmap(it) ?: bitmap.asImageBitmap() },
+            )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Station", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+            )
         rule.setContent {
             KladdeTheme {
                 MapScreen(
@@ -330,10 +375,11 @@ class MapsPresentationTest {
 
     @Test
     fun visitControlsExposeStopAndConfirmClearWithoutTouchingEntryLocations() {
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Coffee", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-            MapPoint("visit:v1", 525_210_000, 134_060_000, "Station", "2026-10-21", MapPointKind.VISIT),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Coffee", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+                MapPoint("visit:v1", 525_210_000, 134_060_000, "Station", "2026-10-21", MapPointKind.VISIT),
+            )
         var stopCalls = 0
         var clearCalls = 0
         rule.setContent {
@@ -366,9 +412,10 @@ class MapsPresentationTest {
 
     @Test
     fun dayMapHeaderStaysHiddenWhenTilesAreDisabled() {
-        val points = listOf(
-            MapPoint("entry:1", 525_200_000, 134_050_000, "Home", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
-        )
+        val points =
+            listOf(
+                MapPoint("entry:1", 525_200_000, 134_050_000, "Home", "2026-10-21", MapPointKind.ENTRY, entryId = "1"),
+            )
         rule.setContent {
             KladdeTheme {
                 DayMapHeader(points = points, tileSession = null, onOpenFullMap = {})

@@ -87,9 +87,10 @@ internal fun MemoriesScreen(
     onOpenEntry: (String) -> Unit,
 ) {
     val colors = KladdeTheme.colors
-    val monthDay = anniversary.day.atYear(2000).format(
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(clock.locale, "MMMMd"), clock.locale),
-    )
+    val monthDay =
+        anniversary.day.atYear(2000).format(
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(clock.locale, "MMMMd"), clock.locale),
+        )
     LazyColumn(
         Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding(),
         state = key(anniversary) { rememberLazyListState() },
@@ -100,7 +101,8 @@ internal fun MemoriesScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FloatingIconButton(onBack, stringResource(R.string.action_back)) { DesignGlyph(DesignIcon.Back) }
                 BasicText(
-                    stringResource(R.string.memories_title), Modifier.semantics { heading() },
+                    stringResource(R.string.memories_title),
+                    Modifier.semantics { heading() },
                     KladdeTheme.typography.hero.copy(color = colors.mainText),
                 )
                 BasicText(monthDay, style = KladdeTheme.typography.body.copy(color = colors.secondaryText))
@@ -112,14 +114,18 @@ internal fun MemoriesScreen(
                 }
             }
         }
-        if (journalFailed) item("journal-error") {
-            Text(stringResource(R.string.day_unavailable), color = colors.secondaryText)
+        if (journalFailed) {
+            item("journal-error") {
+                Text(stringResource(R.string.day_unavailable), color = colors.secondaryText)
+            }
         }
         items(groups, key = { it.date.toString() }) { group ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val title = clock.date(group.date.toString())
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = KladdeSpacing.minTouchTarget)
                         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.memories_open_day)) {
                             onOpenDay(group.date)
                         },
@@ -127,8 +133,10 @@ internal fun MemoriesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        title, Modifier.weight(1f).semantics { heading() },
-                        style = KladdeTheme.typography.rowTitle, color = colors.mainText,
+                        title,
+                        Modifier.weight(1f).semantics { heading() },
+                        style = KladdeTheme.typography.rowTitle,
+                        color = colors.mainText,
                     )
                     DesignGlyph(DesignIcon.Chevron)
                 }
@@ -137,34 +145,50 @@ internal fun MemoriesScreen(
                         pluralStringResource(R.plurals.profile_activity_posts, group.postCount, group.postCount),
                         backgroundColor = colors.pillEntriesBg,
                     )
-                    for (post in group.posts) key(post.id) {
-                        Text(
-                            post.preview.ifBlank { stringResource(R.string.memories_post) },
-                            Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-                                .clickable(role = Role.Button) { onOpenEntry(post.id) }.padding(vertical = 7.dp),
-                            style = KladdeTheme.typography.body, color = colors.mainText,
-                            maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        )
+                    for (post in group.posts) {
+                        key(post.id) {
+                            Text(
+                                post.preview.ifBlank { stringResource(R.string.memories_post) },
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = KladdeSpacing.minTouchTarget)
+                                    .clickable(role = Role.Button) { onOpenEntry(post.id) }
+                                    .padding(vertical = 7.dp),
+                                style = KladdeTheme.typography.body,
+                                color = colors.mainText,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
                 val page = group.photos
                 if (page != null && gallery.status().revision == revision) {
-                    Text(stringResource(R.string.day_source_library), style = KladdeTheme.typography.secondary, color = colors.secondaryText)
+                    Text(
+                        stringResource(R.string.day_source_library),
+                        style = KladdeTheme.typography.secondary,
+                        color = colors.secondaryText,
+                    )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (photo in page.photos) key(page.day, photo) {
-                            val bitmap = rememberLibraryImage(gallery, page.day, revision, photo, preview = false)
-                            if (bitmap is LoadedPhoto.Ready) {
-                                Image(
-                                    bitmap.bitmap, stringResource(R.string.day_source_library),
-                                    Modifier.size(58.dp).clip(RoundedCornerShape(10.dp))
-                                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.memories_open_day)) {
-                                            onOpenDay(group.date)
-                                        },
-                                    contentScale = ContentScale.Crop,
-                                )
-                            } else if (bitmap == LoadedPhoto.Loading) {
-                                Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        for (photo in page.photos) {
+                            key(page.day, photo) {
+                                val bitmap = rememberLibraryImage(gallery, page.day, revision, photo, preview = false)
+                                if (bitmap is LoadedPhoto.Ready) {
+                                    Image(
+                                        bitmap.bitmap,
+                                        stringResource(R.string.day_source_library),
+                                        Modifier
+                                            .size(58.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.memories_open_day)) {
+                                                onOpenDay(group.date)
+                                            },
+                                        contentScale = ContentScale.Crop,
+                                    )
+                                } else if (bitmap == LoadedPhoto.Loading) {
+                                    Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    }
                                 }
                             }
                         }
@@ -176,11 +200,14 @@ internal fun MemoriesScreen(
                 KladdeHairline()
             }
         }
-        if (loading) item("loading") { CircularProgressIndicator() }
-        else if (groups.isEmpty() && !journalFailed) item("empty") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.memories_empty), color = colors.secondaryText)
-                KladdeSecondaryButton(stringResource(R.string.memories_calendar), onCalendar)
+        if (loading) {
+            item("loading") { CircularProgressIndicator() }
+        } else if (groups.isEmpty() && !journalFailed) {
+            item("empty") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.memories_empty), color = colors.secondaryText)
+                    KladdeSecondaryButton(stringResource(R.string.memories_calendar), onCalendar)
+                }
             }
         }
     }
@@ -188,14 +215,23 @@ internal fun MemoriesScreen(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun AnniversaryDateDialog(date: LocalDate, today: LocalDate, close: () -> Unit, choose: (LocalDate) -> Unit) {
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        yearRange = minOf(date.year, 1900)..maxOf(date.year, today.year),
-        initialDisplayMode = if (LocalDensity.current.fontScale > 1.3f) DisplayMode.Input else DisplayMode.Picker,
-    )
+internal fun AnniversaryDateDialog(
+    date: LocalDate,
+    today: LocalDate,
+    close: () -> Unit,
+    choose: (LocalDate) -> Unit,
+) {
+    val state =
+        rememberDatePickerState(
+            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            yearRange = minOf(date.year, 1900)..maxOf(date.year, today.year),
+            initialDisplayMode = if (LocalDensity.current.fontScale > 1.3f) DisplayMode.Input else DisplayMode.Picker,
+        )
     val selection = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate() }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, securePolicy = SecureFlagPolicy.Inherit)) {
+    Dialog(
+        onDismissRequest = close,
+        properties = DialogProperties(usePlatformDefaultWidth = false, securePolicy = SecureFlagPolicy.Inherit),
+    ) {
         Surface(
             Modifier.padding(horizontal = 12.dp, vertical = 16.dp).widthIn(max = 420.dp).fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,

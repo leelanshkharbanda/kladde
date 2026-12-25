@@ -8,26 +8,30 @@ import com.kladde.app.search.SearchMatch
 import com.kladde.app.search.SearchMedia
 import com.kladde.app.search.SearchRequest
 import com.kladde.app.search.SearchResult
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 
 class CalendarSearchBridgeTest {
     @Test
     fun monthBoundsIntersectSearchDatesWithoutReplacingOtherFacetsOrQuery() {
         val leapingFebruary = YearMonth.of(2024, 2)
-        val request = SearchRequest(
-            "Tea",
-            SearchFilters(
-                dates = SearchDates(LocalDate.of(2024, 1, 29), LocalDate.of(2024, 2, 12)),
-                personIds = setOf("ana"), tagIds = setOf("lake"), moods = setOf(4),
-                bookmarkedOnly = true, media = setOf(SearchMedia.AUDIO),
-            ),
-        )
+        val request =
+            SearchRequest(
+                "Tea",
+                SearchFilters(
+                    dates = SearchDates(LocalDate.of(2024, 1, 29), LocalDate.of(2024, 2, 12)),
+                    personIds = setOf("ana"),
+                    tagIds = setOf("lake"),
+                    moods = setOf(4),
+                    bookmarkedOnly = true,
+                    media = setOf(SearchMedia.AUDIO),
+                ),
+            )
         assertEquals(
             request.copy(filters = request.filters.copy(dates = SearchDates(LocalDate.of(2024, 2, 1), LocalDate.of(2024, 2, 12)))),
             request.inCalendarMonth(leapingFebruary),
@@ -42,11 +46,12 @@ class CalendarSearchBridgeTest {
     @Test
     fun filteredCountAndRingUseTheSameStoredLocalRowsIncludingUnratedActivity() {
         val storedDay = LocalDate.of(2024, 2, 29)
-        val rows = listOf(
-            SearchMatch("morning", storedDay, 1, 19800, 60, 3),
-            SearchMatch("midday", storedDay, 2, -18000, 900, 5),
-            SearchMatch("unrated", storedDay, 3, 0, 1190, null),
-        )
+        val rows =
+            listOf(
+                SearchMatch("morning", storedDay, 1, 19800, 60, 3),
+                SearchMatch("midday", storedDay, 2, -18000, 900, 5),
+                SearchMatch("unrated", storedDay, 3, 0, 1190, null),
+            )
         val projection = SearchResult.Filtered(rows, hasEntries = true, activeCount = 2).toCalendarDays()
         val day = projection.getValue(storedDay)
         assertEquals(3, CalendarMonth(YearMonth.from(storedDay), projection).postCount)
@@ -86,16 +91,32 @@ class CalendarSearchBridgeTest {
     fun rowsCrossingUtcMonthInOppositeDirectionsUseTheirSavedCalendarMonth() {
         val leap = LocalDate.of(2024, 2, 29)
         val march = leap.plusDays(1)
-        val leapInNewYork = SearchMatch(
-            "leap-rated", leap, Instant.parse("2024-03-01T02:30:00Z").toEpochMilli(), -18_000, 1_290, 4,
-        )
+        val leapInNewYork =
+            SearchMatch(
+                "leap-rated",
+                leap,
+                Instant.parse("2024-03-01T02:30:00Z").toEpochMilli(),
+                -18_000,
+                1_290,
+                4,
+            )
         val leapUnrated = leapInNewYork.copy(entryId = "leap-unrated", mood = null)
-        val marchInKolkata = SearchMatch(
-            "march-rated", march, Instant.parse("2024-02-29T19:00:00Z").toEpochMilli(), 19_800, 30, 5,
-        )
-        val days = SearchResult.Filtered(
-            listOf(marchInKolkata, leapUnrated, leapInNewYork), hasEntries = true, activeCount = 1,
-        ).toCalendarDays()
+        val marchInKolkata =
+            SearchMatch(
+                "march-rated",
+                march,
+                Instant.parse("2024-02-29T19:00:00Z").toEpochMilli(),
+                19_800,
+                30,
+                5,
+            )
+        val days =
+            SearchResult
+                .Filtered(
+                    listOf(marchInKolkata, leapUnrated, leapInNewYork),
+                    hasEntries = true,
+                    activeCount = 1,
+                ).toCalendarDays()
         val februaryProjection = CalendarMonth(YearMonth.from(leap), days)
 
         assertEquals(2, februaryProjection.postCount)

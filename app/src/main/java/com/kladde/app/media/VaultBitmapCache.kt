@@ -9,8 +9,13 @@ import androidx.compose.ui.graphics.ImageBitmap
  * immediately on lock/close so decrypted bitmaps never outlive the vault session.
  */
 @Stable
-internal class VaultBitmapCache(private val maxBytes: Int = DEFAULT_MAX_BYTES) {
-    private class Entry(val bitmap: ImageBitmap, val bytes: Int)
+internal class VaultBitmapCache(
+    private val maxBytes: Int = DEFAULT_MAX_BYTES,
+) {
+    private class Entry(
+        val bitmap: ImageBitmap,
+        val bytes: Int,
+    )
 
     private val entries = LinkedHashMap<String, Entry>(32, 0.75f, true)
     private var currentBytes = 0
@@ -20,7 +25,10 @@ internal class VaultBitmapCache(private val maxBytes: Int = DEFAULT_MAX_BYTES) {
     fun get(key: String): ImageBitmap? = if (closed) null else entries[key]?.bitmap
 
     @Synchronized
-    fun put(key: String, bitmap: ImageBitmap) {
+    fun put(
+        key: String,
+        bitmap: ImageBitmap,
+    ) {
         if (closed) return
         val bytes = estimateBytes(bitmap)
         if (bytes <= 0 || bytes > maxBytes) return

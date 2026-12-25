@@ -20,7 +20,10 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.importer.RestorePreview
 
 @Composable
-internal fun RestoreCompletionDialog(summary: RestorePreview, onClose: () -> Unit) {
+internal fun RestoreCompletionDialog(
+    summary: RestorePreview,
+    onClose: () -> Unit,
+) {
     val colors = KladdeTheme.colors
     AlertDialog(
         onDismissRequest = onClose,
@@ -30,14 +33,15 @@ internal fun RestoreCompletionDialog(summary: RestorePreview, onClose: () -> Uni
                 Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
-                val counts = listOf(
-                    R.plurals.restore_inspect_entries to summary.entries,
-                    R.plurals.restore_inspect_drafts to summary.drafts,
-                    R.plurals.restore_inspect_people to summary.people,
-                    R.plurals.restore_inspect_notes to summary.notes,
-                    R.plurals.restore_inspect_tags to summary.tags,
-                    R.plurals.restore_inspect_originals to summary.originals,
-                )
+                val counts =
+                    listOf(
+                        R.plurals.restore_inspect_entries to summary.entries,
+                        R.plurals.restore_inspect_drafts to summary.drafts,
+                        R.plurals.restore_inspect_people to summary.people,
+                        R.plurals.restore_inspect_notes to summary.notes,
+                        R.plurals.restore_inspect_tags to summary.tags,
+                        R.plurals.restore_inspect_originals to summary.originals,
+                    )
                 for ((label, count) in counts) Text(pluralStringResource(label, count, count))
                 Text(stringResource(R.string.restore_install_reenable), color = colors.secondaryText)
             }

@@ -36,9 +36,12 @@ class EntryTextSharePreviewTest {
 
     @Test
     fun anArmedCurrentPreviewCancelsAndOnlyConfirmsTheExactSavedBody() {
-        val database = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java,
-        ).build()
+        val database =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext(),
+                    KladdeDatabase::class.java,
+                ).build()
         val visible = mutableStateOf(true)
         try {
             val root = entry("d7ef1f89-4f56-4a3b-8e54-67ba1ef4f3bd", "Synthetic root quote")
@@ -50,26 +53,38 @@ class EntryTextSharePreviewTest {
                 database.entryDao().insert(reply)
                 val draft = checkNotNull(entries.begin(DraftSlot.Edit(reply.id)))
                 val unsaved = "Synthetic unsaved edit"
-                checkNotNull(entries.autosave(
-                    draft.stamp.id, draft.stamp.revision + 1,
-                    draft.payload.copy(body = unsaved, selection = TextSelection(unsaved.length, unsaved.length)),
-                ))
+                checkNotNull(
+                    entries.autosave(
+                        draft.stamp.id,
+                        draft.stamp.revision + 1,
+                        draft.payload.copy(body = unsaved, selection = TextSelection(unsaved.length, unsaved.length)),
+                    ),
+                )
             }
             val repository = DetailRepository(database)
             val social = SocialRepository(database)
             val confirmed = mutableListOf<Pair<Int, String>>()
             var chooserAvailable = true
-            val host = EntryTextShareHost(isCurrent = { visible.value }) { revision, text ->
-                confirmed += revision to text
-                chooserAvailable
-            }
+            val host =
+                EntryTextShareHost(isCurrent = { visible.value }) { revision, text ->
+                    confirmed += revision to text
+                    chooserAvailable
+                }
             val capability = mutableStateOf<EntryTextShareHost?>(null)
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) EntryDetailScreen(
-                        reply.id, repository, entries, onClose = {}, onEdit = {},
-                        social = social, onOpenRelatedEntry = {}, textShare = capability.value,
-                    )
+                    if (visible.value) {
+                        EntryDetailScreen(
+                            reply.id,
+                            repository,
+                            entries,
+                            onClose = {},
+                            onEdit = {},
+                            social = social,
+                            onOpenRelatedEntry = {},
+                            textShare = capability.value,
+                        )
+                    }
                 }
             }
             waitForText(root.body)
@@ -156,9 +171,20 @@ class EntryTextSharePreviewTest {
 
     private fun label(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    private fun entry(id: String, body: String, parent: String? = null) = EntryEntity(
-        id = id, body = body, occurredMs = 1_796_922_600_000L, zoneId = "Europe/Berlin",
-        offsetSec = 3600, localDay = "2026-12-10", minute = 1090, parentId = parent,
-        createdMs = 1_796_922_600_000L, updatedMs = 1_796_922_600_000L,
+    private fun entry(
+        id: String,
+        body: String,
+        parent: String? = null,
+    ) = EntryEntity(
+        id = id,
+        body = body,
+        occurredMs = 1_796_922_600_000L,
+        zoneId = "Europe/Berlin",
+        offsetSec = 3600,
+        localDay = "2026-12-10",
+        minute = 1090,
+        parentId = parent,
+        createdMs = 1_796_922_600_000L,
+        updatedMs = 1_796_922_600_000L,
     )
 }

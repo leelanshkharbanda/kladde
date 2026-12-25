@@ -15,16 +15,20 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
-import kotlin.math.hypot
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.hypot
 
 /** Synthetic actual production viewer: reports pixel-centroid drift before/after a two-finger native gesture. */
 class PhotoFocalEvidenceTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private data class Landmark(val x: Float, val y: Float, val count: Int)
+    private data class Landmark(
+        val x: Float,
+        val y: Float,
+        val count: Int,
+    )
 
     private fun landmark(bitmap: Bitmap): Landmark {
         var totalX = 0L
@@ -35,7 +39,9 @@ class PhotoFocalEvidenceTest {
             bitmap.getPixels(row, 0, bitmap.width, 0, y, bitmap.width, 1)
             row.forEachIndexed { x, value ->
                 if (Color.green(value) >= 210 && Color.red(value) <= 45 && Color.blue(value) <= 70) {
-                    totalX += x; totalY += y; count++
+                    totalX += x
+                    totalY += y
+                    count++
                 }
             }
         }
@@ -48,7 +54,11 @@ class PhotoFocalEvidenceTest {
         val fixture = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888)
         Canvas(fixture).apply {
             drawColor(Color.rgb(24, 36, 55))
-            val paint = Paint().apply { color = Color.rgb(0, 242, 12); isAntiAlias = false }
+            val paint =
+                Paint().apply {
+                    color = Color.rgb(0, 242, 12)
+                    isAntiAlias = false
+                }
             drawCircle(396f, 440f, 12f, paint)
         }
         rule.setContent {
@@ -62,13 +72,14 @@ class PhotoFocalEvidenceTest {
         val viewer = rule.onNodeWithContentDescription(label)
         rule.waitForIdle()
         val beforeImage = viewer.captureToImage().asAndroidBitmap()
-        val before = try {
-            val found = landmark(beforeImage)
-            assertTrue("Fixture must be off-center", kotlin.math.abs(found.x - beforeImage.width / 2f) > 30f)
-            found
-        } finally {
-            beforeImage.recycle()
-        }
+        val before =
+            try {
+                val found = landmark(beforeImage)
+                assertTrue("Fixture must be off-center", kotlin.math.abs(found.x - beforeImage.width / 2f) > 30f)
+                found
+            } finally {
+                beforeImage.recycle()
+            }
         val center = Offset(before.x, before.y)
         val radius = Offset(45f, 0f)
         viewer.performTouchInput {
@@ -82,11 +93,12 @@ class PhotoFocalEvidenceTest {
         }
         rule.waitForIdle()
         val afterImage = viewer.captureToImage().asAndroidBitmap()
-        val after = try {
-            landmark(afterImage)
-        } finally {
-            afterImage.recycle()
-        }
+        val after =
+            try {
+                landmark(afterImage)
+            } finally {
+                afterImage.recycle()
+            }
         val drift = hypot((after.x - before.x).toDouble(), (after.y - before.y).toDouble())
         assertTrue("Meaningful actual zoom must enlarge landmark; ${before.count} → ${after.count}", after.count >= before.count * 2)
         assertTrue("Off-center landmark drift $drift px exceeds 5 px", drift <= 5.0)

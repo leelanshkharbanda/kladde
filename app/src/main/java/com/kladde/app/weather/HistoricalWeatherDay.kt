@@ -2,16 +2,16 @@ package com.kladde.app.weather
 
 import com.kladde.app.R
 import com.kladde.app.settings.TemperatureUnit
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 internal data class HistoricalWeatherDay(
     val lowC: Double,
@@ -30,10 +30,14 @@ internal data class CoarseCoordinates private constructor(
     val longitude: Double,
 ) {
     fun formatLatitude(): String = String.format(Locale.US, "%.2f", latitude)
+
     fun formatLongitude(): String = String.format(Locale.US, "%.2f", longitude)
 
     companion object {
-        fun of(latitude: Double, longitude: Double): CoarseCoordinates? {
+        fun of(
+            latitude: Double,
+            longitude: Double,
+        ): CoarseCoordinates? {
             if (!latitude.isFinite() || !longitude.isFinite()) return null
             if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
             val coarseLat = roundQuarterDegree(latitude, 90.0)
@@ -41,16 +45,24 @@ internal data class CoarseCoordinates private constructor(
             return CoarseCoordinates(coarseLat, coarseLon)
         }
 
-        fun fromE7(latE7: Int?, lonE7: Int?): CoarseCoordinates? {
+        fun fromE7(
+            latE7: Int?,
+            lonE7: Int?,
+        ): CoarseCoordinates? {
             if (latE7 == null || lonE7 == null) return null
             return of(latE7 / 1e7, lonE7 / 1e7)
         }
 
-        private fun roundQuarterDegree(value: Double, limit: Double): Double {
-            val steps = BigDecimal.valueOf(value)
-                .multiply(BigDecimal.valueOf(4))
-                .setScale(0, RoundingMode.HALF_UP)
-                .toDouble()
+        private fun roundQuarterDegree(
+            value: Double,
+            limit: Double,
+        ): Double {
+            val steps =
+                BigDecimal
+                    .valueOf(value)
+                    .multiply(BigDecimal.valueOf(4))
+                    .setScale(0, RoundingMode.HALF_UP)
+                    .toDouble()
             val rounded = (steps / 4.0).coerceIn(-limit, limit)
             return if (rounded == 0.0) 0.0 else rounded
         }
@@ -64,8 +76,9 @@ internal fun weatherPlaceFromEntity(
     lonE7: Int?,
 ): WeatherPlace? {
     val coords = CoarseCoordinates.fromE7(latE7, lonE7) ?: return null
-    val display = label?.trim()?.takeIf(String::isNotEmpty)
-        ?: "${coords.formatLatitude()}, ${coords.formatLongitude()}"
+    val display =
+        label?.trim()?.takeIf(String::isNotEmpty)
+            ?: "${coords.formatLatitude()}, ${coords.formatLongitude()}"
     return WeatherPlace(id = entryId, label = display, coordinates = coords)
 }
 
@@ -77,8 +90,14 @@ internal data class WeatherPlace(
 
 internal sealed interface WeatherPlaceSelection {
     data object NoLocation : WeatherPlaceSelection
-    data class Single(val place: WeatherPlace) : WeatherPlaceSelection
-    data class Ambiguous(val places: List<WeatherPlace>) : WeatherPlaceSelection
+
+    data class Single(
+        val place: WeatherPlace,
+    ) : WeatherPlaceSelection
+
+    data class Ambiguous(
+        val places: List<WeatherPlace>,
+    ) : WeatherPlaceSelection
 }
 
 internal fun resolveWeatherPlaces(
@@ -90,11 +109,16 @@ internal fun resolveWeatherPlaces(
     if (selectedPlaceId != null) {
         unique.firstOrNull { it.id == selectedPlaceId }?.let { return WeatherPlaceSelection.Single(it) }
     }
-    return if (unique.size == 1) WeatherPlaceSelection.Single(unique.first())
-    else WeatherPlaceSelection.Ambiguous(unique)
+    return if (unique.size == 1) {
+        WeatherPlaceSelection.Single(unique.first())
+    } else {
+        WeatherPlaceSelection.Ambiguous(unique)
+    }
 }
 
-internal enum class WeatherCondition(val labelRes: Int) {
+internal enum class WeatherCondition(
+    val labelRes: Int,
+) {
     CLEAR(R.string.weather_condition_clear),
     PARTLY_CLOUDY(R.string.weather_condition_partly_cloudy),
     CLOUDY(R.string.weather_condition_cloudy),
@@ -107,18 +131,19 @@ internal enum class WeatherCondition(val labelRes: Int) {
     UNKNOWN(R.string.weather_condition_unknown),
 }
 
-internal fun weatherConditionForCode(code: Int?): WeatherCondition = when (code) {
-    0 -> WeatherCondition.CLEAR
-    1, 2 -> WeatherCondition.PARTLY_CLOUDY
-    3 -> WeatherCondition.CLOUDY
-    45, 48 -> WeatherCondition.FOG
-    51, 53, 55, 56, 57 -> WeatherCondition.DRIZZLE
-    61, 63, 65, 66, 67 -> WeatherCondition.RAIN
-    71, 73, 75, 77, 85, 86 -> WeatherCondition.SNOW
-    80, 81, 82 -> WeatherCondition.SHOWERS
-    95, 96, 99 -> WeatherCondition.THUNDERSTORM
-    else -> WeatherCondition.UNKNOWN
-}
+internal fun weatherConditionForCode(code: Int?): WeatherCondition =
+    when (code) {
+        0 -> WeatherCondition.CLEAR
+        1, 2 -> WeatherCondition.PARTLY_CLOUDY
+        3 -> WeatherCondition.CLOUDY
+        45, 48 -> WeatherCondition.FOG
+        51, 53, 55, 56, 57 -> WeatherCondition.DRIZZLE
+        61, 63, 65, 66, 67 -> WeatherCondition.RAIN
+        71, 73, 75, 77, 85, 86 -> WeatherCondition.SNOW
+        80, 81, 82 -> WeatherCondition.SHOWERS
+        95, 96, 99 -> WeatherCondition.THUNDERSTORM
+        else -> WeatherCondition.UNKNOWN
+    }
 
 internal data class FormattedWeatherRange(
     val low: Int,
@@ -129,20 +154,28 @@ internal data class FormattedWeatherRange(
 
 internal fun celsiusToFahrenheit(tempC: Double): Double = tempC * 9.0 / 5.0 + 32.0
 
-internal fun roundTemperature(tempC: Double, unit: TemperatureUnit): Int {
-    val converted = when (unit) {
-        TemperatureUnit.CELSIUS -> tempC
-        TemperatureUnit.FAHRENHEIT -> celsiusToFahrenheit(tempC)
-    }
+internal fun roundTemperature(
+    tempC: Double,
+    unit: TemperatureUnit,
+): Int {
+    val converted =
+        when (unit) {
+            TemperatureUnit.CELSIUS -> tempC
+            TemperatureUnit.FAHRENHEIT -> celsiusToFahrenheit(tempC)
+        }
     val rounded = BigDecimal.valueOf(converted).setScale(0, RoundingMode.HALF_UP).intValueExact()
     return if (rounded == 0) 0 else rounded
 }
 
-internal fun formatWeatherRange(day: HistoricalWeatherDay, unit: TemperatureUnit): FormattedWeatherRange {
-    val symbol = when (unit) {
-        TemperatureUnit.CELSIUS -> "°C"
-        TemperatureUnit.FAHRENHEIT -> "°F"
-    }
+internal fun formatWeatherRange(
+    day: HistoricalWeatherDay,
+    unit: TemperatureUnit,
+): FormattedWeatherRange {
+    val symbol =
+        when (unit) {
+            TemperatureUnit.CELSIUS -> "°C"
+            TemperatureUnit.FAHRENHEIT -> "°F"
+        }
     return FormattedWeatherRange(
         low = roundTemperature(day.lowC, unit),
         high = roundTemperature(day.highC, unit),
@@ -156,16 +189,18 @@ internal fun parseHistoricalWeatherDay(
     requestedDay: LocalDate,
     expectedZone: ZoneId? = null,
 ): HistoricalWeatherDay? {
-    val response = try {
-        archiveJson.decodeFromString<ArchiveWeatherEnvelope>(raw)
-    } catch (_: SerializationException) {
-        return null
-    }
-    val responseZone = try {
-        ZoneId.of(response.timezone ?: return null)
-    } catch (_: DateTimeException) {
-        return null
-    }
+    val response =
+        try {
+            archiveJson.decodeFromString<ArchiveWeatherEnvelope>(raw)
+        } catch (_: SerializationException) {
+            return null
+        }
+    val responseZone =
+        try {
+            ZoneId.of(response.timezone ?: return null)
+        } catch (_: DateTimeException) {
+            return null
+        }
     if (expectedZone != null && responseZone.normalized() != expectedZone.normalized()) return null
     val daily = response.daily ?: return null
     val key = requestedDay.toString()
@@ -178,7 +213,10 @@ internal fun parseHistoricalWeatherDay(
 }
 
 @Serializable
-private data class ArchiveWeatherEnvelope(val timezone: String? = null, val daily: ArchiveWeatherSeries? = null)
+private data class ArchiveWeatherEnvelope(
+    val timezone: String? = null,
+    val daily: ArchiveWeatherSeries? = null,
+)
 
 @Serializable
 private data class ArchiveWeatherSeries(

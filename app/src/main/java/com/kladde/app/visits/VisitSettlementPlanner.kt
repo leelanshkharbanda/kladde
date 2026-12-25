@@ -15,13 +15,19 @@ internal fun visitSettlement(
     val grant = opened.firstOrNull()?.id?.grant ?: return VisitSettlement(emptySet()) {}
     if (grant.kind != CaptureKind.VISIT || opened.size > CaptureKind.VISIT.quota ||
         opened.any { it.id.grant != grant } || opened.map { it.id.operation }.toSet().size != opened.size
-    ) return VisitSettlement(emptySet()) {}
+    ) {
+        return VisitSettlement(emptySet()) {}
+    }
 
     val invalid = linkedSetOf<UUID>()
-    val samples = opened.mapNotNull { item ->
-        if (item.id.operation in alreadyCommitted) null
-        else VisitCapturePayload.decode(item.id, item.bytes) ?: null.also { invalid += item.id.operation }
-    }
+    val samples =
+        opened.mapNotNull { item ->
+            if (item.id.operation in alreadyCommitted) {
+                null
+            } else {
+                VisitCapturePayload.decode(item.id, item.bytes) ?: null.also { invalid += item.id.operation }
+            }
+        }
     val plan = VisitDwell.plan(samples, alreadyCommitted, now)
     val retired = (alreadyCommitted intersect opened.map { it.id.operation }.toSet()) + plan.receipts + invalid
     return VisitSettlement(retired) { if (plan.completed.isNotEmpty()) persist(plan.completed) }

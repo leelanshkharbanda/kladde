@@ -10,7 +10,10 @@ internal class LinkPreviewSession(
 ) {
     val status = consent.observe(JournalSource.LINK_PREVIEWS)
 
-    suspend fun fetch(link: JournalLink, publish: (LinkPreviewResult) -> Unit): Boolean {
+    suspend fun fetch(
+        link: JournalLink,
+        publish: (LinkPreviewResult) -> Unit,
+    ): Boolean {
         val url = previewDestination(link.url) ?: return false
         val source = JournalSource.LINK_PREVIEWS
         val request = url.toString()

@@ -16,7 +16,10 @@ internal data class MoodSample(
     val period: MoodPeriod get() = JournalRules.moodPeriod(minute)
 }
 
-internal data class MoodAverage(val sum: Long, val count: Int) {
+internal data class MoodAverage(
+    val sum: Long,
+    val count: Int,
+) {
     val score: Int? get() = JournalRules.roundHalfUpMean(sum, count)
 
     companion object {
@@ -30,19 +33,27 @@ internal data class DailyMood(
     val samples: List<MoodSample>,
 ) {
     val daily = MoodAverage.of(samples)
-    val periods: Map<MoodPeriod, MoodAverage> = samples.groupBy(MoodSample::period).let { byPeriod ->
-        MoodPeriod.entries.associateWith { MoodAverage.of(byPeriod[it].orEmpty()) }
-    }
+    val periods: Map<MoodPeriod, MoodAverage> =
+        samples.groupBy(MoodSample::period).let { byPeriod ->
+            MoodPeriod.entries.associateWith { MoodAverage.of(byPeriod[it].orEmpty()) }
+        }
 
     companion object {
-        fun fromPosts(day: LocalDate, posts: List<MoodPost>): DailyMood {
+        fun fromPosts(
+            day: LocalDate,
+            posts: List<MoodPost>,
+        ): DailyMood {
             val expectedDay = day.toString()
             require(posts.all { it.day == expectedDay }) {
                 "DailyMood.fromPosts($expectedDay) requires all posts to belong to that saved day"
             }
-            return DailyMood(day, posts.size, posts.mapNotNull { post ->
-                post.rating?.let { MoodSample(post.entryId, post.occurredMs, post.offsetSec, post.minute, it) }
-            })
+            return DailyMood(
+                day,
+                posts.size,
+                posts.mapNotNull { post ->
+                    post.rating?.let { MoodSample(post.entryId, post.occurredMs, post.offsetSec, post.minute, it) }
+                },
+            )
         }
     }
 }

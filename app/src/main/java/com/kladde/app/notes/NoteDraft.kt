@@ -19,7 +19,12 @@ import com.kladde.app.database.PersonNoteEntity
             childColumns = ["person_id", "target_id"],
             onDelete = ForeignKey.CASCADE,
         ),
-        ForeignKey(entity = NoteCategoryEntity::class, parentColumns = ["id"], childColumns = ["category_id"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(
+            entity = NoteCategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["category_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
     ],
     indices = [
         Index(value = ["person_id"], unique = true),
@@ -38,9 +43,19 @@ internal data class NoteDraft(
     val focus: Int,
     val revision: Long,
 ) {
-    fun apply(nextRevision: Long, text: NoteEditorText): NoteDraft? =
-        if (nextRevision <= revision) null else copy(
-            categoryId = text.categoryId, body = text.body, anchor = text.selection.anchor,
-            focus = text.selection.focus, revision = nextRevision,
-        )
+    fun apply(
+        nextRevision: Long,
+        text: NoteEditorText,
+    ): NoteDraft? =
+        if (nextRevision <= revision) {
+            null
+        } else {
+            copy(
+                categoryId = text.categoryId,
+                body = text.body,
+                anchor = text.selection.anchor,
+                focus = text.selection.focus,
+                revision = nextRevision,
+            )
+        }
 }

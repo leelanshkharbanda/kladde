@@ -38,14 +38,15 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
-fun moodLabelRes(mood: Int?): Int = when (mood) {
-    1 -> R.string.mood_very_bad
-    2 -> R.string.mood_bad
-    3 -> R.string.mood_okay
-    4 -> R.string.mood_good
-    5 -> R.string.mood_very_good
-    else -> R.string.mood_none
-}
+fun moodLabelRes(mood: Int?): Int =
+    when (mood) {
+        1 -> R.string.mood_very_bad
+        2 -> R.string.mood_bad
+        3 -> R.string.mood_okay
+        4 -> R.string.mood_good
+        5 -> R.string.mood_very_good
+        else -> R.string.mood_none
+    }
 
 @Composable
 fun KladdeMark(
@@ -64,9 +65,14 @@ fun KladdeMark(
     }
 }
 
-private val highlights = listOf(
-    Color(0xFFDDDDE8), Color(0xFFB8D9FC), Color(0xFFAEEDF2), Color(0xFFC3EEAA), Color(0xFFFFC5A8),
-)
+private val highlights =
+    listOf(
+        Color(0xFFDDDDE8),
+        Color(0xFFB8D9FC),
+        Color(0xFFAEEDF2),
+        Color(0xFFC3EEAA),
+        Color(0xFFFFC5A8),
+    )
 
 /**
  * Builds Kladde's five distinct tactile mood silhouettes so each mood is recognizable by both
@@ -80,7 +86,12 @@ private val highlights = listOf(
 private object MoodSilhouetteCache {
     private val units: Array<Path> = Array(6) { mood -> buildUnitPath(mood) }
 
-    fun scaled(mood: Int, cx: Float, cy: Float, radius: Float): Path {
+    fun scaled(
+        mood: Int,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+    ): Path {
         val out = Path()
         out.addPath(units[mood.coerceIn(0, 5)])
         out.transform(
@@ -92,62 +103,73 @@ private object MoodSilhouetteCache {
         return out
     }
 
-    private fun buildUnitPath(mood: Int): Path = Path().apply {
-        when (mood) {
-            1 -> {
-                val w = 1.92f
-                val h = 1.66f
-                val cr = 0.68f
-                addRoundRect(
-                    RoundRect(
-                        rect = Rect(-w / 2f, -h / 2f, w / 2f, h / 2f),
-                        cornerRadius = CornerRadius(cr, cr),
-                    ),
-                )
-            }
-            2 -> {
-                val side = 1.76f
-                val cr = 0.48f
-                addRoundRect(
-                    RoundRect(
-                        rect = Rect(-side / 2f, -side / 2f, side / 2f, side / 2f),
-                        cornerRadius = CornerRadius(cr, cr),
-                    ),
-                )
-            }
-            3 -> addOval(Rect(-0.92f, -0.92f, 0.92f, 0.92f))
-            4 -> {
-                val steps = 64
-                for (i in 0..steps) {
-                    val theta = (i.toDouble() / steps) * 2.0 * PI
-                    val r = (0.915 + 0.070 * cos(4.0 * (theta - PI / 4.0))).toFloat()
-                    val x = r * cos(theta).toFloat()
-                    val y = r * sin(theta).toFloat()
-                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+    private fun buildUnitPath(mood: Int): Path =
+        Path().apply {
+            when (mood) {
+                1 -> {
+                    val w = 1.92f
+                    val h = 1.66f
+                    val cr = 0.68f
+                    addRoundRect(
+                        RoundRect(
+                            rect = Rect(-w / 2f, -h / 2f, w / 2f, h / 2f),
+                            cornerRadius = CornerRadius(cr, cr),
+                        ),
+                    )
                 }
-                close()
-            }
-            5 -> {
-                val steps = 80
-                for (i in 0..steps) {
-                    val theta = (i.toDouble() / steps) * 2.0 * PI
-                    val r = (0.91 + 0.082 * cos(8.0 * theta)).toFloat()
-                    val x = r * cos(theta).toFloat()
-                    val y = r * sin(theta).toFloat()
-                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+
+                2 -> {
+                    val side = 1.76f
+                    val cr = 0.48f
+                    addRoundRect(
+                        RoundRect(
+                            rect = Rect(-side / 2f, -side / 2f, side / 2f, side / 2f),
+                            cornerRadius = CornerRadius(cr, cr),
+                        ),
+                    )
                 }
-                close()
+
+                3 -> {
+                    addOval(Rect(-0.92f, -0.92f, 0.92f, 0.92f))
+                }
+
+                4 -> {
+                    val steps = 64
+                    for (i in 0..steps) {
+                        val theta = (i.toDouble() / steps) * 2.0 * PI
+                        val r = (0.915 + 0.070 * cos(4.0 * (theta - PI / 4.0))).toFloat()
+                        val x = r * cos(theta).toFloat()
+                        val y = r * sin(theta).toFloat()
+                        if (i == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                    close()
+                }
+
+                5 -> {
+                    val steps = 80
+                    for (i in 0..steps) {
+                        val theta = (i.toDouble() / steps) * 2.0 * PI
+                        val r = (0.91 + 0.082 * cos(8.0 * theta)).toFloat()
+                        val x = r * cos(theta).toFloat()
+                        val y = r * sin(theta).toFloat()
+                        if (i == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                    close()
+                }
+
+                else -> {
+                    addOval(Rect(-0.92f, -0.92f, 0.92f, 0.92f))
+                }
             }
-            else -> addOval(Rect(-0.92f, -0.92f, 0.92f, 0.92f))
         }
-    }
 }
 
-internal val MoodCharmSpring = spring<Float>(
-    dampingRatio = 0.88f,
-    stiffness = 480f,
-    visibilityThreshold = 0.001f,
-)
+internal val MoodCharmSpring =
+    spring<Float>(
+        dampingRatio = 0.88f,
+        stiffness = 480f,
+        visibilityThreshold = 0.001f,
+    )
 
 @Composable
 fun MoodFace(
@@ -158,18 +180,24 @@ fun MoodFace(
     announce: Boolean = true,
 ) {
     val reduced = KladdeTheme.reducedMotion
-    val activation = animateFloatAsState(
-        targetValue = if (selected && !reduced) 1f else 0f,
-        animationSpec = if (reduced) snap() else MoodCharmSpring,
-        label = "MoodZoom",
-    )
+    val activation =
+        animateFloatAsState(
+            targetValue = if (selected && !reduced) 1f else 0f,
+            animationSpec = if (reduced) snap() else MoodCharmSpring,
+            label = "MoodZoom",
+        )
     MoodFaceReactive(
         mood = mood,
         modifier = modifier,
         size = size,
         selected = selected,
         announce = announce,
-        activation = if (reduced) null else { { activation.value } },
+        activation =
+            if (reduced) {
+                null
+            } else {
+                { activation.value }
+            },
     )
 }
 
@@ -190,61 +218,75 @@ internal fun MoodFaceReactive(
     val ink = colors.moodInk
     val interactive = selected || activation != null
     Spacer(
-        modifier.size(size)
+        modifier
+            .size(size)
             .then(if (label == null) Modifier else Modifier.semantics { contentDescription = label })
             .then(
-                if (activation == null) Modifier
-                else Modifier.graphicsLayer {
-                    val amount = activation()
-                    scaleX = 1f + 0.10f * amount
-                    scaleY = scaleX
+                if (activation == null) {
+                    Modifier
+                } else {
+                    Modifier.graphicsLayer {
+                        val amount = activation()
+                        scaleX = 1f + 0.10f * amount
+                        scaleY = scaleX
+                    }
                 },
-            )
-            .drawWithCache {
+            ).drawWithCache {
                 val d = this.size.minDimension
                 val r = d / 2f
                 val cx = this.size.width / 2f
                 val cy = this.size.height / 2f
                 val shapePath = MoodSilhouetteCache.scaled(mood, cx, cy, r)
                 val haloPath = if (interactive) MoodSilhouetteCache.scaled(mood, cx, cy, r * 1.09f) else null
-                val sheen = if (solid) null else Brush.radialGradient(
-                    listOf(highlights.getOrNull(mood - 1) ?: core, core, lerp(core, Color.Black, .08f)),
-                    Offset(cx - d * .16f, cy - d * .20f),
-                    d * .80f,
-                )
+                val sheen =
+                    if (solid) {
+                        null
+                    } else {
+                        Brush.radialGradient(
+                            listOf(highlights.getOrNull(mood - 1) ?: core, core, lerp(core, Color.Black, .08f)),
+                            Offset(cx - d * .16f, cy - d * .20f),
+                            d * .80f,
+                        )
+                    }
                 val rim = if (solid) null else Stroke(1.dp.toPx().coerceAtMost(d * .045f))
-                val smile = Path().apply {
-                    val y = when (mood) {
-                        1 -> .645f
-                        2 -> .635f
-                        3 -> .60f
-                        4 -> .575f
-                        else -> .565f
+                val smile =
+                    Path().apply {
+                        val y =
+                            when (mood) {
+                                1 -> .645f
+                                2 -> .635f
+                                3 -> .60f
+                                4 -> .575f
+                                else -> .565f
+                            }
+                        val depth =
+                            when (mood) {
+                                1 -> -.22f
+                                2 -> -.12f
+                                4 -> .16f
+                                5 -> .30f
+                                else -> 0f
+                            }
+                        val w = if (mood == 5) .16f else .125f
+                        moveTo(cx - d * w, cy - r + d * y)
+                        quadraticTo(cx, cy - r + d * (y + depth), cx + d * w, cy - r + d * y)
+                        if (mood == 5) close()
                     }
-                    val depth = when (mood) {
-                        1 -> -.22f
-                        2 -> -.12f
-                        4 -> .16f
-                        5 -> .30f
-                        else -> 0f
-                    }
-                    val w = if (mood == 5) .16f else .125f
-                    moveTo(cx - d * w, cy - r + d * y)
-                    quadraticTo(cx, cy - r + d * (y + depth), cx + d * w, cy - r + d * y)
-                    if (mood == 5) close()
-                }
                 val pen = Stroke((.042f * d).coerceAtLeast(1.dp.toPx()), cap = StrokeCap.Round)
-                val thermalGlow = if (interactive && !solid) {
-                    Brush.radialGradient(
-                        listOf(
-                            core.copy(alpha = if (colors.isDark) .46f else .40f),
-                            core.copy(alpha = if (colors.isDark) .16f else .14f),
-                            core.copy(alpha = 0f),
-                        ),
-                        center = Offset(cx, cy),
-                        radius = r * 1.48f,
-                    )
-                } else null
+                val thermalGlow =
+                    if (interactive && !solid) {
+                        Brush.radialGradient(
+                            listOf(
+                                core.copy(alpha = if (colors.isDark) .46f else .40f),
+                                core.copy(alpha = if (colors.isDark) .16f else .14f),
+                                core.copy(alpha = 0f),
+                            ),
+                            center = Offset(cx, cy),
+                            radius = r * 1.48f,
+                        )
+                    } else {
+                        null
+                    }
                 val halo = if (interactive) Stroke(2.dp.toPx()) else null
                 val eyeR = (d * .042f).coerceAtLeast(1.dp.toPx())
                 val eyeY = cy - r + d * (if (mood == 1) .46f else .44f)
@@ -321,11 +363,12 @@ fun MoodRing(
         val sweepDeg = 120f - gapDeg
         val arcStroke = stroke
         for (index in 0..2) {
-            val mood = when (index) {
-                0 -> morningMood
-                1 -> middayMood
-                else -> eveningMood
-            }
+            val mood =
+                when (index) {
+                    0 -> morningMood
+                    1 -> middayMood
+                    else -> eveningMood
+                }
             val start = -90f + index * 120f + gapDeg / 2f
             val color = colors.moodRingColor(mood ?: 0)
             val missing = mood == null || mood !in 1..5

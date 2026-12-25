@@ -9,10 +9,11 @@ internal object SharePng {
         if (signature.indices.any { bytes[it] != signature[it] }) return false
         var offset = signature.size
         while (bytes.size - offset >= 12) {
-            val length = ((bytes[offset].toInt() and 0xff) shl 24) or
-                ((bytes[offset + 1].toInt() and 0xff) shl 16) or
-                ((bytes[offset + 2].toInt() and 0xff) shl 8) or
-                (bytes[offset + 3].toInt() and 0xff)
+            val length =
+                ((bytes[offset].toInt() and 0xff) shl 24) or
+                    ((bytes[offset + 1].toInt() and 0xff) shl 16) or
+                    ((bytes[offset + 2].toInt() and 0xff) shl 8) or
+                    (bytes[offset + 3].toInt() and 0xff)
             if (length < 0 || length > bytes.size - offset - 12) return false
             val type = String(bytes, offset + 4, 4, Charsets.US_ASCII)
             if (offset == signature.size && (type != "IHDR" || length != 13)) return false
@@ -41,4 +42,3 @@ internal fun computeShareSampleSize(
         sample *= 2
     }
 }
-

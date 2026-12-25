@@ -54,7 +54,6 @@ import com.kladde.app.social.SocialRepository
 import com.kladde.app.social.entryPhotoChooser
 import com.kladde.app.social.entryTextChooser
 import com.kladde.app.tagging.TaggingRepository
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 
 @Composable
 internal fun MainActivity.HomeComposerRouteHost(
@@ -85,40 +85,42 @@ internal fun MainActivity.HomeComposerRouteHost(
         val people by produceState(emptyList<MentionPerson>(), binding) {
             observeMentionPeople(binding.database.peopleDao()).collect { value = it }
         }
-        val loadAvatar = remember(binding) {
-            val media = binding.database.media
-            media::decodeAvatarBitmap
-        }
+        val loadAvatar =
+            remember(binding) {
+                val media = binding.database.media
+                media::decodeAvatarBitmap
+            }
         FeedScreen(
             repository = repository,
             position = feedPosition,
             generation = binding.vault.generationId,
             owner = owner.name,
             avatar = avatar,
-            actions = FeedActions(
-                profile = { navigation.navigate(KladdeRoute.Profile) },
-                search = {
-                    if (isCurrentEntryRoute(binding, route)) {
-                        binding.search.leavingSearch()
-                        navigation.navigate(KladdeRoute.Search)
-                    }
-                },
-                calendar = {
-                    if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.Calendar)
-                },
-                openEntry = { navigation.navigate(KladdeRoute.EntryDetail(it)) },
-                openMood = openStoredMood,
-                openDayMood = { day -> openStoredMood(null, day) },
-                openDay = { day ->
-                    if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.DayDetail(day))
-                },
-                openTag = { id ->
-                    if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.TagDetail(id))
-                },
-                mapDay = { day ->
-                    if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.MapView("day", day))
-                },
-            ),
+            actions =
+                FeedActions(
+                    profile = { navigation.navigate(KladdeRoute.Profile) },
+                    search = {
+                        if (isCurrentEntryRoute(binding, route)) {
+                            binding.search.leavingSearch()
+                            navigation.navigate(KladdeRoute.Search)
+                        }
+                    },
+                    calendar = {
+                        if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.Calendar)
+                    },
+                    openEntry = { navigation.navigate(KladdeRoute.EntryDetail(it)) },
+                    openMood = openStoredMood,
+                    openDayMood = { day -> openStoredMood(null, day) },
+                    openDay = { day ->
+                        if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.DayDetail(day))
+                    },
+                    openTag = { id ->
+                        if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.TagDetail(id))
+                    },
+                    mapDay = { day ->
+                        if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.MapView("day", day))
+                    },
+                ),
             use24Hours = config.portable.use24HourClockOverride,
             moodOverlay = moodOverlay,
             tagging = tagging,
@@ -128,12 +130,16 @@ internal fun MainActivity.HomeComposerRouteHost(
                 RenderDraftCamera(binding, route)
                 DeliverDraftLocation(binding, route, composer)
                 ComposerBar(
-                    composer, config.portable, collapsed, availableHeight,
-                    launch = if (route == KladdeRoute.Composer) {
-                        ComposerLaunch.Quick
-                    } else {
-                        pendingComposerLaunch
-                    },
+                    composer,
+                    config.portable,
+                    collapsed,
+                    availableHeight,
+                    launch =
+                        if (route == KladdeRoute.Composer) {
+                            ComposerLaunch.Quick
+                        } else {
+                            pendingComposerLaunch
+                        },
                     onLaunchHandled = { if (pendingComposerLaunch == it) pendingComposerLaunch = null },
                     openEntry = { id ->
                         if (route == KladdeRoute.Composer) navigation.back()
@@ -145,12 +151,15 @@ internal fun MainActivity.HomeComposerRouteHost(
                     voiceNotes = binding.voiceNotes,
                     cloudSpeech = binding.cloudSpeech,
                     onOpenSourceSettings = { navigation.navigate(KladdeRoute.SourcesSettings) },
-                    voice = VoiceComposerControls(
-                        binding.voiceCapture,
-                        start = { startVoice(binding, route, composer) },
-                        notice = voiceNotice ?: interruptedVoiceVault
-                            ?.takeIf { !it.isOpen }?.let { R.string.voice_capture_failed },
-                    ),
+                    voice =
+                        VoiceComposerControls(
+                            binding.voiceCapture,
+                            start = { startVoice(binding, route, composer) },
+                            notice =
+                                voiceNotice ?: interruptedVoiceVault
+                                    ?.takeIf { !it.isOpen }
+                                    ?.let { R.string.voice_capture_failed },
+                        ),
                     onRequestCurrentLocation = { requestDraftLocation(binding, route) },
                     onRememberLocationChange = { remember ->
                         editSettings {
@@ -187,73 +196,84 @@ internal fun MainActivity.EntryDetailRouteHost(
         val social = remember(binding) { SocialRepository(binding.database) }
         val tagging = remember(binding) { TaggingRepository(binding.database) }
         val scope = rememberCoroutineScope()
-        val textShare = remember(scope, entries) {
-            val isCurrent = { scope.isActive && isCurrentEntryRoute(binding, route) }
-            EntryTextShareHost(isCurrent) { revision, text ->
-                if (!isCurrent()) false
-                else {
-                    val saved = entries.getEntry(entryId)
-                    if (saved == null || saved.revision != revision || saved.body != text || !isCurrent()) false
-                    else {
-                        startActivity(entryTextChooser(text))
-                        true
+        val textShare =
+            remember(scope, entries) {
+                val isCurrent = { scope.isActive && isCurrentEntryRoute(binding, route) }
+                EntryTextShareHost(isCurrent) { revision, text ->
+                    if (!isCurrent()) {
+                        false
+                    } else {
+                        val saved = entries.getEntry(entryId)
+                        if (saved == null || saved.revision != revision || saved.body != text || !isCurrent()) {
+                            false
+                        } else {
+                            startActivity(entryTextChooser(text))
+                            true
+                        }
                     }
                 }
             }
-        }
-        val photoShare = remember(scope, binding) {
-            val isCurrent = { scope.isActive && isCurrentEntryRoute(binding, route) }
-            val confirmation = PhotoShareConfirmation(binding.database.mediaDao()) {
-                isCurrent() && it.entryId == entryId
-            }
-            EntryPhotoShareHost(
-                isCurrent = isCurrent,
-                prepare = { entryId, mediaId ->
-                    val request = confirmation.begin(entryId, mediaId) ?: return@EntryPhotoShareHost null
-                    val selected = confirmation.resolve(request) ?: run {
-                        confirmation.cancel(request)
-                        return@EntryPhotoShareHost null
+        val photoShare =
+            remember(scope, binding) {
+                val isCurrent = { scope.isActive && isCurrentEntryRoute(binding, route) }
+                val confirmation =
+                    PhotoShareConfirmation(binding.database.mediaDao()) {
+                        isCurrent() && it.entryId == entryId
                     }
-                    val prepared = withContext(Dispatchers.IO) {
-                        val raw = binding.database.media.readSelectedPublishedPhoto(selected) ?: return@withContext null
+                EntryPhotoShareHost(
+                    isCurrent = isCurrent,
+                    prepare = { entryId, mediaId ->
+                        val request = confirmation.begin(entryId, mediaId) ?: return@EntryPhotoShareHost null
+                        val selected =
+                            confirmation.resolve(request) ?: run {
+                                confirmation.cancel(request)
+                                return@EntryPhotoShareHost null
+                            }
+                        val prepared =
+                            withContext(Dispatchers.IO) {
+                                val raw = binding.database.media.readSelectedPublishedPhoto(selected) ?: return@withContext null
+                                try {
+                                    PreparedSharePhoto.fromSelectedBytes(request, selected, raw)
+                                } finally {
+                                    raw.fill(0)
+                                }
+                            }
+                        confirmation.present(request, prepared)
+                    },
+                    cancel = { preview ->
+                        if (preview != null) confirmation.cancel(preview.request)
+                    },
+                    onConfirmed = { preview ->
+                        val confirmed = confirmation.confirm(preview) ?: return@EntryPhotoShareHost false
+                        val bytes =
+                            try {
+                                confirmed.copyBytes()
+                            } finally {
+                                confirmed.clear()
+                            } ?: return@EntryPhotoShareHost false
+                        val uri =
+                            try {
+                                SharedPhotoProvider.stage(this@EntryDetailRouteHost, bytes, confirmed.mime)
+                            } finally {
+                                bytes.fill(0)
+                            } ?: return@EntryPhotoShareHost false
+                        activeShareUri = uri
                         try {
-                            PreparedSharePhoto.fromSelectedBytes(request, selected, raw)
-                        } finally {
-                            raw.fill(0)
+                            shareLauncher.launch(entryPhotoChooser(uri, confirmed.mime))
+                            true
+                        } catch (_: ActivityNotFoundException) {
+                            SharedPhotoProvider.revoke(this@EntryDetailRouteHost, uri)
+                            activeShareUri = null
+                            false
                         }
-                    }
-                    confirmation.present(request, prepared)
-                },
-                cancel = { preview ->
-                    if (preview != null) confirmation.cancel(preview.request)
-                },
-                onConfirmed = { preview ->
-                    val confirmed = confirmation.confirm(preview) ?: return@EntryPhotoShareHost false
-                    val bytes = try {
-                        confirmed.copyBytes()
-                    } finally {
-                        confirmed.clear()
-                    } ?: return@EntryPhotoShareHost false
-                    val uri = try {
-                        SharedPhotoProvider.stage(this@EntryDetailRouteHost, bytes, confirmed.mime)
-                    } finally {
-                        bytes.fill(0)
-                    } ?: return@EntryPhotoShareHost false
-                    activeShareUri = uri
-                    try {
-                        shareLauncher.launch(entryPhotoChooser(uri, confirmed.mime))
-                        true
-                    } catch (_: ActivityNotFoundException) {
-                        SharedPhotoProvider.revoke(this@EntryDetailRouteHost, uri)
-                        activeShareUri = null
-                        false
-                    }
-                },
-                close = confirmation::close,
-            )
-        }
+                    },
+                    close = confirmation::close,
+                )
+            }
         EntryDetailScreen(
-            entryId, binding.detailRepository, entries,
+            entryId,
+            binding.detailRepository,
+            entries,
             onClose = {
                 if (scope.isActive && isCurrentEntryRoute(binding, route)) navigation.back()
             },
@@ -322,13 +342,14 @@ internal fun MainActivity.EntryPhotoRouteHost(
 ) {
     key(binding, route) {
         val linked by produceState<com.kladde.app.database.LinkedPhotoMetadata?>(initialValue = null, binding, route) {
-            value = try {
-                binding.database.mediaDao().findLinkedPhoto(route.entryId, route.mediaId)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
+            value =
+                try {
+                    binding.database.mediaDao().findLinkedPhoto(route.entryId, route.mediaId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
         }
         val current = linked
         if (current != null) {
@@ -362,21 +383,34 @@ internal fun MainActivity.DeliverDraftLocation(
             if (!ready.editable || pendingDraftLocation !== pending || !isCurrentEntryRoute(binding, route)) {
                 return@LaunchedEffect
             }
-            val result = if (pending.granted) CurrentLocationAccess.readCurrent(this@DeliverDraftLocation)
-            else CurrentLocationResult.PermissionDenied
+            val result =
+                if (pending.granted) {
+                    CurrentLocationAccess.readCurrent(this@DeliverDraftLocation)
+                } else {
+                    CurrentLocationResult.PermissionDenied
+                }
             val current = controller.state.value
             if (!isCurrentEntryRoute(binding, route) || !current.editable || current.payload !== ready.payload) {
                 return@LaunchedEffect
             }
             when (result) {
-                is CurrentLocationResult.Found -> controller.applyManualPlace(result.place)
+                is CurrentLocationResult.Found -> {
+                    controller.applyManualPlace(result.place)
+                }
+
                 CurrentLocationResult.PermissionDenied -> {
                     controller.showPlaceWithNotice(R.string.placement_location_denied)
                 }
-                CurrentLocationResult.PermissionRequested -> Unit
+
+                CurrentLocationResult.PermissionRequested -> {
+                    Unit
+                }
+
                 CurrentLocationResult.ProviderUnavailable,
                 CurrentLocationResult.Failed,
-                -> controller.showPlaceWithNotice(R.string.placement_location_unavailable)
+                -> {
+                    controller.showPlaceWithNotice(R.string.placement_location_unavailable)
+                }
             }
         } finally {
             if (pendingDraftLocation === pending) pendingDraftLocation = null
@@ -397,49 +431,60 @@ internal fun MainActivity.DeliverDraftPhotos(
         if (result == null || pickedDraftPhotos !== result || !isCurrentEntryRoute(binding, route)) return@LaunchedEffect
         pickedDraftPhotos = null
         val extracted = AtomicReference<PhotoMetadata?>(null)
-        val import = controller.finishPicker(
-            result.request.draftId,
-            autoUsePhotoTimestamp = autoUsePhotoTimestamp,
-            extractedMetadata = extracted::get,
-        ) {
-            val batch = routeScope.async {
-                if (!isCurrentEntryRoute(binding, route)) throw CancellationException("Photo editor is no longer current")
+        val import =
+            controller.finishPicker(
+                result.request.draftId,
+                autoUsePhotoTimestamp = autoUsePhotoTimestamp,
+                extractedMetadata = extracted::get,
+            ) {
+                val batch =
+                    routeScope.async {
+                        if (!isCurrentEntryRoute(binding, route)) throw CancellationException("Photo editor is no longer current")
+                        try {
+                            val intake = PhotoIntake(binding.database, binding.vault)
+                            val zone = controller.photoMetadataZone()
+                            val onMetadata: (PhotoMetadata) -> Unit = { metadata ->
+                                extracted.updateAndGet { existing -> mergePhotoMetadata(existing, metadata) }
+                            }
+                            val items =
+                                when (val input = result.input) {
+                                    is MainActivity.DraftPhotoInput.Library -> {
+                                        intake.attachSelected(result.request, contentResolver, input.uris, zone, onMetadata)
+                                    }
+
+                                    is MainActivity.DraftPhotoInput.Camera -> {
+                                        listOf(
+                                            intake.attachCamera(result.request, input.stream, zone, onMetadata)
+                                                ?: throw CancellationException("Camera selection is no longer active"),
+                                        )
+                                    }
+                                }
+                            Result.success(items)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            Result.failure(failure)
+                        }
+                    }
                 try {
-                    val intake = PhotoIntake(binding.database, binding.vault)
-                    val zone = controller.photoMetadataZone()
-                    val onMetadata: (PhotoMetadata) -> Unit = { metadata ->
-                        extracted.updateAndGet { existing -> mergePhotoMetadata(existing, metadata) }
+                    val outcomes = batch.await().getOrThrow()
+                    if (!routeScope.isActive || !isCurrentEntryRoute(binding, route)) {
+                        throw CancellationException("Photo editor is no longer current")
                     }
-                    val items = when (val input = result.input) {
-                        is MainActivity.DraftPhotoInput.Library ->
-                            intake.attachSelected(result.request, contentResolver, input.uris, zone, onMetadata)
-                        is MainActivity.DraftPhotoInput.Camera ->
-                            listOf(intake.attachCamera(result.request, input.stream, zone, onMetadata)
-                                ?: throw CancellationException("Camera selection is no longer active"))
-                    }
-                    Result.success(items)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    Result.failure(failure)
+                    outcomes
+                } finally {
+                    batch.cancel()
                 }
             }
-            try {
-                val outcomes = batch.await().getOrThrow()
-                if (!routeScope.isActive || !isCurrentEntryRoute(binding, route)) {
-                    throw CancellationException("Photo editor is no longer current")
-                }
-                outcomes
-            } finally {
-                batch.cancel()
-            }
-        }
         import.invokeOnCompletion { result.dispose() }
     }
 }
 
 @Composable
-internal fun MainActivity.RenderDraftCamera(binding: OwnerSettingsSession, route: KladdeRoute) {
+internal fun MainActivity.RenderDraftCamera(
+    binding: OwnerSettingsSession,
+    route: KladdeRoute,
+) {
     val active = draftCamera?.takeIf { it.binding === binding && it.route == route } ?: return
     CameraConsentDialog(
         onOpenCamera = { launchDraftCamera(active) },
@@ -451,7 +496,6 @@ internal fun MainActivity.RenderDraftCamera(binding: OwnerSettingsSession, route
     )
 }
 
-
 @Composable
 internal fun MainActivity.EditDestination(
     route: KladdeRoute.EntryEdit,
@@ -461,9 +505,10 @@ internal fun MainActivity.EditDestination(
 ) {
     val entries = remember(binding) { EntriesRepository(binding.database) }
     val scope = rememberEntryComposerScope(binding, route)
-    val controller = remember(scope, entries) {
-        ComposerController(VaultComposerDrafts(entries, DraftSlot.Edit(route.entryId)), scope)
-    }
+    val controller =
+        remember(scope, entries) {
+            ComposerController(VaultComposerDrafts(entries, DraftSlot.Edit(route.entryId)), scope)
+        }
 
     fun finish(savedId: String? = null) {
         if (!scope.isActive || !isCurrentEntryRoute(binding, route)) return
@@ -477,28 +522,34 @@ internal fun MainActivity.EditDestination(
     val people by produceState(emptyList<MentionPerson>(), binding) {
         observeMentionPeople(binding.database.peopleDao()).collect { value = it }
     }
-    val loadAvatar = remember(binding) {
-        val media = binding.database.media
-        media::decodeAvatarBitmap
-    }
+    val loadAvatar =
+        remember(binding) {
+            val media = binding.database.media
+            media::decodeAvatarBitmap
+        }
     DeliverDraftPhotos(binding, route, controller, preferences.usePhotoTimestamp)
     RenderDraftCamera(binding, route)
     DeliverDraftLocation(binding, route, controller)
     EntryEditScreen(
-        route.entryId, controller, entries, preferences,
-        onClose = { finish() }, onSaved = { finish(it) },
+        route.entryId,
+        controller,
+        entries,
+        preferences,
+        onClose = { finish() },
+        onSaved = { finish(it) },
         tagging = remember(binding) { TaggingRepository(binding.database) },
         mapTiles = mapTiles,
         openLibrary = { chooseDraftPhotos(binding, route, it) },
         openCamera = { openDraftCamera(binding, route, it) },
         media = binding.database.media,
         voiceNotes = binding.voiceNotes,
-        voice = VoiceComposerControls(
-            binding.voiceCapture,
-            start = { startVoice(binding, route, controller) },
-            notice = voiceNotice,
-            discardOnExit = true,
-        ),
+        voice =
+            VoiceComposerControls(
+                binding.voiceCapture,
+                start = { startVoice(binding, route, controller) },
+                notice = voiceNotice,
+                discardOnExit = true,
+            ),
         cloudSpeech = binding.cloudSpeech,
         onOpenSourceSettings = {
             if (isCurrentEntryRoute(binding, route)) {
@@ -527,13 +578,15 @@ internal fun MainActivity.ReplyDestination(
 ) {
     val entries = remember(binding) { EntriesRepository(binding.database) }
     EntryReplyScreen(
-        route.rootId, entries,
+        route.rootId,
+        entries,
         onClose = { if (isCurrentEntryRoute(binding, route)) navigation.back() },
     ) { availableHeight ->
         val scope = rememberEntryComposerScope(binding, route)
-        val controller = remember(scope, entries) {
-            ComposerController(VaultComposerDrafts(entries, DraftSlot.Reply(route.rootId)), scope)
-        }
+        val controller =
+            remember(scope, entries) {
+                ComposerController(VaultComposerDrafts(entries, DraftSlot.Reply(route.rootId)), scope)
+            }
         val state by controller.state.collectAsState()
         LaunchedEffect(state.posted) {
             val receipt = state.posted ?: return@LaunchedEffect
@@ -550,18 +603,23 @@ internal fun MainActivity.ReplyDestination(
         DeliverDraftPhotos(binding, route, controller, preferences.usePhotoTimestamp)
         RenderDraftCamera(binding, route)
         ComposerBar(
-            controller, preferences, collapse = false, availableHeight = availableHeight,
+            controller,
+            preferences,
+            collapse = false,
+            availableHeight = availableHeight,
             openLibrary = { chooseDraftPhotos(binding, route, it) },
             openCamera = { openDraftCamera(binding, route, it) },
             media = binding.database.media,
             voiceNotes = binding.voiceNotes,
-            voice = VoiceComposerControls(
-                binding.voiceCapture,
-                start = { startVoice(binding, route, controller) },
-                notice = voiceNotice,
-                discardOnExit = true,
-            ),
-            people = people, loadAvatar = loadAvatar,
+            voice =
+                VoiceComposerControls(
+                    binding.voiceCapture,
+                    start = { startVoice(binding, route, controller) },
+                    notice = voiceNotice,
+                    discardOnExit = true,
+                ),
+            people = people,
+            loadAvatar = loadAvatar,
             tagging = remember(binding) { TaggingRepository(binding.database) },
             mapTiles = mapTiles,
         )
@@ -569,14 +627,17 @@ internal fun MainActivity.ReplyDestination(
 }
 
 @Composable
-internal fun MainActivity.rememberEntryComposerScope(binding: OwnerSettingsSession, route: KladdeRoute): CoroutineScope {
-    val scope = remember(binding, route) {
-        val vaultContext = binding.vault.scope.coroutineContext
-        CoroutineScope(vaultContext + SupervisorJob(vaultContext[Job]) + Dispatchers.Main.immediate)
-    }
+internal fun MainActivity.rememberEntryComposerScope(
+    binding: OwnerSettingsSession,
+    route: KladdeRoute,
+): CoroutineScope {
+    val scope =
+        remember(binding, route) {
+            val vaultContext = binding.vault.scope.coroutineContext
+            CoroutineScope(vaultContext + SupervisorJob(vaultContext[Job]) + Dispatchers.Main.immediate)
+        }
     DisposableEffect(scope) {
         onDispose { scope.cancel() }
     }
     return scope
 }
-

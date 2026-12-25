@@ -24,13 +24,14 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 class PlacementContractTest {
-    private val draft = JournalDraft(
-        DraftStamp(DraftId("synthetic-draft"), 4, listOf("synthetic-media")),
-        DraftPayload(
-            EntryMoment(1_782_878_370_000, "America/New_York", -14_400, "2026-06-30", 1439),
-            body = "An unfinished post",
-        ),
-    )
+    private val draft =
+        JournalDraft(
+            DraftStamp(DraftId("synthetic-draft"), 4, listOf("synthetic-media")),
+            DraftPayload(
+                EntryMoment(1_782_878_370_000, "America/New_York", -14_400, "2026-06-30", 1439),
+                body = "An unfinished post",
+            ),
+        )
 
     @Test
     fun largeTwelveHourInputDistinguishesNoonMidnightAndInvalidTime() {
@@ -88,13 +89,14 @@ class PlacementContractTest {
 
     @Test
     fun acceptingUnchangedDisplayedMinutePreservesSecondsAndHistoricalOffset() {
-        val original = EntryMoment(
-            Instant.parse("2026-07-01T04:00:42Z").toEpochMilli(),
-            ZoneId.of("America/New_York").id,
-            -18_000,
-            "2026-06-30",
-            1380,
-        )
+        val original =
+            EntryMoment(
+                Instant.parse("2026-07-01T04:00:42Z").toEpochMilli(),
+                ZoneId.of("America/New_York").id,
+                -18_000,
+                "2026-06-30",
+                1380,
+            )
         val placement = TimePlacement(draft.copy(payload = draft.payload.copy(moment = original)))
         assertEquals(LocalTime.of(23, 0), placement.time)
         assertEquals(original, placement.pick("2026-06-30", "23:00").moment)
@@ -152,13 +154,14 @@ class PlacementContractTest {
     fun aBackdatedLabelOnlyPlaceRoundTripsWithoutRestoringPhotoCoordinates() {
         val photoPlace = DraftPlace(280_000_000, 770_000_000, "photo")
         val withPhoto = draft.copy(payload = draft.payload.copy(place = photoPlace))
-        val resolved = resolveWallTime(
-            draft.payload.moment,
-            LocalDate.parse("2026-05-31"),
-            LocalTime.MIDNIGHT,
-            ZoneId.of("Asia/Kolkata"),
-            chosenOffset = null,
-        ) as WallTime.Ready
+        val resolved =
+            resolveWallTime(
+                draft.payload.moment,
+                LocalDate.parse("2026-05-31"),
+                LocalTime.MIDNIGHT,
+                ZoneId.of("Asia/Kolkata"),
+                chosenOffset = null,
+            ) as WallTime.Ready
         val label = (ManualPlace.resolve("  Station  ", "", "") as ManualPlace.Ready).place
         val change = checkNotNull(PlacementEdit(resolved.moment, PlaceDecision.Set(label)).at(withPhoto.stamp))
         val saved = checkNotNull(change.applyTo(withPhoto))
@@ -167,7 +170,11 @@ class PlacementContractTest {
         assertEquals(DraftPlace(null, null, "manual", "Station"), laterPhoto.place)
         assertEquals(
             EntryMoment(
-                Instant.parse("2026-05-30T18:30:00Z").toEpochMilli(), "Asia/Kolkata", 19_800, "2026-05-31", 0,
+                Instant.parse("2026-05-30T18:30:00Z").toEpochMilli(),
+                "Asia/Kolkata",
+                19_800,
+                "2026-05-31",
+                0,
             ),
             laterPhoto.moment,
         )
@@ -178,27 +185,34 @@ class PlacementContractTest {
     fun choosingTheLaterFoldAndClearingPlaceSurviveAPhotoFromAnotherCivilDay() {
         val ny = ZoneId.of("America/New_York")
         val earlyFoldPhoto = EntryMoment.fromInstant(Instant.parse("2026-11-01T05:30:00Z"), ny)
-        val imported = draft.copy(
-            payload = draft.payload.withPhotoSuggestions(earlyFoldPhoto, DraftPlace(1, 2, "photo")),
-        )
+        val imported =
+            draft.copy(
+                payload = draft.payload.withPhotoSuggestions(earlyFoldPhoto, DraftPlace(1, 2, "photo")),
+            )
 
         val time = TimePlacement(imported)
         val choice = time.select(time.day, time.time, ZoneOffset.ofHours(-5)) as TimeChoice.Ready
-        val confirmed = PlacementEdit(choice.change.moment, PlaceDecision.Set(null))
-            .at(imported.stamp) as PlacementChange.Both
+        val confirmed =
+            PlacementEdit(choice.change.moment, PlaceDecision.Set(null))
+                .at(imported.stamp) as PlacementChange.Both
         assertNull(confirmed.applyTo(imported.copy(stamp = imported.stamp.copy(revision = 5))))
 
         val saved = checkNotNull(confirmed.applyTo(imported))
         val restored = Json.decodeFromString(DraftPayload.serializer(), Json.encodeToString(DraftPayload.serializer(), saved))
-        val nextPhoto = EntryMoment.fromInstant(
-            Instant.parse("2026-11-01T12:00:00Z"),
-            ZoneOffset.ofHours(14),
-        )
+        val nextPhoto =
+            EntryMoment.fromInstant(
+                Instant.parse("2026-11-01T12:00:00Z"),
+                ZoneOffset.ofHours(14),
+            )
         assertEquals("2026-11-02", nextPhoto.localDay)
         val after = restored.withPhotoSuggestions(nextPhoto, DraftPlace(3, 4, "photo"))
         assertEquals(
             EntryMoment(
-                Instant.parse("2026-11-01T06:30:00Z").toEpochMilli(), ny.id, -18_000, "2026-11-01", 90,
+                Instant.parse("2026-11-01T06:30:00Z").toEpochMilli(),
+                ny.id,
+                -18_000,
+                "2026-11-01",
+                90,
             ),
             after.moment,
         )
@@ -279,35 +293,39 @@ class PlacementContractTest {
         val photoPlace = DraftPlace(407_484_000, -739_857_000, "photo")
         val manualPlace = DraftPlace(null, null, "manual", label = "Library")
 
-        val resolution = resolvePhotoMetadata(
-            currentMoment = draft.payload.moment,
-            currentPlace = manualPlace,
-            draftHasExistingContent = false,
-            hasPriorPhotos = false,
-            autoUsePhotoTimestamp = true,
-            extracted = PhotoMetadata(photoTimeWithoutOffset, photoPlace, momentUsesFallbackZone = true),
-            manualTime = false,
-            manualPlace = true,
-        )
+        val resolution =
+            resolvePhotoMetadata(
+                currentMoment = draft.payload.moment,
+                currentPlace = manualPlace,
+                draftHasExistingContent = false,
+                hasPriorPhotos = false,
+                autoUsePhotoTimestamp = true,
+                extracted = PhotoMetadata(photoTimeWithoutOffset, photoPlace, momentUsesFallbackZone = true),
+                manualTime = false,
+                manualPlace = true,
+            )
         assertNull(resolution.autoApplyMoment)
         assertEquals(photoTimeWithoutOffset, resolution.prompt?.moment)
         assertEquals(true, resolution.prompt?.momentUsesFallbackZone)
         assertNull(resolution.prompt?.place)
 
-        val afterClear = resolvePhotoMetadata(
-            currentMoment = draft.payload.moment,
-            currentPlace = null,
-            draftHasExistingContent = false,
-            hasPriorPhotos = false,
-            autoUsePhotoTimestamp = true,
-            extracted = PhotoMetadata(photoTimeWithoutOffset, photoPlace),
-            manualTime = true,
-            manualPlace = true,
-        )
+        val afterClear =
+            resolvePhotoMetadata(
+                currentMoment = draft.payload.moment,
+                currentPlace = null,
+                draftHasExistingContent = false,
+                hasPriorPhotos = false,
+                autoUsePhotoTimestamp = true,
+                extracted = PhotoMetadata(photoTimeWithoutOffset, photoPlace),
+                manualTime = true,
+                manualPlace = true,
+            )
         assertNull(afterClear.autoApplyMoment)
         assertNull(afterClear.prompt)
     }
 
-    private fun TimePlacement.pick(day: String, time: String): PlacementChange.Time =
-        (select(LocalDate.parse(day), LocalTime.parse(time)) as TimeChoice.Ready).change
+    private fun TimePlacement.pick(
+        day: String,
+        time: String,
+    ): PlacementChange.Time = (select(LocalDate.parse(day), LocalTime.parse(time)) as TimeChoice.Ready).change
 }

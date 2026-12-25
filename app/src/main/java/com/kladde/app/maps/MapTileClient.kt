@@ -11,7 +11,6 @@ import com.kladde.app.network.GuardedGetRequest
 import com.kladde.app.network.KladdeHttpClient
 import com.kladde.app.network.KladdeHttpTransport
 import com.kladde.app.network.WebUrl
-import java.io.Closeable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -19,9 +18,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import java.io.Closeable
 
 internal sealed interface TileResult {
-    data class Ready(val bitmap: ImageBitmap) : TileResult
+    data class Ready(
+        val bitmap: ImageBitmap,
+    ) : TileResult
+
     data object Unavailable : TileResult
 }
 
@@ -58,27 +61,28 @@ private class AndroidMapTileTransport(
 ) : MapTileTransport {
     override suspend fun fetch(key: TileKey): ByteArray? {
         val url = MapTilePolicy.tileUrl(key) ?: return null
-        val response = http.get(
-            GuardedGetRequest(
-                source = JournalSource.MAPS,
-                url = url,
-                headers = mapOf(
-                    "Accept" to "image/png, image/webp, image/jpeg",
-                    "User-Agent" to MapTilePolicy.USER_AGENT,
+        val response =
+            http.get(
+                GuardedGetRequest(
+                    source = JournalSource.MAPS,
+                    url = url,
+                    headers =
+                        mapOf(
+                            "Accept" to "image/png, image/webp, image/jpeg",
+                            "User-Agent" to MapTilePolicy.USER_AGENT,
+                        ),
+                    allowedMime = setOf("image/png", "image/jpeg", "image/webp"),
+                    maxBytes = MapTilePolicy.MAX_TILE_BYTES,
+                    connectTimeoutSec = 3,
+                    readTimeoutSec = 3,
+                    callTimeoutSec = 5,
                 ),
-                allowedMime = setOf("image/png", "image/jpeg", "image/webp"),
-                maxBytes = MapTilePolicy.MAX_TILE_BYTES,
-                connectTimeoutSec = 3,
-                readTimeoutSec = 3,
-                callTimeoutSec = 5,
-            ),
-        )
+            )
         return response.bytes?.takeIf { response.code in 200..299 && response.error == null }
     }
 }
 
-internal fun decodeTileBitmap(bytes: ByteArray): ImageBitmap? =
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+internal fun decodeTileBitmap(bytes: ByteArray): ImageBitmap? = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
 
 /**
  * Consent-gated map tile loader for [JournalSource.MAPS].
@@ -91,17 +95,18 @@ internal class MapTileSession(
     private val maxCachedTiles: Int = 64,
 ) : Closeable {
     private val cacheLock = Any()
-    private val cache = object : LinkedHashMap<TileKey, ImageBitmap>(maxCachedTiles, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TileKey, ImageBitmap>?): Boolean =
-            size > maxCachedTiles
-    }
+    private val cache =
+        object : LinkedHashMap<TileKey, ImageBitmap>(maxCachedTiles, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TileKey, ImageBitmap>?): Boolean = size > maxCachedTiles
+        }
     private val _cacheGeneration = MutableStateFlow(0L)
     val cacheGeneration: StateFlow<Long> = _cacheGeneration.asStateFlow()
     val status: Flow<SourceStatus> = consent.observe(JournalSource.MAPS)
 
-    private val invalidation = consent.onInvalidate(JournalSource.MAPS) {
-        clearCache()
-    }
+    private val invalidation =
+        consent.onInvalidate(JournalSource.MAPS) {
+            clearCache()
+        }
 
     fun currentStatus(): SourceStatus = consent.status(JournalSource.MAPS)
 
@@ -119,25 +124,26 @@ internal class MapTileSession(
         synchronized(cacheLock) { cache[key] }?.let { return TileResult.Ready(it) }
 
         var published: TileResult = TileResult.Unavailable
-        val ok = consent.read(
-            source = JournalSource.MAPS,
-            load = {
-                try {
-                    val bytes = transport.fetch(key) ?: return@read TileResult.Unavailable
-                    withContext(Dispatchers.Default) { decode(bytes) }?.let { TileResult.Ready(it) } ?: TileResult.Unavailable
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    TileResult.Unavailable
-                }
-            },
-            publish = { result ->
-                if (result is TileResult.Ready) {
-                    synchronized(cacheLock) { cache[key] = result.bitmap }
-                }
-                published = result
-            },
-        )
+        val ok =
+            consent.read(
+                source = JournalSource.MAPS,
+                load = {
+                    try {
+                        val bytes = transport.fetch(key) ?: return@read TileResult.Unavailable
+                        withContext(Dispatchers.Default) { decode(bytes) }?.let { TileResult.Ready(it) } ?: TileResult.Unavailable
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        TileResult.Unavailable
+                    }
+                },
+                publish = { result ->
+                    if (result is TileResult.Ready) {
+                        synchronized(cacheLock) { cache[key] = result.bitmap }
+                    }
+                    published = result
+                },
+            )
         return if (ok) published else TileResult.Unavailable
     }
 

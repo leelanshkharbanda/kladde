@@ -5,29 +5,45 @@ import java.time.LocalDate
 
 enum class DaySource { LIBRARY_PHOTOS, CALENDAR, STEPS, SLEEP, WORKOUTS, VISITS, WEATHER }
 
-data class DaySourceId(val source: DaySource, val namespace: String, val item: String) {
+data class DaySourceId(
+    val source: DaySource,
+    val namespace: String,
+    val item: String,
+) {
     init {
         require(namespace.isNotBlank() && item.isNotBlank())
     }
 }
 
 sealed interface DayEventTime {
-    data class At(val instant: Instant) : DayEventTime
+    data class At(
+        val instant: Instant,
+    ) : DayEventTime
 
-    data class Span(val start: Instant, val endExclusive: Instant) : DayEventTime {
+    data class Span(
+        val start: Instant,
+        val endExclusive: Instant,
+    ) : DayEventTime {
         init {
             require(start < endExclusive)
         }
     }
 
-    data class Dates(val first: LocalDate, val endExclusive: LocalDate) : DayEventTime {
+    data class Dates(
+        val first: LocalDate,
+        val endExclusive: LocalDate,
+    ) : DayEventTime {
         init {
             require(first < endExclusive)
         }
     }
 }
 
-data class DaySourceRow(val id: DaySourceId, val time: DayEventTime, val label: String? = null) {
+data class DaySourceRow(
+    val id: DaySourceId,
+    val time: DayEventTime,
+    val label: String? = null,
+) {
     init {
         require(
             when (id.source) {
@@ -39,62 +55,105 @@ data class DaySourceRow(val id: DaySourceId, val time: DayEventTime, val label: 
         )
     }
 
-    fun includes(window: DayWindow): Boolean = when (time) {
-        is DayEventTime.At -> window.contains(time.instant)
-        is DayEventTime.Span -> window.overlaps(time.start, time.endExclusive)
-        is DayEventTime.Dates -> window.containsDates(time.first, time.endExclusive)
-    }
+    fun includes(window: DayWindow): Boolean =
+        when (time) {
+            is DayEventTime.At -> window.contains(time.instant)
+            is DayEventTime.Span -> window.overlaps(time.start, time.endExclusive)
+            is DayEventTime.Dates -> window.containsDates(time.first, time.endExclusive)
+        }
 
-    fun timelineTime(window: DayWindow): Instant? = when (time) {
-        is DayEventTime.At -> time.instant
-        is DayEventTime.Span -> maxOf(time.start, window.start)
-        is DayEventTime.Dates -> null
-    }
+    fun timelineTime(window: DayWindow): Instant? =
+        when (time) {
+            is DayEventTime.At -> time.instant
+            is DayEventTime.Span -> maxOf(time.start, window.start)
+            is DayEventTime.Dates -> null
+        }
 }
 
 sealed interface DaySourceValue {
-    data class Rows(val rows: List<DaySourceRow>) : DaySourceValue
+    data class Rows(
+        val rows: List<DaySourceRow>,
+    ) : DaySourceValue
 
-    data class Steps(val count: Long) : DaySourceValue {
-        init { require(count >= 0) }
+    data class Steps(
+        val count: Long,
+    ) : DaySourceValue {
+        init {
+            require(count >= 0)
+        }
     }
 
-    data class Weather(val lowC: Double, val highC: Double) : DaySourceValue {
-        init { require(lowC.isFinite() && highC.isFinite() && lowC <= highC) }
+    data class Weather(
+        val lowC: Double,
+        val highC: Double,
+    ) : DaySourceValue {
+        init {
+            require(lowC.isFinite() && highC.isFinite() && lowC <= highC)
+        }
     }
 }
 
 sealed interface DaySourceState {
     data object Disabled : DaySourceState
+
     data object Loading : DaySourceState
 
     sealed interface Complete : DaySourceState
 
     data object Denied : Complete
+
     data object Empty : Complete
-    data class Unavailable(val reason: Reason) : Complete
-    data class Ready(val value: DaySourceValue) : Complete
+
+    data class Unavailable(
+        val reason: Reason,
+    ) : Complete
+
+    data class Ready(
+        val value: DaySourceValue,
+    ) : Complete
 
     enum class Reason { UNSUPPORTED, FAILED, INVALID_RESPONSE, HISTORY_UNAVAILABLE }
 }
 
-data class DaySourceRequest(val day: DayRequest, val source: DaySource, val generation: Long)
+data class DaySourceRequest(
+    val day: DayRequest,
+    val source: DaySource,
+    val generation: Long,
+)
 
 fun interface DaySourceProvider {
     suspend fun read(request: DaySourceRequest): DaySourceState.Complete
 }
 
-fun normalizeDaySource(ticket: DaySourceRequest, state: DaySourceState.Complete): DaySourceState.Complete {
+fun normalizeDaySource(
+    ticket: DaySourceRequest,
+    state: DaySourceState.Complete,
+): DaySourceState.Complete {
     if (state !is DaySourceState.Ready) return state
     return when (val value = state.value) {
-        is DaySourceValue.Steps -> state.takeIf { ticket.source == DaySource.STEPS }
-        is DaySourceValue.Weather -> state.takeIf { ticket.source == DaySource.WEATHER }
-        is DaySourceValue.Rows -> if (
-            ticket.source != DaySource.STEPS && ticket.source != DaySource.WEATHER &&
-            value.rows.all { it.id.source == ticket.source }
-        ) {
-            val rows = value.rows.asSequence().filter { it.includes(ticket.day.window) }.distinctBy(DaySourceRow::id).toList()
-            if (rows.isEmpty()) DaySourceState.Empty else DaySourceState.Ready(DaySourceValue.Rows(rows))
-        } else null
+        is DaySourceValue.Steps -> {
+            state.takeIf { ticket.source == DaySource.STEPS }
+        }
+
+        is DaySourceValue.Weather -> {
+            state.takeIf { ticket.source == DaySource.WEATHER }
+        }
+
+        is DaySourceValue.Rows -> {
+            if (
+                ticket.source != DaySource.STEPS && ticket.source != DaySource.WEATHER &&
+                value.rows.all { it.id.source == ticket.source }
+            ) {
+                val rows =
+                    value.rows
+                        .asSequence()
+                        .filter { it.includes(ticket.day.window) }
+                        .distinctBy(DaySourceRow::id)
+                        .toList()
+                if (rows.isEmpty()) DaySourceState.Empty else DaySourceState.Ready(DaySourceValue.Rows(rows))
+            } else {
+                null
+            }
+        }
     } ?: DaySourceState.Unavailable(DaySourceState.Reason.INVALID_RESPONSE)
 }

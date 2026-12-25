@@ -31,14 +31,21 @@ internal object ReminderRules {
 
     fun isValidWeekdays(weekdays: Int): Boolean = weekdays in 1..ALL_WEEKDAYS
 
-    fun validate(minute: Int, weekdays: Int) {
+    fun validate(
+        minute: Int,
+        weekdays: Int,
+    ) {
         require(isValidMinute(minute)) { "Reminder minute must be in 0..$MAX_MINUTE" }
         require(isValidWeekdays(weekdays)) { "Reminder must select at least one weekday" }
     }
 
     fun nextRevision(current: Int): Int = current + 1
 
-    fun shouldFire(schedule: ReminderSchedule?, id: String, revision: Int): Boolean =
+    fun shouldFire(
+        schedule: ReminderSchedule?,
+        id: String,
+        revision: Int,
+    ): Boolean =
         schedule != null &&
             schedule.enabled &&
             schedule.id == id &&
@@ -46,7 +53,10 @@ internal object ReminderRules {
             isValidMinute(schedule.minute) &&
             isValidWeekdays(schedule.weekdays)
 
-    fun requestCode(id: String, revision: Int): Int {
+    fun requestCode(
+        id: String,
+        revision: Int,
+    ): Int {
         var result = 17
         result = 31 * result + id.hashCode()
         result = 31 * result + revision
@@ -55,16 +65,21 @@ internal object ReminderRules {
 
     fun notificationId(id: String): Int = id.hashCode() and 0x7FFF_FFFF
 
-    fun formatLocalTime(minute: Int, locale: Locale = Locale.getDefault()): String {
+    fun formatLocalTime(
+        minute: Int,
+        locale: Locale = Locale.getDefault(),
+    ): String {
         val safeMinute = minute.coerceIn(0, MAX_MINUTE)
         val time = LocalTime.of(safeMinute / 60, safeMinute % 60)
         return time.format(DateTimeFormatter.ofPattern("HH:mm", locale))
     }
 
-    fun selectedDayIndices(weekdays: Int): List<Int> =
-        (0..6).filter { (weekdays and (1 shl it)) != 0 }
+    fun selectedDayIndices(weekdays: Int): List<Int> = (0..6).filter { (weekdays and (1 shl it)) != 0 }
 
-    fun toggleDay(weekdays: Int, dayIndex: Int): Int {
+    fun toggleDay(
+        weekdays: Int,
+        dayIndex: Int,
+    ): Int {
         require(dayIndex in 0..6) { "Day index must be in 0..6" }
         return weekdays xor (1 shl dayIndex)
     }

@@ -1,10 +1,10 @@
 package com.kladde.app.cloudspeech
 
 import com.kladde.app.speech.SpeechFailure
-import java.io.Closeable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.Closeable
 
 internal const val OPENAI_TRANSCRIPTION_ENDPOINT = "https://api.openai.com/v1/audio/transcriptions"
 internal const val OPENAI_TRANSCRIPTION_MODEL = "whisper-1"
@@ -19,25 +19,38 @@ internal class CloudSpeechRequest(
     val language: String? = null,
     val filename: String = GENERIC_UPLOAD_FILENAME,
 ) {
-    override fun toString(): String =
-        "CloudSpeechRequest(model=$model, mimeType=$mimeType, filename=$filename, bytes=${audioBytes.size})"
+    override fun toString(): String = "CloudSpeechRequest(model=$model, mimeType=$mimeType, filename=$filename, bytes=${audioBytes.size})"
 }
 
 internal sealed interface CloudSpeechResponse {
-    class Success(val text: String) : CloudSpeechResponse {
+    class Success(
+        val text: String,
+    ) : CloudSpeechResponse {
         override fun toString(): String = "CloudSpeechResponse.Success(redacted)"
     }
 
-    data class Failure(val error: SpeechFailure) : CloudSpeechResponse
+    data class Failure(
+        val error: SpeechFailure,
+    ) : CloudSpeechResponse
+
     data object Cancelled : CloudSpeechResponse
 }
 
 internal sealed interface CloudSpeechOutcome {
-    data class Completed(val attemptId: String) : CloudSpeechOutcome
-    data class Failed(val error: SpeechFailure) : CloudSpeechOutcome
+    data class Completed(
+        val attemptId: String,
+    ) : CloudSpeechOutcome
+
+    data class Failed(
+        val error: SpeechFailure,
+    ) : CloudSpeechOutcome
+
     data object Cancelled : CloudSpeechOutcome
+
     data object MissingKey : CloudSpeechOutcome
+
     data object NotAuthorized : CloudSpeechOutcome
+
     data object AlreadyRunning : CloudSpeechOutcome
 }
 
@@ -87,9 +100,10 @@ internal class CloudSpeechSessionKey : Closeable {
     }
 
     @PublishedApi
-    internal fun copyKey(): CharArray? = synchronized(lock) {
-        if (closed) null else key?.copyOf()
-    }
+    internal fun copyKey(): CharArray? =
+        synchronized(lock) {
+            if (closed) null else key?.copyOf()
+        }
 
     fun clear() {
         synchronized(lock) {

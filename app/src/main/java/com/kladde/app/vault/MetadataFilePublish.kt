@@ -12,7 +12,10 @@ import java.nio.file.StandardOpenOption.READ
 
 internal fun metadataMarker(path: Path): Path = path.resolveSibling("${path.fileName}.created")
 
-internal fun publishMetadataFile(path: Path, bytes: ByteArray) {
+internal fun publishMetadataFile(
+    path: Path,
+    bytes: ByteArray,
+) {
     val dir = Files.createDirectories(path.parent)
     val marker = metadataMarker(path)
     val hasMarker = !Files.notExists(marker, NOFOLLOW_LINKS)

@@ -9,18 +9,21 @@ import com.google.crypto.tink.streamingaead.PredefinedStreamingAeadParameters.AE
 import com.google.crypto.tink.streamingaead.StreamingAeadConfig
 
 internal object TinkMediaKeys {
-    private val configuration = run {
-        StreamingAeadConfig.register()
-        RegistryConfiguration.get()
-    }
+    private val configuration =
+        run {
+            StreamingAeadConfig.register()
+            RegistryConfiguration.get()
+        }
 
-    fun generate(): ByteArray = TinkProtoKeysetFormat.serializeKeyset(
-        KeysetHandle.generateNew(AES256_GCM_HKDF_4KB, configuration),
-        InsecureSecretKeyAccess.get(),
-        configuration,
-    )
+    fun generate(): ByteArray =
+        TinkProtoKeysetFormat.serializeKeyset(
+            KeysetHandle.generateNew(AES256_GCM_HKDF_4KB, configuration),
+            InsecureSecretKeyAccess.get(),
+            configuration,
+        )
 
     fun primitive(proto: ByteArray): StreamingAead =
-        TinkProtoKeysetFormat.parseKeyset(proto, InsecureSecretKeyAccess.get(), configuration)
+        TinkProtoKeysetFormat
+            .parseKeyset(proto, InsecureSecretKeyAccess.get(), configuration)
             .getPrimitive(configuration, StreamingAead::class.java)
 }

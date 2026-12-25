@@ -1,15 +1,29 @@
 package com.kladde.app.search
 
 import com.kladde.app.vault.VaultSession
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDate
 
-internal data class SearchFacetOption(val id: String, val label: String, val detail: String?)
-internal data class SearchDirectory(val people: List<SearchFacetOption>, val tags: List<SearchFacetOption>)
-internal data class SearchPosition(val index: Int = 0, val offset: Int = 0)
+internal data class SearchFacetOption(
+    val id: String,
+    val label: String,
+    val detail: String?,
+)
 
-internal class SearchUiState(private val vault: VaultSession) {
+internal data class SearchDirectory(
+    val people: List<SearchFacetOption>,
+    val tags: List<SearchFacetOption>,
+)
+
+internal data class SearchPosition(
+    val index: Int = 0,
+    val offset: Int = 0,
+)
+
+internal class SearchUiState(
+    private val vault: VaultSession,
+) {
     private val monitor = Any()
     private val current = MutableStateFlow(SearchRequest())
     private val open = MutableStateFlow(vault.isOpen)
@@ -30,6 +44,7 @@ internal class SearchUiState(private val vault: VaultSession) {
     }
 
     fun query(value: String) = update { it.copy(query = value) }
+
     fun filters(value: SearchFilters) = update { it.copy(filters = value) }
 
     fun openWithFilters(value: SearchFilters) {
@@ -52,34 +67,47 @@ internal class SearchUiState(private val vault: VaultSession) {
         }
     }
 
-    fun position(request: SearchRequest): SearchPosition = synchronized(monitor) {
-        if (vault.isOpen && current.value == request) position else SearchPosition()
-    }
+    fun position(request: SearchRequest): SearchPosition =
+        synchronized(monitor) {
+            if (vault.isOpen && current.value == request) position else SearchPosition()
+        }
 
-    fun position(request: SearchRequest, value: SearchPosition) {
+    fun position(
+        request: SearchRequest,
+        value: SearchPosition,
+    ) {
         synchronized(monitor) {
             if (vault.isOpen && current.value == request) position = value
         }
     }
 
-    fun takeInitialFocus(): Boolean = synchronized(monitor) {
-        (vault.isOpen && requestFocus).also { requestFocus = false }
-    }
+    fun takeInitialFocus(): Boolean =
+        synchronized(monitor) {
+            (vault.isOpen && requestFocus).also { requestFocus = false }
+        }
 
     fun leavingSearch() {
         synchronized(monitor) { if (vault.isOpen) requestFocus = true }
     }
 }
 
-internal fun parseSearchDates(from: String, through: String): Result<SearchDates?> = runCatching {
-    fun date(input: String): LocalDate? = input.trim().takeUnless(String::isEmpty)?.let { LocalDate.parse(it) }
-    val start = date(from)
-    val end = date(through)
-    if (start == null && end == null) null else SearchDates(start, end)
-}
+internal fun parseSearchDates(
+    from: String,
+    through: String,
+): Result<SearchDates?> =
+    runCatching {
+        fun date(input: String): LocalDate? = input.trim().takeUnless(String::isEmpty)?.let { LocalDate.parse(it) }
+        val start = date(from)
+        val end = date(through)
+        if (start == null && end == null) null else SearchDates(start, end)
+    }
 
-internal fun SearchFilters.toggleMedia(kind: SearchMedia): SearchFilters = copy(media = when {
-    kind in media -> media - kind
-    kind == SearchMedia.ANY_ATTACHMENT -> setOf(kind)
-    else -> media - SearchMedia.ANY_ATTACHMENT + kind
-})
+internal fun SearchFilters.toggleMedia(kind: SearchMedia): SearchFilters =
+    copy(
+        media =
+            when {
+                kind in media -> media - kind
+                kind == SearchMedia.ANY_ATTACHMENT -> setOf(kind)
+                else -> media - SearchMedia.ANY_ATTACHMENT + kind
+            },
+    )

@@ -18,13 +18,17 @@ import kotlinx.coroutines.flow.map
 internal fun observeDayMapPreview(
     status: Flow<SourceStatus>,
     readPoints: () -> Flow<List<MapPoint>>,
-): Flow<List<MapPoint>> = status
-    .map { it.access == SourceAccess.READY }
-    .distinctUntilChanged()
-    .flatMapLatest { ready ->
-        if (!ready) flowOf(emptyList()) else flow { emitAll(readPoints()) }.catch { failure ->
-            if (failure is CancellationException || failure !is Exception) throw failure
-            emit(emptyList())
-        }
-    }
-    .buffer(0)
+): Flow<List<MapPoint>> =
+    status
+        .map { it.access == SourceAccess.READY }
+        .distinctUntilChanged()
+        .flatMapLatest { ready ->
+            if (!ready) {
+                flowOf(emptyList())
+            } else {
+                flow { emitAll(readPoints()) }.catch { failure ->
+                    if (failure is CancellationException || failure !is Exception) throw failure
+                    emit(emptyList())
+                }
+            }
+        }.buffer(0)

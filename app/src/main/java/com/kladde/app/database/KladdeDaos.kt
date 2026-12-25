@@ -10,7 +10,12 @@ import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
-data class AnniversaryPostRow(val day: String, val id: String, val preview: String, val count: Int)
+data class AnniversaryPostRow(
+    val day: String,
+    val id: String,
+    val preview: String,
+    val count: Int,
+)
 
 // Outer SELECT ensures Android's SQLite connection router dispatches reads to the WAL reader pool.
 internal const val ANNIVERSARY_POSTS_SQL = """
@@ -55,7 +60,8 @@ interface EntryDao {
     @Query("SELECT * FROM entry WHERE id = :id")
     suspend fun getById(id: String): EntryEntity?
 
-    @Query("""
+    @Query(
+        """
         SELECT e.*, p.label AS placeLabel, p.lat_e7 AS placeLatE7, p.lon_e7 AS placeLonE7,
                p.source AS placeSource, p.accuracy_m AS placeAccuracyM,
                link.media_id AS attachmentId, m.kind AS attachmentKind, m.duration_ms AS attachmentDurationMs
@@ -64,7 +70,8 @@ interface EntryDao {
         LEFT JOIN entry_media AS link ON link.entry_id = e.id
         LEFT JOIN media AS m ON m.id = link.media_id
         WHERE e.id = :id ORDER BY link.position
-    """)
+    """,
+    )
     suspend fun readDetail(id: String): List<EntryDetailRow>
 
     @Query("SELECT * FROM entry WHERE id = :id")
@@ -103,19 +110,25 @@ interface EntryDao {
     @Query("SELECT * FROM entry WHERE parent_id = :rootId ORDER BY occurred_ms ASC, id ASC")
     suspend fun getReplies(rootId: String): List<EntryEntity>
 
-    @Query("""
+    @Query(
+        """
         WITH thread_root AS (SELECT COALESCE(parent_id, id) AS id FROM entry WHERE id = :entryId)
         SELECT * FROM entry
         WHERE id = (SELECT id FROM thread_root) OR parent_id = (SELECT id FROM thread_root)
         ORDER BY occurred_ms ASC, id ASC
-    """)
+    """,
+    )
     fun observeThread(entryId: String): Flow<List<EntryEntity>>
 
     @Query("SELECT * FROM entry WHERE bookmarked_ms IS NOT NULL ORDER BY bookmarked_ms DESC, id DESC")
     fun observeBookmarks(): Flow<List<EntryEntity>>
 
     @Query("UPDATE entry SET bookmarked_ms = :bookmarkedMs, updated_ms = :updatedMs WHERE id = :id")
-    suspend fun setBookmark(id: String, bookmarkedMs: Long?, updatedMs: Long)
+    suspend fun setBookmark(
+        id: String,
+        bookmarkedMs: Long?,
+        updatedMs: Long,
+    )
 
     @Query("DELETE FROM entry WHERE id = :id")
     suspend fun deleteById(id: String)
@@ -127,10 +140,16 @@ interface EntryDao {
     suspend fun getAllPopulatedDaysDesc(): List<String>
 
     @Query(ANNIVERSARY_POSTS_SQL)
-    suspend fun getOnThisDayEntries(monthDay: String, currentYearStart: String): List<AnniversaryPostRow>
+    suspend fun getOnThisDayEntries(
+        monthDay: String,
+        currentYearStart: String,
+    ): List<AnniversaryPostRow>
 
     @Query("SELECT * FROM entry WHERE local_day BETWEEN :startDay AND :endDay ORDER BY local_day ASC, occurred_ms ASC, id ASC")
-    suspend fun getEntriesInRange(startDay: String, endDay: String): List<EntryEntity>
+    suspend fun getEntriesInRange(
+        startDay: String,
+        endDay: String,
+    ): List<EntryEntity>
 
     @Query("SELECT * FROM entry")
     suspend fun getAll(): List<EntryEntity>
@@ -176,12 +195,15 @@ interface EntryPlaceDao {
     @Query("SELECT * FROM entry_place")
     suspend fun getAll(): List<EntryPlaceEntity>
 
-    @Query("""SELECT p.* FROM entry_place p JOIN entry e ON e.id = p.entry_id
+    @Query(
+        """SELECT p.* FROM entry_place p JOIN entry e ON e.id = p.entry_id
         WHERE e.local_day = :localDay AND p.lat_e7 IS NOT NULL AND p.lon_e7 IS NOT NULL
-        ORDER BY e.occurred_ms, e.id""")
+        ORDER BY e.occurred_ms, e.id""",
+    )
     suspend fun weatherPlaces(localDay: String): List<EntryPlaceEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT e.id AS entryId, e.body AS body, e.local_day AS localDay,
                p.lat_e7 AS latE7, p.lon_e7 AS lonE7, p.label AS placeLabel, p.accuracy_m AS accuracyM,
                m.id AS photoMediaId
@@ -191,10 +213,12 @@ interface EntryPlaceDao {
         LEFT JOIN media AS m ON m.id = link.media_id AND m.kind = 'image'
         WHERE p.lat_e7 IS NOT NULL AND p.lon_e7 IS NOT NULL
         ORDER BY e.local_day DESC, e.occurred_ms DESC, e.id DESC, link.position ASC
-    """)
+    """,
+    )
     suspend fun getJournalPlacedEntries(): List<PlacedEntryRow>
 
-    @Query("""
+    @Query(
+        """
         SELECT e.id AS entryId, e.body AS body, e.local_day AS localDay,
                p.lat_e7 AS latE7, p.lon_e7 AS lonE7, p.label AS placeLabel, p.accuracy_m AS accuracyM,
                m.id AS photoMediaId
@@ -204,10 +228,15 @@ interface EntryPlaceDao {
         LEFT JOIN media AS m ON m.id = link.media_id AND m.kind = 'image'
         WHERE e.local_day BETWEEN :firstDay AND :lastDay AND p.lat_e7 IS NOT NULL AND p.lon_e7 IS NOT NULL
         ORDER BY e.local_day DESC, e.occurred_ms DESC, e.id DESC, link.position ASC
-    """)
-    suspend fun getMonthPlacedEntries(firstDay: String, lastDay: String): List<PlacedEntryRow>
+    """,
+    )
+    suspend fun getMonthPlacedEntries(
+        firstDay: String,
+        lastDay: String,
+    ): List<PlacedEntryRow>
 
-    @Query("""
+    @Query(
+        """
         SELECT e.id AS entryId, e.body AS body, e.local_day AS localDay,
                p.lat_e7 AS latE7, p.lon_e7 AS lonE7, p.label AS placeLabel, p.accuracy_m AS accuracyM,
                m.id AS photoMediaId
@@ -217,10 +246,12 @@ interface EntryPlaceDao {
         LEFT JOIN media AS m ON m.id = link.media_id AND m.kind = 'image'
         WHERE e.local_day = :localDay AND p.lat_e7 IS NOT NULL AND p.lon_e7 IS NOT NULL
         ORDER BY e.occurred_ms DESC, e.id DESC, link.position ASC
-    """)
+    """,
+    )
     suspend fun getDayPlacedEntries(localDay: String): List<PlacedEntryRow>
 
-    @Query("""
+    @Query(
+        """
         SELECT e.id AS entryId, e.body AS body, e.local_day AS localDay,
                p.lat_e7 AS latE7, p.lon_e7 AS lonE7, p.label AS placeLabel, p.accuracy_m AS accuracyM,
                m.id AS photoMediaId
@@ -230,7 +261,8 @@ interface EntryPlaceDao {
         LEFT JOIN media AS m ON m.id = link.media_id AND m.kind = 'image'
         WHERE e.id = :entryId AND p.lat_e7 IS NOT NULL AND p.lon_e7 IS NOT NULL
         ORDER BY link.position ASC
-    """)
+    """,
+    )
     suspend fun getEntryPlacedRows(entryId: String): List<PlacedEntryRow>
 }
 
@@ -291,7 +323,12 @@ interface CaptureReceiptDao {
     suspend fun pruneOlderThan(cutoffMs: Long)
 }
 
-data class LinkedPhotoMetadata(val entryId: String, val mediaId: String, val mime: String, val byteCount: Long)
+data class LinkedPhotoMetadata(
+    val entryId: String,
+    val mediaId: String,
+    val mime: String,
+    val byteCount: Long,
+)
 
 @Dao
 interface MediaDao {
@@ -322,15 +359,20 @@ interface MediaDao {
     @Query("SELECT * FROM entry_media WHERE entry_id = :entryId ORDER BY position ASC")
     suspend fun getEntryMedia(entryId: String): List<EntryMediaEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT link.entry_id AS entryId, image.id AS mediaId, image.mime, image.byte_count AS byteCount
         FROM entry_media AS link JOIN media AS image ON image.id = link.media_id
         WHERE link.entry_id = :entryId AND link.media_id = :mediaId
           AND image.kind = 'image' AND image.purpose = 'attachment'
           AND image.mime IN ('image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif')
           AND image.byte_count > 0 AND image.width_px > 0 AND image.height_px > 0 AND image.duration_ms IS NULL
-        """)
-    suspend fun findLinkedPhoto(entryId: String, mediaId: String): LinkedPhotoMetadata?
+        """,
+    )
+    suspend fun findLinkedPhoto(
+        entryId: String,
+        mediaId: String,
+    ): LinkedPhotoMetadata?
 
     @Query("SELECT * FROM entry_media WHERE entry_id = :entryId ORDER BY position ASC")
     fun observeEntryMedia(entryId: String): Flow<List<EntryMediaEntity>>
@@ -514,10 +556,12 @@ interface TagDao {
     @Query("SELECT * FROM entry_tag WHERE entry_id = :entryId ORDER BY position ASC")
     suspend fun getEntryTags(entryId: String): List<EntryTagEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT tag.* FROM tag JOIN entry_tag ON tag.id = entry_tag.tag_id
         WHERE entry_tag.entry_id = :entryId ORDER BY entry_tag.position
-    """)
+    """,
+    )
     fun observeTagsForEntry(entryId: String): Flow<List<TagEntity>>
 
     @Query("SELECT DISTINCT entry_id FROM entry_tag WHERE tag_id = :tagId")
@@ -545,7 +589,10 @@ interface DaySourceDao {
     suspend fun upsertVisit(visit: VisitEntity)
 
     @Query("SELECT * FROM visit WHERE start_ms < :endExclusiveMs AND end_ms > :startInclusiveMs ORDER BY start_ms ASC")
-    suspend fun getVisitsOverlapping(startInclusiveMs: Long, endExclusiveMs: Long): List<VisitEntity>
+    suspend fun getVisitsOverlapping(
+        startInclusiveMs: Long,
+        endExclusiveMs: Long,
+    ): List<VisitEntity>
 
     @Query("SELECT * FROM visit ORDER BY start_ms DESC")
     fun observeAllVisits(): Flow<List<VisitEntity>>
@@ -613,7 +660,10 @@ interface SearchDao {
     suspend fun matchEntryIds(matchQuery: String): List<String>
 
     @Transaction
-    suspend fun upsertDocument(entryId: String, content: String) {
+    suspend fun upsertDocument(
+        entryId: String,
+        content: String,
+    ) {
         val existingRowId = getRowId(entryId)
         val rowId = existingRowId ?: insertMap(SearchMapEntity(entryId = entryId))
         upsertFts(EntryFtsEntity(rowid = rowId, content = content))

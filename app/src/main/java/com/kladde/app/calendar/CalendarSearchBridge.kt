@@ -17,10 +17,10 @@ import com.kladde.app.search.SearchRequest
 import com.kladde.app.search.SearchResult
 import com.kladde.app.search.SearchUiState
 import com.kladde.app.search.searchDirectoryState
-import java.time.LocalDate
-import java.time.YearMonth
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import java.time.YearMonth
 
 internal fun SearchRequest.inCalendarMonth(month: YearMonth): SearchRequest? {
     val first = month.atDay(1)
@@ -43,9 +43,12 @@ internal fun SearchRequest.inCalendarYear(year: Int): SearchRequest? {
 internal fun SearchResult.toCalendarDays(): Map<LocalDate, DailyMood> {
     require(this !is SearchResult.InvalidQuery) { "A rejected request is not a calendar projection" }
     return matches.groupBy { it.day }.mapValues { (day, matches) ->
-        DailyMood.fromPosts(day, matches.map {
-            MoodPost(it.day.toString(), it.entryId, it.occurredMs, it.offsetSec, it.minute, it.mood)
-        })
+        DailyMood.fromPosts(
+            day,
+            matches.map {
+                MoodPost(it.day.toString(), it.entryId, it.occurredMs, it.offsetSec, it.minute, it.mood)
+            },
+        )
     }
 }
 
@@ -65,33 +68,35 @@ internal fun SearchFilteredCalendar(
     val request by filterState.requests.collectAsState()
     var filterOpen by remember { mutableStateOf(false) }
     val active = request.filters.activeCount + if (request.query.isNotBlank()) 1 else 0
-    val projection = remember(moods, search, request, active) {
-        CalendarFilterProjection(
-            activeCount = active,
-            onOpen = { filterOpen = true },
-            observeYear = { year ->
-                if (active == 0) {
-                    moods.observeRange(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
-                } else {
-                    val limited = request.inCalendarYear(year)
-                    if (limited == null) flowOf(emptyMap()) else search.observe(limited).map { it.toCalendarDays() }
-                }
-            },
-            observeMonth = { month ->
-                if (active == 0) {
-                    moods.observeRange(month.atDay(1), month.atEndOfMonth())
-                } else {
-                    val limited = request.inCalendarMonth(month)
-                    if (limited == null) flowOf(emptyMap()) else search.observe(limited).map { it.toCalendarDays() }
-                }
-            },
-        )
-    }
+    val projection =
+        remember(moods, search, request, active) {
+            CalendarFilterProjection(
+                activeCount = active,
+                onOpen = { filterOpen = true },
+                observeYear = { year ->
+                    if (active == 0) {
+                        moods.observeRange(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
+                    } else {
+                        val limited = request.inCalendarYear(year)
+                        if (limited == null) flowOf(emptyMap()) else search.observe(limited).map { it.toCalendarDays() }
+                    }
+                },
+                observeMonth = { month ->
+                    if (active == 0) {
+                        moods.observeRange(month.atDay(1), month.atEndOfMonth())
+                    } else {
+                        val limited = request.inCalendarMonth(month)
+                        if (limited == null) flowOf(emptyMap()) else search.observe(limited).map { it.toCalendarDays() }
+                    }
+                },
+            )
+        }
 
     CalendarScreen(moods, cursor, today, onOpenDay, onClose, filters = projection, modifier = modifier)
     if (filterOpen) {
         SearchFilterSheet(
-            request.filters, searchDirectoryState(search),
+            request.filters,
+            searchDirectoryState(search),
             onApply = {
                 filterState.filters(it)
                 filterOpen = false

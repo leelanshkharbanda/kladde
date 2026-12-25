@@ -1,19 +1,20 @@
 package com.kladde.app.detail
 
 import com.kladde.app.entries.EntryMoment
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class EntryEditDayTest {
-    private val saved = checkNotNull(
-        EntryMoment.fromLocal(LocalDate.of(2026, 10, 24), LocalTime.of(2, 30), ZoneId.of("Europe/Berlin")),
-    )
+    private val saved =
+        checkNotNull(
+            EntryMoment.fromLocal(LocalDate.of(2026, 10, 24), LocalTime.of(2, 30), ZoneId.of("Europe/Berlin")),
+        )
 
     @Test
     fun selectingAnotherDayKeepsWallTimeAndRecordedZone() {

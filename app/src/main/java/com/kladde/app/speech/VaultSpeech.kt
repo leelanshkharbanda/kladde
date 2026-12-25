@@ -21,19 +21,23 @@ internal class VaultSpeech(
     auditedModels: List<AuditedVoskArchive> = VoskAuditCatalog(context.assets).auditedModels(),
     isExternalAttemptActive: (mediaId: String, attemptId: String?) -> Boolean = { _, _ -> false },
 ) {
-    private data class CachedPack(val verified: VerifiedVoskPack, val metadata: Map<String, Pair<Long, Long>>)
+    private data class CachedPack(
+        val verified: VerifiedVoskPack,
+        val metadata: Map<String, Pair<Long, Long>>,
+    )
 
     private val root = File(context.noBackupFilesDir, "offline-speech-models")
     private val audits = auditedModels.associateBy(AuditedVoskArchive::pack)
     private val verifiedCache = ConcurrentHashMap<VoskPack, CachedPack>()
     val importer = VoskModelImport(root)
     private val engine = VoskOfflineEngine(::verifiedPack).also(vault::registerResource)
-    val transcriptions = LocalTranscriptions(
-        vault = vault,
-        database = database,
-        engine = engine,
-        isExternalAttemptActive = isExternalAttemptActive,
-    )
+    val transcriptions =
+        LocalTranscriptions(
+            vault = vault,
+            database = database,
+            engine = engine,
+            isExternalAttemptActive = isExternalAttemptActive,
+        )
 
     private fun verifiedPack(pack: VoskPack): VerifiedVoskPack? {
         val audit = audits[pack] ?: return null
@@ -50,6 +54,7 @@ internal class VaultSpeech(
     }
 
     val isOpen: Boolean get() = vault.isOpen
+
     fun audit(pack: VoskPack) = audits[pack]
 }
 
@@ -78,9 +83,13 @@ internal fun PublishedClipTranscript(
     val selected = model
     if (selected != null && speech.isOpen) {
         OfflineModelConsent(
-            selected, speech.importer,
+            selected,
+            speech.importer,
             stillCurrent = { speech.isOpen && model == selected },
-            onInstalled = { model = null; modelRevision++ },
+            onInstalled = {
+                model = null
+                modelRevision++
+            },
             onDismiss = { model = null },
         )
     }

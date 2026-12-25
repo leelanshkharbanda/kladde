@@ -10,14 +10,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -38,16 +38,6 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.notes.NotesRepository
 import com.kladde.app.vault.VaultSession
-import java.io.File
-import java.security.SecureRandom
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.UUID
-import java.util.Locale
-import java.util.concurrent.Executor
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -56,6 +46,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.security.SecureRandom
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class PersonHistoryPresentationTest {
@@ -66,20 +66,28 @@ class PersonHistoryPresentationTest {
         val historyReads = AtomicInteger()
         val bodyReads = AtomicInteger()
         val largestBodyBatch = AtomicInteger()
-        val db = Room.inMemoryDatabaseBuilder(context, KladdeDatabase::class.java)
-            .setQueryCallback({ sql, arguments ->
-                val query = sql.trimStart()
-                when {
-                    query.startsWith("SELECT e.id, e.local_day, e.minute, e.mood") -> historyReads.incrementAndGet()
-                    query.startsWith("SELECT e.id, e.body") -> {
-                        bodyReads.incrementAndGet()
-                        // Date (twice) and person are the remaining bound arguments.
-                        largestBodyBatch.accumulateAndGet(arguments.size - 3) { old, ids -> maxOf(old, ids) }
+        val db =
+            Room
+                .inMemoryDatabaseBuilder(context, KladdeDatabase::class.java)
+                .setQueryCallback({ sql, arguments ->
+                    val query = sql.trimStart()
+                    when {
+                        query.startsWith("SELECT e.id, e.local_day, e.minute, e.mood") -> {
+                            historyReads.incrementAndGet()
+                        }
+
+                        query.startsWith("SELECT e.id, e.body") -> {
+                            bodyReads.incrementAndGet()
+                            // Date (twice) and person are the remaining bound arguments.
+                            largestBodyBatch.accumulateAndGet(arguments.size - 3) { old, ids -> maxOf(old, ids) }
+                        }
+
+                        else -> {
+                            Unit
+                        }
                     }
-                    else -> Unit
-                }
-            }, Executor(Runnable::run))
-            .build()
+                }, Executor(Runnable::run))
+                .build()
         val generation = UUID.randomUUID().toString()
         val key = ByteArray(32).also(SecureRandom()::nextBytes)
         val vault = VaultSession(generation, key)
@@ -90,12 +98,22 @@ class PersonHistoryPresentationTest {
             val media = runBlocking { MediaRepository.openForSession(context, db, vault) }
             val personId = runBlocking { (people.create("iris", "Iris") as PersonWriteResult.Saved).personId }
             val today = LocalDate.now()
-            val rows = List(180) { i ->
-                val day = today.minusDays(i.toLong())
-                val time = day.atTime(8, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
-                EntryEntity("entry-$i", "@iris Synthetic entry $i. " + "Quiet morning. ".repeat(32),
-                    time, "UTC", 0, day.toString(), 480, createdMs = time, updatedMs = time)
-            }
+            val rows =
+                List(180) { i ->
+                    val day = today.minusDays(i.toLong())
+                    val time = day.atTime(8, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+                    EntryEntity(
+                        "entry-$i",
+                        "@iris Synthetic entry $i. " + "Quiet morning. ".repeat(32),
+                        time,
+                        "UTC",
+                        0,
+                        day.toString(),
+                        480,
+                        createdMs = time,
+                        updatedMs = time,
+                    )
+                }
             runBlocking {
                 db.withTransaction {
                     for (row in rows) {
@@ -119,25 +137,58 @@ class PersonHistoryPresentationTest {
                     LocalDensity provides if (large.value) Density(nativeDensity.density, 2f) else nativeDensity,
                     LocalLayoutDirection provides if (large.value) LayoutDirection.Rtl else LocalLayoutDirection.current,
                 ) {
-                    if (mounted.value) KladdeTheme(darkTheme = true) {
-                        PersonDetailScreen(personId, people, media, null, {}, {}, {}, { opened = it },
-                            onAddPost = {}, privateNotes = notes, onClose = {})
+                    if (mounted.value) {
+                        KladdeTheme(darkTheme = true) {
+                            PersonDetailScreen(
+                                personId,
+                                people,
+                                media,
+                                null,
+                                {},
+                                {},
+                                {},
+                                { opened = it },
+                                onAddPost = {},
+                                privateNotes = notes,
+                                onClose = {},
+                            )
+                        }
                     }
                 }
             }
-            fun footerOutsideHistory(resources: Context, addLabel: String) {
+
+            fun footerOutsideHistory(
+                resources: Context,
+                addLabel: String,
+            ) {
                 val history = compose.onNodeWithTag("person-profile-list").fetchSemanticsNode().boundsInRoot
-                val add = compose.onNodeWithContentDescription(addLabel)
-                    .assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode().boundsInRoot
-                val edit = compose.onNodeWithContentDescription(resources.getString(R.string.people_edit_title))
-                    .assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode().boundsInRoot
-                assertTrue("The journal viewport must end before the Write/Add and Edit rail",
-                    history.bottom <= minOf(add.top, edit.top))
+                val add =
+                    compose
+                        .onNodeWithContentDescription(addLabel)
+                        .assertIsDisplayed()
+                        .assertHeightIsAtLeast(48.dp)
+                        .fetchSemanticsNode()
+                        .boundsInRoot
+                val edit =
+                    compose
+                        .onNodeWithContentDescription(resources.getString(R.string.people_edit_title))
+                        .assertIsDisplayed()
+                        .assertHeightIsAtLeast(48.dp)
+                        .fetchSemanticsNode()
+                        .boundsInRoot
+                assertTrue(
+                    "The journal viewport must end before the Write/Add and Edit rail",
+                    history.bottom <= minOf(add.top, edit.top),
+                )
             }
+
             fun scroll(index: Int) = compose.onNodeWithTag("person-profile-list").performScrollToIndex(index)
-            fun waitFor(text: String) = compose.waitUntil(5_000) {
-                compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
-            }
+
+            fun waitFor(text: String) =
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+                }
+
             fun tab(label: Int) {
                 scroll(2)
                 compose.onNodeWithText(context.getString(label)).performClick()
@@ -175,10 +226,13 @@ class PersonHistoryPresentationTest {
             waitFor(notePhaseBody.body)
             scroll(3 + rows.lastIndex)
             val last = compose.onNodeWithText(rows.last().body)
+
             fun awaitVisibleHistory() {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodes(hasText("@iris Synthetic entry", substring = true))
-                        .fetchSemanticsNodes().any { it.boundsInRoot.height > 0f }
+                    compose
+                        .onAllNodes(hasText("@iris Synthetic entry", substring = true))
+                        .fetchSemanticsNodes()
+                        .any { it.boundsInRoot.height > 0f }
                 }
             }
             awaitVisibleHistory()
@@ -198,10 +252,14 @@ class PersonHistoryPresentationTest {
             compose.waitForIdle()
             footerOutsideHistory(german, german.getString(R.string.people_new_post, "iris"))
             scroll(1)
-            compose.onNodeWithText(german.getString(R.string.people_activity_dates))
-                .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-            compose.onNodeWithText(german.getString(R.string.people_show_activity_grid))
-                .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            compose
+                .onNodeWithText(german.getString(R.string.people_activity_dates))
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+            compose
+                .onNodeWithText(german.getString(R.string.people_show_activity_grid))
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
             scroll(2)
             compose.onNodeWithText(german.getString(R.string.people_tab_notes)).performClick()
             footerOutsideHistory(german, german.getString(R.string.private_notes_new))
@@ -228,11 +286,21 @@ class PersonHistoryPresentationTest {
             val media = runBlocking { MediaRepository.openForSession(context, db, vault) }
             val personId = runBlocking { (people.create("iris", "Iris") as PersonWriteResult.Saved).personId }
             val today = LocalDate.now()
-            val rows = listOf(today, today.minusDays(1)).mapIndexed { index, day ->
-                val time = day.atTime(8, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
-                EntryEntity("activity-$index", "@iris Activity fixture $index", time, "UTC", 0,
-                    day.toString(), 480, createdMs = time, updatedMs = time)
-            }
+            val rows =
+                listOf(today, today.minusDays(1)).mapIndexed { index, day ->
+                    val time = day.atTime(8, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+                    EntryEntity(
+                        "activity-$index",
+                        "@iris Activity fixture $index",
+                        time,
+                        "UTC",
+                        0,
+                        day.toString(),
+                        480,
+                        createdMs = time,
+                        updatedMs = time,
+                    )
+                }
             runBlocking {
                 db.withTransaction {
                     for (row in rows) {
@@ -245,19 +313,41 @@ class PersonHistoryPresentationTest {
             var writes = 0
             var opened: String? = null
             compose.setContent {
-                if (mounted.value) KladdeTheme {
-                    PersonDetailScreen(personId, people, media, null, {}, {}, {}, { opened = it },
-                        onAddPost = { writes++ }, privateNotes = notes, onClose = {})
+                if (mounted.value) {
+                    KladdeTheme {
+                        PersonDetailScreen(
+                            personId,
+                            people,
+                            media,
+                            null,
+                            {},
+                            {},
+                            {},
+                            { opened = it },
+                            onAddPost = { writes++ },
+                            privateNotes = notes,
+                            onClose = {},
+                        )
+                    }
                 }
             }
-            val dayLabel = today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-                .withLocale(context.resources.configuration.locales[0] ?: Locale.ROOT))
-            val cellLabel = context.getString(
-                R.string.people_activity_day_description, dayLabel,
-                context.resources.getQuantityString(R.plurals.people_entry_count, 1, 1),
-            )
+            val dayLabel =
+                today.format(
+                    DateTimeFormatter
+                        .ofLocalizedDate(FormatStyle.FULL)
+                        .withLocale(context.resources.configuration.locales[0] ?: Locale.ROOT),
+                )
+            val cellLabel =
+                context.getString(
+                    R.string.people_activity_day_description,
+                    dayLabel,
+                    context.resources.getQuantityString(R.plurals.people_entry_count, 1, 1),
+                )
+
             fun label(res: Int) = context.getString(res)
+
             fun button(res: Int) = compose.onNodeWithText(label(res))
+
             fun scroll(index: Int) = compose.onNodeWithTag("person-profile-list").performScrollToIndex(index)
             compose.waitUntil(5_000) {
                 compose.onAllNodes(hasText("Iris")).fetchSemanticsNodes().isNotEmpty()
@@ -291,7 +381,10 @@ class PersonHistoryPresentationTest {
             scroll(4)
             compose.waitUntil(5_000) { compose.onNodeWithText(rows.last().body).isDisplayed() }
             compose.onNodeWithText(rows.last().body).performClick()
-            compose.runOnIdle { assertEquals(rows.last().id, opened); assertEquals(0, writes) }
+            compose.runOnIdle {
+                assertEquals(rows.last().id, opened)
+                assertEquals(0, writes)
+            }
             runBlocking {
                 assertEquals(originalPerson, people.getPerson(personId))
                 assertEquals(2, db.entryDao().countAll())

@@ -31,11 +31,26 @@ internal fun VoiceCapturePanel(
 ) {
     Column(Modifier.fillMaxWidth()) {
         when (state) {
-            VoiceCaptureState.Idle -> Unit
-            VoiceCaptureState.Starting -> Text(stringResource(R.string.voice_starting))
-            is VoiceCaptureState.Recording -> Text(stringResource(R.string.voice_recording_time, voiceTime(state.elapsedMs)))
-            VoiceCaptureState.Saving -> Text(stringResource(R.string.voice_saving))
-            VoiceCaptureState.Failed -> Text(stringResource(R.string.voice_capture_failed))
+            VoiceCaptureState.Idle -> {
+                Unit
+            }
+
+            VoiceCaptureState.Starting -> {
+                Text(stringResource(R.string.voice_starting))
+            }
+
+            is VoiceCaptureState.Recording -> {
+                Text(stringResource(R.string.voice_recording_time, voiceTime(state.elapsedMs)))
+            }
+
+            VoiceCaptureState.Saving -> {
+                Text(stringResource(R.string.voice_saving))
+            }
+
+            VoiceCaptureState.Failed -> {
+                Text(stringResource(R.string.voice_capture_failed))
+            }
+
             is VoiceCaptureState.Review -> {
                 if (state.interrupted) Text(stringResource(R.string.voice_interrupted))
                 if (state.saveFailed) Text(stringResource(R.string.voice_save_failed))
@@ -44,16 +59,27 @@ internal fun VoiceCapturePanel(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             when (state) {
-                is VoiceCaptureState.Recording -> TextButton(onClick = { capture.stop(draft) }) {
-                    Text(stringResource(R.string.voice_stop))
+                is VoiceCaptureState.Recording -> {
+                    TextButton(onClick = { capture.stop(draft) }) {
+                        Text(stringResource(R.string.voice_stop))
+                    }
                 }
-                is VoiceCaptureState.Review -> TextButton(onClick = attach, enabled = enabled) {
-                    Text(stringResource(if (state.saveFailed) R.string.voice_retry_save else R.string.voice_keep))
+
+                is VoiceCaptureState.Review -> {
+                    TextButton(onClick = attach, enabled = enabled) {
+                        Text(stringResource(if (state.saveFailed) R.string.voice_retry_save else R.string.voice_keep))
+                    }
                 }
-                VoiceCaptureState.Failed -> TextButton(onClick = start, enabled = enabled) {
-                    Text(stringResource(R.string.voice_retry_record))
+
+                VoiceCaptureState.Failed -> {
+                    TextButton(onClick = start, enabled = enabled) {
+                        Text(stringResource(R.string.voice_retry_record))
+                    }
                 }
-                else -> Unit
+
+                else -> {
+                    Unit
+                }
             }
             if (state != VoiceCaptureState.Saving && state != VoiceCaptureState.Idle) {
                 TextButton(onClick = { capture.cancel(draft) }) { Text(stringResource(android.R.string.cancel)) }

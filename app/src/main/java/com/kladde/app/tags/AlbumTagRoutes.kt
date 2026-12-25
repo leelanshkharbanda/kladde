@@ -61,18 +61,23 @@ import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.tagging.TagOption
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
 
 @JvmInline
-internal value class AlbumTagId(val value: String)
+internal value class AlbumTagId(
+    val value: String,
+)
 
-internal data class AlbumTaggedPost(val tag: AlbumTagId, val day: LocalDate?)
+internal data class AlbumTaggedPost(
+    val tag: AlbumTagId,
+    val day: LocalDate?,
+)
 
 internal data class AlbumTagActions(
     val back: () -> Unit,
@@ -102,13 +107,20 @@ internal class AlbumTagDetailState {
         pages = emptyList()
     }
 
-    fun older(before: TagHistoryCursor) { pages = pages + before }
+    fun older(before: TagHistoryCursor) {
+        pages = pages + before
+    }
 
-    fun newer() { pages = pages.dropLast(1) }
+    fun newer() {
+        pages = pages.dropLast(1)
+    }
 }
 
 internal sealed interface TagHistoryAnchor {
-    data class Post(val id: String) : TagHistoryAnchor
+    data class Post(
+        val id: String,
+    ) : TagHistoryAnchor
+
     data object Write : TagHistoryAnchor
 }
 
@@ -126,12 +138,19 @@ internal class AlbumTagNavigationState {
 
 private sealed interface TagLoad<out T> {
     data object Loading : TagLoad<Nothing>
+
     data object Failed : TagLoad<Nothing>
-    data class Ready<T>(val value: T) : TagLoad<T>
+
+    data class Ready<T>(
+        val value: T,
+    ) : TagLoad<T>
 }
 
 @Composable
-private fun <T> observeAlbumTags(source: Flow<T>, attempt: Int): State<TagLoad<T>> {
+private fun <T> observeAlbumTags(
+    source: Flow<T>,
+    attempt: Int,
+): State<TagLoad<T>> {
     val result = remember(source, attempt) { mutableStateOf<TagLoad<T>>(TagLoad.Loading) }
     LaunchedEffect(result) {
         try {
@@ -173,20 +192,27 @@ internal fun AlbumTagLibraryRoute(
     TagPage(modifier) {
         TagPageHeader(stringResource(R.string.album_tags_library), onBack)
         LazyColumn(
-            Modifier.fillMaxWidth().weight(1f), state = state.scroll,
+            Modifier.fillMaxWidth().weight(1f),
+            state = state.scroll,
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             item("directory-header") {
                 Column(Modifier.padding(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
-                        value = state.query, onValueChange = { state.query = it }, modifier = Modifier.fillMaxWidth(),
+                        value = state.query,
+                        onValueChange = { state.query = it },
+                        modifier = Modifier.fillMaxWidth(),
                         label = { TagText(stringResource(R.string.album_tags_search)) },
                         leadingIcon = { DesignGlyph(DesignIcon.Search, size = 18.dp, color = KladdeTheme.colors.secondaryText) },
-                        trailingIcon = if (state.query.isNotEmpty()) {
-                            { TextButton(onClick = { state.query = "" }) { TagText(stringResource(R.string.action_clear)) } }
-                        } else null,
+                        trailingIcon =
+                            if (state.query.isNotEmpty()) {
+                                { TextButton(onClick = { state.query = "" }) { TagText(stringResource(R.string.action_clear)) } }
+                            } else {
+                                null
+                            },
                         shape = RoundedCornerShape(18.dp),
-                        singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     )
                     KladdeSecondaryButton(
                         stringResource(R.string.album_tags_add),
@@ -197,8 +223,14 @@ internal fun AlbumTagLibraryRoute(
                 }
             }
             when (val value = loaded) {
-                TagLoad.Loading -> item { TagProgress() }
-                TagLoad.Failed -> item { TagRetry { attempt++ } }
+                TagLoad.Loading -> {
+                    item { TagProgress() }
+                }
+
+                TagLoad.Failed -> {
+                    item { TagRetry { attempt++ } }
+                }
+
                 is TagLoad.Ready -> {
                     val matches = value.value.filter { it.matches(state.query) }
                     if (matches.isEmpty()) {
@@ -221,22 +253,32 @@ internal fun AlbumTagLibraryRoute(
             }
         }
     }
-    if (adding) TagEditor(repository, TagEditPanel.Add, onClose = {
-        adding = false
-        returningFromAdd = true
-    }, onOpenTag = { option ->
-        adding = false
-        open(AlbumTagId(option.id))
-    })
+    if (adding) {
+        TagEditor(repository, TagEditPanel.Add, onClose = {
+            adding = false
+            returningFromAdd = true
+        }, onOpenTag = { option ->
+            adding = false
+            open(AlbumTagId(option.id))
+        })
+    }
 }
 
 @Composable
-private fun TagDirectoryRow(row: TagDirectoryItem, focus: FocusRequester, onOpen: () -> Unit) {
+private fun TagDirectoryRow(
+    row: TagDirectoryItem,
+    focus: FocusRequester,
+    onOpen: () -> Unit,
+) {
     Column {
         KladdeHairline()
         Row(
-            Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget).focusRequester(focus)
-                .clickable(role = Role.Button, onClick = onOpen).padding(vertical = 9.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = KladdeSpacing.minTouchTarget)
+                .focusRequester(focus)
+                .clickable(role = Role.Button, onClick = onOpen)
+                .padding(vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -262,9 +304,10 @@ internal fun AlbumTagDetailRoute(
     val month = state.month ?: YearMonth.from(today)
     val range = remember(month) { tagWindow(month) }
     val before = state.pages.lastOrNull()
-    val source = remember(repository, tagId, range, state.day, before) {
-        repository.observeDetail(tagId.value, range, selectedDay = state.day, before = before)
-    }
+    val source =
+        remember(repository, tagId, range, state.day, before) {
+            repository.observeDetail(tagId.value, range, selectedDay = state.day, before = before)
+        }
     var attempt by remember(repository, tagId) { mutableStateOf(0) }
     val loaded by observeAlbumTags(source, attempt)
     val detail = (loaded as? TagLoad.Ready)?.value
@@ -282,7 +325,11 @@ internal fun AlbumTagDetailRoute(
 
     LaunchedEffect(detail, state.month) {
         if (detail != null && state.month == null) {
-            val latest = detail.entries.firstOrNull()?.localDay?.let(LocalDate::parse)
+            val latest =
+                detail.entries
+                    .firstOrNull()
+                    ?.localDay
+                    ?.let(LocalDate::parse)
             state.month = initialTagMonth(today, latest)
         }
     }
@@ -292,6 +339,7 @@ internal fun AlbumTagDetailRoute(
             state.scrollToHistory = false
         }
     }
+
     fun chooseDay(day: LocalDate?) {
         if (day != state.day) state.scrollToHistory = true
         state.chooseDay(day)
@@ -308,89 +356,125 @@ internal fun AlbumTagDetailRoute(
             }
         }
         when {
-            loaded == TagLoad.Loading -> TagProgress()
-            loaded == TagLoad.Failed -> TagRetry { attempt++ }
-            detail == null -> Column(
-                Modifier.padding(top = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TagText(stringResource(R.string.album_tags_missing), Modifier.tagAnnouncement(), KladdeTheme.typography.section)
-                TagText(stringResource(R.string.album_tags_missing_help), muted = true)
+            loaded == TagLoad.Loading -> {
+                TagProgress()
             }
-            else -> LazyColumn(
-                Modifier.fillMaxWidth().weight(1f), state = state.scroll,
-                contentPadding = PaddingValues(bottom = 32.dp),
-            ) {
-                item("tag-hero") { TagAlbumHero(detail.tag) }
-                item("tag-activity") {
-                    TagActivityStrip(
-                        month, range, detail.days, state.day, dateFocus,
-                        onMonth = { state.month = it },
-                        onChooseDay = { datesOpen = true },
-                    )
-                    RestoreTagFocus(dateFocus, restoreDates && detail.days.isNotEmpty()) { restoreDates = false }
+
+            loaded == TagLoad.Failed -> {
+                TagRetry { attempt++ }
+            }
+
+            detail == null -> {
+                Column(
+                    Modifier.padding(top = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TagText(stringResource(R.string.album_tags_missing), Modifier.tagAnnouncement(), KladdeTheme.typography.section)
+                    TagText(stringResource(R.string.album_tags_missing_help), muted = true)
                 }
-                item("tag-history") {
-                    Column(Modifier.padding(top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        KladdeHairline()
-                        TagText(stringResource(R.string.album_tags_posts), Modifier.semantics { heading() }, KladdeTheme.typography.section)
-                        state.day?.let { day ->
-                            TagText(dateFormat.format(day), Modifier.tagAnnouncement(), muted = true)
-                            KladdeSecondaryButton(stringResource(R.string.album_tags_all_posts), { chooseDay(null) })
-                        }
-                        KladdePrimaryButton(
-                            stringResource(R.string.album_tags_write),
-                            {
-                                state.returnTo = TagHistoryAnchor.Write
-                                actions.write(AlbumTaggedPost(tagId, state.day))
-                            },
-                            Modifier.focusRequester(writeFocus),
+            }
+
+            else -> {
+                LazyColumn(
+                    Modifier.fillMaxWidth().weight(1f),
+                    state = state.scroll,
+                    contentPadding = PaddingValues(bottom = 32.dp),
+                ) {
+                    item("tag-hero") { TagAlbumHero(detail.tag) }
+                    item("tag-activity") {
+                        TagActivityStrip(
+                            month,
+                            range,
+                            detail.days,
+                            state.day,
+                            dateFocus,
+                            onMonth = { state.month = it },
+                            onChooseDay = { datesOpen = true },
                         )
-                        RestoreTagFocus(writeFocus, returnTo == TagHistoryAnchor.Write && state.returnTo == returnTo) {
-                            state.returnTo = null
-                        }
-                        if (detail.entries.isEmpty() && before == null) {
-                            val empty = if (state.day == null) R.string.album_tags_no_posts else R.string.album_tags_no_posts_day
-                            TagText(stringResource(empty), Modifier.tagAnnouncement(), muted = true)
+                        RestoreTagFocus(dateFocus, restoreDates && detail.days.isNotEmpty()) { restoreDates = false }
+                    }
+                    item("tag-history") {
+                        Column(Modifier.padding(top = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            KladdeHairline()
+                            TagText(
+                                stringResource(R.string.album_tags_posts),
+                                Modifier.semantics { heading() },
+                                KladdeTheme.typography.section,
+                            )
+                            state.day?.let { day ->
+                                TagText(dateFormat.format(day), Modifier.tagAnnouncement(), muted = true)
+                                KladdeSecondaryButton(stringResource(R.string.album_tags_all_posts), { chooseDay(null) })
+                            }
+                            KladdePrimaryButton(
+                                stringResource(R.string.album_tags_write),
+                                {
+                                    state.returnTo = TagHistoryAnchor.Write
+                                    actions.write(AlbumTaggedPost(tagId, state.day))
+                                },
+                                Modifier.focusRequester(writeFocus),
+                            )
+                            RestoreTagFocus(
+                                writeFocus,
+                                returnTo == TagHistoryAnchor.Write && state.returnTo == returnTo,
+                            ) {
+                                state.returnTo = null
+                            }
+                            if (detail.entries.isEmpty() && before == null) {
+                                val empty =
+                                    if (state.day == null) {
+                                        R.string.album_tags_no_posts
+                                    } else {
+                                        R.string.album_tags_no_posts_day
+                                    }
+                                TagText(stringResource(empty), Modifier.tagAnnouncement(), muted = true)
+                            }
                         }
                     }
-                }
-                items(detail.entries, key = { it.id }) { post ->
-                    val focus = remember { FocusRequester() }
-                    val anchor = TagHistoryAnchor.Post(post.id)
-                    TagHistoryRow(
-                        post, dateFormat.format(LocalDate.parse(post.localDay)),
-                        timeFormat.format(LocalTime.ofSecondOfDay(post.minute.toLong() * 60)),
-                        focus,
-                    ) {
-                        state.returnTo = anchor
-                        actions.openPost(post.id)
+                    items(detail.entries, key = { it.id }) { post ->
+                        val focus = remember { FocusRequester() }
+                        val anchor = TagHistoryAnchor.Post(post.id)
+                        TagHistoryRow(
+                            post,
+                            dateFormat.format(LocalDate.parse(post.localDay)),
+                            timeFormat.format(LocalTime.ofSecondOfDay(post.minute.toLong() * 60)),
+                            focus,
+                        ) {
+                            state.returnTo = anchor
+                            actions.openPost(post.id)
+                        }
+                        RestoreTagFocus(focus, returnTo == anchor && state.returnTo == anchor) { state.returnTo = null }
                     }
-                    RestoreTagFocus(focus, returnTo == anchor && state.returnTo == anchor) { state.returnTo = null }
-                }
-                if (before != null || detail.nextPage != null) item("tag-pagination") {
-                    FlowRow(
-                        Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (before != null) KladdeSecondaryButton(stringResource(R.string.album_tags_newer_posts), {
-                            state.scrollToHistory = true
-                            state.newer()
-                        })
-                        detail.nextPage?.let { cursor ->
-                            KladdeSecondaryButton(stringResource(R.string.album_tags_older_posts), {
-                                state.scrollToHistory = true
-                                state.older(cursor)
-                            })
+                    if (before != null || detail.nextPage != null) {
+                        item("tag-pagination") {
+                            FlowRow(
+                                Modifier.padding(top = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (before != null) {
+                                    KladdeSecondaryButton(stringResource(R.string.album_tags_newer_posts), {
+                                        state.scrollToHistory = true
+                                        state.newer()
+                                    })
+                                }
+                                detail.nextPage?.let { cursor ->
+                                    KladdeSecondaryButton(stringResource(R.string.album_tags_older_posts), {
+                                        state.scrollToHistory = true
+                                        state.older(cursor)
+                                    })
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-    if (datesOpen && detail != null) TagDatePicker(detail.days, state.day, dateFormat, ::chooseDay) {
-        datesOpen = false
-        restoreDates = true
+    if (datesOpen && detail != null) {
+        TagDatePicker(detail.days, state.day, dateFormat, ::chooseDay) {
+            datesOpen = false
+            restoreDates = true
+        }
     }
     val edit = panel
     if (edit != null && !(loaded is TagLoad.Ready && detail == null)) {
@@ -398,11 +482,14 @@ internal fun AlbumTagDetailRoute(
             panel = null
             restoreMenu = true
         }
-        if (edit is TagEditPanel.Remove) TagRemoveDialog(repository, edit.tag, onClose = close) {
-            panel = null
-            actions.back()
+        if (edit is TagEditPanel.Remove) {
+            TagRemoveDialog(repository, edit.tag, onClose = close) {
+                panel = null
+                actions.back()
+            }
+        } else {
+            TagEditor(repository, edit, onClose = close, onOpenTag = { close() })
         }
-        else TagEditor(repository, edit, onClose = close, onOpenTag = { close() })
     }
 }
 
@@ -417,7 +504,10 @@ private fun TagHistoryRow(
     Column {
         KladdeHairline()
         Column(
-            Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget).focusRequester(focus)
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = KladdeSpacing.minTouchTarget)
+                .focusRequester(focus)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = stringResource(R.string.album_tags_open_post),
@@ -429,16 +519,24 @@ private fun TagHistoryRow(
             BasicText(
                 post.body.ifBlank { stringResource(R.string.album_tags_open_post) },
                 style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.mainText),
-                maxLines = 4, overflow = TextOverflow.Ellipsis,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 @Composable
-private fun TagPage(modifier: Modifier, body: @Composable ColumnScope.() -> Unit) {
+private fun TagPage(
+    modifier: Modifier,
+    body: @Composable ColumnScope.() -> Unit,
+) {
     Box(
-        modifier.fillMaxSize().background(KladdeTheme.colors.canvas).safeDrawingPadding().imePadding(),
+        modifier
+            .fillMaxSize()
+            .background(KladdeTheme.colors.canvas)
+            .safeDrawingPadding()
+            .imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -449,9 +547,14 @@ private fun TagPage(modifier: Modifier, body: @Composable ColumnScope.() -> Unit
 }
 
 @Composable
-private fun TagPageHeader(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
+private fun TagPageHeader(
+    title: String,
+    onBack: () -> Unit,
+    trailing: @Composable () -> Unit = {},
+) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         FloatingIconButton(onBack, stringResource(R.string.album_tags_back)) {
@@ -478,11 +581,17 @@ private fun TagRetry(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun RestoreTagFocus(focus: FocusRequester, restore: Boolean, consumed: () -> Unit) {
-    if (restore) LaunchedEffect(focus) {
-        withFrameNanos { }
-        focus.requestFocus()
-        consumed()
+private fun RestoreTagFocus(
+    focus: FocusRequester,
+    restore: Boolean,
+    consumed: () -> Unit,
+) {
+    if (restore) {
+        LaunchedEffect(focus) {
+            withFrameNanos { }
+            focus.requestFocus()
+            consumed()
+        }
     }
 }
 
@@ -495,7 +604,8 @@ internal fun TagText(
     style: TextStyle = KladdeTheme.typography.body,
     muted: Boolean = false,
 ) = BasicText(
-    text, modifier,
+    text,
+    modifier,
     style = style.copy(color = if (muted) KladdeTheme.colors.secondaryText else KladdeTheme.colors.mainText),
 )
 

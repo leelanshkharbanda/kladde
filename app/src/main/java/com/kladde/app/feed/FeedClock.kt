@@ -34,9 +34,11 @@ internal data class FeedClock(
     val locale: Locale,
     val zone: ZoneId = ZoneId.systemDefault(),
 ) {
-    private val time = DateTimeFormatter.ofPattern(
-        DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm"), locale,
-    )
+    private val time =
+        DateTimeFormatter.ofPattern(
+            DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm"),
+            locale,
+        )
     private val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     private val yesterday: LocalDate = today.minusDays(1)
     private val minuteCache = arrayOfNulls<String>(1440)
@@ -63,11 +65,16 @@ internal data class FeedClock(
         return parseDay(day).format(date).also { formattedDateCache[day] = it }
     }
 
-    fun relativeDate(day: String, todayLabel: String, yesterdayLabel: String): String = when (parseDay(day)) {
-        today -> todayLabel
-        yesterday -> yesterdayLabel
-        else -> date(day)
-    }
+    fun relativeDate(
+        day: String,
+        todayLabel: String,
+        yesterdayLabel: String,
+    ): String =
+        when (parseDay(day)) {
+            today -> todayLabel
+            yesterday -> yesterdayLabel
+            else -> date(day)
+        }
 
     private companion object {
         const val MAX_DAY_CACHE = 512
@@ -80,38 +87,47 @@ internal fun relativeFeedDate(
     todayLabel: String,
     yesterdayLabel: String,
     format: (String) -> String,
-): String = when (LocalDate.parse(savedDay)) {
-    today -> todayLabel
-    today.minusDays(1) -> yesterdayLabel
-    else -> format(savedDay)
-}
+): String =
+    when (LocalDate.parse(savedDay)) {
+        today -> todayLabel
+        today.minusDays(1) -> yesterdayLabel
+        else -> format(savedDay)
+    }
 
 @Composable
 internal fun rememberFeedClock(use24Hours: Boolean?): FeedClock {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
+
     fun readClock(): FeedClock {
         val zone = ZoneId.systemDefault()
         return FeedClock(LocalDate.now(zone), use24Hours ?: DateFormat.is24HourFormat(context), locale, zone)
     }
     var clock by remember(context, locale, use24Hours) { mutableStateOf(readClock()) }
+
     fun refreshClock() {
         val next = readClock()
         if (next != clock) clock = next
     }
     DisposableEffect(context, locale, use24Hours) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                refreshClock()
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    refreshClock()
+                }
             }
-        }
-        val preference = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                refreshClock()
+        val preference =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    refreshClock()
+                }
             }
-        }
         ContextCompat.registerReceiver(
-            context, receiver,
+            context,
+            receiver,
             IntentFilter().apply {
                 addAction(Intent.ACTION_TIME_TICK)
                 addAction(Intent.ACTION_TIME_CHANGED)

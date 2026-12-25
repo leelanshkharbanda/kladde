@@ -21,12 +21,12 @@ import com.kladde.app.vault.WrappedVaultMetadata
 import com.kladde.app.visits.AndroidVisitBackgroundDelivery
 import com.kladde.app.visits.PrivateVisitRegistration
 import com.kladde.app.visits.RegisteredVisit
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
+import java.io.File
 
 // Old alarm mirrors must not fire after a durable pointer switch, including after process death.
 internal fun restoreBlocksReminders(context: Context): Boolean {
@@ -50,40 +50,46 @@ internal class AndroidRestoreCoordinator(
 ) {
     private val app = context.applicationContext
     private val selection = FileGenerationSelection(File(app.noBackupFilesDir, "vault"), metadata)
-    private val capture = object : ReplacementAdmission {
-        override suspend fun readyCutoff(previous: WrappedVaultMetadata?): ReplacementCutoff? {
-            if (previous == null) return ReplacementCutoff(null, 0)
-            val (session, database) = active()?.takeIf {
-                it.first.isOpen && it.first.generationId == previous.generationId
-            } ?: return null
-            val epoch = AndroidCaptureInboxHost.prepareReplacement(app, database, session) ?: return null
-            return ReplacementCutoff(previous.generationId, epoch)
-        }
-
-        override suspend fun withExact(
-            cutoff: ReplacementCutoff,
-            publish: suspend () -> ReplacementResult,
-        ): ReplacementResult? =
-            AndroidCaptureInboxHost.publishReplacement(app, cutoff.generationId, cutoff.captureRevision, publish)
-    }
-    private val protocol = RestoreReplacement(
-        app, selection, keys, capture,
-        publishPrepared = { previous, cutoff, publish ->
-            controller().whileQuiescedForReplacement(previous, publish) { commit ->
-                capture.withExact(cutoff, commit)
+    private val capture =
+        object : ReplacementAdmission {
+            override suspend fun readyCutoff(previous: WrappedVaultMetadata?): ReplacementCutoff? {
+                if (previous == null) return ReplacementCutoff(null, 0)
+                val (session, database) =
+                    active()?.takeIf {
+                        it.first.isOpen && it.first.generationId == previous.generationId
+                    } ?: return null
+                val epoch = AndroidCaptureInboxHost.prepareReplacement(app, database, session) ?: return null
+                return ReplacementCutoff(previous.generationId, epoch)
             }
-        },
-        reconcileSelected = ::reconcile,
-        retire = ::retire,
-    )
 
-    suspend fun review(preview: RestoreOutcome.Preview): ReplacementReview? = try {
-        protocol.review(preview)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
-    }
+            override suspend fun withExact(
+                cutoff: ReplacementCutoff,
+                publish: suspend () -> ReplacementResult,
+            ): ReplacementResult? = AndroidCaptureInboxHost.publishReplacement(app, cutoff.generationId, cutoff.captureRevision, publish)
+        }
+    private val protocol =
+        RestoreReplacement(
+            app,
+            selection,
+            keys,
+            capture,
+            publishPrepared = { previous, cutoff, publish ->
+                controller().whileQuiescedForReplacement(previous, publish) { commit ->
+                    capture.withExact(cutoff, commit)
+                }
+            },
+            reconcileSelected = ::reconcile,
+            retire = ::retire,
+        )
+
+    suspend fun review(preview: RestoreOutcome.Preview): ReplacementReview? =
+        try {
+            protocol.review(preview)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
 
     suspend fun install(
         review: ReplacementReview,
@@ -108,9 +114,10 @@ internal class AndroidRestoreCoordinator(
         protocol.afterFreshColdUnlock(onVerified) { metadata ->
             try {
                 reopenRestoredDatabase(app, keys, metadata) { db ->
-                    val readable = db.openHelper.readableDatabase.query("PRAGMA quick_check").use { row ->
-                        row.moveToFirst() && row.getString(0) == "ok" && !row.moveToNext()
-                    }
+                    val readable =
+                        db.openHelper.readableDatabase.query("PRAGMA quick_check").use { row ->
+                            row.moveToFirst() && row.getString(0) == "ok" && !row.moveToNext()
+                        }
                     if (readable) GenerationReadability.VERIFIED else GenerationReadability.UNREADABLE
                 }
             } catch (_: VaultAuthenticationException) {
@@ -132,9 +139,14 @@ internal class AndroidRestoreCoordinator(
     private suspend fun reconcile(selected: WrappedVaultMetadata): Boolean {
         val plan = selection.plan() ?: return false
         val restoring = selected == plan.candidate
-        val current = if (restoring) emptyList() else reopenRestoredDatabase(app, keys, selected) { db ->
-            ReminderRepository(db.daySourceDao()).getAllReminders()
-        }
+        val current =
+            if (restoring) {
+                emptyList()
+            } else {
+                reopenRestoredDatabase(app, keys, selected) { db ->
+                    ReminderRepository(db.daySourceDao()).getAllReminders()
+                }
+            }
         ReminderScheduler.syncSchedules(app, current)
         ReminderScheduler.clearDeliveredNotifications(app)
         refreshRestoreWidgets(app)
@@ -148,8 +160,14 @@ internal class AndroidRestoreCoordinator(
                 AndroidVisitBackgroundDelivery.unregister(app, current.registration)
                 check(registration.clearExact(current.registration))
             }
-            RegisteredVisit.Missing -> Unit
-            RegisteredVisit.Unavailable -> error("Cannot confirm that the retired visit registration is gone")
+
+            RegisteredVisit.Missing -> {
+                Unit
+            }
+
+            RegisteredVisit.Unavailable -> {
+                error("Cannot confirm that the retired visit registration is gone")
+            }
         }
     }
 

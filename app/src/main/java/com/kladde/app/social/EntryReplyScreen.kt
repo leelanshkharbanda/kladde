@@ -42,9 +42,14 @@ import kotlinx.coroutines.CancellationException
 
 private sealed interface ReplyRoot {
     data object Loading : ReplyRoot
+
     data object Missing : ReplyRoot
+
     data object Failed : ReplyRoot
-    data class Ready(val body: String) : ReplyRoot
+
+    data class Ready(
+        val body: String,
+    ) : ReplyRoot
 }
 
 @Composable
@@ -53,57 +58,78 @@ internal fun EntryReplyScreen(
     entries: EntriesRepository,
     onClose: () -> Unit,
     composer: @Composable (availableHeight: Dp) -> Unit,
-): Unit = key(entries, rootId) {
-    var attempt by remember { mutableIntStateOf(0) }
-    val root by key(attempt) {
-        produceState<ReplyRoot>(ReplyRoot.Loading) {
-            try {
-                entries.observeEntry(rootId).collect { saved ->
-                    value = saved?.takeIf { it.parentId == null }?.let { ReplyRoot.Ready(it.body) } ?: ReplyRoot.Missing
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                value = ReplyRoot.Failed
-            }
-        }
-    }
-    BackHandler(onBack = onClose)
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding().imePadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        val availableHeight = maxHeight
-        Column(
-            Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            KladdeSecondaryButton(stringResource(R.string.action_back), onClose)
-            DetailHeading(stringResource(R.string.social_reply))
-            when (val state = root) {
-                ReplyRoot.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-                ReplyRoot.Missing -> Text(stringResource(R.string.social_reply_unavailable))
-                ReplyRoot.Failed -> {
-                    Text(stringResource(R.string.detail_load_error))
-                    TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.action_retry)) }
-                }
-                is ReplyRoot.Ready -> {
-                    DetailHeading(stringResource(R.string.social_original_entry))
-                    FloatingPanel(
-                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-                        elevation = 0.dp, elevated = false, reflectedMood = null,
-                    ) {
-                        Text(
-                            state.body.ifBlank { stringResource(R.string.social_entry_without_text) },
-                            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            style = KladdeTheme.typography.body, color = KladdeTheme.colors.mainText,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
+): Unit =
+    key(entries, rootId) {
+        var attempt by remember { mutableIntStateOf(0) }
+        val root by key(attempt) {
+            produceState<ReplyRoot>(ReplyRoot.Loading) {
+                try {
+                    entries.observeEntry(rootId).collect { saved ->
+                        value = saved?.takeIf { it.parentId == null }?.let { ReplyRoot.Ready(it.body) } ?: ReplyRoot.Missing
                     }
-                    composer(availableHeight)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    value = ReplyRoot.Failed
+                }
+            }
+        }
+        BackHandler(onBack = onClose)
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(KladdeTheme.colors.canvas)
+                .notebookDotGrid()
+                .safeDrawingPadding()
+                .imePadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            val availableHeight = maxHeight
+            Column(
+                Modifier
+                    .widthIn(max = KladdeSpacing.maxContentWidth)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                KladdeSecondaryButton(stringResource(R.string.action_back), onClose)
+                DetailHeading(stringResource(R.string.social_reply))
+                when (val state = root) {
+                    ReplyRoot.Loading -> {
+                        CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                    }
+
+                    ReplyRoot.Missing -> {
+                        Text(stringResource(R.string.social_reply_unavailable))
+                    }
+
+                    ReplyRoot.Failed -> {
+                        Text(stringResource(R.string.detail_load_error))
+                        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.action_retry)) }
+                    }
+
+                    is ReplyRoot.Ready -> {
+                        DetailHeading(stringResource(R.string.social_original_entry))
+                        FloatingPanel(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            elevation = 0.dp,
+                            elevated = false,
+                            reflectedMood = null,
+                        ) {
+                            Text(
+                                state.body.ifBlank { stringResource(R.string.social_entry_without_text) },
+                                Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                style = KladdeTheme.typography.body,
+                                color = KladdeTheme.colors.mainText,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        composer(availableHeight)
+                    }
                 }
             }
         }
     }
-}

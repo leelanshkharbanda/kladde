@@ -21,9 +21,11 @@ class SearchExcerptTest {
     @Test
     fun longExcerptClipsContextWithoutSplittingSurrogates() {
         val body = "😃".repeat(80) + "station" + "🚆".repeat(80)
-        val excerpt = searchExcerpts(
-            "0 0 320 7", listOf(SearchSegment(SearchExcerptSource.Body, body, 647)),
-        ).single()
+        val excerpt =
+            searchExcerpts(
+                "0 0 320 7",
+                listOf(SearchSegment(SearchExcerptSource.Body, body, 647)),
+            ).single()
         val span = excerpt.highlights.single()
         assertEquals("station", excerpt.text.substring(span.start, span.endExclusive))
         assertTrue(excerpt.leadingOmitted && excerpt.trailingOmitted)

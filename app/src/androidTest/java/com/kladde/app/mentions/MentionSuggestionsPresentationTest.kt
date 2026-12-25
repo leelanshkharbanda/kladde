@@ -33,9 +33,6 @@ import com.kladde.app.entries.PublishResult
 import com.kladde.app.entries.TextSelection
 import com.kladde.app.entries.TextSpan
 import com.kladde.app.settings.PortablePreferences
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,25 +42,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class MentionSuggestionsPresentationTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val annas = listOf(
-        MentionPerson("one", "anna-west", "anna-west", "Anna", null, displayNameKey = "anna"),
-        MentionPerson("two", "ann2", "ann2", "Anna", null, displayNameKey = "anna"),
-    )
+    private val annas =
+        listOf(
+            MentionPerson("one", "anna-west", "anna-west", "Anna", null, displayNameKey = "anna"),
+            MentionPerson("two", "ann2", "ann2", "Anna", null, displayNameKey = "anna"),
+        )
 
     @Test
     fun suggestionCardDisplaysDistinctHandlesAndCancelLeavesTextUntouched() {
         val selected = mutableListOf<MentionChoice>()
         var dismissed = false
-        val prompt = MentionPrompt(
-            TextSpan(0, 4),
-            listOf(MentionChoice.Existing(annas[0]), MentionChoice.Existing(annas[1]), MentionChoice.Create("anna")),
-        )
+        val prompt =
+            MentionPrompt(
+                TextSpan(0, 4),
+                listOf(MentionChoice.Existing(annas[0]), MentionChoice.Existing(annas[1]), MentionChoice.Create("anna")),
+            )
         compose.setContent {
             KladdeTheme(darkTheme = true, reducedMotion = true) {
                 MentionSuggestionCard(
@@ -88,13 +90,14 @@ class MentionSuggestionsPresentationTest {
     @Test
     fun composerLinksSelectedHandleWithoutCreatingPeopleUntilSave() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val store = InMemoryDraftStore(
-            DraftPayload(
-                moment = composerMoment(null, Instant.parse("2026-10-20T12:00:00Z"), ZoneId.of("UTC")),
-                body = "☕😀 @an",
-                selection = TextSelection(7, 7),
-            ),
-        )
+        val store =
+            InMemoryDraftStore(
+                DraftPayload(
+                    moment = composerMoment(null, Instant.parse("2026-10-20T12:00:00Z"), ZoneId.of("UTC")),
+                    body = "☕😀 @an",
+                    selection = TextSelection(7, 7),
+                ),
+            )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         try {
             val controller = ComposerController(store, scope)
@@ -178,21 +181,33 @@ class MentionSuggestionsPresentationTest {
         compose.onNodeWithText(localized.getString(R.string.mentions_create, "newperson")).assertIsDisplayed()
     }
 
-    private class InMemoryDraftStore(initial: DraftPayload) : ComposerDraftStore {
-        private var draft: JournalDraft? = JournalDraft(DraftStamp(DraftId("11111111-1111-4111-8111-111111111111"), 1, emptyList()), initial)
+    private class InMemoryDraftStore(
+        initial: DraftPayload,
+    ) : ComposerDraftStore {
+        private var draft: JournalDraft? =
+            JournalDraft(DraftStamp(DraftId("11111111-1111-4111-8111-111111111111"), 1, emptyList()), initial)
         var publishedCount = 0
 
         override suspend fun recover(): JournalDraft? = draft
+
         override suspend fun begin(moment: EntryMoment): JournalDraft? = draft
-        override suspend fun write(id: DraftId, revision: Int, payload: DraftPayload): JournalDraft? =
-            draft?.copy(stamp = draft!!.stamp.copy(revision = revision), payload = payload)?.also { draft = it }
+
+        override suspend fun write(
+            id: DraftId,
+            revision: Int,
+            payload: DraftPayload,
+        ): JournalDraft? = draft?.copy(stamp = draft!!.stamp.copy(revision = revision), payload = payload)?.also { draft = it }
 
         override suspend fun discard(id: DraftId): Boolean {
             draft = null
             return true
         }
 
-        override suspend fun orderAttachments(stamp: DraftStamp, orderedIds: List<String>): JournalDraft? = draft
+        override suspend fun orderAttachments(
+            stamp: DraftStamp,
+            orderedIds: List<String>,
+        ): JournalDraft? = draft
+
         override suspend fun publish(stamp: DraftStamp): PublishResult {
             publishedCount++
             val current = draft ?: return PublishResult.DraftClosed

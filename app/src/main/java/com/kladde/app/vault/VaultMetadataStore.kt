@@ -8,10 +8,13 @@ import java.util.UUID
 
 interface VaultMetadataStore {
     fun read(): MetadataReadResult
+
     fun writeAtomic(metadata: WrappedVaultMetadata)
 }
 
-class FileVaultMetadataStore(metadataFile: File) : VaultMetadataStore {
+class FileVaultMetadataStore(
+    metadataFile: File,
+) : VaultMetadataStore {
     private val path = metadataFile.absoluteFile.toPath()
     private val createdMarker = metadataMarker(path)
     private val json = Json { encodeDefaults = true }

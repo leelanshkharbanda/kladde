@@ -27,20 +27,34 @@ data class EntryMoment(
     }
 
     companion object {
-        fun fromInstant(instant: Instant, zone: ZoneId): EntryMoment =
-            recorded(instant, zone, zone.rules.getOffset(instant))
+        fun fromInstant(
+            instant: Instant,
+            zone: ZoneId,
+        ): EntryMoment = recorded(instant, zone, zone.rules.getOffset(instant))
 
-        fun fromLocal(date: LocalDate, time: LocalTime, zone: ZoneId, chosenOffset: ZoneOffset? = null): EntryMoment? {
+        fun fromLocal(
+            date: LocalDate,
+            time: LocalTime,
+            zone: ZoneId,
+            chosenOffset: ZoneOffset? = null,
+        ): EntryMoment? {
             val local = date.atTime(time)
             val offsets = zone.rules.getValidOffsets(local)
             val offset = (chosenOffset ?: offsets.singleOrNull())?.takeIf { it in offsets } ?: return null
             return recorded(local.toInstant(offset), zone, offset)
         }
 
-        private fun recorded(instant: Instant, zone: ZoneId, offset: ZoneOffset): EntryMoment {
+        private fun recorded(
+            instant: Instant,
+            zone: ZoneId,
+            offset: ZoneOffset,
+        ): EntryMoment {
             val wall = instant.atOffset(offset)
             return EntryMoment(
-                instant.toEpochMilli(), zone.id, offset.totalSeconds, wall.toLocalDate().toString(),
+                instant.toEpochMilli(),
+                zone.id,
+                offset.totalSeconds,
+                wall.toLocalDate().toString(),
                 wall.hour * 60 + wall.minute,
             )
         }
@@ -49,45 +63,74 @@ data class EntryMoment(
 
 sealed interface DraftSlot {
     data object New : DraftSlot
-    data class Edit(val entryId: String) : DraftSlot
-    data class Reply(val rootId: String) : DraftSlot
+
+    data class Edit(
+        val entryId: String,
+    ) : DraftSlot
+
+    data class Reply(
+        val rootId: String,
+    ) : DraftSlot
 }
 
 @JvmInline
-value class DraftId(val value: String)
+value class DraftId(
+    val value: String,
+)
 
-data class DraftStamp(val id: DraftId, val revision: Int, val mediaIds: List<String>)
+data class DraftStamp(
+    val id: DraftId,
+    val revision: Int,
+    val mediaIds: List<String>,
+)
 
-data class JournalDraft(val stamp: DraftStamp, val payload: DraftPayload)
+data class JournalDraft(
+    val stamp: DraftStamp,
+    val payload: DraftPayload,
+)
 
 @Serializable
-data class TextSelection(val anchor: Int = 0, val focus: Int = 0) {
+data class TextSelection(
+    val anchor: Int = 0,
+    val focus: Int = 0,
+) {
     fun validate(body: String) {
         for (index in listOf(anchor, focus)) {
             require(index in 0..body.length) { "Selection is outside the draft body" }
-            require(index == 0 || index == body.length ||
-                !body[index].isLowSurrogate() || !body[index - 1].isHighSurrogate()
+            require(
+                index == 0 || index == body.length ||
+                    !body[index].isLowSurrogate() || !body[index - 1].isHighSurrogate(),
             ) { "Selection splits a UTF-16 surrogate pair" }
         }
     }
 }
 
 @Serializable
-data class TextSpan(val start: Int, val end: Int)
+data class TextSpan(
+    val start: Int,
+    val end: Int,
+)
 
 @Serializable
 sealed interface DraftIdentity {
     @Serializable
     @SerialName("existing")
-    data class Existing(val id: String) : DraftIdentity
+    data class Existing(
+        val id: String,
+    ) : DraftIdentity
 
     @Serializable
     @SerialName("pending")
-    data class Pending(val name: String) : DraftIdentity
+    data class Pending(
+        val name: String,
+    ) : DraftIdentity
 }
 
 @Serializable
-data class DraftMention(val identity: DraftIdentity, val span: TextSpan)
+data class DraftMention(
+    val identity: DraftIdentity,
+    val span: TextSpan,
+)
 
 @Serializable
 data class DraftTag(
@@ -133,23 +176,34 @@ data class DraftPayload(
         JournalRules.validateMood(mood)
     }
 
-    fun hasPublishableContent(readyMediaCount: Int): Boolean =
-        JournalRules.canPublishEntry(body, mood, readyMediaCount)
+    fun hasPublishableContent(readyMediaCount: Int): Boolean = JournalRules.canPublishEntry(body, mood, readyMediaCount)
 }
 
 // The caller can pass mutable lists. Detach them before validating, encoding and returning the same revision.
-internal fun DraftPayload.autosaveSnapshot(): DraftPayload = copy(
-    mentions = mentions.toList(),
-    tags = tags.map { it.copy(spans = it.spans.toList()) },
-)
+internal fun DraftPayload.autosaveSnapshot(): DraftPayload =
+    copy(
+        mentions = mentions.toList(),
+        tags = tags.map { it.copy(spans = it.spans.toList()) },
+    )
 
 sealed interface PublishResult {
-    data class Published(val entryId: String, val localDay: String) : PublishResult
+    data class Published(
+        val entryId: String,
+        val localDay: String,
+    ) : PublishResult
+
     data object Empty : PublishResult
+
     data object DraftChanged : PublishResult
+
     data object DraftClosed : PublishResult
+
     data object AttachmentUnavailable : PublishResult
-    data class EditConflict(val entryId: String, val currentRevision: Int) : PublishResult
+
+    data class EditConflict(
+        val entryId: String,
+        val currentRevision: Int,
+    ) : PublishResult
 }
 
 @ConsistentCopyVisibility

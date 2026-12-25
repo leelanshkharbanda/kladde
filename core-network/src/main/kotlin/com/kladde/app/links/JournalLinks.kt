@@ -3,7 +3,11 @@ package com.kladde.app.links
 import com.kladde.app.network.WebUrl
 import java.net.URI
 
-data class JournalLink(val start: Int, val end: Int, val url: WebUrl) {
+data class JournalLink(
+    val start: Int,
+    val end: Int,
+    val url: WebUrl,
+) {
     val host get() = url.host
 }
 
@@ -11,52 +15,57 @@ private val webToken = Regex("""(?i)(?<![\p{L}\p{N}_@])https?://[^\s<>"'\p{C}]+"
 private val hostname = Regex("""(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?""")
 private val siteLocal = setOf("local", "localhost", "internal", "home", "lan", "onion")
 private val sensitivePath = setOf("auth", "oauth", "login", "logout", "reset", "invite", "token", "sign-in", "signin")
-const val maxPreviewLinks = 6
-private const val maxUrlLength = 2_048
+const val MAX_PREVIEW_LINKS = 6
+private const val MAX_URL_LENGTH = 2_048
 
-fun journalLinks(body: String): List<JournalLink> = webToken.findAll(body).mapNotNull { hit ->
-    val raw = hit.value.trimEnd('.', ',', ';', '!', ':', '?')
-    var openParen = 0
-    var closeParen = 0
-    var openBracket = 0
-    var closeBracket = 0
-    var openBrace = 0
-    var closeBrace = 0
-    for (i in 0 until raw.length) {
-        when (raw[i]) {
-            '(' -> openParen++
-            ')' -> closeParen++
-            '[' -> openBracket++
-            ']' -> closeBracket++
-            '{' -> openBrace++
-            '}' -> closeBrace++
-        }
-    }
-    var end = raw.length
-    while (end > 0 && raw[end - 1] == ')' && closeParen > openParen) {
-        end--
-        closeParen--
-    }
-    while (end > 0 && raw[end - 1] == ']' && closeBracket > openBracket) {
-        end--
-        closeBracket--
-    }
-    while (end > 0 && raw[end - 1] == '}' && closeBrace > openBrace) {
-        end--
-        closeBrace--
-    }
-    val text = if (end == raw.length) raw else raw.substring(0, end)
-    val parsed = linkDestination(text) ?: return@mapNotNull null
-    JournalLink(hit.range.first, hit.range.first + text.length, parsed)
-}.take(48).toList()
+fun journalLinks(body: String): List<JournalLink> =
+    webToken
+        .findAll(body)
+        .mapNotNull { hit ->
+            val raw = hit.value.trimEnd('.', ',', ';', '!', ':', '?')
+            var openParen = 0
+            var closeParen = 0
+            var openBracket = 0
+            var closeBracket = 0
+            var openBrace = 0
+            var closeBrace = 0
+            for (i in 0 until raw.length) {
+                when (raw[i]) {
+                    '(' -> openParen++
+                    ')' -> closeParen++
+                    '[' -> openBracket++
+                    ']' -> closeBracket++
+                    '{' -> openBrace++
+                    '}' -> closeBrace++
+                }
+            }
+            var end = raw.length
+            while (end > 0 && raw[end - 1] == ')' && closeParen > openParen) {
+                end--
+                closeParen--
+            }
+            while (end > 0 && raw[end - 1] == ']' && closeBracket > openBracket) {
+                end--
+                closeBracket--
+            }
+            while (end > 0 && raw[end - 1] == '}' && closeBrace > openBrace) {
+                end--
+                closeBrace--
+            }
+            val text = if (end == raw.length) raw else raw.substring(0, end)
+            val parsed = linkDestination(text) ?: return@mapNotNull null
+            JournalLink(hit.range.first, hit.range.first + text.length, parsed)
+        }.take(48)
+        .toList()
 
 fun linkDestination(raw: String): WebUrl? {
-    if (raw.length !in 1..maxUrlLength || raw.any { it.isISOControl() || it == '\\' }) return null
-    val address = try {
-        URI(raw)
-    } catch (_: java.net.URISyntaxException) {
-        return null
-    }
+    if (raw.length !in 1..MAX_URL_LENGTH || raw.any { it.isISOControl() || it == '\\' }) return null
+    val address =
+        try {
+            URI(raw)
+        } catch (_: java.net.URISyntaxException) {
+            return null
+        }
     if (address.isOpaque || address.rawAuthority.isNullOrEmpty() || '@' in address.rawAuthority) return null
     val url = WebUrl.parse(raw) ?: return null
     if (url.encodedUsername.isNotEmpty() || url.encodedPassword.isNotEmpty()) return null
@@ -71,5 +80,7 @@ fun previewDestination(url: WebUrl): WebUrl? {
     return parsed.withoutFragment()
 }
 
-fun samePreviewSite(from: WebUrl, target: WebUrl): Boolean =
-    from.scheme == target.scheme && from.host == target.host && from.port == target.port
+fun samePreviewSite(
+    from: WebUrl,
+    target: WebUrl,
+): Boolean = from.scheme == target.scheme && from.host == target.host && from.port == target.port

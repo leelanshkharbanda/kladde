@@ -41,20 +41,33 @@ class EntryDeletionPromptTest {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), KladdeDatabase::class.java).build()
         val visible = mutableStateOf(true)
         try {
-            val original = EntryEntity(
-                "68b1ba4a-2f07-4a50-a033-e81de12c273a", "A synthetic saved entry.",
-                occurredMs = 1796922600000L, zoneId = "Europe/Berlin", offsetSec = 3600,
-                localDay = "2026-12-10", minute = 1090, createdMs = 1796922600000L, updatedMs = 1796922600000L,
-            )
+            val original =
+                EntryEntity(
+                    "68b1ba4a-2f07-4a50-a033-e81de12c273a",
+                    "A synthetic saved entry.",
+                    occurredMs = 1796922600000L,
+                    zoneId = "Europe/Berlin",
+                    offsetSec = 3600,
+                    localDay = "2026-12-10",
+                    minute = 1090,
+                    createdMs = 1796922600000L,
+                    updatedMs = 1796922600000L,
+                )
             runBlocking { db.entryDao().insert(original) }
             val detail = DetailRepository(db)
             val entries = EntriesRepository(db)
             var closed = 0
             compose.setContent {
                 KladdeTheme(reducedMotion = true) {
-                    if (visible.value) EntryDetailScreen(
-                        original.id, detail, entries, onClose = { closed++ }, onEdit = {},
-                    )
+                    if (visible.value) {
+                        EntryDetailScreen(
+                            original.id,
+                            detail,
+                            entries,
+                            onClose = { closed++ },
+                            onEdit = {},
+                        )
+                    }
                 }
             }
             compose.waitUntil(8_000) { compose.onAllNodesWithText(original.body).fetchSemanticsNodes().isNotEmpty() }
@@ -99,17 +112,22 @@ class EntryDeletionPromptTest {
         waitForText(R.string.detail_delete_warning)
     }
 
-    private fun withTransactionHeld(db: KladdeDatabase, commit: suspend () -> Unit = {}, use: () -> Unit) {
+    private fun withTransactionHeld(
+        db: KladdeDatabase,
+        commit: suspend () -> Unit = {},
+        use: () -> Unit,
+    ) {
         val scope = CoroutineScope(Dispatchers.IO)
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        val transaction = scope.launch {
-            db.withTransaction {
-                entered.complete(Unit)
-                release.await()
-                commit()
+        val transaction =
+            scope.launch {
+                db.withTransaction {
+                    entered.complete(Unit)
+                    release.await()
+                    commit()
+                }
             }
-        }
         try {
             runBlocking { withTimeout(8_000) { entered.await() } }
             use()
@@ -128,10 +146,14 @@ class EntryDeletionPromptTest {
         compose.waitUntil(8_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun click(id: Int): () -> Boolean = checkNotNull(
-        compose.onNode(hasText(label(id)) and hasClickAction())
-            .fetchSemanticsNode().config[SemanticsActions.OnClick].action,
-    )
+    private fun click(id: Int): () -> Boolean =
+        checkNotNull(
+            compose
+                .onNode(hasText(label(id)) and hasClickAction())
+                .fetchSemanticsNode()
+                .config[SemanticsActions.OnClick]
+                .action,
+        )
 
     private fun label(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 }

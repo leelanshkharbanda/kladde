@@ -3,14 +3,14 @@ package com.kladde.app.photos
 import com.kladde.app.database.PlaceSource
 import com.kladde.app.entries.DraftPlace
 import com.kladde.app.entries.EntryMoment
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class PhotoMetadataContractTest {
     private val berlin = ZoneId.of("Europe/Berlin")
@@ -21,10 +21,11 @@ class PhotoMetadataContractTest {
         val localTime = LocalTime.of(14, 30, 5)
         val expectedFallback = checkNotNull(EntryMoment.fromLocal(localDate, localTime, berlin))
         val expectedUtc = EntryMoment.fromInstant(localDate.atTime(localTime).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
-        val expectedOffset = EntryMoment.fromInstant(
-            localDate.atTime(localTime).toInstant(ZoneOffset.of("+05:30")),
-            ZoneOffset.of("+05:30"),
-        )
+        val expectedOffset =
+            EntryMoment.fromInstant(
+                localDate.atTime(localTime).toInstant(ZoneOffset.of("+05:30")),
+                ZoneOffset.of("+05:30"),
+            )
 
         assertEquals(expectedFallback, photoMoment("2026:07:15 14:30:05", null, berlin))
         assertEquals(expectedFallback, photoMoment("2026:07:15 14:30:05", "", berlin))
@@ -62,26 +63,28 @@ class PhotoMetadataContractTest {
         val photoLocation = DraftPlace(525_200_000, 134_050_000, PlaceSource.PHOTO.code)
         val extracted = PhotoMetadata(photoTime, photoLocation)
 
-        val autoResult = resolvePhotoMetadata(
-            currentMoment = current,
-            currentPlace = null,
-            draftHasExistingContent = false,
-            hasPriorPhotos = false,
-            autoUsePhotoTimestamp = true,
-            extracted = extracted,
-        )
+        val autoResult =
+            resolvePhotoMetadata(
+                currentMoment = current,
+                currentPlace = null,
+                draftHasExistingContent = false,
+                hasPriorPhotos = false,
+                autoUsePhotoTimestamp = true,
+                extracted = extracted,
+            )
         assertEquals(photoTime, autoResult.autoApplyMoment)
         assertNull(autoResult.prompt?.moment)
         assertEquals(photoLocation, autoResult.prompt?.place)
 
-        val existingContent = resolvePhotoMetadata(
-            currentMoment = current,
-            currentPlace = null,
-            draftHasExistingContent = true,
-            hasPriorPhotos = false,
-            autoUsePhotoTimestamp = true,
-            extracted = extracted,
-        )
+        val existingContent =
+            resolvePhotoMetadata(
+                currentMoment = current,
+                currentPlace = null,
+                draftHasExistingContent = true,
+                hasPriorPhotos = false,
+                autoUsePhotoTimestamp = true,
+                extracted = extracted,
+            )
         assertNull(existingContent.autoApplyMoment)
         assertEquals(PhotoMetadataSuggestion(photoTime, photoLocation), existingContent.prompt)
     }
@@ -93,25 +96,27 @@ class PhotoMetadataContractTest {
         val existingPlace = DraftPlace(100, 200, PlaceSource.MANUAL.code)
         val photoLocation = DraftPlace(525_200_000, 134_050_000, PlaceSource.PHOTO.code)
 
-        val afterFirstPhoto = resolvePhotoMetadata(
-            currentMoment = current,
-            currentPlace = existingPlace,
-            draftHasExistingContent = true,
-            hasPriorPhotos = true,
-            autoUsePhotoTimestamp = true,
-            extracted = PhotoMetadata(photoTime, photoLocation),
-        )
+        val afterFirstPhoto =
+            resolvePhotoMetadata(
+                currentMoment = current,
+                currentPlace = existingPlace,
+                draftHasExistingContent = true,
+                hasPriorPhotos = true,
+                autoUsePhotoTimestamp = true,
+                extracted = PhotoMetadata(photoTime, photoLocation),
+            )
         assertNull(afterFirstPhoto.autoApplyMoment)
         assertNull(afterFirstPhoto.prompt)
 
-        val emptyExif = resolvePhotoMetadata(
-            currentMoment = current,
-            currentPlace = null,
-            draftHasExistingContent = false,
-            hasPriorPhotos = false,
-            autoUsePhotoTimestamp = false,
-            extracted = PhotoMetadata(null, null),
-        )
+        val emptyExif =
+            resolvePhotoMetadata(
+                currentMoment = current,
+                currentPlace = null,
+                draftHasExistingContent = false,
+                hasPriorPhotos = false,
+                autoUsePhotoTimestamp = false,
+                extracted = PhotoMetadata(null, null),
+            )
         assertNull(emptyExif.autoApplyMoment)
         assertNull(emptyExif.prompt)
     }
@@ -123,17 +128,19 @@ class PhotoMetadataContractTest {
         val firstPlace = DraftPlace(100, 200, PlaceSource.PHOTO.code)
         val secondPlace = DraftPlace(300, 400, PlaceSource.PHOTO.code)
 
-        val placeThenTime = mergePhotoMetadata(
-            PhotoMetadata(null, firstPlace),
-            PhotoMetadata(secondTime, secondPlace),
-        )
+        val placeThenTime =
+            mergePhotoMetadata(
+                PhotoMetadata(null, firstPlace),
+                PhotoMetadata(secondTime, secondPlace),
+            )
         assertEquals(secondTime, placeThenTime.moment)
         assertEquals(firstPlace, placeThenTime.place)
 
-        val timeThenPlace = mergePhotoMetadata(
-            PhotoMetadata(firstTime, null),
-            PhotoMetadata(secondTime, secondPlace),
-        )
+        val timeThenPlace =
+            mergePhotoMetadata(
+                PhotoMetadata(firstTime, null),
+                PhotoMetadata(secondTime, secondPlace),
+            )
         assertEquals(firstTime, timeThenPlace.moment)
         assertEquals(secondPlace, timeThenPlace.place)
     }

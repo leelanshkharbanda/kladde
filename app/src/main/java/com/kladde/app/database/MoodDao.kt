@@ -24,5 +24,8 @@ internal interface MoodDao {
         ORDER BY local_day ASC, occurred_ms ASC, id ASC
         """,
     )
-    fun observeMoodPosts(startDay: String, endDay: String): Flow<List<MoodPost>>
+    fun observeMoodPosts(
+        startDay: String,
+        endDay: String,
+    ): Flow<List<MoodPost>>
 }

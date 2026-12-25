@@ -56,41 +56,68 @@ class EntriesLiveEvidenceTest {
     }
 
     @Test
-    fun scenario() = runBlocking {
-        assumeTrue(args.getString("fixture") != null)
-        when (checkNotNull(args.getString("scenario"))) {
-            "seed" -> vault(VaultOpenMode.CREATE) { seed(); status("seeded") }
-            "commit" -> vault(VaultOpenMode.EXISTING) {
-                status("commit_ns:${publishActive()}")
-                verifyPublished()
-            }
-            "verify" -> vault(VaultOpenMode.EXISTING) { verifyPublished() }
-            "stop-pending" -> vault(VaultOpenMode.EXISTING) {
-                withTransaction<Unit> {
-                    publishActive()
-                    hold("pending")
+    fun scenario() =
+        runBlocking {
+            assumeTrue(args.getString("fixture") != null)
+            when (checkNotNull(args.getString("scenario"))) {
+                "seed" -> {
+                    vault(VaultOpenMode.CREATE) {
+                        seed()
+                        status("seeded")
+                    }
+                }
+
+                "commit" -> {
+                    vault(VaultOpenMode.EXISTING) {
+                        status("commit_ns:${publishActive()}")
+                        verifyPublished()
+                    }
+                }
+
+                "verify" -> {
+                    vault(VaultOpenMode.EXISTING) { verifyPublished() }
+                }
+
+                "stop-pending" -> {
+                    vault(VaultOpenMode.EXISTING) {
+                        withTransaction<Unit> {
+                            publishActive()
+                            hold("pending")
+                        }
+                    }
+                }
+
+                "stop-committed" -> {
+                    vault(VaultOpenMode.EXISTING) {
+                        publishActive()
+                        hold("committed")
+                    }
+                }
+
+                "recover-pending" -> {
+                    vault(VaultOpenMode.EXISTING) {
+                        check(entryDao().countAll() == 0)
+                        check(searchDao().matchEntryIds("journalwitness").isEmpty())
+                        publishActive()
+                        verifyPublished()
+                    }
+                }
+
+                "timing" -> {
+                    try {
+                        vault(VaultOpenMode.CREATE) { timing() }
+                    } finally {
+                        context.deleteDatabase(KladdeDatabase.fileNameForGeneration(generation))
+                        File(context.noBackupFilesDir, "media/$generation").deleteRecursively()
+                    }
+                }
+
+                else -> {
+                    error("Unknown K09 scenario")
                 }
             }
-            "stop-committed" -> vault(VaultOpenMode.EXISTING) {
-                publishActive()
-                hold("committed")
-            }
-            "recover-pending" -> vault(VaultOpenMode.EXISTING) {
-                check(entryDao().countAll() == 0)
-                check(searchDao().matchEntryIds("journalwitness").isEmpty())
-                publishActive()
-                verifyPublished()
-            }
-            "timing" -> try {
-                vault(VaultOpenMode.CREATE) { timing() }
-            } finally {
-                context.deleteDatabase(KladdeDatabase.fileNameForGeneration(generation))
-                File(context.noBackupFilesDir, "media/$generation").deleteRecursively()
-            }
-            else -> error("Unknown K09 scenario")
+            Unit
         }
-        Unit
-    }
 
     private suspend fun KladdeDatabase.seed(): JournalDraft {
         val repo = EntriesRepository(this)
@@ -128,22 +155,24 @@ class EntriesLiveEvidenceTest {
         status("one_entry_no_draft_search_and_media_intact")
     }
 
-    private suspend fun KladdeDatabase.timing() = coroutineScope {
-        val saved = seed()
-        val repo = EntriesRepository(this@timing)
-        val observed = async {
-            val row = repo.observeEntry(saved.stamp.id.value).filterNotNull().first()
-            check(row.localDay == moment.localDay)
-            SystemClock.elapsedRealtimeNanos()
+    private suspend fun KladdeDatabase.timing() =
+        coroutineScope {
+            val saved = seed()
+            val repo = EntriesRepository(this@timing)
+            val observed =
+                async {
+                    val row = repo.observeEntry(saved.stamp.id.value).filterNotNull().first()
+                    check(row.localDay == moment.localDay)
+                    SystemClock.elapsedRealtimeNanos()
+                }
+            val start = SystemClock.elapsedRealtimeNanos()
+            check(repo.publish(saved.stamp) is PublishResult.Published)
+            val receipt = SystemClock.elapsedRealtimeNanos() - start
+            val visible = withTimeout(10_000) { observed.await() } - start
+            check(receipt > 0 && visible > 0)
+            status("timing:$receipt:$visible")
+            verifyPublished()
         }
-        val start = SystemClock.elapsedRealtimeNanos()
-        check(repo.publish(saved.stamp) is PublishResult.Published)
-        val receipt = SystemClock.elapsedRealtimeNanos() - start
-        val visible = withTimeout(10_000) { observed.await() } - start
-        check(receipt > 0 && visible > 0)
-        status("timing:$receipt:$visible")
-        verifyPublished()
-    }
 
     private suspend fun KladdeDatabase.checkAttachment(id: String) {
         val ready = media.openMedia(id) as MediaReadResult.Ready
@@ -156,11 +185,16 @@ class EntriesLiveEvidenceTest {
         error("Fixture process was not stopped")
     }
 
-    private fun status(value: String) = InstrumentationRegistry.getInstrumentation().sendStatus(
-        1, Bundle().apply { putString("K09_EVIDENCE", "${Process.myPid()}:$value") },
-    )
+    private fun status(value: String) =
+        InstrumentationRegistry.getInstrumentation().sendStatus(
+            1,
+            Bundle().apply { putString("K09_EVIDENCE", "${Process.myPid()}:$value") },
+        )
 
-    private suspend fun vault(mode: VaultOpenMode, action: suspend KladdeDatabase.() -> Unit) {
+    private suspend fun vault(
+        mode: VaultOpenMode,
+        action: suspend KladdeDatabase.() -> Unit,
+    ) {
         val fixtureSecret = MessageDigest.getInstance("SHA-256").digest("K09 test fixture $generation".encodeToByteArray())
         try {
             VaultSession(generation, fixtureSecret).use { session ->

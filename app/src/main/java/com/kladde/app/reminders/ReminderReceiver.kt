@@ -21,11 +21,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * before first device unlock or accepts external broadcasts.
  */
 internal class ReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent?,
+    ) {
         val action = intent?.action ?: return
         when (action) {
             ReminderScheduler.ACTION_REMINDER_TRIGGER -> handleTrigger(context, intent)
+
             ReminderScheduler.ACTION_REMINDER_INLINE_REPLY -> handleInlineReply(context, intent)
+
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
@@ -35,7 +40,10 @@ internal class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun handleTrigger(context: Context, intent: Intent) {
+    private fun handleTrigger(
+        context: Context,
+        intent: Intent,
+    ) {
         val id = intent.getStringExtra(ReminderScheduler.EXTRA_REMINDER_ID) ?: return
         val revision = intent.getIntExtra(ReminderScheduler.EXTRA_REMINDER_REVISION, -1)
         if (revision <= 0) return
@@ -43,7 +51,9 @@ internal class ReminderReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         if (!ReminderRules.shouldFire(ReminderScheduleMirror(app).find(id), id, revision) ||
             !ReminderScheduler.areNotificationsAllowed(app)
-        ) return
+        ) {
+            return
+        }
 
         val mirroredGrant = InlineReplyGrantMirror.credentialProtected(app)?.load()
         if (mirroredGrant == null) {
@@ -53,13 +63,14 @@ internal class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val admitted = try {
-                    withTimeoutOrNull(3_000L) { AndroidCaptureInboxHost.isAdmitted(app, mirroredGrant) } == true
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    false
-                }
+                val admitted =
+                    try {
+                        withTimeoutOrNull(3_000L) { AndroidCaptureInboxHost.isAdmitted(app, mirroredGrant) } == true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        false
+                    }
                 // Settings also syncs schedule edits on main. Read and deliver in the same turn.
                 withContext(Dispatchers.Main.immediate) {
                     finishTrigger(app, id, revision, mirroredGrant.takeIf { admitted })
@@ -70,9 +81,15 @@ internal class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun finishTrigger(app: Context, id: String, revision: Int, admitted: CaptureGrant?) {
+    private fun finishTrigger(
+        app: Context,
+        id: String,
+        revision: Int,
+        admitted: CaptureGrant?,
+    ) {
         deliverCurrentReminder(
-            id, revision,
+            id,
+            revision,
             current = { ReminderScheduleMirror(app).find(id) },
             canNotify = { ReminderScheduler.areNotificationsAllowed(app) },
         ) { schedule ->
@@ -82,36 +99,44 @@ internal class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun handleInlineReply(context: Context, intent: Intent) {
+    private fun handleInlineReply(
+        context: Context,
+        intent: Intent,
+    ) {
         val app = context.applicationContext
         val parsed = ReminderInlineReplyIntent.parse(app, intent) ?: return
-        val rawText = RemoteInput.getResultsFromIntent(intent)
-            ?.getCharSequence(ReminderScheduler.KEY_INLINE_REPLY_TEXT)
-            ?.toString()
+        val rawText =
+            RemoteInput
+                .getResultsFromIntent(intent)
+                ?.getCharSequence(ReminderScheduler.KEY_INLINE_REPLY_TEXT)
+                ?.toString()
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val outcome = withTimeoutOrNull(5_000L) {
-                    acceptInlineReplySubmission(
-                        grant = parsed.grant,
-                        operationId = parsed.operationId,
-                        rawText = rawText,
-                        isUserUnlocked = {
-                            !context.isDeviceProtectedStorage &&
-                                !app.isDeviceProtectedStorage &&
-                                app.getSystemService(UserManager::class.java)?.isUserUnlocked == true
-                        },
-                        currentGrant = { InlineReplyGrantMirror.credentialProtected(app)?.load() },
-                        isAdmitted = { AndroidCaptureInboxHost.isAdmitted(app, it) },
-                        enqueue = { grant, op, bytes -> AndroidCaptureInboxHost.enqueue(app, grant, op, bytes) },
-                    )
-                }
+                val outcome =
+                    withTimeoutOrNull(5_000L) {
+                        acceptInlineReplySubmission(
+                            grant = parsed.grant,
+                            operationId = parsed.operationId,
+                            rawText = rawText,
+                            isUserUnlocked = {
+                                !context.isDeviceProtectedStorage &&
+                                    !app.isDeviceProtectedStorage &&
+                                    app.getSystemService(UserManager::class.java)?.isUserUnlocked == true
+                            },
+                            currentGrant = { InlineReplyGrantMirror.credentialProtected(app)?.load() },
+                            isAdmitted = { AndroidCaptureInboxHost.isAdmitted(app, it) },
+                            enqueue = { grant, op, bytes -> AndroidCaptureInboxHost.enqueue(app, grant, op, bytes) },
+                        )
+                    }
                 when (outcome) {
                     InlineReplyOutcome.Queued,
                     InlineReplyOutcome.AlreadyQueued,
                     InlineReplyOutcome.Inactive,
                     -> ReminderScheduler.dismissNotification(app, parsed.scheduleId)
+
                     InlineReplyOutcome.Full -> ReminderScheduler.postInlineReplyFull(app, parsed.scheduleId)
+
                     InlineReplyOutcome.Invalid,
                     InlineReplyOutcome.StorageUnavailable,
                     null,

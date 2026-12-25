@@ -31,13 +31,14 @@ class PhotoZoomStateTest {
 
     @Test
     fun transformClampsScaleAndPanWithinScaledBounds() {
-        val zoomed = PhotoZoomState().transform(
-            zoomChange = 10f,
-            panX = 5000f,
-            panY = -5000f,
-            viewportWidth = viewport.width,
-            viewportHeight = viewport.height,
-        )
+        val zoomed =
+            PhotoZoomState().transform(
+                zoomChange = 10f,
+                panX = 5000f,
+                panY = -5000f,
+                viewportWidth = viewport.width,
+                viewportHeight = viewport.height,
+            )
         assertEquals(4f, zoomed.scale, 0.001f)
         assertEquals(1500f, zoomed.offsetX, 0.001f)
         assertEquals(-3000f, zoomed.offsetY, 0.001f)
@@ -48,15 +49,16 @@ class PhotoZoomStateTest {
 
     @Test
     fun pinchKeepsAnOffCenterImagePointUnderTheMovingFingers() {
-        val zoom = PhotoZoomState().transform(
-            zoomChange = 1.9f,
-            panX = 20f,
-            panY = -10f,
-            viewportWidth = viewport.width,
-            viewportHeight = viewport.height,
-            focal = Offset(680f, 1080f),
-            photo = Size(600f, 800f),
-        )
+        val zoom =
+            PhotoZoomState().transform(
+                zoomChange = 1.9f,
+                panX = 20f,
+                panY = -10f,
+                viewportWidth = viewport.width,
+                viewportHeight = viewport.height,
+                focal = Offset(680f, 1080f),
+                photo = Size(600f, 800f),
+            )
         assertEquals(1.9f, zoom.scale, 0.001f)
         assertEquals(-142f, zoom.offsetX, 0.001f)
         assertEquals(-82f, zoom.offsetY, 0.001f)
@@ -67,14 +69,15 @@ class PhotoZoomStateTest {
 
     @Test
     fun panningCannotExposeMoreLetterboxWhenAFittedPhotoIsShorterThanTheViewport() {
-        val zoom = PhotoZoomState().transform(
-            zoomChange = 2f,
-            panX = 10000f,
-            panY = -10000f,
-            viewportWidth = viewport.width,
-            viewportHeight = viewport.height,
-            photo = Size(2000f, 1000f),
-        )
+        val zoom =
+            PhotoZoomState().transform(
+                zoomChange = 2f,
+                panX = 10000f,
+                panY = -10000f,
+                viewportWidth = viewport.width,
+                viewportHeight = viewport.height,
+                photo = Size(2000f, 1000f),
+            )
         assertEquals(500f, zoom.offsetX, 0.001f)
         assertEquals(0f, zoom.offsetY, 0.001f)
     }

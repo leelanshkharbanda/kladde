@@ -23,24 +23,52 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
-internal suspend fun seedK47RestoreFixture(db: KladdeDatabase, vault: VaultSession): K47RestoreOracle.SourceIds {
+internal suspend fun seedK47RestoreFixture(
+    db: KladdeDatabase,
+    vault: VaultSession,
+): K47RestoreOracle.SourceIds {
     val fixture = K47RestoreOracle
     val zone = ZoneId.of(fixture.ZONE)
-    val fixtureTime = LocalDate.parse(fixture.TODAY).atTime(20, 0).atZone(zone).toInstant().toEpochMilli()
+    val fixtureTime =
+        LocalDate
+            .parse(fixture.TODAY)
+            .atTime(20, 0)
+            .atZone(zone)
+            .toInstant()
+            .toEpochMilli()
     db.withTransaction {
         for (person in fixture.people) {
-            db.peopleDao().insertPerson(PersonEntity(person.id, person.handle, person.handle, person.name,
-                createdMs = fixtureTime, updatedMs = fixtureTime))
+            db.peopleDao().insertPerson(
+                PersonEntity(
+                    person.id,
+                    person.handle,
+                    person.handle,
+                    person.name,
+                    createdMs = fixtureTime,
+                    updatedMs = fixtureTime,
+                ),
+            )
         }
         for (row in fixture.entries) {
             val savedTime = LocalDate.parse(row.day).atStartOfDay(zone).plusMinutes(row.minute.toLong())
             check(savedTime.offset.totalSeconds == row.offset)
             val occurred = savedTime.toInstant().toEpochMilli()
-            db.entryDao().insert(EntryEntity(
-                row.id, row.body, occurred, row.zone, row.offset, row.day, row.minute, row.mood,
-                parentId = row.parent, bookmarkedMs = fixtureTime.takeIf { row.bookmarked },
-                createdMs = fixtureTime, updatedMs = fixtureTime,
-            ))
+            db.entryDao().insert(
+                EntryEntity(
+                    row.id,
+                    row.body,
+                    occurred,
+                    row.zone,
+                    row.offset,
+                    row.day,
+                    row.minute,
+                    row.mood,
+                    parentId = row.parent,
+                    bookmarkedMs = fixtureTime.takeIf { row.bookmarked },
+                    createdMs = fixtureTime,
+                    updatedMs = fixtureTime,
+                ),
+            )
         }
         db.peopleDao().insertMentions(fixture.mentions.map { MentionEntity(it.entry, it.start, it.end, it.target) })
         for (row in fixture.notes) {
@@ -60,22 +88,43 @@ internal suspend fun seedK47RestoreFixture(db: KladdeDatabase, vault: VaultSessi
 
     val entries = EntriesRepository(db)
     val draft = checkNotNull(entries.begin(DraftSlot.New))
-    val saved = checkNotNull(entries.autosave(draft.stamp.id, draft.stamp.revision + 1,
-        draft.payload.copy(body = fixture.DRAFT)))
+    val saved =
+        checkNotNull(
+            entries.autosave(
+                draft.stamp.id,
+                draft.stamp.revision + 1,
+                draft.payload.copy(body = fixture.DRAFT),
+            ),
+        )
     val draftId = saved.stamp.id.value
-    suspend fun photo(asset: K47RestoreOracle.Asset, owner: MediaOwner): String =
-        asset.bytes().inputStream().use { db.media.importImage(owner, it, 1, 1, asset.mime).id }
+
+    suspend fun photo(
+        asset: K47RestoreOracle.Asset,
+        owner: MediaOwner,
+    ): String = asset.bytes().inputStream().use { db.media.importImage(owner, it, 1, 1, asset.mime).id }
 
     val audioAsset = K47RestoreOracle.Asset.C_AUDIO
-    val audio = audioAsset.bytes().inputStream().use {
-        db.media.importAudio(MediaOwner.Entry(fixture.c), it, 1, audioAsset.mime).id
-    }
-    db.mediaDao().upsertTranscript(TranscriptEntity(audio, "complete", locale = "en", engine = "offline",
-        text = fixture.TRANSCRIPT, updatedMs = fixtureTime))
-    return K47RestoreOracle.SourceIds(draftId, mapOf(
-        K47RestoreOracle.Asset.A_PHOTO to photo(K47RestoreOracle.Asset.A_PHOTO, MediaOwner.Entry(fixture.a)),
-        audioAsset to audio,
-        K47RestoreOracle.Asset.D_PHOTO to photo(K47RestoreOracle.Asset.D_PHOTO, MediaOwner.Entry(fixture.d)),
-        K47RestoreOracle.Asset.F_PHOTO to photo(K47RestoreOracle.Asset.F_PHOTO, MediaOwner.Draft(draftId)),
-    ))
+    val audio =
+        audioAsset.bytes().inputStream().use {
+            db.media.importAudio(MediaOwner.Entry(fixture.c), it, 1, audioAsset.mime).id
+        }
+    db.mediaDao().upsertTranscript(
+        TranscriptEntity(
+            audio,
+            "complete",
+            locale = "en",
+            engine = "offline",
+            text = fixture.TRANSCRIPT,
+            updatedMs = fixtureTime,
+        ),
+    )
+    return K47RestoreOracle.SourceIds(
+        draftId,
+        mapOf(
+            K47RestoreOracle.Asset.A_PHOTO to photo(K47RestoreOracle.Asset.A_PHOTO, MediaOwner.Entry(fixture.a)),
+            audioAsset to audio,
+            K47RestoreOracle.Asset.D_PHOTO to photo(K47RestoreOracle.Asset.D_PHOTO, MediaOwner.Entry(fixture.d)),
+            K47RestoreOracle.Asset.F_PHOTO to photo(K47RestoreOracle.Asset.F_PHOTO, MediaOwner.Draft(draftId)),
+        ),
+    )
 }

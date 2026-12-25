@@ -3,12 +3,12 @@ package com.kladde.app.search
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
 import com.kladde.app.vault.VaultSession
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class SearchUiContractTest {
     @Test
@@ -50,10 +50,14 @@ class SearchUiContractTest {
 
         assertTrue(SearchRead(request, failed = true).showControls(scrolled))
         assertTrue(SearchRead(request, SearchResult.Unfiltered(emptyList())).showControls(scrolled))
-        assertTrue(SearchRead(request, SearchResult.Filtered(emptyList(), hasEntries = true, activeCount = 1))
-            .showControls(scrolled))
-        assertTrue(SearchRead(request, SearchResult.InvalidQuery(SearchInputError.NO_SEARCHABLE_TEXT, true))
-            .showControls(scrolled))
+        assertTrue(
+            SearchRead(request, SearchResult.Filtered(emptyList(), hasEntries = true, activeCount = 1))
+                .showControls(scrolled),
+        )
+        assertTrue(
+            SearchRead(request, SearchResult.InvalidQuery(SearchInputError.NO_SEARCHABLE_TEXT, true))
+                .showControls(scrolled),
+        )
     }
 
     @Test

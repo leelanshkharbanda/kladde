@@ -42,7 +42,10 @@ class WeekMoodStampAccessibilityTest {
 
     @Test
     fun spanishDescriptionsDistinguishTheFourStates() =
-        verify(Locale.forLanguageTag("es-ES"), listOf("Actividad no disponible", "No hay entradas", "Entradas sin estado de ánimo", "Estado de ánimo: Bien"))
+        verify(
+            Locale.forLanguageTag("es-ES"),
+            listOf("Actividad no disponible", "No hay entradas", "Entradas sin estado de ánimo", "Estado de ánimo: Bien"),
+        )
 
     @Test fun emptyMarkContrastsWithUnknownInLight() = verifyEmptyMarkContrast(dark = false)
 
@@ -57,38 +60,48 @@ class WeekMoodStampAccessibilityTest {
                 }
             }
         }
-        fun snapshot() = compose.onNodeWithContentDescription("Sample day", substring = true)
-            .captureToImage().toPixelMap()
+
+        fun snapshot() =
+            compose
+                .onNodeWithContentDescription("Sample day", substring = true)
+                .captureToImage()
+                .toPixelMap()
         val unknown = snapshot()
         compose.runOnIdle { mark.value = WeekStampMark.Empty }
         val empty = snapshot()
         assertEquals(unknown.width, empty.width)
         assertEquals(unknown.height, empty.height)
         var contrast = 1f
-        for (y in 0 until empty.height) for (x in 0 until empty.width) {
-            if (empty[x, y] == unknown[x, y]) continue
-            val ink = empty[x, y].luminance()
-            val backing = unknown[x, y].luminance()
-            contrast = maxOf(contrast, (maxOf(ink, backing) + 0.05f) / (minOf(ink, backing) + 0.05f))
+        for (y in 0 until empty.height) {
+            for (x in 0 until empty.width) {
+                if (empty[x, y] == unknown[x, y]) continue
+                val ink = empty[x, y].luminance()
+                val backing = unknown[x, y].luminance()
+                contrast = maxOf(contrast, (maxOf(ink, backing) + 0.05f) / (minOf(ink, backing) + 0.05f))
+            }
         }
-        assertTrue("Empty day mark against the unmarked strip: ${contrast}:1 (dark=$dark)", contrast >= 3f)
+        assertTrue("Empty day mark against the unmarked strip: $contrast:1 (dark=$dark)", contrast >= 3f)
     }
 
-    private fun verify(locale: Locale, spokenStates: List<String>) {
+    private fun verify(
+        locale: Locale,
+        spokenStates: List<String>,
+    ) {
         val base = InstrumentationRegistry.getInstrumentation().targetContext
         val configuration = Configuration(base.resources.configuration).apply { setLocale(locale) }
         val context = base.createConfigurationContext(configuration)
         val marks = listOf(WeekStampMark.Unknown, WeekStampMark.Empty, WeekStampMark.Unrated, WeekStampMark.Rated(4))
         val fullDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
-        val items = List(7) { index ->
-            WeekStampItem(
-                label = "·",
-                dayNumber = (index + 1).toString(),
-                spokenDate = fullDate.format(LocalDate.of(2024, 4, index + 1)),
-                mark = marks[index % marks.size],
-                isActive = index == 6,
-            )
-        }
+        val items =
+            List(7) { index ->
+                WeekStampItem(
+                    label = "·",
+                    dayNumber = (index + 1).toString(),
+                    spokenDate = fullDate.format(LocalDate.of(2024, 4, index + 1)),
+                    mark = marks[index % marks.size],
+                    isActive = index == 6,
+                )
+            }
         compose.setContent {
             CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration) {
                 KladdeTheme { WeekMoodStampStrip(items) }

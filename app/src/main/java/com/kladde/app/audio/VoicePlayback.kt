@@ -32,20 +32,26 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.kladde.app.R
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
-private class VoicePlayer(context: Context) {
+private class VoicePlayer(
+    context: Context,
+) {
     private val manager = context.getSystemService(AudioManager::class.java)
-    private val attributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_MEDIA)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-        .setAudioAttributes(attributes)
-        .setOnAudioFocusChangeListener { if (it < 0) pause() }
-        .build()
+    private val attributes =
+        AudioAttributes
+            .Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+    private val focus =
+        AudioFocusRequest
+            .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(attributes)
+            .setOnAudioFocusChangeListener { if (it < 0) pause() }
+            .build()
     private var player: MediaPlayer? = null
     private var data: MemoryVoiceSource? = null
     private var disposed = false
@@ -170,8 +176,7 @@ private class VoicePlayer(context: Context) {
     }
 }
 
-internal fun voiceTime(durationMs: Long) =
-    (durationMs / 60_000).toString() + ":" + (durationMs / 1_000 % 60).toString().padStart(2, '0')
+internal fun voiceTime(durationMs: Long) = (durationMs / 60_000).toString() + ":" + (durationMs / 1_000 % 60).toString().padStart(2, '0')
 
 @Composable
 internal fun VoicePlayback(
@@ -187,13 +192,20 @@ internal fun VoicePlayback(
     var drag by remember(player) { mutableStateOf<Float?>(null) }
     DisposableEffect(player, presentation) {
         val registration = presentation.registerPlayback(player::close)
-        val noisy = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) player.pause()
+        val noisy =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) player.pause()
+                }
             }
-        }
         ContextCompat.registerReceiver(
-            context, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED,
+            context,
+            noisy,
+            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         onDispose {
             registration.close()
@@ -210,12 +222,27 @@ internal fun VoicePlayback(
     val playableDuration = player.duration.takeIf { it > 0 } ?: durationMs
     val seekLabel = stringResource(R.string.voice_seek)
     Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.voice_playback_time, voiceTime(player.position), if (playableDuration > 0) voiceTime(playableDuration) else "–"))
+        Text(
+            stringResource(
+                R.string.voice_playback_time,
+                voiceTime(player.position),
+                if (playableDuration >
+                    0
+                ) {
+                    voiceTime(playableDuration)
+                } else {
+                    "–"
+                },
+            ),
+        )
         if (player.error) Text(stringResource(R.string.voice_unavailable))
         Slider(
             value = drag ?: player.position.toFloat().coerceIn(0f, playableDuration.coerceAtLeast(1).toFloat()),
             onValueChange = { drag = it },
-            onValueChangeFinished = { drag?.let { player.seek(it.toLong()) }; drag = null },
+            onValueChangeFinished = {
+                drag?.let { player.seek(it.toLong()) }
+                drag = null
+            },
             valueRange = 0f..playableDuration.coerceAtLeast(1).toFloat(),
             enabled = player.hasPlayer() && !player.preparing,
             modifier = Modifier.semantics { contentDescription = seekLabel },
@@ -225,8 +252,14 @@ internal fun VoicePlayback(
                 enabled = !player.preparing,
                 onClick = {
                     when {
-                        player.playing -> player.pause()
-                        player.hasPlayer() -> player.play()
+                        player.playing -> {
+                            player.pause()
+                        }
+
+                        player.hasPlayer() -> {
+                            player.play()
+                        }
+
                         else -> {
                             player.beginLoad()
                             scope.launch {
@@ -251,12 +284,16 @@ internal fun VoicePlayback(
                     }
                 },
             ) {
-                Text(stringResource(when {
-                    player.preparing -> R.string.voice_loading
-                    player.playing -> R.string.voice_pause
-                    player.error -> R.string.voice_retry_play
-                    else -> R.string.voice_play
-                }))
+                Text(
+                    stringResource(
+                        when {
+                            player.preparing -> R.string.voice_loading
+                            player.playing -> R.string.voice_pause
+                            player.error -> R.string.voice_retry_play
+                            else -> R.string.voice_play
+                        },
+                    ),
+                )
             }
             if (remove != null) TextButton(onClick = remove) { Text(stringResource(R.string.voice_remove)) }
         }

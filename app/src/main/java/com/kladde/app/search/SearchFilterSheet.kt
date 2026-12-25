@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -57,11 +57,16 @@ import java.time.ZoneOffset
 
 internal sealed interface SearchDirectoryState {
     data object Loading : SearchDirectoryState
+
     data object Unavailable : SearchDirectoryState
-    data class Ready(val directory: SearchDirectory) : SearchDirectoryState
+
+    data class Ready(
+        val directory: SearchDirectory,
+    ) : SearchDirectoryState
 }
 
 private enum class DirectoryGroup { PEOPLE, TAGS }
+
 private enum class DateEndpoint { FROM, THROUGH }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -74,23 +79,39 @@ internal fun SearchFilterSheet(
 ) {
     val colors = KladdeTheme.colors
     var draft by remember(current) { mutableStateOf(current) }
-    var from by remember(current) { mutableStateOf(current.dates?.from?.toString().orEmpty()) }
-    var through by remember(current) { mutableStateOf(current.dates?.through?.toString().orEmpty()) }
+    var from by remember(current) {
+        mutableStateOf(
+            current.dates
+                ?.from
+                ?.toString()
+                .orEmpty(),
+        )
+    }
+    var through by remember(current) {
+        mutableStateOf(
+            current.dates
+                ?.through
+                ?.toString()
+                .orEmpty(),
+        )
+    }
     var choosingDate by remember(current) { mutableStateOf<DateEndpoint?>(null) }
     var expanded by remember { mutableStateOf<DirectoryGroup?>(null) }
     var find by remember { mutableStateOf("") }
     val dates = remember(from, through) { parseSearchDates(from, through) }
     val tooMany = draft.personIds.size + draft.tagIds.size > 900
     val options = (directory as? SearchDirectoryState.Ready)?.directory
-    val visible = remember(options, expanded, find) {
-        val list = when (expanded) {
-            DirectoryGroup.PEOPLE -> options?.people
-            DirectoryGroup.TAGS -> options?.tags
-            null -> null
-        }.orEmpty()
-        val term = find.trim()
-        if (term.isEmpty()) list else list.filter { it.label.contains(term, true) || it.detail?.contains(term, true) == true }
-    }
+    val visible =
+        remember(options, expanded, find) {
+            val list =
+                when (expanded) {
+                    DirectoryGroup.PEOPLE -> options?.people
+                    DirectoryGroup.TAGS -> options?.tags
+                    null -> null
+                }.orEmpty()
+            val term = find.trim()
+            if (term.isEmpty()) list else list.filter { it.label.contains(term, true) || it.detail?.contains(term, true) == true }
+        }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -117,18 +138,27 @@ internal fun SearchFilterSheet(
                 item("dates") {
                     FilterHeading(R.string.search_dates)
                     SearchDateField(
-                        stringResource(R.string.recall_date_from), from, { from = it }, dates.isFailure,
+                        stringResource(R.string.recall_date_from),
+                        from,
+                        { from = it },
+                        dates.isFailure,
                         onPick = { choosingDate = DateEndpoint.FROM },
                     )
                     SearchDateField(
-                        stringResource(R.string.recall_date_through), through, { through = it }, dates.isFailure,
+                        stringResource(R.string.recall_date_through),
+                        through,
+                        { through = it },
+                        dates.isFailure,
                         modifier = Modifier.padding(top = 6.dp),
                         onPick = { choosingDate = DateEndpoint.THROUGH },
                     )
-                    if (dates.isFailure) Text(
-                        stringResource(R.string.search_date_error), color = colors.destructive,
-                        style = KladdeTheme.typography.secondary,
-                    )
+                    if (dates.isFailure) {
+                        Text(
+                            stringResource(R.string.search_date_error),
+                            color = colors.destructive,
+                            style = KladdeTheme.typography.secondary,
+                        )
+                    }
                 }
                 for (group in DirectoryGroup.entries) {
                     val people = group == DirectoryGroup.PEOPLE
@@ -137,24 +167,38 @@ internal fun SearchFilterSheet(
                         val selectedCount = if (people) draft.personIds.size else draft.tagIds.size
                         val isExpanded = expanded == group
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .clickable(role = Role.Button) {
                                     expanded = if (isExpanded) null else group
                                     find = ""
-                                }
-                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                                }.padding(horizontal = 4.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                if (selectedCount == 0) groupName
-                                else stringResource(R.string.search_group_count, groupName, selectedCount),
+                                if (selectedCount == 0) {
+                                    groupName
+                                } else {
+                                    stringResource(R.string.search_group_count, groupName, selectedCount)
+                                },
                                 Modifier.weight(1f),
                                 style = KladdeTheme.typography.rowTitle,
                                 color = if (selectedCount > 0) colors.accentInk else colors.mainText,
                             )
                             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                            Box(Modifier.rotate(if (!isExpanded) 0f else if (rtl) -90f else 90f)) {
+                            Box(
+                                Modifier.rotate(
+                                    if (!isExpanded) {
+                                        0f
+                                    } else if (rtl) {
+                                        -90f
+                                    } else {
+                                        90f
+                                    },
+                                ),
+                            ) {
                                 DesignGlyph(DesignIcon.Chevron, size = 18.dp, color = colors.secondaryText)
                             }
                         }
@@ -163,17 +207,26 @@ internal fun SearchFilterSheet(
                         item(group.name + "-input") {
                             if (directory is SearchDirectoryState.Ready) {
                                 OutlinedTextField(
-                                    find, { if (it.length <= 100) find = it }, Modifier.fillMaxWidth(),
-                                    label = { Text(stringResource(R.string.search_find_choice)) }, singleLine = true,
+                                    find,
+                                    { if (it.length <= 100) find = it },
+                                    Modifier.fillMaxWidth(),
+                                    label = { Text(stringResource(R.string.search_find_choice)) },
+                                    singleLine = true,
                                 )
-                                if (visible.isEmpty()) Text(
-                                    stringResource(R.string.search_no_choices), style = KladdeTheme.typography.secondary,
-                                )
+                                if (visible.isEmpty()) {
+                                    Text(
+                                        stringResource(R.string.search_no_choices),
+                                        style = KladdeTheme.typography.secondary,
+                                    )
+                                }
                             } else {
                                 Text(
                                     stringResource(
-                                        if (directory == SearchDirectoryState.Loading) R.string.search_loading
-                                        else R.string.search_directory_unavailable,
+                                        if (directory == SearchDirectoryState.Loading) {
+                                            R.string.search_loading
+                                        } else {
+                                            R.string.search_directory_unavailable
+                                        },
                                     ),
                                 )
                             }
@@ -181,8 +234,12 @@ internal fun SearchFilterSheet(
                         items(visible, key = { group.name + "-" + it.id }) { option ->
                             val selected = option.id in (if (people) draft.personIds else draft.tagIds)
                             SearchCheckboxRow(option.label, selected, option.detail?.takeUnless { it == option.label }) {
-                                draft = if (people) draft.copy(personIds = draft.personIds.toggled(option.id))
-                                else draft.copy(tagIds = draft.tagIds.toggled(option.id))
+                                draft =
+                                    if (people) {
+                                        draft.copy(personIds = draft.personIds.toggled(option.id))
+                                    } else {
+                                        draft.copy(tagIds = draft.tagIds.toggled(option.id))
+                                    }
                             }
                         }
                     }
@@ -226,9 +283,10 @@ internal fun SearchFilterSheet(
     }
     choosingDate?.let { endpoint ->
         val existing = if (endpoint == DateEndpoint.FROM) from else through
-        val date = remember(existing) {
-            runCatching { LocalDate.parse(existing.trim()) }.getOrNull()?.takeIf { it.year in 1..9999 }
-        }
+        val date =
+            remember(existing) {
+                runCatching { LocalDate.parse(existing.trim()) }.getOrNull()?.takeIf { it.year in 1..9999 }
+            }
         SearchDatePicker(date, onClose = { choosingDate = null }) { selected ->
             if (endpoint == DateEndpoint.FROM) from = selected.toString() else through = selected.toString()
             choosingDate = null
@@ -246,7 +304,9 @@ private fun SearchDateField(
     onPick: () -> Unit,
 ) {
     OutlinedTextField(
-        value, { if (it.length <= 10) onValueChange(it) }, modifier.fillMaxWidth(),
+        value,
+        { if (it.length <= 10) onValueChange(it) },
+        modifier.fillMaxWidth(),
         label = { Text(label) },
         placeholder = { Text(stringResource(R.string.recall_date_format)) },
         trailingIcon = {
@@ -262,12 +322,17 @@ private fun SearchDateField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchDatePicker(date: LocalDate?, onClose: () -> Unit, onChoose: (LocalDate) -> Unit) {
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
-        yearRange = minOf(date?.year ?: 1900, 1900)..maxOf(date?.year ?: 2100, 2100),
-        initialDisplayMode = if (LocalDensity.current.fontScale > 1.3f) DisplayMode.Input else DisplayMode.Picker,
-    )
+private fun SearchDatePicker(
+    date: LocalDate?,
+    onClose: () -> Unit,
+    onChoose: (LocalDate) -> Unit,
+) {
+    val state =
+        rememberDatePickerState(
+            initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            yearRange = minOf(date?.year ?: 1900, 1900)..maxOf(date?.year ?: 2100, 2100),
+            initialDisplayMode = if (LocalDensity.current.fontScale > 1.3f) DisplayMode.Input else DisplayMode.Picker,
+        )
     DatePickerDialog(
         onDismissRequest = onClose,
         confirmButton = {
@@ -295,9 +360,16 @@ private fun FilterHeading(label: Int) {
 }
 
 @Composable
-private fun SearchCheckboxRow(label: String, checked: Boolean, detail: String? = null, toggle: () -> Unit) {
+private fun SearchCheckboxRow(
+    label: String,
+    checked: Boolean,
+    detail: String? = null,
+    toggle: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { toggle() })
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -311,10 +383,11 @@ private fun SearchCheckboxRow(label: String, checked: Boolean, detail: String? =
     }
 }
 
-internal fun searchMediaLabel(kind: SearchMedia): Int = when (kind) {
-    SearchMedia.ANY_ATTACHMENT -> R.string.search_any_attachment
-    SearchMedia.IMAGE -> R.string.search_images
-    SearchMedia.AUDIO -> R.string.search_audio
-}
+internal fun searchMediaLabel(kind: SearchMedia): Int =
+    when (kind) {
+        SearchMedia.ANY_ATTACHMENT -> R.string.search_any_attachment
+        SearchMedia.IMAGE -> R.string.search_images
+        SearchMedia.AUDIO -> R.string.search_audio
+    }
 
 private fun <T> Set<T>.toggled(value: T): Set<T> = if (value in this) this - value else this + value

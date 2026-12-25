@@ -5,13 +5,13 @@ import com.kladde.app.day.DayRequest
 import com.kladde.app.gallery.GalleryOrderKey
 import com.kladde.app.gallery.LibraryPhoto
 import com.kladde.app.gallery.LibraryPhotoId
-import java.time.LocalDate
-import java.time.MonthDay
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.MonthDay
+import java.time.ZoneId
 
 class MemoriesContractTest {
     private val zone = ZoneId.of("America/New_York")
@@ -20,7 +20,12 @@ class MemoriesContractTest {
     @Test
     fun previousFebruary29sRequireActualLeapYears() {
         val target = Anniversary(MonthDay.of(2, 29), LocalDate.parse("2028-02-29"), zone)
-        val dates = target.priorLibraryDays().take(3).map(LocalDate::toString).toList()
+        val dates =
+            target
+                .priorLibraryDays()
+                .take(3)
+                .map(LocalDate::toString)
+                .toList()
         assertEquals(listOf("2024-02-29", "2020-02-29", "2016-02-29"), dates)
         assertFalse(target.matches(LocalDate.parse("2023-02-28")))
         assertFalse(target.matches(LocalDate.parse("2028-02-29")))
@@ -33,11 +38,12 @@ class MemoriesContractTest {
         val leap = LocalDate.parse("2024-02-29")
         val onlyPhoto = LocalDate.parse("2020-02-29")
         val current = LocalDate.parse("2028-02-29")
-        val journal = listOf(
-            AnniversaryPostRow(leap.toString(), "published-with-owned-copy", "Walk by the old mill", 1),
-            AnniversaryPostRow(current.toString(), "current-post", "Current year", 1),
-            AnniversaryPostRow("2023-02-28", "not-a-substitute", "Another date", 1),
-        )
+        val journal =
+            listOf(
+                AnniversaryPostRow(leap.toString(), "published-with-owned-copy", "Walk by the old mill", 1),
+                AnniversaryPostRow(current.toString(), "current-post", "Current year", 1),
+                AnniversaryPostRow("2023-02-28", "not-a-substitute", "Another date", 1),
+            )
         val photo = externalPhoto(leap, 10)
         val photos = mapOf(leap to photo, onlyPhoto to externalPhoto(onlyPhoto, 20), current to externalPhoto(current, 25))
 
@@ -45,7 +51,14 @@ class MemoriesContractTest {
         assertEquals(listOf(leap, onlyPhoto), full.map { it.date })
         assertEquals(listOf(1, 0), full.map { it.postCount })
         assertEquals("published-with-owned-copy", full[0].posts.single().id)
-        assertEquals(LibraryPhotoId("fixture_volume", 10), full[0].photos?.photos?.single()?.id)
+        assertEquals(
+            LibraryPhotoId("fixture_volume", 10),
+            full[0]
+                .photos
+                ?.photos
+                ?.single()
+                ?.id,
+        )
         assertTrue(full[1].posts.isEmpty())
 
         val revoked = groupMemories(target, journal, emptyMap()).single()
@@ -77,14 +90,16 @@ class MemoriesContractTest {
         val year2025 = LocalDate.parse("2025-10-21")
         val year2024 = LocalDate.parse("2024-10-21")
         val year2023 = LocalDate.parse("2023-10-21")
-        val posts = listOf(
-            AnniversaryPostRow(year2025.toString(), "p-2025", "Sentinel text memory", 1),
-            AnniversaryPostRow(year2024.toString(), "p-2024", "Post sharing photo", 1),
-        )
-        val photos = mapOf(
-            year2024 to externalPhoto(year2024, 101),
-            year2023 to externalPhoto(year2023, 102),
-        )
+        val posts =
+            listOf(
+                AnniversaryPostRow(year2025.toString(), "p-2025", "Sentinel text memory", 1),
+                AnniversaryPostRow(year2024.toString(), "p-2024", "Post sharing photo", 1),
+            )
+        val photos =
+            mapOf(
+                year2024 to externalPhoto(year2024, 101),
+                year2023 to externalPhoto(year2023, 102),
+            )
         val before = groupMemories(target, posts, photos)
         assertEquals(listOf(year2025, year2024, year2023), before.map { it.date })
 
@@ -93,7 +108,14 @@ class MemoriesContractTest {
         assertEquals(listOf(year2025, year2024, year2023), afterDelete2024.map { it.date })
         assertEquals(0, afterDelete2024[1].postCount)
         assertTrue(afterDelete2024[1].posts.isEmpty())
-        assertEquals(LibraryPhotoId("fixture_volume", 101), afterDelete2024[1].photos?.photos?.single()?.id)
+        assertEquals(
+            LibraryPhotoId("fixture_volume", 101),
+            afterDelete2024[1]
+                .photos
+                ?.photos
+                ?.single()
+                ?.id,
+        )
 
         // Delete the post in 2025 (no library photos): that year is dropped completely.
         val afterDelete2025 = groupMemories(target, emptyList(), photos)
@@ -130,14 +152,15 @@ class MemoriesContractTest {
     fun yearNavigationOrdersDescendingExcludesCurrentYearAndPreservesTotalPostCount() {
         val today = LocalDate.parse("2026-10-21")
         val target = Anniversary(MonthDay.of(10, 21), today, zone)
-        val posts = listOf(
-            AnniversaryPostRow("2026-10-21", "today-post", "Must not appear", 1),
-            AnniversaryPostRow("2027-10-21", "future-post", "Must not appear", 1),
-            AnniversaryPostRow("2025-10-21", "p1", "First", 5),
-            AnniversaryPostRow("2025-10-21", "p2", "Second", 5),
-            AnniversaryPostRow("2025-10-21", "p3", "Third", 5),
-            AnniversaryPostRow("2022-10-21", "old", "Older year", 1),
-        )
+        val posts =
+            listOf(
+                AnniversaryPostRow("2026-10-21", "today-post", "Must not appear", 1),
+                AnniversaryPostRow("2027-10-21", "future-post", "Must not appear", 1),
+                AnniversaryPostRow("2025-10-21", "p1", "First", 5),
+                AnniversaryPostRow("2025-10-21", "p2", "Second", 5),
+                AnniversaryPostRow("2025-10-21", "p3", "Third", 5),
+                AnniversaryPostRow("2022-10-21", "old", "Older year", 1),
+            )
         val grouped = groupMemories(target, posts, emptyMap())
         assertEquals(listOf(LocalDate.parse("2025-10-21"), LocalDate.parse("2022-10-21")), grouped.map { it.date })
         assertEquals(5, grouped[0].postCount)
@@ -145,11 +168,23 @@ class MemoriesContractTest {
         assertEquals(1, grouped[1].postCount)
     }
 
-    private fun externalPhoto(day: LocalDate, item: Long): AnniversaryPhotoPage {
+    private fun externalPhoto(
+        day: LocalDate,
+        item: Long,
+    ): AnniversaryPhotoPage {
         val request = DayRequest(day, zone, owner, item)
         return AnniversaryPhotoPage(
-            request, listOf(LibraryPhoto(GalleryOrderKey(request.window.start.toEpochMilli() + 1000,
-                LibraryPhotoId("fixture_volume", item)), 1)), false,
+            request,
+            listOf(
+                LibraryPhoto(
+                    GalleryOrderKey(
+                        request.window.start.toEpochMilli() + 1000,
+                        LibraryPhotoId("fixture_volume", item),
+                    ),
+                    1,
+                ),
+            ),
+            false,
         )
     }
 }

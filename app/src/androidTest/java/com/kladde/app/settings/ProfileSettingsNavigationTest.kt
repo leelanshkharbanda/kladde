@@ -28,11 +28,11 @@ import com.kladde.app.R
 import com.kladde.app.database.ProfileEntity
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.profile.ProfileDayCount
-import java.time.LocalDate
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
+import java.util.Locale
 
 class ProfileSettingsNavigationTest {
     @get:Rule val compose = createComposeRule()
@@ -42,21 +42,29 @@ class ProfileSettingsNavigationTest {
         val config = Configuration(base.resources.configuration).apply { setLocale(Locale.GERMAN) }
         val german = base.createConfigurationContext(config)
         val opened = mutableListOf<Int>()
-        val destinations = listOf(
-            R.string.people_title, R.string.album_tags_library, R.string.social_bookmarks,
-            R.string.maps_title_journal, R.string.profile_statistics, R.string.memories_title,
-            R.string.guard_settings,
-        )
+        val destinations =
+            listOf(
+                R.string.people_title,
+                R.string.album_tags_library,
+                R.string.social_bookmarks,
+                R.string.maps_title_journal,
+                R.string.profile_statistics,
+                R.string.memories_title,
+                R.string.guard_settings,
+            )
         compose.setContent {
             CompositionLocalProvider(
-                LocalConfiguration provides config, LocalContext provides german,
+                LocalConfiguration provides config,
+                LocalContext provides german,
                 LocalDensity provides Density(LocalDensity.current.density, 2f),
                 LocalLayoutDirection provides LayoutDirection.Rtl,
             ) {
                 KladdeTheme(darkTheme = true, reducedMotion = true) {
                     OwnerProfileScreen(
                         owner = ProfileEntity(name = "Sample", createdMs = 0, updatedMs = 0),
-                        avatar = null, onClose = {}, onPeople = { opened += R.string.people_title },
+                        avatar = null,
+                        onClose = {},
+                        onPeople = { opened += R.string.people_title },
                         onTags = { opened += R.string.album_tags_library },
                         onBookmarks = { opened += R.string.social_bookmarks },
                         onMap = { opened += R.string.maps_title_journal },
@@ -69,11 +77,18 @@ class ProfileSettingsNavigationTest {
                 }
             }
         }
-        compose.onNodeWithContentDescription(german.getString(R.string.guard_settings))
-            .assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        compose
+            .onNodeWithContentDescription(german.getString(R.string.guard_settings))
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
         for (destination in destinations) {
-            compose.onNodeWithText(german.getString(destination)).performScrollTo()
-                .assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+            compose
+                .onNodeWithText(german.getString(destination))
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+                .performClick()
         }
         compose.onNodeWithText(german.getString(R.string.profile_journal_activity)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(german.getString(R.string.profile_stats_frequency)).performScrollTo().assertIsDisplayed()
@@ -84,20 +99,24 @@ class ProfileSettingsNavigationTest {
         val config = Configuration(base.resources.configuration).apply { setLocale(Locale.GERMAN) }
         val german = base.createConfigurationContext(config)
         val opened = mutableListOf<Int>()
-        val routes = listOf(
-            R.string.export_title to R.string.settings_export_scope,
-            R.string.backup_title to R.string.settings_backup_scope,
-            R.string.guard_restore to R.string.settings_restore_scope,
-        )
+        val routes =
+            listOf(
+                R.string.export_title to R.string.settings_export_scope,
+                R.string.backup_title to R.string.settings_backup_scope,
+                R.string.guard_restore to R.string.settings_restore_scope,
+            )
         compose.setContent {
             CompositionLocalProvider(
-                LocalConfiguration provides config, LocalContext provides german,
+                LocalConfiguration provides config,
+                LocalContext provides german,
                 LocalDensity provides Density(LocalDensity.current.density, 2f),
                 LocalLayoutDirection provides LayoutDirection.Rtl,
             ) {
                 KladdeTheme(darkTheme = true, reducedMotion = true) {
                     SettingsScreen(
-                        JournalSettings(PortablePreferences(), LocalSecurityPreferences(), null), false, null,
+                        JournalSettings(PortablePreferences(), LocalSecurityPreferences(), null),
+                        false,
+                        null,
                         onUpdatePortable = { error("Navigation must not write a preference") },
                         onUpdateSecurity = { error("Navigation must not write a security preference") },
                         onLockNow = { error("Navigation must not lock the journal") },
@@ -110,8 +129,12 @@ class ProfileSettingsNavigationTest {
             }
         }
         for ((label, consequence) in routes) {
-            compose.onNode(hasText(german.getString(label)) and hasText(german.getString(consequence)))
-                .performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+            compose
+                .onNode(hasText(german.getString(label)) and hasText(german.getString(consequence)))
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+                .performClick()
         }
         compose.runOnIdle { assertEquals(routes.map { it.first }, opened) }
     }
@@ -122,14 +145,24 @@ class ProfileSettingsNavigationTest {
         compose.setContent {
             KladdeTheme {
                 SettingsScreen(
-                    JournalSettings(preferences.value, LocalSecurityPreferences(), null), false, null,
-                    onUpdatePortable = { preferences.value = it; changes += it.resolvedThemeMode() },
-                    onUpdateSecurity = {}, onLockNow = {}, onRestore = {}, onClose = {},
+                    JournalSettings(preferences.value, LocalSecurityPreferences(), null),
+                    false,
+                    null,
+                    onUpdatePortable = {
+                        preferences.value = it
+                        changes += it.resolvedThemeMode()
+                    },
+                    onUpdateSecurity = {},
+                    onLockNow = {},
+                    onRestore = {},
+                    onClose = {},
                 )
             }
         }
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+
         fun open() = compose.onNodeWithText(base.getString(R.string.settings_theme)).performClick()
+
         fun option(id: Int) = compose.onNode(radio and hasText(base.getString(id)))
         open()
         compose.onAllNodes(radio).assertCountEquals(3)

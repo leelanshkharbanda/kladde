@@ -20,21 +20,34 @@ internal data class PhotoMetadata(
     val momentUsesFallbackZone: Boolean = false,
 )
 
-internal fun mergePhotoMetadata(existing: PhotoMetadata?, incoming: PhotoMetadata): PhotoMetadata =
-    if (existing == null) incoming else PhotoMetadata(
-        moment = existing.moment ?: incoming.moment,
-        place = existing.place ?: incoming.place,
-        momentUsesFallbackZone = if (existing.moment != null) existing.momentUsesFallbackZone else incoming.momentUsesFallbackZone,
-    )
+internal fun mergePhotoMetadata(
+    existing: PhotoMetadata?,
+    incoming: PhotoMetadata,
+): PhotoMetadata =
+    if (existing == null) {
+        incoming
+    } else {
+        PhotoMetadata(
+            moment = existing.moment ?: incoming.moment,
+            place = existing.place ?: incoming.place,
+            momentUsesFallbackZone = if (existing.moment != null) existing.momentUsesFallbackZone else incoming.momentUsesFallbackZone,
+        )
+    }
 
-private val captureDate = DateTimeFormatter.ofPattern("uuuu:MM:dd HH:mm:ss", Locale.ROOT)
-    .withResolverStyle(ResolverStyle.STRICT)
+private val captureDate =
+    DateTimeFormatter
+        .ofPattern("uuuu:MM:dd HH:mm:ss", Locale.ROOT)
+        .withResolverStyle(ResolverStyle.STRICT)
 private val captureOffset = Regex("[+-][0-9]{2}:[0-9]{2}")
 private const val UNKNOWN_EXIF_OFFSET = "   :  "
 
 internal fun String?.isMissingPhotoOffset(): Boolean = isNullOrBlank() || this == UNKNOWN_EXIF_OFFSET
 
-internal fun photoMoment(date: String?, offset: String?, fallbackZone: ZoneId): EntryMoment? {
+internal fun photoMoment(
+    date: String?,
+    offset: String?,
+    fallbackZone: ZoneId,
+): EntryMoment? {
     if (date == null) return null
     return try {
         val local = LocalDateTime.parse(date, captureDate)
@@ -51,7 +64,10 @@ internal fun photoMoment(date: String?, offset: String?, fallbackZone: ZoneId): 
     }
 }
 
-internal fun photoPlace(latitude: Double, longitude: Double): DraftPlace? {
+internal fun photoPlace(
+    latitude: Double,
+    longitude: Double,
+): DraftPlace? {
     if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
     return DraftPlace((latitude * 1e7).roundToInt(), (longitude * 1e7).roundToInt(), PlaceSource.PHOTO.code)
 }

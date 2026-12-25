@@ -38,45 +38,51 @@ internal fun buildPersonActivityGrid(
     val firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
     val lastWeekStart = today.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
     val firstWeekStart = lastWeekStart.minusWeeks((weekCount - 1).toLong())
-    val counts = activity
-        .filter { it.entryCount > 0 }
-        .mapNotNull { item -> runCatching { LocalDate.parse(item.day) to item.entryCount }.getOrNull() }
-        .toMap()
+    val counts =
+        activity
+            .filter { it.entryCount > 0 }
+            .mapNotNull { item -> runCatching { LocalDate.parse(item.day) to item.entryCount }.getOrNull() }
+            .toMap()
 
-    val weeks = List(weekCount) { weekIndex ->
-        val start = firstWeekStart.plusWeeks(weekIndex.toLong())
-        val days = List(7) { offset ->
-            val date = start.plusDays(offset.toLong())
-            val inRange = !date.isBefore(firstWeekStart) && !date.isAfter(today)
-            ActivityGridCell(
-                date = date,
-                entryCount = if (inRange) counts[date] ?: 0 else 0,
-                inRange = inRange,
-            )
+    val weeks =
+        List(weekCount) { weekIndex ->
+            val start = firstWeekStart.plusWeeks(weekIndex.toLong())
+            val days =
+                List(7) { offset ->
+                    val date = start.plusDays(offset.toLong())
+                    val inRange = !date.isBefore(firstWeekStart) && !date.isAfter(today)
+                    ActivityGridCell(
+                        date = date,
+                        entryCount = if (inRange) counts[date] ?: 0 else 0,
+                        inRange = inRange,
+                    )
+                }
+            ActivityGridWeek(start, days)
         }
-        ActivityGridWeek(start, days)
-    }
 
-    val monthLabels = buildList {
-        var lastMonthKey: Pair<Int, Int>? = null
-        weeks.forEachIndexed { index, week ->
-            val firstInRange = week.days.firstOrNull { it.inRange }?.date ?: return@forEachIndexed
-            val boundary = if (index == 0) {
-                firstInRange
-            } else {
-                week.days.firstOrNull { it.inRange && it.date.dayOfMonth == 1 }?.date ?: firstInRange
-            }
-            val monthKey = boundary.year to boundary.monthValue
-            if (monthKey != lastMonthKey) {
-                add(ActivityMonthLabel(index, boundary.month.getDisplayName(TextStyle.SHORT, locale)))
-                lastMonthKey = monthKey
+    val monthLabels =
+        buildList {
+            var lastMonthKey: Pair<Int, Int>? = null
+            weeks.forEachIndexed { index, week ->
+                val firstInRange = week.days.firstOrNull { it.inRange }?.date ?: return@forEachIndexed
+                val boundary =
+                    if (index == 0) {
+                        firstInRange
+                    } else {
+                        week.days.firstOrNull { it.inRange && it.date.dayOfMonth == 1 }?.date ?: firstInRange
+                    }
+                val monthKey = boundary.year to boundary.monthValue
+                if (monthKey != lastMonthKey) {
+                    add(ActivityMonthLabel(index, boundary.month.getDisplayName(TextStyle.SHORT, locale)))
+                    lastMonthKey = monthKey
+                }
             }
         }
-    }
 
-    val activeDays = activity
-        .filter { it.entryCount > 0 }
-        .sortedByDescending { it.day }
+    val activeDays =
+        activity
+            .filter { it.entryCount > 0 }
+            .sortedByDescending { it.day }
 
     return PersonActivityGrid(weeks, monthLabels, activeDays)
 }

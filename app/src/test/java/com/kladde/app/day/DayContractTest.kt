@@ -1,16 +1,16 @@
 package com.kladde.app.day
 
 import com.kladde.app.database.EntryEntity
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class DayContractTest {
     private val date = LocalDate.parse("2026-10-21")
@@ -20,27 +20,36 @@ class DayContractTest {
     @Test
     fun equalInstantsUseStableNamespacedKeysAndSavedMoodMinutes() {
         val day = DayTimeline.open(date, zone)
-        val journal = DayJournal.fromSaved(day.request, DaySavedEntries(
-            rows = listOf(entry("b", date, mood = null), entry("a", date, mood = 4), entry("wrong", date.minusDays(1))),
-            mentions = mapOf(
-                "a" to listOf(
-                    DayMention("a", "p", 0, 5, "east", "Nila", "picked-portrait"),
-                    DayMention("a", "p", 6, 11, "east", "Nila", "picked-portrait"),
+        val journal =
+            DayJournal.fromSaved(
+                day.request,
+                DaySavedEntries(
+                    rows = listOf(entry("b", date, mood = null), entry("a", date, mood = 4), entry("wrong", date.minusDays(1))),
+                    mentions =
+                        mapOf(
+                            "a" to
+                                listOf(
+                                    DayMention("a", "p", 0, 5, "east", "Nila", "picked-portrait"),
+                                    DayMention("a", "p", 6, 11, "east", "Nila", "picked-portrait"),
+                                ),
+                            "b" to listOf(DayMention("b", "q", 0, 5, "west", "Nila")),
+                            "wrong" to listOf(DayMention("wrong", "outside", 0, 5, "not-present", null)),
+                        ),
+                    ownedPhotoCount = 1,
                 ),
-                "b" to listOf(DayMention("b", "q", 0, 5, "west", "Nila")),
-                "wrong" to listOf(DayMention("wrong", "outside", 0, 5, "not-present", null)),
-            ),
-            ownedPhotoCount = 1,
-        ))
+            )
         val photo1 = DaySourceRow(DaySourceId(DaySource.LIBRARY_PHOTOS, "volume-a", "a"), DayEventTime.At(sameInstant))
         val photo2 = photo1.copy(id = photo1.id.copy(namespace = "volume-b"))
-        val event = DaySourceRow(
-            DaySourceId(DaySource.CALENDAR, "calendar-a", "event-13:00Z"),
-            DayEventTime.Span(sameInstant, sameInstant.plusSeconds(60)),
-        )
-        val state = day.updateJournal(journal)
-            .reply(DaySource.LIBRARY_PHOTOS, DaySourceState.Ready(DaySourceValue.Rows(listOf(photo2, photo1, photo1))))
-            .reply(DaySource.CALENDAR, DaySourceState.Ready(DaySourceValue.Rows(listOf(event))))
+        val event =
+            DaySourceRow(
+                DaySourceId(DaySource.CALENDAR, "calendar-a", "event-13:00Z"),
+                DayEventTime.Span(sameInstant, sameInstant.plusSeconds(60)),
+            )
+        val state =
+            day
+                .updateJournal(journal)
+                .reply(DaySource.LIBRARY_PHOTOS, DaySourceState.Ready(DaySourceValue.Rows(listOf(photo2, photo1, photo1))))
+                .reply(DaySource.CALENDAR, DaySourceState.Ready(DaySourceValue.Rows(listOf(event))))
 
         assertEquals(listOf("p", "q"), journal.people.map { it.id })
         assertEquals(listOf("picked-portrait", null), journal.people.map { it.avatarId })
@@ -50,8 +59,13 @@ class DayContractTest {
         assertEquals("Asia/Kolkata", journal.moodRows.single().zoneId)
         assertEquals(19_800, journal.moodRows.single().offsetSec)
         assertEquals(
-            listOf(DayRowId.Journal("a"), DayRowId.Journal("b"), DayRowId.External(photo1.id),
-                DayRowId.External(photo2.id), DayRowId.External(event.id)),
+            listOf(
+                DayRowId.Journal("a"),
+                DayRowId.Journal("b"),
+                DayRowId.External(photo1.id),
+                DayRowId.External(photo2.id),
+                DayRowId.External(event.id),
+            ),
             state.timed().map(DayRow::id),
         )
     }
@@ -69,16 +83,29 @@ class DayContractTest {
         assertFalse(spring.overlaps(spring.endExclusive, spring.endExclusive.plusSeconds(30)))
         assertFalse(spring.overlaps(spring.start.plusSeconds(30), spring.start.plusSeconds(30)))
 
-        val spanning = DaySourceRow(DaySourceId(DaySource.VISITS, "device", "visit"), DayEventTime.Span(
-            spring.start.minusSeconds(30), spring.start.plusSeconds(30),
-        ))
-        val holiday = DaySourceRow(DaySourceId(DaySource.CALENDAR, "import", "holiday-instance"),
-            DayEventTime.Dates(springDate, springDate.plusDays(1)))
-        val past = holiday.copy(id = holiday.id.copy(item = "past"),
-            time = DayEventTime.Dates(springDate.minusDays(1), springDate))
-        val state = DayTimeline.open(springDate, zone)
-            .reply(DaySource.CALENDAR, DaySourceState.Ready(DaySourceValue.Rows(listOf(past, holiday))))
-            .reply(DaySource.VISITS, DaySourceState.Ready(DaySourceValue.Rows(listOf(spanning))))
+        val spanning =
+            DaySourceRow(
+                DaySourceId(DaySource.VISITS, "device", "visit"),
+                DayEventTime.Span(
+                    spring.start.minusSeconds(30),
+                    spring.start.plusSeconds(30),
+                ),
+            )
+        val holiday =
+            DaySourceRow(
+                DaySourceId(DaySource.CALENDAR, "import", "holiday-instance"),
+                DayEventTime.Dates(springDate, springDate.plusDays(1)),
+            )
+        val past =
+            holiday.copy(
+                id = holiday.id.copy(item = "past"),
+                time = DayEventTime.Dates(springDate.minusDays(1), springDate),
+            )
+        val state =
+            DayTimeline
+                .open(springDate, zone)
+                .reply(DaySource.CALENDAR, DaySourceState.Ready(DaySourceValue.Rows(listOf(past, holiday))))
+                .reply(DaySource.VISITS, DaySourceState.Ready(DaySourceValue.Rows(listOf(spanning))))
 
         assertEquals(listOf(holiday), state.allDay())
         assertEquals(listOf(DayRow.External(spanning, spring.start)), state.timed())
@@ -100,11 +127,12 @@ class DayContractTest {
         val (newLoading, current) = withLocal.load(DaySource.CALENDAR)
         val denied = newLoading.deny(DaySource.CALENDAR)
         assertEquals(DaySourceState.Denied, denied.finish(current, DaySourceState.Empty).sourceState(DaySource.CALENDAR))
-        val state = denied
-            .reply(DaySource.LIBRARY_PHOTOS, DaySourceState.Ready(DaySourceValue.Rows(emptyList())))
-            .reply(DaySource.WEATHER, DaySourceState.Unavailable(DaySourceState.Reason.FAILED))
-            .reply(DaySource.STEPS, DaySourceState.Ready(DaySourceValue.Steps(0)))
-            .reply(DaySource.SLEEP, DaySourceState.Ready(DaySourceValue.Steps(5)))
+        val state =
+            denied
+                .reply(DaySource.LIBRARY_PHOTOS, DaySourceState.Ready(DaySourceValue.Rows(emptyList())))
+                .reply(DaySource.WEATHER, DaySourceState.Unavailable(DaySourceState.Reason.FAILED))
+                .reply(DaySource.STEPS, DaySourceState.Ready(DaySourceValue.Steps(0)))
+                .reply(DaySource.SLEEP, DaySourceState.Ready(DaySourceValue.Steps(5)))
         assertEquals(DaySourceState.Empty, state.sourceState(DaySource.LIBRARY_PHOTOS))
         assertEquals(DaySourceState.Unavailable(DaySourceState.Reason.FAILED), state.sourceState(DaySource.WEATHER))
         assertEquals(DaySourceState.Ready(DaySourceValue.Steps(0)), state.sourceState(DaySource.STEPS))
@@ -117,8 +145,11 @@ class DayContractTest {
     fun localSnapshotRefreshRemovesMovedAndDeletedRowsAndKeepsEmptyDateKnown() {
         val date = LocalDate.parse("2025-04-11")
         val day = DayTimeline.open(date, ZoneOffset.UTC)
-        val posted = DayJournal.fromSaved(day.request,
-            DaySavedEntries(listOf(entry("move", date), entry("delete", date)), emptyMap(), 0))
+        val posted =
+            DayJournal.fromSaved(
+                day.request,
+                DaySavedEntries(listOf(entry("move", date), entry("delete", date)), emptyMap(), 0),
+            )
         val populated = day.updateJournal(posted)
         assertEquals(listOf(DayRowId.Journal("delete"), DayRowId.Journal("move")), populated.timed().map(DayRow::id))
         val refreshed = DayJournal.fromSaved(day.request, DaySavedEntries(listOf(entry("move", date.plusDays(1))), emptyMap(), 0))
@@ -130,13 +161,28 @@ class DayContractTest {
         assertNull(selected.updateJournal(refreshed).journal)
     }
 
-    private fun DayTimeline.reply(source: DaySource, result: DaySourceState.Complete): DayTimeline {
+    private fun DayTimeline.reply(
+        source: DaySource,
+        result: DaySourceState.Complete,
+    ): DayTimeline {
         val (loading, ticket) = load(source)
         return loading.finish(ticket, result)
     }
 
-    private fun entry(id: String, savedDay: LocalDate, mood: Int? = 4) = EntryEntity(
-        id, "synthetic", sameInstant.toEpochMilli(), "Asia/Kolkata", 19_800, savedDay.toString(), 1_110,
-        mood = mood, createdMs = 1, updatedMs = 1,
+    private fun entry(
+        id: String,
+        savedDay: LocalDate,
+        mood: Int? = 4,
+    ) = EntryEntity(
+        id,
+        "synthetic",
+        sameInstant.toEpochMilli(),
+        "Asia/Kolkata",
+        19_800,
+        savedDay.toString(),
+        1_110,
+        mood = mood,
+        createdMs = 1,
+        updatedMs = 1,
     )
 }

@@ -4,9 +4,14 @@ import androidx.compose.runtime.Immutable
 
 internal sealed interface WeekStampMark {
     data object Unknown : WeekStampMark
+
     data object Empty : WeekStampMark
+
     data object Unrated : WeekStampMark
-    data class Rated(val score: Int) : WeekStampMark
+
+    data class Rated(
+        val score: Int,
+    ) : WeekStampMark
 }
 
 @Immutable

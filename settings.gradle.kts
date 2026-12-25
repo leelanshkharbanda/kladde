@@ -33,11 +33,12 @@ if (providers.environmentVariable("ANDROID_HOME").orNull.isNullOrBlank() &&
     providers.environmentVariable("ANDROID_SDK_ROOT").orNull.isNullOrBlank() &&
     !localPropertiesFile.isFile
 ) {
-    val sdkCandidates = listOf(
-        "/opt/homebrew/share/android-commandlinetools",
-        "${System.getProperty("user.home")}/Library/Android/sdk",
-        "/usr/local/share/android-sdk",
-    )
+    val sdkCandidates =
+        listOf(
+            "/opt/homebrew/share/android-commandlinetools",
+            "${System.getProperty("user.home")}/Library/Android/sdk",
+            "/usr/local/share/android-sdk",
+        )
     sdkCandidates.firstOrNull { file(it).isDirectory }?.let { detectedSdk ->
         localPropertiesFile.writeText("sdk.dir=$detectedSdk\n")
     }

@@ -3,19 +3,19 @@ package com.kladde.app.calendar
 import com.kladde.app.database.MoodPeriod
 import com.kladde.app.mooddetail.DailyMood
 import com.kladde.app.mooddetail.MoodPost
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.WeekFields
 import java.util.Locale
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class CalendarContractTest {
     @Test
-    fun FebruaryLeapDayAndLocalSundayAndMondayStayInTheirOwnColumns() {
+    fun februaryLeapDayAndLocalSundayAndMondayStayInTheirOwnColumns() {
         val month = YearMonth.of(2024, 2)
         val unitedStates = monthGrid(month, WeekFields.of(Locale.US).firstDayOfWeek)
         val germany = monthGrid(month, WeekFields.of(Locale.GERMANY).firstDayOfWeek)
@@ -67,11 +67,12 @@ class CalendarContractTest {
     fun monthCountAndCellRetainTheSameStoredLocalSubsetAndMissingMoods() {
         val day = LocalDate.of(2024, 2, 29)
         val outside = day.plusDays(1)
-        val posts = listOf(
-            MoodPost(day.toString(), "morning", 1L, -18_000, 11 * 60, 2),
-            MoodPost(day.toString(), "midday", 2L, -18_000, 12 * 60, 5),
-            MoodPost(day.toString(), "other", 3L, -18_000, 19 * 60, null),
-        )
+        val posts =
+            listOf(
+                MoodPost(day.toString(), "morning", 1L, -18_000, 11 * 60, 2),
+                MoodPost(day.toString(), "midday", 2L, -18_000, 12 * 60, 5),
+                MoodPost(day.toString(), "other", 3L, -18_000, 19 * 60, null),
+            )
         val outsideMood = DailyMood.fromPosts(outside, listOf(posts.first().copy(day = outside.toString(), entryId = "outside")))
         val data = CalendarMonth(YearMonth.from(day), mapOf(day to DailyMood.fromPosts(day, posts), outside to outsideMood))
         assertEquals(3, data.postCount)

@@ -12,7 +12,6 @@ import com.kladde.app.media.PersonMissingException
 import com.kladde.app.mentions.isMentionHandle
 import com.kladde.app.notes.NotesRepository
 import com.kladde.app.search.SearchIndex
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import java.time.LocalDate
 
 internal class PeopleRepository(
     private val database: KladdeDatabase,
@@ -32,20 +32,24 @@ internal class PeopleRepository(
     private val index = SearchIndex(database)
 
     fun observeDirectory(query: String = ""): Flow<List<PersonDirectoryRow>> =
-        directory.observeDirectory()
+        directory
+            .observeDirectory()
             .map { rows -> filterPeopleDirectory(rows, query, JournalRules::normalizeKey) }
             .distinctUntilChanged()
 
     fun observeProfile(personId: String): Flow<PersonProfile?> =
-        database.invalidationTracker.createFlow("person", "mention", "entry")
+        database.invalidationTracker
+            .createFlow("person", "mention", "entry")
             .conflate()
             .map {
                 val person = people.getPersonById(personId) ?: return@map null
                 PersonProfile(person, directory.activity(personId))
             }.distinctUntilChanged()
 
-    fun observeHistory(personId: String, day: LocalDate?): Flow<List<PersonHistoryEntry>> =
-        directory.observeHistory(personId, day?.toString()).distinctUntilChanged()
+    fun observeHistory(
+        personId: String,
+        day: LocalDate?,
+    ): Flow<List<PersonHistoryEntry>> = directory.observeHistory(personId, day?.toString()).distinctUntilChanged()
 
     fun observeHistoryBodies(
         personId: String,
@@ -53,18 +57,24 @@ internal class PeopleRepository(
         visibleIds: List<String>,
     ): Flow<Map<String, String>> {
         if (visibleIds.isEmpty()) return flowOf(emptyMap())
-        return directory.observeHistoryBodies(personId, day?.toString(), visibleIds)
+        return directory
+            .observeHistoryBodies(personId, day?.toString(), visibleIds)
             .map { rows -> rows.associate { it.id to it.body } }
             .distinctUntilChanged()
     }
 
     suspend fun getPerson(personId: String): PersonEntity? = people.getPersonById(personId)
 
-    suspend fun create(handle: String, displayName: String?): PersonWriteResult =
-        saveIdentity(null, handle, displayName)
+    suspend fun create(
+        handle: String,
+        displayName: String?,
+    ): PersonWriteResult = saveIdentity(null, handle, displayName)
 
-    suspend fun update(personId: String, handle: String, displayName: String?): PersonWriteResult =
-        saveIdentity(personId, handle, displayName)
+    suspend fun update(
+        personId: String,
+        handle: String,
+        displayName: String?,
+    ): PersonWriteResult = saveIdentity(personId, handle, displayName)
 
     suspend fun replacePortrait(
         personId: String,
@@ -73,18 +83,19 @@ internal class PeopleRepository(
         heightPx: Int,
     ): MediaEntity? {
         if (people.getPersonById(personId) == null) return null
-        val saved = try {
-            database.media.importImage(
-                MediaOwner.Person(personId),
-                pngBytes.inputStream(),
-                widthPx,
-                heightPx,
-                "image/png",
-            )
-        } catch (_: PersonMissingException) {
-            reconcileMediaQuietly()
-            return null
-        }
+        val saved =
+            try {
+                database.media.importImage(
+                    MediaOwner.Person(personId),
+                    pngBytes.inputStream(),
+                    widthPx,
+                    heightPx,
+                    "image/png",
+                )
+            } catch (_: PersonMissingException) {
+                reconcileMediaQuietly()
+                return null
+            }
         reconcileMediaQuietly()
         return saved
     }
@@ -95,19 +106,19 @@ internal class PeopleRepository(
         reconcileMediaQuietly()
     }
 
-    suspend fun deletionPreview(personId: String): PersonDeletionPreview? =
-        database.withTransaction { readDeletionPreview(personId) }
+    suspend fun deletionPreview(personId: String): PersonDeletionPreview? = database.withTransaction { readDeletionPreview(personId) }
 
     suspend fun deleteConfirmed(preview: PersonDeletionPreview): PersonDeleteResult {
-        val result = database.withTransaction {
-            val personId = preview.person.id
-            val current = readDeletionPreview(personId) ?: return@withTransaction PersonDeleteResult.Missing
-            if (current != preview) return@withTransaction PersonDeleteResult.ReviewAgain(current)
-            invalidatePersonInDrafts(personId)
-            people.deletePersonById(personId)
-            reindex(current.linkedEntryIds)
-            PersonDeleteResult.Deleted
-        }
+        val result =
+            database.withTransaction {
+                val personId = preview.person.id
+                val current = readDeletionPreview(personId) ?: return@withTransaction PersonDeleteResult.Missing
+                if (current != preview) return@withTransaction PersonDeleteResult.ReviewAgain(current)
+                invalidatePersonInDrafts(personId)
+                people.deletePersonById(personId)
+                reindex(current.linkedEntryIds)
+                PersonDeleteResult.Deleted
+            }
         if (result == PersonDeleteResult.Deleted) reconcileMediaQuietly()
         return result
     }
@@ -122,15 +133,20 @@ internal class PeopleRepository(
         )
     }
 
-    private suspend fun saveIdentity(personId: String?, rawHandle: String, displayName: String?): PersonWriteResult {
+    private suspend fun saveIdentity(
+        personId: String?,
+        rawHandle: String,
+        displayName: String?,
+    ): PersonWriteResult {
         val handle = rawHandle.trim().removePrefix("@").trim()
         if (!isMentionHandle(handle)) return PersonWriteResult.InvalidHandle
         val key = JournalRules.normalizeHandleKey(handle)
         val name = displayName?.trim()?.ifBlank { null }
         return database.withTransaction {
-            val previous = personId?.let {
-                people.getPersonById(it) ?: return@withTransaction PersonWriteResult.Missing
-            }
+            val previous =
+                personId?.let {
+                    people.getPersonById(it) ?: return@withTransaction PersonWriteResult.Missing
+                }
             people.getPersonByHandleKey(key)?.takeIf { it.id != personId }?.let {
                 return@withTransaction PersonWriteResult.HandleTaken(it.id)
             }
@@ -152,8 +168,9 @@ internal class PeopleRepository(
     private suspend fun invalidatePersonInDrafts(personId: String) {
         val now = clockMs()
         for (draft in drafts.getAll()) {
-            val payload = runCatching { Json.decodeFromString(DraftPayload.serializer(), draft.payload) }.getOrNull()
-                ?: continue
+            val payload =
+                runCatching { Json.decodeFromString(DraftPayload.serializer(), draft.payload) }.getOrNull()
+                    ?: continue
             val stripped = stripDeletedPersonFromDraft(payload, personId) ?: continue
             drafts.update(
                 draft.copy(
@@ -186,18 +203,31 @@ internal fun filterPeopleDirectory(
     normalizeKey: (String) -> String,
 ): List<PersonDirectoryRow> {
     val handleOnly = query.trimStart().startsWith('@')
-    val key = query.trim().removePrefix("@").trim().takeIf { it.isNotEmpty() }?.let(normalizeKey)
-        ?: return rows
+    val key =
+        query
+            .trim()
+            .removePrefix("@")
+            .trim()
+            .takeIf { it.isNotEmpty() }
+            ?.let(normalizeKey)
+            ?: return rows
     return rows.filter { (person) ->
         key in person.handleKey ||
-            (!handleOnly && person.displayName?.takeIf { it.isNotBlank() }
-                ?.let { key in normalizeKey(it) } == true)
+            (
+                !handleOnly && person.displayName
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { key in normalizeKey(it) } == true
+            )
     }
 }
 
-internal fun stripDeletedPersonFromDraft(payload: DraftPayload, personId: String): DraftPayload? {
-    val remaining = payload.mentions.filterNot {
-        it.identity is DraftIdentity.Existing && it.identity.id == personId
-    }
+internal fun stripDeletedPersonFromDraft(
+    payload: DraftPayload,
+    personId: String,
+): DraftPayload? {
+    val remaining =
+        payload.mentions.filterNot {
+            it.identity is DraftIdentity.Existing && it.identity.id == personId
+        }
     return if (remaining.size == payload.mentions.size) null else payload.copy(mentions = remaining)
 }

@@ -34,8 +34,12 @@ class EntryEditConflictActionsTest {
         compose.setContent {
             KladdeTheme(darkTheme = true, reducedMotion = true) {
                 EntryEditConflictActions(
-                    conflict, stamp.value, canReview = true, canSaveAsNew = writable.value,
-                    onReview = { reviewed += it }, onSaveAsNew = { copyRequests += it },
+                    conflict,
+                    stamp.value,
+                    canReview = true,
+                    canSaveAsNew = writable.value,
+                    onReview = { reviewed += it },
+                    onSaveAsNew = { copyRequests += it },
                 )
             }
         }

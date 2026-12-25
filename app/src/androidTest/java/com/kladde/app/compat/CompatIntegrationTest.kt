@@ -18,13 +18,17 @@ class CompatIntegrationTest {
         val start = SystemClock.elapsedRealtime()
         val beforePss = Debug.getPss()
 
-        fun status(label: String) = instrumentation.sendStatus(2, Bundle().apply {
-            putString("kladdeCompatStatus", label)
-            putInt("kladdeCompatPid", Process.myPid())
-            putLong("kladdeCompatElapsedMs", SystemClock.elapsedRealtime() - start)
-            putLong("kladdeCompatPssKiB", Debug.getPss())
-            putLong("kladdeCompatBaselinePssKiB", beforePss)
-        })
+        fun status(label: String) =
+            instrumentation.sendStatus(
+                2,
+                Bundle().apply {
+                    putString("kladdeCompatStatus", label)
+                    putInt("kladdeCompatPid", Process.myPid())
+                    putLong("kladdeCompatElapsedMs", SystemClock.elapsedRealtime() - start)
+                    putLong("kladdeCompatPssKiB", Debug.getPss())
+                    putLong("kladdeCompatBaselinePssKiB", beforePss)
+                },
+            )
 
         status("started")
         CompatFixture(instrumentation.targetContext).runPhase(phase) { status("transaction-pending") }
