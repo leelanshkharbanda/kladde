@@ -1,6 +1,7 @@
 package com.kladde.app.day
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -13,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsEnabled
@@ -28,12 +31,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.database.KladdeDatabaseFactory
@@ -147,6 +152,13 @@ class DayDetailPresentationTest {
                     }
                 }
             }
+            fun saveEvidence(filename: String) {
+                if (InstrumentationRegistry.getArguments().getString("kladdeDayLinkEvidence") != "true") return
+                val image = compose.onRoot().captureToImage().asAndroidBitmap()
+                context.openFileOutput(filename, Context.MODE_PRIVATE).use {
+                    check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
             compose.waitUntil(8_000) {
                 compose.onAllNodesWithText(dateLabel).fetchSemanticsNodes().isNotEmpty()
             }
@@ -154,6 +166,7 @@ class DayDetailPresentationTest {
                 .assertIsDisplayed().assertHeightIsAtLeast(48.dp).assertIsEnabled()
             assertEquals(context.getString(R.string.memories_open_day),
                 dateAction.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+            saveEvidence("date-link-entry-200.png")
             dateAction.performClick()
             assertEquals(KladdeRoute.DayDetail(date.toString()), navigation.visible.value.route)
 
@@ -162,6 +175,7 @@ class DayDetailPresentationTest {
             }
             compose.onNodeWithText(dateLabel).assertIsDisplayed()
             compose.onNodeWithText(first).assertIsDisplayed()
+            saveEvidence("date-link-day-200.png")
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(later))
             compose.onNodeWithText(later).assertIsDisplayed()
             compose.onNodeWithText(other).assertDoesNotExist()
