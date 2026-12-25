@@ -8,10 +8,16 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,6 +38,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.kladde.app.R
+import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.DesignIcon
+import com.kladde.app.design.KladdeSpacing
+import com.kladde.app.design.KladdeTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
@@ -180,6 +191,7 @@ internal fun VoicePlayback(
     open: suspend () -> MemoryVoiceSource,
     remove: (() -> Unit)? = null,
     presentation: VaultVoiceNotes,
+    compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -209,56 +221,88 @@ internal fun VoicePlayback(
     }
     val playableDuration = player.duration.takeIf { it > 0 } ?: durationMs
     val seekLabel = stringResource(R.string.voice_seek)
-    Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.voice_playback_time, voiceTime(player.position), if (playableDuration > 0) voiceTime(playableDuration) else "–"))
-        if (player.error) Text(stringResource(R.string.voice_unavailable))
+    val playLabel = stringResource(when {
+        player.preparing -> R.string.voice_loading
+        player.playing -> R.string.voice_pause
+        player.error -> R.string.voice_retry_play
+        else -> R.string.voice_play
+    })
+    val time = stringResource(R.string.voice_playback_time, voiceTime(player.position),
+        if (playableDuration > 0) voiceTime(playableDuration) else "–")
+    val toggle: () -> Unit = {
+        when {
+            player.playing -> player.pause()
+            player.hasPlayer() -> player.play()
+            else -> {
+                player.beginLoad()
+                scope.launch {
+                    try {
+                        val source = open()
+                        try {
+                            ensureActive()
+                            player.load(source)
+                        } catch (error: Throwable) {
+                            source.close()
+                            throw error
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        player.fail()
+                    } catch (_: OutOfMemoryError) {
+                        player.fail()
+                    }
+                }
+            }
+        }
+    }
+    val seek: @Composable (Modifier) -> Unit = { modifier ->
         Slider(
             value = drag ?: player.position.toFloat().coerceIn(0f, playableDuration.coerceAtLeast(1).toFloat()),
             onValueChange = { drag = it },
             onValueChangeFinished = { drag?.let { player.seek(it.toLong()) }; drag = null },
             valueRange = 0f..playableDuration.coerceAtLeast(1).toFloat(),
             enabled = player.hasPlayer() && !player.preparing,
-            modifier = Modifier.semantics { contentDescription = seekLabel },
+            modifier = modifier.semantics { contentDescription = seekLabel },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(
-                enabled = !player.preparing,
-                onClick = {
-                    when {
-                        player.playing -> player.pause()
-                        player.hasPlayer() -> player.play()
-                        else -> {
-                            player.beginLoad()
-                            scope.launch {
-                                try {
-                                    val source = open()
-                                    try {
-                                        ensureActive()
-                                        player.load(source)
-                                    } catch (error: Throwable) {
-                                        source.close()
-                                        throw error
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    player.fail()
-                                } catch (_: OutOfMemoryError) {
-                                    player.fail()
-                                }
-                            }
-                        }
-                    }
-                },
+    }
+    Column(Modifier.fillMaxWidth()) {
+        if (compact) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Text(stringResource(when {
-                    player.preparing -> R.string.voice_loading
-                    player.playing -> R.string.voice_pause
-                    player.error -> R.string.voice_retry_play
-                    else -> R.string.voice_play
-                }))
+                IconButton(
+                    enabled = !player.preparing,
+                    onClick = toggle,
+                    modifier = Modifier.size(KladdeSpacing.minTouchTarget)
+                        .semantics { contentDescription = playLabel },
+                ) {
+                    Box(
+                        Modifier.size(40.dp).background(KladdeTheme.colors.wash, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (player.preparing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else DesignGlyph(if (player.playing) DesignIcon.Pause else DesignIcon.Play, size = 20.dp)
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    seek(Modifier.fillMaxWidth())
+                    Text(time, style = KladdeTheme.typography.monoMeta, color = KladdeTheme.colors.secondaryText)
+                }
             }
+            if (player.preparing) Text(playLabel, color = KladdeTheme.colors.secondaryText, style = KladdeTheme.typography.secondary)
+            if (player.error) Text(stringResource(R.string.voice_unavailable), color = KladdeTheme.colors.secondaryText)
             if (remove != null) TextButton(onClick = remove) { Text(stringResource(R.string.voice_remove)) }
+        } else {
+            Text(time)
+            if (player.error) Text(stringResource(R.string.voice_unavailable))
+            seek(Modifier)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(enabled = !player.preparing, onClick = toggle) { Text(playLabel) }
+                if (remove != null) TextButton(onClick = remove) { Text(stringResource(R.string.voice_remove)) }
+            }
         }
     }
 }
