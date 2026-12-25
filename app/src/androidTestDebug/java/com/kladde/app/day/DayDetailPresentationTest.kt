@@ -1,38 +1,54 @@
 package com.kladde.app.day
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.database.KladdeDatabaseFactory
 import com.kladde.app.database.PersonEntity
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.detail.DetailRepository
+import com.kladde.app.detail.EntryDetailScreen
 import com.kladde.app.entries.DraftIdentity
 import com.kladde.app.entries.DraftMention
 import com.kladde.app.entries.DraftSlot
@@ -41,6 +57,8 @@ import com.kladde.app.entries.EntryMoment
 import com.kladde.app.entries.PublishResult
 import com.kladde.app.entries.TextSpan
 import com.kladde.app.feed.FeedClock
+import com.kladde.app.navigation.KladdeNavigationState
+import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.vault.VaultOpenMode
 import com.kladde.app.vault.VaultSession
 import java.io.File
@@ -51,6 +69,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -66,6 +85,117 @@ class DayDetailPresentationTest {
     private val today = LocalDate.of(2026, 10, 21)
     private val yesterday = today.minusDays(1)
     private val emptyHistory = LocalDate.of(2025, 4, 11)
+
+    @Test
+    fun entryDateOpensItsExactSavedDayAndBackReturnsToTheOriginalEntry(): Unit = runBlocking {
+        withFixture { session, db ->
+            val entries = EntriesRepository(db)
+            val savedZone = ZoneId.of("Pacific/Kiritimati")
+            val viewingZone = ZoneId.of("UTC")
+            val date = LocalDate.of(2026, 10, 21)
+            val first = "Morning at the ferry"
+            val later = "Evening at the market"
+            val other = "Different date"
+            suspend fun post(body: String, instant: String, zone: ZoneId): String {
+                val draft = checkNotNull(entries.begin(DraftSlot.New, EntryMoment.fromInstant(Instant.parse(instant), zone)))
+                val saved = checkNotNull(entries.autosave(draft.stamp.id, 1, draft.payload.copy(body = body)))
+                return (entries.publish(saved.stamp) as PublishResult.Published).entryId
+            }
+            // The first event occurred the previous UTC date; its archived civil date is still October 21.
+            val id = post(first, "2026-10-20T14:00:00Z", savedZone)
+            val laterId = post(later, "2026-10-21T06:00:00Z", savedZone)
+            post(other, "2026-10-20T14:00:00Z", viewingZone)
+
+            val navigation = KladdeNavigationState().apply { setPrivateVisible(true) }
+            val original = KladdeRoute.EntryDetail(id)
+            navigation.navigate(original)
+            val detail = DetailRepository(db, session)
+            val days = DayRepository(db, session)
+            val locale = context.resources.configuration.locales[0]
+            val clock = FeedClock(today = date.plusDays(1), is24Hour = true, locale = locale, zone = viewingZone)
+            val dateLabel = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+            val loadedIds = AtomicReference<List<String>?>(null)
+
+            compose.setContent {
+                val visible by navigation.visible.collectAsState()
+                key(visible.route) {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                        KladdeTheme(reducedMotion = true) {
+                            Box(Modifier.width(320.dp)) {
+                                when (val route = visible.route) {
+                                    is KladdeRoute.EntryDetail -> EntryDetailScreen(
+                                        route.entryId, detail, entries, onClose = navigation::back, onEdit = {},
+                                        use24Hours = true,
+                                        onOpenDay = { day -> navigation.navigate(KladdeRoute.DayDetail(day)) },
+                                    )
+                                    is KladdeRoute.DayDetail -> {
+                                        val timeline = remember(route) { DayTimeline.open(LocalDate.parse(route.localDay), viewingZone) }
+                                        val journal by remember(timeline.request) { days.observe(timeline.request) }.collectAsState(initial = null)
+                                        SideEffect { loadedIds.set(journal?.rows?.map { it.id }) }
+                                        DayDetailScreen(
+                                            timeline = journal?.let(timeline::updateJournal) ?: timeline,
+                                            failed = false,
+                                            clock = clock,
+                                            author = "Synthetic Owner",
+                                            authorPortrait = null,
+                                            media = db.media,
+                                            useFahrenheit = false,
+                                            onBack = navigation::back,
+                                            onPreviousDay = null,
+                                            onNextDay = null,
+                                            onAdd = {},
+                                            onOpenEntry = { entry -> navigation.navigate(KladdeRoute.EntryDetail(entry)) },
+                                            onOpenPerson = {},
+                                            onOpenTag = {},
+                                            onOpenMood = { _, _ -> },
+                                            onRetry = {},
+                                        )
+                                    }
+                                    else -> Unit
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            fun saveEvidence(filename: String) {
+                if (InstrumentationRegistry.getArguments().getString("kladdeDayLinkEvidence") != "true") return
+                val image = compose.onRoot().captureToImage().asAndroidBitmap()
+                context.openFileOutput(filename, Context.MODE_PRIVATE).use {
+                    check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
+            compose.waitUntil(8_000) {
+                compose.onAllNodesWithText(dateLabel).fetchSemanticsNodes().isNotEmpty()
+            }
+            val dateAction = compose.onNodeWithText(dateLabel)
+                .assertIsDisplayed().assertHeightIsAtLeast(48.dp).assertIsEnabled()
+            assertEquals(context.getString(R.string.memories_open_day),
+                dateAction.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+            saveEvidence("date-link-entry-200.png")
+            dateAction.performTouchInput { click(center) }
+            assertEquals(KladdeRoute.DayDetail(date.toString()), navigation.visible.value.route)
+
+            compose.waitUntil(8_000) { loadedIds.get() != null }
+            assertEquals(setOf(id, laterId), loadedIds.get()?.toSet())
+            assertEquals(2, loadedIds.get()?.size)
+            compose.onNodeWithText(dateLabel).assertIsDisplayed()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(first))
+            compose.onNodeWithText(first).assertIsDisplayed()
+            saveEvidence("date-link-day-200.png")
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(later))
+            compose.onNodeWithText(later).assertIsDisplayed()
+            compose.onNodeWithText(other).assertDoesNotExist()
+
+            compose.onNodeWithContentDescription(context.getString(R.string.action_back)).performClick()
+            assertEquals(original, navigation.visible.value.route)
+            compose.waitUntil(8_000) {
+                compose.onAllNodesWithText(first).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(first).assertIsDisplayed()
+            compose.onNodeWithText(dateLabel).assertIsDisplayed()
+        }
+    }
 
     @Test
     fun savedDayShowsPostsPeopleMoodAndAdjacentNavigationWithAllProvidersOff() = runBlocking {
