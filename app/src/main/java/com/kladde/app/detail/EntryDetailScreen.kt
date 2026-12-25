@@ -81,17 +81,13 @@ import com.kladde.app.maps.MapTileSession
 import com.kladde.app.database.MediaKind
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
-import com.kladde.app.design.FloatingPanel
-import com.kladde.app.design.KladdeDottedRule
 import com.kladde.app.design.KladdePlush
 import com.kladde.app.design.KladdePlushArt
-import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.MoodFaceReactive
 import com.kladde.app.design.moodLabelRes
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.pressScale
 import com.kladde.app.design.sheetBackdropDepth
 import com.kladde.app.entries.DeleteResult
@@ -134,6 +130,7 @@ private sealed interface DetailAction {
     data object ReadingDeletion : DetailAction
     data object Bookmarking : DetailAction
     data object Tags : DetailAction
+    data object Information : DetailAction
     data class Copy(val text: String) : DetailAction
     data class Share(val gate: TextShareConfirmation, val revision: Int, val preview: EntrySharePreview) : DetailAction
     data object OpeningShare : DetailAction
@@ -171,6 +168,7 @@ internal fun EntryDetailScreen(
     mapTiles: MapTileSession? = null,
     onOpenMap: (() -> Unit)? = null,
     onOpenDay: ((String) -> Unit)? = null,
+    author: String? = null,
 ): Unit = key(repository, entryId) {
     var attempt by remember { mutableStateOf(0) }
     val load by key(attempt, entries, onReply != null, social != null) {
@@ -410,106 +408,111 @@ internal fun EntryDetailScreen(
     BackHandler(enabled = busy) {}
     Column(
         Modifier.fillMaxSize().sheetBackdropDepth(action is DetailAction.Copy || action is DetailAction.Delete)
-            .background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding(),
+            .background(KladdeTheme.colors.canvas).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
             Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                KladdeSecondaryButton(stringResource(R.string.action_back), onClose, enabled = !busy)
+                TextButton(onClick = onClose, enabled = !busy, modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget)) {
+                    DesignGlyph(DesignIcon.Back, size = 18.dp, color = KladdeTheme.colors.mainText)
+                    Text(stringResource(R.string.action_back), Modifier.padding(start = 6.dp),
+                        style = KladdeTheme.typography.rowTitle, color = KladdeTheme.colors.mainText)
+                }
                 if (data != null) {
-                    // Grouped stationery toolbar pill matching FeedToolbar's exact language.
-                    FloatingPanel(shape = CircleShape, elevation = 3.dp) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val editSource = remember { MutableInteractionSource() }
-                            val editLabel = stringResource(R.string.detail_edit)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val editSource = remember { MutableInteractionSource() }
+                        val editLabel = stringResource(R.string.detail_edit)
+                        Box(
+                            Modifier
+                                .size(KladdeSpacing.minTouchTarget)
+                                .pressScale(editSource, tick = true)
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = editSource,
+                                    enabled = action == null,
+                                    role = Role.Button,
+                                    onClick = { onEdit(data.entry.id) },
+                                )
+                                .semantics { contentDescription = editLabel },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            DesignGlyph(DesignIcon.Edit, size = 18.dp, color = KladdeTheme.colors.mainText)
+                        }
+                        Box {
+                            val menuSource = remember { MutableInteractionSource() }
+                            val menuLabel = stringResource(R.string.feed_entry_options)
                             Box(
                                 Modifier
                                     .size(KladdeSpacing.minTouchTarget)
-                                    .pressScale(editSource, tick = true)
+                                    .pressScale(menuSource, tick = true)
                                     .clip(CircleShape)
                                     .clickable(
-                                        interactionSource = editSource,
+                                        interactionSource = menuSource,
                                         enabled = action == null,
                                         role = Role.Button,
-                                        onClick = { onEdit(data.entry.id) },
+                                        onClick = { menu = true },
                                     )
-                                    .semantics { contentDescription = editLabel },
+                                    .semantics { contentDescription = menuLabel },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                DesignGlyph(DesignIcon.Edit, size = 18.dp, color = KladdeTheme.colors.mainText)
+                                Text("⋯", style = KladdeTheme.typography.section, color = KladdeTheme.colors.mainText)
                             }
-                            Box {
-                                val menuSource = remember { MutableInteractionSource() }
-                                val menuLabel = stringResource(R.string.feed_entry_options)
-                                Box(
-                                    Modifier
-                                        .size(KladdeSpacing.minTouchTarget)
-                                        .pressScale(menuSource, tick = true)
-                                        .clip(CircleShape)
-                                        .clickable(
-                                            interactionSource = menuSource,
-                                            enabled = action == null,
-                                            role = Role.Button,
-                                            onClick = { menu = true },
-                                        )
-                                        .semantics { contentDescription = menuLabel },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text("⋯", style = KladdeTheme.typography.section, color = KladdeTheme.colors.mainText)
-                                }
-                                if (menu) {
-                                    DropdownMenu(expanded = true, onDismissRequest = { menu = false }, shape = RoundedCornerShape(18.dp)) {
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.detail_edit)) }, onClick = {
+                            if (menu) {
+                                DropdownMenu(expanded = true, onDismissRequest = { menu = false }, shape = RoundedCornerShape(18.dp)) {
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.detail_edit)) }, onClick = {
+                                        menu = false
+                                        onEdit(data.entry.id)
+                                    })
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.composer_group_details)) },
+                                        onClick = { menu = false; action = DetailAction.Information },
+                                    )
+                                    if (tagging != null) DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.tag_edit)) },
+                                        onClick = { menu = false; action = DetailAction.Tags },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.detail_copy)) },
+                                        enabled = data.copyText != null,
+                                        onClick = { menu = false; action = data.copyText?.let { DetailAction.Copy(it) } },
+                                    )
+                                    val replyRootId = followUpRootId ?: thread?.root?.id
+                                    if (replyRootId != null && onReply != null) DropdownMenuItem(
+                                        text = {
+                                            val label = if (followUpRootId != null) R.string.social_continue_follow_up
+                                            else R.string.social_add_follow_up
+                                            Text(stringResource(label))
+                                        },
+                                        enabled = action == null,
+                                        onClick = {
                                             menu = false
-                                            onEdit(data.entry.id)
-                                        })
-                                        if (tagging != null) DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.tag_edit)) },
-                                            onClick = { menu = false; action = DetailAction.Tags },
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.detail_copy)) },
-                                            enabled = data.copyText != null,
-                                            onClick = { menu = false; action = data.copyText?.let { DetailAction.Copy(it) } },
-                                        )
-                                        val replyRootId = followUpRootId ?: thread?.root?.id
-                                        if (replyRootId != null && onReply != null) DropdownMenuItem(
-                                            text = {
-                                                val label = if (followUpRootId != null) R.string.social_continue_follow_up
-                                                else R.string.social_add_follow_up
-                                                Text(stringResource(label))
-                                            },
-                                            enabled = action == null,
-                                            onClick = {
-                                                menu = false
-                                                onReply(replyRootId)
-                                            },
-                                        )
-                                        if (social != null) EntryBookmarkMenuItem(data.entry, action == null) { id, bookmarked ->
-                                            menu = false
-                                            setBookmark(id, bookmarked)
-                                        }
-                                        if (shareGate != null) DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.social_preview_share)) },
-                                            enabled = action == null,
-                                            onClick = {
-                                                menu = false
-                                                previewShare()
-                                            },
-                                        )
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.detail_delete)) }, onClick = {
-                                            menu = false
-                                            loadDeletion()
-                                        })
+                                            onReply(replyRootId)
+                                        },
+                                    )
+                                    if (social != null) EntryBookmarkMenuItem(data.entry, action == null) { id, bookmarked ->
+                                        menu = false
+                                        setBookmark(id, bookmarked)
                                     }
+                                    if (shareGate != null) DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.social_preview_share)) },
+                                        enabled = action == null,
+                                        onClick = {
+                                            menu = false
+                                            previewShare()
+                                        },
+                                    )
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.detail_delete)) }, onClick = {
+                                        menu = false
+                                        loadDeletion()
+                                    })
                                 }
                             }
                         }
@@ -524,21 +527,6 @@ internal fun EntryDetailScreen(
                     TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.action_retry)) }
                 }
                 is DetailLoad.Ready -> {
-                    if (followUpRootId != null && onReply != null) {
-                        TextButton(
-                            onClick = { onReply(followUpRootId) },
-                            enabled = action == null,
-                            modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
-                        ) {
-                            KladdePlushArt(KladdePlush.Bop, Modifier.size(32.dp))
-                            Text(
-                                stringResource(R.string.social_continue_follow_up),
-                                Modifier.padding(start = 8.dp),
-                                style = KladdeTheme.typography.rowTitle,
-                                color = if (action == null) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
-                            )
-                        }
-                    }
                     if (requestedRecordingId != null) {
                         val position = state.data.attachments.indexOfFirst {
                             it.id == requestedRecordingId && it.kind == MediaKind.AUDIO.code
@@ -570,25 +558,34 @@ internal fun EntryDetailScreen(
                         mapTiles = mapTiles,
                         onOpenMap = onOpenMap?.takeIf { action == null },
                         onOpenDay = onOpenDay?.let { open -> { open(entry.localDay) } },
+                        author = author,
+                        onResumeFollowUp = followUpRootId?.let { rootId -> onReply?.let { reply -> { reply(rootId) } } },
                     )
-                    if (followUpRootId == null && thread != null && onReply != null) {
-                        TextButton(
-                            onClick = { onReply(thread.root.id) },
-                            enabled = action == null,
-                            modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
-                        ) {
-                            Text(
-                                stringResource(R.string.social_add_follow_up),
-                                style = KladdeTheme.typography.secondary,
-                                color = if (action == null) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
-                            )
-                        }
-                    }
                     TagPills(
                         entryTags,
                         onOpen = if (action != null) null else onOpenTag ?: tagging?.let { { _ -> action = DetailAction.Tags } },
                     )
-                    if (social != null) EntryBookmarkAction(entry, action == null, ::setBookmark)
+                    if ((followUpRootId == null && thread != null && onReply != null) || social != null) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (followUpRootId == null && thread != null && onReply != null) {
+                                TextButton(
+                                    onClick = { onReply(thread.root.id) },
+                                    enabled = action == null,
+                                    modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.social_add_follow_up),
+                                        style = KladdeTheme.typography.secondary,
+                                        color = if (action == null) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
+                                    )
+                                }
+                            }
+                            if (social != null) EntryBookmarkAction(entry, action == null, ::setBookmark)
+                        }
+                    }
                     if (onOpenRelatedEntry != null) {
                         if (thread != null) EntryThread(thread, use24Hours, action == null, onOpenRelatedEntry)
                         else if (related?.isFailure == true) {
@@ -610,6 +607,24 @@ internal fun EntryDetailScreen(
 
     if (data != null) when (val current = action) {
         DetailAction.Tags -> if (tagging != null) EntryTagEditSheet(entryId, tagging) { action = null }
+        DetailAction.Information -> AlertDialog(
+            onDismissRequest = { action = null },
+            title = { Text(stringResource(R.string.composer_group_details)) },
+            text = {
+                val locale = LocalConfiguration.current.locales[0]
+                val saved = data.entry
+                val fullDate = LocalDate.parse(saved.localDay)
+                    .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(fullDate, style = KladdeTheme.typography.rowTitle, color = KladdeTheme.colors.mainText)
+                    Text(
+                        stringResource(R.string.detail_time_and_zone, rememberFeedClock(use24Hours).time(saved.minute), saved.zoneId),
+                        style = KladdeTheme.typography.monoMeta, color = KladdeTheme.colors.secondaryText,
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { action = null }) { Text(stringResource(R.string.action_close)) } },
+        )
         is DetailAction.Copy -> AlertDialog(
             onDismissRequest = { action = null },
             title = { Text(stringResource(R.string.detail_copy)) },
@@ -684,230 +699,237 @@ internal fun EntryDetailContent(
     mapTiles: MapTileSession? = null,
     onOpenMap: (() -> Unit)? = null,
     onOpenDay: (() -> Unit)? = null,
+    author: String? = null,
+    onResumeFollowUp: (() -> Unit)? = null,
 ) {
     val entry = data.entry
     val colors = KladdeTheme.colors
     val type = KladdeTheme.typography
     val locale = LocalConfiguration.current.locales[0]
-    val day = remember(entry.localDay, locale) {
-        LocalDate.parse(entry.localDay).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    val savedDay = remember(entry.localDay) { LocalDate.parse(entry.localDay) }
+    val date = remember(savedDay, locale) {
+        savedDay.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     }
-    val timeStamp = stringResource(R.string.detail_time_and_zone, rememberFeedClock(use24Hours).time(entry.minute), entry.zoneId)
-    // Clean archival daybook page card — calm typography, single mood statement, zero clutter.
-    FloatingPanel(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        elevation = 3.dp,
-        elevated = false,
-        reflectedMood = null,
+    val fullDate = remember(savedDay, locale) {
+        savedDay.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    }
+    val time = rememberFeedClock(use24Hours).time(entry.minute)
+    val compactStamp = stringResource(R.string.detail_time_and_zone, date, time)
+    val fullStamp = stringResource(R.string.detail_time_and_zone, fullDate,
+        stringResource(R.string.detail_time_and_zone, time, entry.zoneId))
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val openDayLabel = stringResource(R.string.memories_open_day)
         Column(
-            Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+                .then(if (onOpenDay == null) Modifier else Modifier.heightIn(min = KladdeSpacing.minTouchTarget)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, enabled = entryActionsEnabled, onClickLabel = openDayLabel, onClick = onOpenDay))
+                .semantics { contentDescription = if (author == null) fullStamp else "$author, $fullStamp" },
+            verticalArrangement = Arrangement.Center,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val openDayLabel = stringResource(R.string.memories_open_day)
-                Row(
-                    modifier = if (onOpenDay == null) Modifier else Modifier.fillMaxWidth()
-                        .heightIn(min = KladdeSpacing.minTouchTarget)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, enabled = entryActionsEnabled, onClickLabel = openDayLabel, onClick = onOpenDay),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Column(
-                        modifier = if (onOpenDay == null) Modifier else Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        BasicText(day, Modifier.semantics { heading() }, style = type.rowTitle.copy(color = colors.mainText))
-                        BasicText(timeStamp, style = type.monoMeta.copy(color = colors.secondaryText))
-                    }
-                    if (onOpenDay != null) DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
-                }
-                if (entry.mood != null || data.placeLabel != null) {
+            if (author != null) BasicText(author, style = type.rowTitle.copy(color = colors.mainText))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                BasicText(compactStamp, Modifier.weight(1f, fill = false),
+                    style = type.secondary.copy(color = colors.secondaryText))
+                if (onOpenDay != null) DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
+            }
+        }
+        if (onResumeFollowUp != null) {
+            TextButton(
+                onClick = onResumeFollowUp,
+                enabled = entryActionsEnabled,
+                modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
+            ) {
+                KladdePlushArt(KladdePlush.Bop, Modifier.size(24.dp))
+                Text(stringResource(R.string.social_continue_follow_up), Modifier.padding(start = 6.dp),
+                    style = type.secondary, color = colors.secondaryText)
+            }
+        }
+        if (entry.body.isNotBlank()) {
+            JournalEntryLinks(
+                body = entry.body,
+                revision = entry.revision,
+                bodyStyle = type.body.copy(fontSize = 16.5.sp, lineHeight = 26.sp),
+                bodyColor = colors.mainText,
+                enabled = entryActionsEnabled,
+                previews = linkPreviews,
+                open = onOpenLink,
+            )
+        }
+        if (data.attachments.isNotEmpty()) {
+            if (media != null) {
+                val imageAttachments = data.attachments.filter { it.kind == MediaKind.IMAGE.code }
+                if (imageAttachments.isNotEmpty()) {
                     FlowRow(
-                        modifier = Modifier.padding(top = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        entry.mood?.let { mood ->
-                            Row(
-                                modifier = if (onOpenMood == null) Modifier else Modifier
-                                    .heightIn(min = KladdeSpacing.minTouchTarget)
-                                    .clickable(role = Role.Button, onClick = onOpenMood),
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                MoodFaceReactive(mood, size = 22.dp, announce = false)
-                                BasicText(
-                                    text = stringResource(moodLabelRes(mood)),
-                                    style = type.rowTitle.copy(color = colors.moodRingColor(mood)),
+                        imageAttachments.forEachIndexed { imageIndex, attachment ->
+                            key(attachment.id) {
+                                PhotoThumbnail(
+                                    media = media,
+                                    mediaId = attachment.id,
+                                    description = stringResource(R.string.photo_open_preview, imageIndex + 1),
+                                    size = 132.dp,
+                                    onClick = onInspectPhoto?.let { inspect ->
+                                        { if (entryActionsEnabled) inspect(imageIndex) }
+                                    },
                                 )
                             }
                         }
-                        data.placeLabel?.let { place ->
-                            val label = if (data.placeApproximate) {
-                                stringResource(R.string.placement_location_with_approximate, place)
-                            } else place
-                            BasicText(
-                                text = if (entry.mood != null) "· $label" else label,
-                                style = type.secondary.copy(color = colors.secondaryText),
-                            )
+                    }
+                }
+            }
+            if (voiceNotes != null) {
+                data.attachments.forEachIndexed { slot, attachment ->
+                    if (attachment.kind == MediaKind.AUDIO.code) key(attachment.id) {
+                        val matched = attachment.id == requestedRecordingId
+                        val target = remember { BringIntoViewRequester() }
+                        LaunchedEffect(matched) {
+                            if (matched) {
+                                withFrameNanos { }
+                                target.bringIntoView()
+                            }
                         }
-                    }
-                }
-                if (data.placeLatE7 != null && data.placeLonE7 != null && (mapTiles != null || onOpenMap != null)) {
-                    EntryPlaceMapHeader(
-                        latE7 = data.placeLatE7,
-                        lonE7 = data.placeLonE7,
-                        label = data.placeLabel,
-                        tileSession = mapTiles,
-                        onOpenFullMap = onOpenMap,
-                    )
-                }
-            }
-            if (entry.body.isNotBlank()) {
-                KladdeDottedRule()
-                JournalEntryLinks(
-                    body = entry.body,
-                    revision = entry.revision,
-                    bodyStyle = type.body.copy(fontSize = 16.5.sp, lineHeight = 26.sp),
-                    bodyColor = colors.mainText,
-                    enabled = entryActionsEnabled,
-                    previews = linkPreviews,
-                    open = onOpenLink,
-                )
-            }
-            if (data.mentions.isNotEmpty()) {
-                KladdeDottedRule()
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    data.mentions.forEach { mention ->
-                        MetadataPill(
-                            label = mention.label,
-                            onClick = onOpenPerson?.let { open -> { open(mention.personId) } },
-                        )
-                    }
-                }
-            }
-            if (data.attachments.isNotEmpty()) {
-                KladdeDottedRule()
-                if (media != null) {
-                    val imageAttachments = data.attachments.filter { it.kind == MediaKind.IMAGE.code }
-                    if (imageAttachments.isNotEmpty()) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            imageAttachments.forEachIndexed { imageIndex, attachment ->
-                                key(attachment.id) {
-                                    PhotoThumbnail(
-                                        media = media,
-                                        mediaId = attachment.id,
-                                        description = stringResource(R.string.photo_open_preview, imageIndex + 1),
-                                        size = 132.dp,
-                                        onClick = onInspectPhoto?.let { inspect ->
-                                            { if (entryActionsEnabled) inspect(imageIndex) }
+                        Column(if (matched) Modifier.bringIntoViewRequester(target) else Modifier) {
+                            if (matched) Text(
+                                stringResource(R.string.voice_search_recording_match, slot + 1),
+                                color = colors.secondaryText,
+                            )
+                            VoicePlayback(
+                                attachment.id, attachment.durationMs ?: 0,
+                                open = { voiceNotes.open(attachment.id) }, presentation = voiceNotes,
+                            )
+                            when {
+                                speech != null && cloudSpeech != null -> {
+                                    val sourceStatus by cloudSpeech.sourceStatus.collectAsState()
+                                    PublishedClipTranscript(
+                                        speech = speech,
+                                        entryId = entry.id,
+                                        linkedRecordingId = attachment.id,
+                                        isExternalEngine = ::isCloudTranscriptEngine,
+                                        externalStatus = { row ->
+                                            cloudTranscriptStatusText(row, sourceStatus.access)
+                                        },
+                                        externalControls = { row, active, localActive ->
+                                            CloudTranscriptControls(
+                                                mediaId = attachment.id,
+                                                clipNumber = slot + 1,
+                                                durationMs = attachment.durationMs ?: 0L,
+                                                controller = cloudSpeech,
+                                                transcript = row,
+                                                active = active,
+                                                localActive = localActive,
+                                                enabled = entryActionsEnabled,
+                                                entryId = entry.id,
+                                                onOpenSourceSettings = onOpenSourceSettings,
+                                            )
                                         },
                                     )
                                 }
-                            }
-                        }
-                    }
-                }
-                if (voiceNotes != null) {
-                    data.attachments.forEachIndexed { slot, attachment ->
-                        if (attachment.kind == MediaKind.AUDIO.code) key(attachment.id) {
-                            val matched = attachment.id == requestedRecordingId
-                            val target = remember { BringIntoViewRequester() }
-                            LaunchedEffect(matched) {
-                                if (matched) {
-                                    withFrameNanos { }
-                                    target.bringIntoView()
-                                }
-                            }
-                            Column(if (matched) Modifier.bringIntoViewRequester(target) else Modifier) {
-                                if (matched) Text(
-                                    stringResource(R.string.voice_search_recording_match, slot + 1),
-                                    color = colors.secondaryText,
+                                speech != null -> PublishedClipTranscript(speech, entry.id, attachment.id)
+                                cloudSpeech != null -> VoiceTranscriptPanel(
+                                    mediaId = attachment.id,
+                                    clipNumber = slot + 1,
+                                    durationMs = attachment.durationMs ?: 0L,
+                                    controller = cloudSpeech,
+                                    enabled = entryActionsEnabled,
+                                    entryId = entry.id,
+                                    onOpenSourceSettings = onOpenSourceSettings,
                                 )
-                                VoicePlayback(
-                                    attachment.id, attachment.durationMs ?: 0,
-                                    open = { voiceNotes.open(attachment.id) }, presentation = voiceNotes,
-                                )
-                                when {
-                                    speech != null && cloudSpeech != null -> {
-                                        val sourceStatus by cloudSpeech.sourceStatus.collectAsState()
-                                        PublishedClipTranscript(
-                                            speech = speech,
-                                            entryId = entry.id,
-                                            linkedRecordingId = attachment.id,
-                                            isExternalEngine = ::isCloudTranscriptEngine,
-                                            externalStatus = { row ->
-                                                cloudTranscriptStatusText(row, sourceStatus.access)
-                                            },
-                                            externalControls = { row, active, localActive ->
-                                                CloudTranscriptControls(
-                                                    mediaId = attachment.id,
-                                                    clipNumber = slot + 1,
-                                                    durationMs = attachment.durationMs ?: 0L,
-                                                    controller = cloudSpeech,
-                                                    transcript = row,
-                                                    active = active,
-                                                    localActive = localActive,
-                                                    enabled = entryActionsEnabled,
-                                                    entryId = entry.id,
-                                                    onOpenSourceSettings = onOpenSourceSettings,
-                                                )
-                                            },
-                                        )
-                                    }
-                                    speech != null -> PublishedClipTranscript(speech, entry.id, attachment.id)
-                                    cloudSpeech != null -> VoiceTranscriptPanel(
-                                        mediaId = attachment.id,
-                                        clipNumber = slot + 1,
-                                        durationMs = attachment.durationMs ?: 0L,
-                                        controller = cloudSpeech,
-                                        enabled = entryActionsEnabled,
-                                        entryId = entry.id,
-                                        onOpenSourceSettings = onOpenSourceSettings,
-                                    )
-                                }
                             }
-                        }
-                    }
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    data.attachments.filterNot { voiceNotes != null && it.kind == MediaKind.AUDIO.code }.forEachIndexed { index, attachment ->
-                        val label = when (attachment.kind) {
-                            MediaKind.IMAGE.code -> R.string.detail_photo_slot
-                            MediaKind.AUDIO.code -> R.string.detail_audio_slot
-                            else -> R.string.detail_unavailable_slot
-                        }
-                        if (attachment.kind == MediaKind.IMAGE.code && onSharePhoto != null) {
-                            val actionLabel = stringResource(R.string.social_preview_photo_slot, index + 1)
-                            MetadataPill(
-                                stringResource(label, index + 1),
-                                modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget)
-                                    .clickable(
-                                        enabled = entryActionsEnabled,
-                                        role = Role.Button,
-                                        onClickLabel = actionLabel,
-                                    ) { onSharePhoto(attachment.id) }
-                                    .semantics { contentDescription = actionLabel },
-                            )
-                        } else {
-                            MetadataPill(stringResource(label, index + 1))
                         }
                     }
                 }
             }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                data.attachments.filterNot { voiceNotes != null && it.kind == MediaKind.AUDIO.code }.forEachIndexed { index, attachment ->
+                    val label = when (attachment.kind) {
+                        MediaKind.IMAGE.code -> R.string.detail_photo_slot
+                        MediaKind.AUDIO.code -> R.string.detail_audio_slot
+                        else -> R.string.detail_unavailable_slot
+                    }
+                    if (attachment.kind == MediaKind.IMAGE.code && onSharePhoto != null) {
+                        val actionLabel = stringResource(R.string.social_preview_photo_slot, index + 1)
+                        MetadataPill(
+                            stringResource(label, index + 1),
+                            modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget)
+                                .clickable(
+                                    enabled = entryActionsEnabled,
+                                    role = Role.Button,
+                                    onClickLabel = actionLabel,
+                                ) { onSharePhoto(attachment.id) }
+                                .semantics { contentDescription = actionLabel },
+                        )
+                    } else {
+                        MetadataPill(stringResource(label, index + 1))
+                    }
+                }
+            }
+        }
+        if (data.mentions.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                data.mentions.forEach { mention ->
+                    MetadataPill(
+                        label = mention.label,
+                        onClick = onOpenPerson?.let { open -> { open(mention.personId) } },
+                    )
+                }
+            }
+        }
+        if (entry.mood != null || data.placeLabel != null) {
+            FlowRow(
+                modifier = Modifier.padding(top = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                entry.mood?.let { mood ->
+                    Row(
+                        modifier = if (onOpenMood == null) Modifier else Modifier
+                            .heightIn(min = KladdeSpacing.minTouchTarget)
+                            .clickable(role = Role.Button, onClick = onOpenMood),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MoodFaceReactive(mood, size = 22.dp, announce = false)
+                        BasicText(
+                            text = stringResource(moodLabelRes(mood)),
+                            style = type.rowTitle.copy(color = colors.moodRingColor(mood)),
+                        )
+                    }
+                }
+                data.placeLabel?.let { place ->
+                    val label = if (data.placeApproximate) {
+                        stringResource(R.string.placement_location_with_approximate, place)
+                    } else place
+                    BasicText(
+                        text = if (entry.mood != null) "· $label" else label,
+                        style = type.secondary.copy(color = colors.secondaryText),
+                    )
+                }
+            }
+        }
+        if (data.placeLatE7 != null && data.placeLonE7 != null && (mapTiles != null || onOpenMap != null)) {
+            EntryPlaceMapHeader(
+                latE7 = data.placeLatE7,
+                lonE7 = data.placeLonE7,
+                label = data.placeLabel,
+                tileSession = mapTiles,
+                onOpenFullMap = onOpenMap,
+            )
         }
     }
 }

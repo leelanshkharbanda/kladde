@@ -1,8 +1,12 @@
 package com.kladde.app.social
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -25,14 +29,28 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
+import com.kladde.app.audio.VaultVoiceNotes
+import com.kladde.app.audio.VoiceMediaDeviceTest
+import com.kladde.app.audio.syntheticVoiceTone
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
+import com.kladde.app.database.PlaceSource
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.detail.DetailRepository
 import com.kladde.app.detail.EntryDetailScreen
 import com.kladde.app.entries.DeleteResult
 import com.kladde.app.entries.DraftSlot
+import com.kladde.app.entries.DraftIdentity
+import com.kladde.app.entries.DraftPlace
+import com.kladde.app.entries.DraftTag
+import com.kladde.app.entries.EntryMoment
+import com.kladde.app.entries.PublishResult
 import com.kladde.app.entries.EntriesRepository
+import com.kladde.app.media.MediaOwner
+import com.kladde.app.tagging.TaggingRepository
+import java.io.ByteArrayOutputStream
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,6 +62,119 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EntryDetailSocialTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun privatePostReaderShowsRealContentAndQuietArchivedContext(): Unit = runBlocking {
+        VoiceMediaDeviceTest.Fixture().use { fixture ->
+            val db = fixture.open(com.kladde.app.vault.VaultOpenMode.CREATE)
+            val entries = EntriesRepository(db)
+            val notes = VaultVoiceNotes(db.media, fixture.session)
+            val body = """Walked home as the afternoon rain cleared. The streets were quiet and every window reflected the last light.
+
+I stopped near the old bridge for a moment. It reminded me to slow down.
+
+That was the best part of my day."""
+            val moment = EntryMoment.fromInstant(Instant.parse("2026-12-10T17:10:00Z"), ZoneId.of("Europe/Berlin"))
+            val draft = checkNotNull(entries.begin(DraftSlot.New, moment))
+            checkNotNull(entries.autosave(draft.stamp.id, 1, draft.payload.copy(
+                body = body,
+                mood = 4,
+                place = DraftPlace(null, null, PlaceSource.MANUAL.code, label = "Old town"),
+                tags = listOf(DraftTag(DraftIdentity.Pending("little-things"), picked = true)),
+            )))
+            val png = ByteArrayOutputStream().use { output ->
+                val bitmap = Bitmap.createBitmap(480, 320, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                val paint = Paint()
+                canvas.drawColor(Color.rgb(177, 193, 200))
+                paint.color = Color.rgb(95, 107, 115)
+                canvas.drawRect(0f, 160f, 480f, 320f, paint)
+                paint.color = Color.rgb(234, 205, 152)
+                canvas.drawCircle(355f, 75f, 25f, paint)
+                paint.color = Color.rgb(64, 76, 81)
+                canvas.drawRect(70f, 112f, 260f, 270f, paint)
+                paint.color = Color.rgb(227, 210, 171)
+                for (column in 0..2) canvas.drawRect(93f + column * 53, 133f, 115f + column * 53, 185f, paint)
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                bitmap.recycle()
+                output.toByteArray()
+            }
+            db.media.importImage(MediaOwner.Draft(draft.stamp.id.value), png.inputStream(), 480, 320, "image/png")
+            syntheticVoiceTone(1_300, 440.0).use { notes.attach(draft.stamp.id, it) }
+            val root = (entries.publish(checkNotNull(entries.recover(DraftSlot.New)).stamp) as PublishResult.Published).entryId
+            val followUp = checkNotNull(entries.begin(DraftSlot.Reply(root)))
+            val draftText = "Remember how the light changed after the rain."
+            checkNotNull(entries.autosave(followUp.stamp.id, 1, followUp.payload.copy(body = draftText)))
+            val dark = mutableStateOf(false)
+            val visible = mutableStateOf(true)
+            val openedDays = mutableListOf<String>()
+            val replies = mutableListOf<String>()
+            val detail = DetailRepository(db, fixture.session)
+            val social = SocialRepository(db)
+            val tags = TaggingRepository(db)
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            fun label(id: Int) = context.getString(id)
+            fun awaitText(text: String) = compose.waitUntil(8_000) {
+                compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+            fun capture(name: String) {
+                if (InstrumentationRegistry.getArguments().getString("kladdeReadingEvidence") != "true") return
+                val image = compose.onRoot().captureToImage().asAndroidBitmap()
+                context.openFileOutput(name, 0).use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            }
+            try {
+                compose.setContent {
+                    key(dark.value) {
+                        KladdeTheme(darkTheme = dark.value, reducedMotion = true) {
+                            if (visible.value) EntryDetailScreen(
+                                root, detail, entries, onClose = {}, onEdit = {},
+                                use24Hours = true, social = social, media = db.media, voiceNotes = notes,
+                                tagging = tags, author = "Robin", onOpenDay = { openedDays += it },
+                                onReply = { replies += it },
+                            )
+                        }
+                    }
+                }
+                val resume = label(R.string.social_continue_follow_up)
+                val info = label(R.string.composer_group_details)
+                awaitText(resume)
+                compose.onNodeWithText("Robin").assertIsDisplayed()
+                compose.onNodeWithText(draftText).assertDoesNotExist()
+                compose.onNodeWithText(body).assertIsDisplayed()
+                capture("reader-light-post.png")
+
+                compose.onNodeWithContentDescription(label(R.string.feed_entry_options)).performClick()
+                compose.onNodeWithText(info).performClick()
+                val exactTime = context.getString(R.string.detail_time_and_zone, "18:10", "Europe/Berlin")
+                compose.onNodeWithText(exactTime).assertIsDisplayed()
+                capture("reader-light-details.png")
+                compose.onNodeWithText(label(R.string.action_close)).performClick()
+                compose.onNodeWithText(resume).performClick()
+                compose.runOnIdle { assertEquals(listOf(root), replies) }
+
+                val play = label(R.string.voice_play)
+                awaitText(play)
+                compose.onNodeWithText(play).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithContentDescription(context.getString(R.string.photo_open_preview, 1)).performScrollTo().assertIsDisplayed()
+                capture("reader-light-media.png")
+                compose.onNodeWithText(label(R.string.mood_good)).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText("Old town", substring = true).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText("little-things").performScrollTo().assertIsDisplayed()
+
+                compose.runOnIdle { dark.value = true }
+                awaitText(resume)
+                compose.onNodeWithText(body).assertIsDisplayed()
+                capture("reader-dark-post.png")
+                compose.onNodeWithText(play).performScrollTo().assertIsDisplayed()
+                capture("reader-dark-media.png")
+                compose.onNodeWithText("Robin").performScrollTo().performClick()
+                compose.runOnIdle { assertEquals(listOf("2026-12-10"), openedDays) }
+            } finally {
+                compose.runOnIdle { visible.value = false }
+                compose.waitForIdle()
+            }
+        }
+    }
 
     @Test
     fun detailAndMenuUpdateTheBookmarkAndReplyingFromAChildSelectsTheSavedRoot() {
