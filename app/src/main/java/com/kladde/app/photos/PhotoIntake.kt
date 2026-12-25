@@ -11,6 +11,7 @@ import com.kladde.app.media.EncryptedMediaStore
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.media.MediaSizeLimitException
 import com.kladde.app.media.UnsupportedMediaTypeException
+import com.kladde.app.media.writeTimelinePreview
 import com.kladde.app.vault.VaultSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -145,13 +146,24 @@ internal class PhotoIntake(private val database: KladdeDatabase, private val ses
     private suspend fun attach(draft: DraftId, bytes: ByteArray, size: Int, expectedMime: String? = null): PhotoItem {
         checkActive()
         return try {
-            val photo = inspectPhoto(bytes, size)
-            if (expectedMime != null && photo.mime != expectedMime) throw InvalidPhotoException()
-            checkActive()
-            val row = database.media.importImage(
-                MediaOwner.Draft(draft.value), bytes.inputStream(0, size), photo.width, photo.height, photo.mime,
-            )
-            PhotoItem.Attached(row.id)
+            inspectPhoto(bytes, size).use { validated ->
+                val photo = validated.image
+                if (expectedMime != null && photo.mime != expectedMime) throw InvalidPhotoException()
+                checkActive()
+                val row = database.media.importImage(
+                    MediaOwner.Draft(draft.value), bytes.inputStream(0, size), photo.width, photo.height, photo.mime,
+                )
+                // A derived preview must never gate durability of the original.
+                try {
+                    checkActive()
+                    writeTimelinePreview(database.media, row.id, validated.bitmap)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    checkActive()
+                }
+                PhotoItem.Attached(row.id)
+            }
         } catch (_: DraftMediaClosedException) {
             PhotoItem.Rejected(PhotoRejection.DRAFT_CLOSED)
         } catch (_: InvalidPhotoException) {

@@ -27,7 +27,7 @@ class PhotoImageInputTest {
             "MjIy/8AAEQgABAAIAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAAG/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/EABQBAQAA" +
             "AAAAAAAAAAAAAAAAAAb/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCKAGg9/9k=",
         )
-        assertEquals(PhotoImage(4, 8, "image/jpeg"), inspectPhoto(jpeg, jpeg.size))
+        assertEquals(PhotoImage(4, 8, "image/jpeg"), inspectPhoto(jpeg, jpeg.size).use { it.image })
     }
 
     @Test
@@ -79,7 +79,7 @@ class PhotoImageInputTest {
         } finally {
             bitmap.recycle()
         }
-        assertEquals(PhotoImage(2, 1, "image/png"), inspectPhoto(png, png.size))
+        assertEquals(PhotoImage(2, 1, "image/png"), inspectPhoto(png, png.size).use { it.image })
         for (field in PhotoMetadataField.entries) {
             assertEquals(PhotoMetadata(null, null), png.inputStream().use {
                 readPhotoMetadata(it, field, ZoneOffset.UTC)
