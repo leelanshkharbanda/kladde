@@ -168,6 +168,9 @@ class LongHomeDraftViewportTest {
                     return
                 }
 
+                val expectBounded = InstrumentationRegistry.getArguments().getString("kladdeDraftViewportExpected") != "legacy"
+                if (expectBounded) assertTrue("Ordinary long draft must not exceed its resting viewport: $resting", resting <= 113.dp)
+
                 field.performTouchInput { click(center) }
                 compose.waitUntil(8_000) {
                     runCatching { field.assertIsFocused().assertIsDisplayed() }.isSuccess &&
@@ -196,6 +199,7 @@ class LongHomeDraftViewportTest {
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 compose.waitUntil(8_000) { keyboardHidden() && runCatching { field.assertIsNotFocused() }.isSuccess }
                 val returned = field.getUnclippedBoundsInRoot().let { it.bottom - it.top }
+                if (expectBounded) assertTrue("Physical Back should restore the bounded resting viewport: $returned", returned <= 113.dp)
                 val afterBack = runBlocking { checkNotNull(entries.recover(DraftSlot.New)) }
                 assertEquals(edited.payload, afterBack.payload)
                 assertEquals(edited.stamp.id, afterBack.stamp.id)
