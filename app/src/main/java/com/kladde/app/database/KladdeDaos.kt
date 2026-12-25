@@ -346,6 +346,8 @@ interface MediaDao {
         SELECT image.* FROM draft_media AS link JOIN media AS image ON image.id = link.media_id
         WHERE link.draft_id = :draftId AND link.media_id = :mediaId
           AND image.kind = 'image' AND image.purpose = 'attachment'
+          AND image.mime IN ('image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif')
+          AND image.byte_count > 0 AND image.width_px > 0 AND image.height_px > 0 AND image.duration_ms IS NULL
         """)
     suspend fun findLinkedDraftImage(draftId: String, mediaId: String): MediaEntity?
 
