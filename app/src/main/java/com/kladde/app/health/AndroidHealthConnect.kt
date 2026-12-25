@@ -122,21 +122,21 @@ private class PlatformHealthGateway(context: Context) : HealthGateway {
         return suspendCancellableCoroutine { continuation ->
             val receiver = object : OutcomeReceiver<T, HealthConnectException> {
                 override fun onResult(result: T) {
-                    continuation.resume(result)
+                    if (continuation.isActive) continuation.resume(result)
                 }
 
                 override fun onError(error: HealthConnectException) {
-                    continuation.resumeWithException(HealthFailure(error.problem()))
+                    if (continuation.isActive) continuation.resumeWithException(HealthFailure(error.problem()))
                 }
             }
             try {
                 execute(manager, receiver)
             } catch (error: HealthConnectException) {
-                continuation.resumeWithException(HealthFailure(error.problem()))
+                if (continuation.isActive) continuation.resumeWithException(HealthFailure(error.problem()))
             } catch (error: SecurityException) {
-                continuation.resumeWithException(error)
+                if (continuation.isActive) continuation.resumeWithException(error)
             } catch (_: IllegalStateException) {
-                continuation.resumeWithException(HealthFailure(HealthProblem.SERVICE_UNAVAILABLE))
+                if (continuation.isActive) continuation.resumeWithException(HealthFailure(HealthProblem.SERVICE_UNAVAILABLE))
             }
         }
     }

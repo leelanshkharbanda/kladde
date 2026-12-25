@@ -89,17 +89,17 @@ sealed interface KladdeRoute {
     data object DesignCatalog : KladdeRoute
 }
 
-internal fun KladdeRoute?.blocksScreenshots(allowJournalScreenshots: Boolean): Boolean = when (this) {
+fun KladdeRoute?.blocksScreenshots(allowJournalScreenshots: Boolean): Boolean = when (this) {
     null, KladdeRoute.Backup, KladdeRoute.Restore -> true
     else -> !allowJournalScreenshots
 }
 
-internal object ExternalJournalAction {
+object ExternalJournalAction {
     const val NEW_ENTRY = "com.kladde.app.action.NEW_ENTRY"
     const val RECENT_ENTRIES = "com.kladde.app.action.RECENT_ENTRIES"
 }
 
-internal object RouteSanitizer {
+object RouteSanitizer {
     private val uuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     private val isoDay = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
     private val isoMonth = Regex("[0-9]{4}-[0-9]{2}")

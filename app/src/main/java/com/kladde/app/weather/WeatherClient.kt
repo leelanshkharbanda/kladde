@@ -1,47 +1,26 @@
 package com.kladde.app.weather
 
-import java.io.IOException
-import java.io.InterruptedIOException
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.Proxy
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
+import com.kladde.app.consent.JournalSource
+import com.kladde.app.network.GuardedGetRequest
+import com.kladde.app.network.HttpTransportErrorKind
+import com.kladde.app.network.KladdeHttpClient
+import com.kladde.app.network.KladdeHttpTransport
+import com.kladde.app.network.WebUrl
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import okhttp3.Authenticator
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.CookieJar
-import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 
 /**
  * Historical weather client backed by Open-Meteo (CC BY 4.0, free non-commercial tier within limits).
  *
- * Endpoints:
- * - Archive API (`https://archive-api.open-meteo.com/v1/archive`) for dates older than 5 days
- *   back to 1940-01-01.
- * - Forecast API (`https://api.open-meteo.com/v1/forecast`) for the recent 5-day window through today.
- *
  * Privacy & retention:
  * - Coordinates are rounded to 0.25° (~28 km at equator) before leaving the device.
  * - Only `start_date`, `end_date`, `daily` series, `timezone=auto`, and `temperature_unit=celsius`
- *   are sent. The journal or device time zone is never transmitted; the provider resolves the
- *   place's local day from the rounded coordinates.
- * - No cookies, HTTP cache, redirects, proxy, auth headers, journal text, routes, or exact entry times.
- * - Open-Meteo may keep server logs containing coordinates for up to 90 days.
- * - Local cache is memory-only (max 64 entries) and cleared on revocation or vault lock.
- * - Attribution: "Weather data by Open-Meteo.com". Terms: https://open-meteo.com/en/terms
+ *   are sent. The journal or device time zone is never transmitted.
+ * - HTTP transport is delegated to `:core-network` [KladdeHttpClient].
  */
 internal data class WeatherRequest(
     val day: LocalDate,
@@ -70,7 +49,7 @@ internal data class WeatherHttpResponse(
 )
 
 internal fun interface WeatherTransport {
-    suspend fun get(url: HttpUrl): WeatherHttpResponse
+    suspend fun get(url: WebUrl): WeatherHttpResponse
 }
 
 internal const val OPEN_METEO_ARCHIVE_HOST = "archive-api.open-meteo.com"
@@ -81,103 +60,56 @@ internal val OPEN_METEO_EARLIEST_DATE: LocalDate = LocalDate.of(1940, 1, 1)
 private const val RECENT_FORECAST_WINDOW_DAYS = 5L
 private const val MAX_RESPONSE_BYTES = 64 * 1024
 
-internal fun buildOpenMeteoUrl(request: WeatherRequest, today: LocalDate): HttpUrl? {
+internal fun buildOpenMeteoUrl(request: WeatherRequest, today: LocalDate): WebUrl? {
     if (request.day.isAfter(today) || request.day.isBefore(OPEN_METEO_EARLIEST_DATE)) return null
     val isRecent = !request.day.isBefore(today.minusDays(RECENT_FORECAST_WINDOW_DAYS))
     val host = if (isRecent) OPEN_METEO_FORECAST_HOST else OPEN_METEO_ARCHIVE_HOST
     val path = if (isRecent) "forecast" else "archive"
     val dayKey = request.day.toString()
-    return HttpUrl.Builder()
-        .scheme("https")
-        .host(host)
-        .addPathSegment("v1")
-        .addPathSegment(path)
-        .addQueryParameter("latitude", request.coordinates.formatLatitude())
-        .addQueryParameter("longitude", request.coordinates.formatLongitude())
-        .addQueryParameter("start_date", dayKey)
-        .addQueryParameter("end_date", dayKey)
-        .addQueryParameter("daily", "temperature_2m_min,temperature_2m_max,weather_code")
-        .addQueryParameter("timezone", "auto")
-        .addQueryParameter("temperature_unit", "celsius")
-        .build()
+    return WebUrl.https(
+        host = host,
+        pathSegments = listOf("v1", path),
+        queryParameters = listOf(
+            "latitude" to request.coordinates.formatLatitude(),
+            "longitude" to request.coordinates.formatLongitude(),
+            "start_date" to dayKey,
+            "end_date" to dayKey,
+            "daily" to "temperature_2m_min,temperature_2m_max,weather_code",
+            "timezone" to "auto",
+            "temperature_unit" to "celsius",
+        ),
+    )
 }
 
 internal class AndroidWeatherTransport(
-    private val client: OkHttpClient = defaultWeatherHttpClient(),
+    private val http: KladdeHttpTransport = KladdeHttpClient(),
 ) : WeatherTransport {
-    override suspend fun get(url: HttpUrl): WeatherHttpResponse =
-        suspendCancellableCoroutine { continuation ->
-            val request = Request.Builder()
-                .url(url)
-                .header("Accept", "application/json")
-                .header("Accept-Encoding", "identity")
-                .header("User-Agent", "KladdeWeather/1.0")
-                .get()
-                .build()
-            val call = client.newCall(request)
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (!continuation.isActive) return
-                    val failure = when (e) {
-                        is SocketTimeoutException -> WeatherTransportFailure.TIMEOUT
-                        is InterruptedIOException -> WeatherTransportFailure.TIMEOUT
-                        is UnknownHostException, is ConnectException, is NoRouteToHostException ->
-                            WeatherTransportFailure.OFFLINE
-                        else -> WeatherTransportFailure.IO
-                    }
-                    continuation.resume(WeatherHttpResponse(code = 0, failure = failure))
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    if (!continuation.isActive) {
-                        response.close()
-                        return
-                    }
-                    val result = try {
-                        response.use { incoming ->
-                            if (!incoming.isSuccessful) {
-                                WeatherHttpResponse(code = incoming.code)
-                            } else {
-                                val body = incoming.body ?: return@use WeatherHttpResponse(code = incoming.code)
-                                if (body.contentLength() > MAX_RESPONSE_BYTES) {
-                                    return@use WeatherHttpResponse(code = incoming.code)
-                                }
-                                val bytes = body.byteStream().readNBytes(MAX_RESPONSE_BYTES + 1)
-                                if (bytes.isEmpty() || bytes.size > MAX_RESPONSE_BYTES) {
-                                    WeatherHttpResponse(code = incoming.code)
-                                } else {
-                                    WeatherHttpResponse(
-                                        code = incoming.code,
-                                        body = bytes.toString(Charsets.UTF_8),
-                                    )
-                                }
-                            }
-                        }
-                    } catch (e: SocketTimeoutException) {
-                        WeatherHttpResponse(code = 0, failure = WeatherTransportFailure.TIMEOUT)
-                    } catch (_: IOException) {
-                        WeatherHttpResponse(code = 0, failure = WeatherTransportFailure.IO)
-                    }
-                    continuation.resume(result)
-                }
-            })
+    override suspend fun get(url: WebUrl): WeatherHttpResponse {
+        val response = http.get(
+            GuardedGetRequest(
+                source = JournalSource.WEATHER,
+                url = url,
+                headers = mapOf(
+                    "Accept" to "application/json",
+                    "Accept-Encoding" to "identity",
+                    "User-Agent" to "KladdeWeather/1.0",
+                ),
+                maxBytes = MAX_RESPONSE_BYTES,
+                connectTimeoutSec = 4,
+                readTimeoutSec = 4,
+                callTimeoutSec = 6,
+            ),
+        )
+        return when (response.error) {
+            HttpTransportErrorKind.TIMEOUT -> WeatherHttpResponse(code = 0, failure = WeatherTransportFailure.TIMEOUT)
+            HttpTransportErrorKind.OFFLINE -> WeatherHttpResponse(code = 0, failure = WeatherTransportFailure.OFFLINE)
+            HttpTransportErrorKind.IO, HttpTransportErrorKind.POLICY_REJECTED, HttpTransportErrorKind.CANCELLED ->
+                WeatherHttpResponse(code = 0, failure = WeatherTransportFailure.IO)
+            null -> WeatherHttpResponse(
+                code = response.code,
+                body = response.bytes?.toString(Charsets.UTF_8),
+            )
         }
-
-    companion object {
-        fun defaultWeatherHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .proxy(Proxy.NO_PROXY)
-            .cookieJar(CookieJar.NO_COOKIES)
-            .cache(null)
-            .authenticator(Authenticator.NONE)
-            .proxyAuthenticator(Authenticator.NONE)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .connectTimeout(4, TimeUnit.SECONDS)
-            .readTimeout(4, TimeUnit.SECONDS)
-            .callTimeout(6, TimeUnit.SECONDS)
-            .build()
     }
 }
 

@@ -51,7 +51,7 @@ jobs:
         run: python3 -B tools/run_python_tests.py
 
       - name: Run lint, unit tests, and assemble debug app and test APKs
-        run: python3 tools/build.py :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+        run: python3 tools/build.py :core-consent:test :core-network:test :core-domain:test :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: Check the packaged debug APK manifest
         run: python3 tools/check_apk_manifests.py --variant debug "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"

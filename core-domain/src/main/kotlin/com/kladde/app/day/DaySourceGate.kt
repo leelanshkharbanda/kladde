@@ -4,7 +4,7 @@ import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceConsentGate
 import kotlinx.coroutines.CancellationException
 
-internal class DaySourceGate(private val consent: SourceConsentGate) {
+class DaySourceGate(private val consent: SourceConsentGate) {
     fun onInvalidate(source: DaySource, discard: () -> Unit) = consent.onInvalidate(source.preference, discard)
 
     suspend fun read(

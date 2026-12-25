@@ -8,9 +8,9 @@ import kotlinx.serialization.json.Json
 @Serializable
 private data class SavedNavigation(val stack: List<KladdeRoute>, val pending: KladdeRoute?)
 
-internal data class VisibleNavigation(val route: KladdeRoute? = null, val canGoBack: Boolean = false)
+data class VisibleNavigation(val route: KladdeRoute? = null, val canGoBack: Boolean = false)
 
-internal class KladdeNavigationState(serialized: String? = null) {
+class KladdeNavigationState(serialized: String? = null) {
     private val saved = serialized
         ?.takeIf { it.length <= 16_384 }
         ?.let { runCatching { Json.decodeFromString<SavedNavigation>(it) }.getOrNull() }
@@ -90,7 +90,7 @@ internal class KladdeNavigationState(serialized: String? = null) {
     }
 }
 
-internal class GuardedPicker<T> {
+class GuardedPicker<T> {
     private sealed interface Slot<out T> {
         data object Idle : Slot<Nothing>
         class Pending<T>(val accept: (T) -> Unit) : Slot<T>
