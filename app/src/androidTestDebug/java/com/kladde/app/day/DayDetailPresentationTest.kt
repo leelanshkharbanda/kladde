@@ -114,6 +114,8 @@ class DayDetailPresentationTest {
             val locale = context.resources.configuration.locales[0]
             val clock = FeedClock(today = date.plusDays(1), is24Hour = true, locale = locale, zone = viewingZone)
             val dateLabel = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+            val compactDate = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+            val compactStamp = context.getString(R.string.detail_time_and_zone, compactDate, clock.time(240))
             val loadedIds = AtomicReference<List<String>?>(null)
 
             compose.setContent {
@@ -166,9 +168,9 @@ class DayDetailPresentationTest {
                 }
             }
             compose.waitUntil(8_000) {
-                compose.onAllNodesWithText(dateLabel).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText(compactStamp).fetchSemanticsNodes().isNotEmpty()
             }
-            val dateAction = compose.onNodeWithText(dateLabel)
+            val dateAction = compose.onNodeWithText(compactStamp)
                 .assertIsDisplayed().assertHeightIsAtLeast(48.dp).assertIsEnabled()
             assertEquals(context.getString(R.string.memories_open_day),
                 dateAction.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
@@ -193,7 +195,7 @@ class DayDetailPresentationTest {
                 compose.onAllNodesWithText(first).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText(first).assertIsDisplayed()
-            compose.onNodeWithText(dateLabel).assertIsDisplayed()
+            compose.onNodeWithText(compactStamp).assertIsDisplayed()
         }
     }
 

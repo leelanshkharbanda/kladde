@@ -272,6 +272,7 @@ internal fun MainActivity.EntryDetailRouteHost(
                 }
             },
             use24Hours = config.portable.use24HourClockOverride,
+            author = owner.name,
             social = social,
             onOpenRelatedEntry = { id ->
                 if (scope.isActive && isCurrentEntryRoute(binding, route)) {
