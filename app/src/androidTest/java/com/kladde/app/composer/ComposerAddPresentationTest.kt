@@ -55,6 +55,7 @@ class ComposerAddPresentationTest {
                         hasDraft = true,
                         canSave = true,
                         onClose = { panel.value = ComposerPanel.Add },
+                        onResumeDraft = { error("Unexpected resume") },
                         onSaveNow = { actions += "save" },
                         onDiscard = { actions += "discard" },
                         onAskDiscard = { panel.value = ComposerPanel.Discard },

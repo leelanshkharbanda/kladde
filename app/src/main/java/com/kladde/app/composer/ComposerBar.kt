@@ -797,6 +797,10 @@ internal fun ComposerBar(
         onRequestCurrentLocation = onRequestCurrentLocation,
         mapTiles = mapTiles,
         onClose = { unavailable = null; controller.show(null) },
+        onResumeDraft = {
+            controller.show(null)
+            expandForFocus = true
+        },
         onSaveNow = { save(bypass = true) },
         onDiscard = controller::discard,
         onAskDiscard = { controller.show(ComposerPanel.Discard) },
