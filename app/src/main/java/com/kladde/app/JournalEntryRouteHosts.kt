@@ -312,6 +312,11 @@ internal fun MainActivity.EntryDetailRouteHost(
                 }
             },
             onOpenMood = openStoredMood,
+            onOpenDay = { savedDay ->
+                if (scope.isActive && isCurrentEntryRoute(binding, route)) {
+                    navigation.navigate(KladdeRoute.DayDetail(savedDay))
+                }
+            },
             mapTiles = mapTiles,
             onOpenMap = {
                 if (scope.isActive && isCurrentEntryRoute(binding, route)) {

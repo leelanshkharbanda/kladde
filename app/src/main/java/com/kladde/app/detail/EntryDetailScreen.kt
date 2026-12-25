@@ -170,6 +170,7 @@ internal fun EntryDetailScreen(
     requestedRecordingId: String? = null,
     mapTiles: MapTileSession? = null,
     onOpenMap: (() -> Unit)? = null,
+    onOpenDay: ((String) -> Unit)? = null,
 ): Unit = key(repository, entryId) {
     var attempt by remember { mutableStateOf(0) }
     val load by key(attempt, entries, onReply != null, social != null) {
@@ -554,7 +555,7 @@ internal fun EntryDetailScreen(
                         state.data,
                         use24Hours,
                         onSharePhoto = if (photoShare != null) ::previewPhotoShare else null,
-                        photoActionsEnabled = action == null,
+                        entryActionsEnabled = action == null,
                         media = media,
                         voiceNotes = voiceNotes,
                         cloudSpeech = cloudSpeech,
@@ -568,6 +569,7 @@ internal fun EntryDetailScreen(
                         onOpenMood = onOpenMood?.takeIf { action == null }?.let { open -> { open(entry.id, entry.localDay) } },
                         mapTiles = mapTiles,
                         onOpenMap = onOpenMap?.takeIf { action == null },
+                        onOpenDay = onOpenDay?.let { open -> { open(entry.localDay) } },
                     )
                     if (followUpRootId == null && thread != null && onReply != null) {
                         TextButton(
@@ -667,7 +669,7 @@ internal fun EntryDetailContent(
     data: DetailEntry,
     use24Hours: Boolean? = null,
     onSharePhoto: ((String) -> Unit)? = null,
-    photoActionsEnabled: Boolean = true,
+    entryActionsEnabled: Boolean = true,
     media: MediaRepository? = null,
     onInspectPhoto: ((Int) -> Unit)? = null,
     onOpenPerson: ((String) -> Unit)? = null,
@@ -681,6 +683,7 @@ internal fun EntryDetailContent(
     onOpenLink: ((JournalLink) -> Boolean)? = null,
     mapTiles: MapTileSession? = null,
     onOpenMap: (() -> Unit)? = null,
+    onOpenDay: (() -> Unit)? = null,
 ) {
     val entry = data.entry
     val colors = KladdeTheme.colors
@@ -703,8 +706,24 @@ internal fun EntryDetailContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                BasicText(day, Modifier.semantics { heading() }, style = type.rowTitle.copy(color = colors.mainText))
-                BasicText(timeStamp, style = type.monoMeta.copy(color = colors.secondaryText))
+                val openDayLabel = stringResource(R.string.memories_open_day)
+                Row(
+                    modifier = if (onOpenDay == null) Modifier else Modifier.fillMaxWidth()
+                        .heightIn(min = KladdeSpacing.minTouchTarget)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button, enabled = entryActionsEnabled, onClickLabel = openDayLabel, onClick = onOpenDay),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(
+                        modifier = if (onOpenDay == null) Modifier else Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        BasicText(day, Modifier.semantics { heading() }, style = type.rowTitle.copy(color = colors.mainText))
+                        BasicText(timeStamp, style = type.monoMeta.copy(color = colors.secondaryText))
+                    }
+                    if (onOpenDay != null) DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
+                }
                 if (entry.mood != null || data.placeLabel != null) {
                     FlowRow(
                         modifier = Modifier.padding(top = 2.dp),
@@ -755,7 +774,7 @@ internal fun EntryDetailContent(
                     revision = entry.revision,
                     bodyStyle = type.body.copy(fontSize = 16.5.sp, lineHeight = 26.sp),
                     bodyColor = colors.mainText,
-                    enabled = photoActionsEnabled,
+                    enabled = entryActionsEnabled,
                     previews = linkPreviews,
                     open = onOpenLink,
                 )
@@ -791,7 +810,7 @@ internal fun EntryDetailContent(
                                         description = stringResource(R.string.photo_open_preview, imageIndex + 1),
                                         size = 132.dp,
                                         onClick = onInspectPhoto?.let { inspect ->
-                                            { if (photoActionsEnabled) inspect(imageIndex) }
+                                            { if (entryActionsEnabled) inspect(imageIndex) }
                                         },
                                     )
                                 }
@@ -839,7 +858,7 @@ internal fun EntryDetailContent(
                                                     transcript = row,
                                                     active = active,
                                                     localActive = localActive,
-                                                    enabled = photoActionsEnabled,
+                                                    enabled = entryActionsEnabled,
                                                     entryId = entry.id,
                                                     onOpenSourceSettings = onOpenSourceSettings,
                                                 )
@@ -852,7 +871,7 @@ internal fun EntryDetailContent(
                                         clipNumber = slot + 1,
                                         durationMs = attachment.durationMs ?: 0L,
                                         controller = cloudSpeech,
-                                        enabled = photoActionsEnabled,
+                                        enabled = entryActionsEnabled,
                                         entryId = entry.id,
                                         onOpenSourceSettings = onOpenSourceSettings,
                                     )
@@ -877,7 +896,7 @@ internal fun EntryDetailContent(
                                 stringResource(label, index + 1),
                                 modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget)
                                     .clickable(
-                                        enabled = photoActionsEnabled,
+                                        enabled = entryActionsEnabled,
                                         role = Role.Button,
                                         onClickLabel = actionLabel,
                                     ) { onSharePhoto(attachment.id) }
