@@ -77,6 +77,53 @@ class SearchScreenTest {
         }
     }
 
+    @Test
+    fun oneWordRecoverySearchesOnlyThatWordAndRestoresTheOriginal() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val session = VaultSession(UUID.randomUUID().toString(), ByteArray(32) { 33 })
+        try {
+            val database = KladdeDatabaseFactory.openForSession(context, session, VaultOpenMode.CREATE)
+            val entries = EntriesRepository(database)
+            val state = SearchUiState(session)
+            val repository = SearchRepository(database, session)
+            val original = "Tea, Rainbow tea"
+            state.takeInitialFocus()
+            state.query(original)
+            compose.setContent {
+                KladdeTheme(darkTheme = true, reducedMotion = true) {
+                    SearchScreen(repository, state, SearchActions({}, {}, {}, { _, _ -> }, {}))
+                }
+            }
+            val offer = context.getString(R.string.search_try_one_word)
+            val restore = context.getString(R.string.search_restore_original_query)
+            waitFor(context.getString(R.string.search_no_entries))
+            compose.onNodeWithText(offer).assertDoesNotExist()
+
+            publish(entries, "Tea near the lake", 4, "2024-02-29T08:00:00Z")
+            publish(entries, "Rain in the city", 2, "2024-02-28T08:00:00Z")
+            waitFor(offer)
+            compose.onNodeWithText("Rainbow").assertIsDisplayed()
+            compose.onNodeWithText("Tea").performClick()
+            assertEquals(SearchRequest("Tea"), state.requests.value)
+            waitFor("Tea near the lake")
+            compose.onNodeWithText("Rain in the city").assertDoesNotExist()
+            compose.onNodeWithText(offer).assertDoesNotExist()
+
+            compose.onNodeWithText(restore).performClick()
+            assertEquals(SearchRequest(original), state.requests.value)
+            waitFor(offer)
+            compose.onNodeWithText(restore).assertDoesNotExist()
+
+            compose.runOnIdle { state.filters(SearchFilters(bookmarkedOnly = true)) }
+            waitFor(context.getString(R.string.search_no_matches))
+            compose.onNodeWithText(offer).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.search_clear_filters)).assertIsDisplayed()
+        } finally {
+            session.close()
+            context.deleteDatabase(KladdeDatabase.fileNameForGeneration(session.generationId))
+        }
+    }
+
     private fun waitFor(body: String) {
         compose.waitUntil(8_000) { compose.onAllNodes(hasText(body)).fetchSemanticsNodes().isNotEmpty() }
     }

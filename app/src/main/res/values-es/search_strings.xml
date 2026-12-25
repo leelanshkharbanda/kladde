@@ -27,6 +27,8 @@
     <string name="search_remove_filter">Quitar filtro: %1$s</string>
     <string name="search_no_entries">Todavía no hay entradas</string>
     <string name="search_no_matches">No hay entradas del diario que coincidan</string>
+    <string name="search_try_one_word">Prueba con una palabra</string>
+    <string name="search_restore_original_query">Restaurar la búsqueda original</string>
     <string name="search_loading">Buscando en tu diario…</string>
     <string name="search_failed">La búsqueda no está disponible. Inténtalo de nuevo.</string>
     <string name="search_type_words">Introduce una letra o un número para buscar.</string>
