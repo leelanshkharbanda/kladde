@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -153,8 +154,8 @@ That was the best part of my day."""
                 compose.runOnIdle { assertEquals(listOf(root), replies) }
 
                 val play = label(R.string.voice_play)
-                awaitText(play)
-                compose.onNodeWithText(play).performScrollTo().assertIsDisplayed()
+                compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription(play).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithContentDescription(play).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithContentDescription(context.getString(R.string.photo_open_preview, 1)).performScrollTo().assertIsDisplayed()
                 capture("reader-light-media.png")
                 compose.onNodeWithText(label(R.string.mood_good)).performScrollTo().assertIsDisplayed()
@@ -165,7 +166,7 @@ That was the best part of my day."""
                 awaitText(resume)
                 compose.onNodeWithText(body).assertIsDisplayed()
                 capture("reader-dark-post.png")
-                compose.onNodeWithText(play).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithContentDescription(play).performScrollTo().assertIsDisplayed()
                 capture("reader-dark-media.png")
                 compose.onNodeWithText("Robin").performScrollTo().performClick()
                 compose.runOnIdle { assertEquals(listOf("2026-12-10"), openedDays) }

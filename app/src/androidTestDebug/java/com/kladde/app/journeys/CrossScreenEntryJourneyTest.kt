@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -190,7 +191,7 @@ class CrossScreenEntryJourneyTest {
                     )
                 }
             }
-            compose.waitUntil(8_000) { compose.onAllNodesWithText(play).fetchSemanticsNodes().size == 1 }
+            compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription(play).fetchSemanticsNodes().size == 1 }
             val started = CompletableDeferred<Unit>()
             val release = CompletableDeferred<Unit>()
             val delayedViewport = async {
@@ -207,7 +208,7 @@ class CrossScreenEntryJourneyTest {
             assertEquals(emptyMap<String, List<*>>(), withTimeout(5_000) { delayedViewport.await() })
             compose.waitUntil(8_000) { compose.onAllNodesWithText(missing).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText(missing).assertIsDisplayed()
-            compose.onAllNodesWithText(play).assertCountEquals(0)
+            compose.onAllNodesWithContentDescription(play).assertCountEquals(0)
             compose.onAllNodesWithText("River").assertCountEquals(0)
             assertNull(details.read(reply.entryId))
             assertEquals(emptyList<String>(), savedDay(yesterday).rows.map { it.id })

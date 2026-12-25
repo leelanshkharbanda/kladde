@@ -804,7 +804,7 @@ internal fun EntryDetailContent(
                             )
                             VoicePlayback(
                                 attachment.id, attachment.durationMs ?: 0,
-                                open = { voiceNotes.open(attachment.id) }, presentation = voiceNotes,
+                                open = { voiceNotes.open(attachment.id) }, presentation = voiceNotes, compact = true,
                             )
                             when {
                                 speech != null && cloudSpeech != null -> {
@@ -817,7 +817,7 @@ internal fun EntryDetailContent(
                                         externalStatus = { row ->
                                             cloudTranscriptStatusText(row, sourceStatus.access)
                                         },
-                                        externalControls = { row, active, localActive ->
+                                        externalControls = { row, active, localActive, showControls ->
                                             CloudTranscriptControls(
                                                 mediaId = attachment.id,
                                                 clipNumber = slot + 1,
@@ -827,6 +827,7 @@ internal fun EntryDetailContent(
                                                 active = active,
                                                 localActive = localActive,
                                                 enabled = entryActionsEnabled,
+                                                showControls = showControls,
                                                 entryId = entry.id,
                                                 onOpenSourceSettings = onOpenSourceSettings,
                                             )
@@ -839,6 +840,7 @@ internal fun EntryDetailContent(
                                     clipNumber = slot + 1,
                                     durationMs = attachment.durationMs ?: 0L,
                                     controller = cloudSpeech,
+                                    compact = true,
                                     enabled = entryActionsEnabled,
                                     entryId = entry.id,
                                     onOpenSourceSettings = onOpenSourceSettings,

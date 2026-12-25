@@ -28,4 +28,6 @@
     <string name="speech_model_select_zip">Elegir ZIP del modelo</string>
     <string name="speech_model_open_download">Abrir descarga oficial</string>
     <string name="speech_browser_unavailable">No hay un navegador disponible para abrir la descarga.</string>
+    <string name="speech_options">Opciones de transcripción</string>
+    <string name="speech_hide_options">Ocultar opciones de transcripción</string>
 </resources>
