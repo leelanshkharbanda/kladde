@@ -16,6 +16,13 @@ internal class SearchUiState(private val vault: VaultSession) {
     private var position = SearchPosition()
     private var beforeWordChoice: SearchRequest? = null
     private var requestFocus = true
+    // Only one ordinary Search is remembered while a report drill-down is active.
+    private data class OrdinarySearch(
+        val request: SearchRequest,
+        val position: SearchPosition,
+        val beforeWordChoice: SearchRequest?,
+    )
+    private var ordinaryBeforeContext: OrdinarySearch? = null
     val requests = current.asStateFlow()
     val unlocked = open.asStateFlow()
 
@@ -25,6 +32,7 @@ internal class SearchUiState(private val vault: VaultSession) {
                 open.value = false
                 setRequest(SearchRequest())
                 beforeWordChoice = null
+                ordinaryBeforeContext = null
                 requestFocus = false
             }
         }
@@ -57,9 +65,26 @@ internal class SearchUiState(private val vault: VaultSession) {
     fun openWithFilters(value: SearchFilters) {
         synchronized(monitor) {
             if (!vault.isOpen) return
+            if (ordinaryBeforeContext == null) {
+                ordinaryBeforeContext = OrdinarySearch(current.value, position, beforeWordChoice)
+            }
             beforeWordChoice = null
             setRequest(SearchRequest(filters = value))
             requestFocus = false
+        }
+    }
+
+    /** Explicit Home Search starts the ordinary task, not the previous report's drill-down. */
+    fun openJournalSearch() {
+        synchronized(monitor) {
+            if (!vault.isOpen) return
+            ordinaryBeforeContext?.let { ordinary ->
+                ordinaryBeforeContext = null
+                setRequest(ordinary.request)
+                position = ordinary.position
+                beforeWordChoice = ordinary.beforeWordChoice
+            }
+            requestFocus = true
         }
     }
 
