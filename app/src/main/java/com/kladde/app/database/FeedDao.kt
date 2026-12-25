@@ -69,9 +69,9 @@ internal interface FeedDao {
         JOIN media_thumbnail AS thumb ON thumb.source_id = link.media_id
         WHERE link.entry_id IN (:entryIds)
           AND link.position = (
-              SELECT MIN(first.position)
-              FROM entry_media AS first JOIN media AS candidate ON candidate.id = first.media_id
-              WHERE first.entry_id = link.entry_id AND candidate.kind = 'image' AND candidate.purpose = 'attachment'
+              SELECT MIN(first_link.position)
+              FROM entry_media AS first_link JOIN media AS candidate ON candidate.id = first_link.media_id
+              WHERE first_link.entry_id = link.entry_id AND candidate.kind = 'image' AND candidate.purpose = 'attachment'
           )
         """)
     suspend fun photoPreviews(entryIds: List<String>): List<FeedPhotoPreview>
