@@ -2,6 +2,7 @@ package com.kladde.app
 
 import android.content.ActivityNotFoundException
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,7 +18,7 @@ import com.kladde.app.database.ProfileEntity
 import com.kladde.app.day.DayDetailScreen
 import com.kladde.app.day.DayJournal
 import com.kladde.app.day.DayRepository
-import com.kladde.app.day.DayReturnPosition
+import com.kladde.app.day.DayReturnPositions
 import com.kladde.app.day.DaySource
 import com.kladde.app.day.DayTimeline
 import com.kladde.app.day.DayTimelineLanes
@@ -44,6 +45,7 @@ import com.kladde.app.maps.MapScreen
 import com.kladde.app.maps.MapTileSession
 import com.kladde.app.maps.observeDayMapPreview
 import com.kladde.app.mooddetail.MoodRepository
+import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.photos.PhotoIntake
 import com.kladde.app.photos.PhotoItem
@@ -62,6 +64,32 @@ import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
+
+/** Vault-local transient state shared by history and its map destinations. */
+internal data class TimelineRouteState(
+    val mapCameras: MapCameraStore,
+    val mapTiles: MapTileSession?,
+    val dayPositions: DayReturnPositions,
+)
+
+@Composable
+internal fun rememberTimelineRouteState(
+    binding: OwnerSettingsSession?,
+    navigation: KladdeNavigationState,
+    privateRoute: KladdeRoute?,
+): TimelineRouteState {
+    val mapCameras = remember(binding) { MapCameraStore() }
+    val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
+    DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
+    val dayPositions = remember(binding) { DayReturnPositions() }
+    DisposableEffect(dayPositions) { onDispose { dayPositions.clear() } }
+    LaunchedEffect(dayPositions, privateRoute) {
+        // A temporary curtain must not discard the still-unlocked visit.
+        // A new/closed vault binding gets a fresh store above.
+        if (privateRoute != null) dayPositions.retain(navigation.activeDayRoutes())
+    }
+    return remember(mapCameras, mapTiles, dayPositions) { TimelineRouteState(mapCameras, mapTiles, dayPositions) }
+}
 
 @Composable
 internal fun MainActivity.CalendarRouteHost(
@@ -93,8 +121,9 @@ internal fun MainActivity.DayDetailRouteHost(
     mapTiles: MapTileSession?,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
-    returnPosition: DayReturnPosition,
+    dayPositions: DayReturnPositions,
 ) {
+    val returnPosition = remember(binding, route, dayPositions) { dayPositions.position(route) }
     val date = LocalDate.parse(route.localDay)
     val clock = rememberFeedClock(config.portable.use24HourClockOverride)
     val initial = remember(binding, route, clock.zone) { DayTimeline.open(date, clock.zone) }
