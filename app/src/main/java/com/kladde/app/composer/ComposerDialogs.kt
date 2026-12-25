@@ -54,6 +54,8 @@ internal fun ComposerDialogs(
     placeNotice: Int? = null,
     onOpenDateTime: (() -> Unit)? = null,
     onOpenPlace: (() -> Unit)? = null,
+    onOpenMood: (() -> Unit)? = null,
+    onOpenTags: (() -> Unit)? = null,
     onApplyMoment: ((EntryMoment) -> Unit)? = null,
     onApplyPlace: ((DraftPlace?) -> Unit)? = null,
     onRememberLocationChange: ((Boolean) -> Unit)? = null,
@@ -88,6 +90,8 @@ internal fun ComposerDialogs(
                 ComposerMenuAction(R.string.composer_place) {
                     if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
                 }
+                onOpenMood?.let { ComposerMenuAction(R.string.composer_mood, it) }
+                onOpenTags?.let { ComposerMenuAction(R.string.composer_tags, it) }
                 ComposerMenuAction(R.string.composer_mention, onMention)
             }
             if (canSave || hasDraft) {
