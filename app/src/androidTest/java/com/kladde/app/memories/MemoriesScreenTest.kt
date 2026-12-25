@@ -110,7 +110,7 @@ class MemoriesScreenTest {
     }
 
     private fun label(id: Int) = rule.activity.getString(id)
-    private fun readErrorLabel() = label(R.string.day_unavailable)
+    private fun readErrorLabel() = label(R.string.memories_journal_unavailable)
     private fun awaitText(text: String) = rule.waitUntil(5_000) {
         rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     }

@@ -37,9 +37,11 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,8 +49,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,7 +95,8 @@ internal fun MemoriesScreen(
     onOpenEntry: (String) -> Unit,
 ) {
     val current by rememberUpdatedState(isCurrent)
-    val posts by key(anniversary, postsFlow) {
+    var retry by remember(anniversary, postsFlow) { mutableIntStateOf(0) }
+    val posts by key(anniversary, postsFlow, retry) {
         produceState<Result<List<AnniversaryPostRow>>?>(null) {
             try {
                 postsFlow.collect { if (current()) value = Result.success(it) }
@@ -136,7 +141,14 @@ internal fun MemoriesScreen(
             }
         }
         if (journalFailed) item("journal-error") {
-            Text(stringResource(R.string.day_unavailable), color = colors.secondaryText)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.memories_journal_unavailable),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = colors.secondaryText,
+                )
+                KladdeSecondaryButton(stringResource(R.string.action_retry), { if (current()) retry++ })
+            }
         }
         items(groups, key = { it.date.toString() }) { group ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
