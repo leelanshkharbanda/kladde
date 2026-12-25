@@ -165,7 +165,7 @@ internal fun DayDetailScreen(
             }) { row ->
                 when (row) {
                     is DayRow.Post -> FeedEntryRow(
-                        row.entry, author, authorPortrait, clock, onOpenEntry,
+                        row.entry, clock, onOpenEntry,
                         continuesDay = false,
                         onOpenMood = { id, day -> onOpenMood(id, day) },
                         tags = saved?.tags?.get(row.entry.id).orEmpty(),
