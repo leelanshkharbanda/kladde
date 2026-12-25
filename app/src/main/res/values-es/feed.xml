@@ -37,4 +37,5 @@
         <item quantity="many">%d notas de voz</item>
         <item quantity="other">%d notas de voz</item>
     </plurals>
+    <string name="feed_preview_unavailable">Vista previa no disponible</string>
 </resources>

@@ -7,6 +7,8 @@ internal data class FeedDaySummary(val day: String, val entries: Int, val photos
 
 internal data class FeedAttachmentCounts(val entryId: String, val photos: Int, val voiceNotes: Int, val other: Int)
 
+internal data class FeedPhotoPreview(val entryId: String, val sourceId: String, val objectId: String)
+
 internal data class FeedTag(val entryId: String, val tagId: String, val name: String, val emoji: String?)
 
 internal data class FeedParentQuote(val replyId: String, val rootId: String, val body: String)
@@ -59,6 +61,20 @@ internal interface FeedDao {
         GROUP BY link.entry_id
         """)
     suspend fun attachmentCounts(entryIds: List<String>): List<FeedAttachmentCounts>
+
+    @Query("""
+        SELECT link.entry_id AS entryId, link.media_id AS sourceId, thumb.object_id AS objectId
+        FROM entry_media AS link
+        JOIN media AS image ON image.id = link.media_id AND image.kind = 'image' AND image.purpose = 'attachment'
+        JOIN media_thumbnail AS thumb ON thumb.source_id = link.media_id
+        WHERE link.entry_id IN (:entryIds)
+          AND link.position = (
+              SELECT MIN(first.position)
+              FROM entry_media AS first JOIN media AS candidate ON candidate.id = first.media_id
+              WHERE first.entry_id = link.entry_id AND candidate.kind = 'image' AND candidate.purpose = 'attachment'
+          )
+        """)
+    suspend fun photoPreviews(entryIds: List<String>): List<FeedPhotoPreview>
 
     @Query("""
         SELECT link.entry_id AS entryId, tag.id AS tagId, tag.name AS name, tag.emoji AS emoji
