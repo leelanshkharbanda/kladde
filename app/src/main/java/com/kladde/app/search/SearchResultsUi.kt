@@ -3,6 +3,7 @@ package com.kladde.app.search
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -91,22 +92,25 @@ private fun SearchResultRow(
     val date = remember(dateFormatter, row.day) { row.day.format(dateFormatter) }
     val body = excerpts.firstOrNull { it.source == SearchExcerptSource.Body }
     val sources = excerpts.filterNot { it.source == SearchExcerptSource.Body }
+    val openLabel = stringResource(R.string.feed_open_entry)
+    val openEntry = { actions.openEntry(row.entryId) }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Column(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.feed_open_entry)) { actions.openEntry(row.entryId) }
+                .clickable(role = Role.Button, onClickLabel = openLabel, onClick = openEntry)
                 .padding(vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Text(date, style = type.chip, color = colors.secondaryText)
             if (body != null) SearchExcerptText(body, minLines = 2)
-            else if (sources.isEmpty()) Text(
+            else if (sources.isNotEmpty()) SearchExcerptText(sources.first())
+            else Text(
                 stringResource(R.string.search_entry_hint), style = type.body, color = colors.secondaryText, minLines = 2,
             )
         }
-        sources.forEach { excerpt ->
+        sources.forEachIndexed { index, excerpt ->
             val target = when (val source = excerpt.source) {
-                SearchExcerptSource.Body -> return@forEach
+                SearchExcerptSource.Body -> return@forEachIndexed
                 is SearchExcerptSource.Person -> ({ actions.openPerson(source.personId) })
                 is SearchExcerptSource.Tag -> ({ actions.openTag(source.tagId) })
                 is SearchExcerptSource.Recording -> ({ actions.openRecording(row.entryId, source.mediaId) })
@@ -118,8 +122,19 @@ private fun SearchResultRow(
                 is SearchExcerptSource.Recording -> R.string.search_transcript_match
             })
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 3.dp)) {
-                SearchExcerptText(excerpt)
-                TextButton(target, Modifier.heightIn(min = 48.dp)) { Text(label) }
+                // A source-only first hit already shares the primary date/entry target above.
+                // Further excerpts and their explicit source actions remain independent touch targets.
+                if (body != null || index != 0) {
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .clickable(role = Role.Button, onClickLabel = openLabel, onClick = openEntry)
+                            .padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) { SearchExcerptText(excerpt) }
+                }
+                TextButton(target, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Text(label, style = type.chip, color = colors.accentInk)
+                }
             }
         }
         HorizontalDivider(Modifier.padding(top = 7.dp), thickness = .5.dp, color = colors.hairline)
