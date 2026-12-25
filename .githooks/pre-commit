@@ -4,6 +4,16 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
+author_name="$(git var GIT_AUTHOR_IDENT | sed 's/ <.*//')"
+case "$author_name" in
+    "Leelansh Kharbanda"|"leelanshkharbanda")
+        ;;
+    *)
+        echo "pre-commit: unexpected git author '$author_name' (expected Leelansh Kharbanda)." >&2
+        exit 1
+        ;;
+esac
+
 MAX_FILE_BYTES=$((5 * 1024 * 1024))
 
 mapfile -d '' STAGED_FILES < <(git diff --cached --name-only --diff-filter=ACMR -z)
@@ -17,6 +27,14 @@ tools_changed=0
 python_files=()
 
 for file in "${STAGED_FILES[@]}"; do
+    # 0. Third-party reference assets must not be committed
+    case "$file" in
+        docs/reference/*)
+            echo "pre-commit: third-party assets under docs/reference/ must not be committed." >&2
+            exit 1
+            ;;
+    esac
+
     # 1. Forbidden secret or keystore file names
     case "$file" in
         *.keystore|*.jks|*.p12|*.pepk|google-services.json|.env|*/.env|.env.*|*/.env.*)
@@ -84,3 +102,7 @@ if [ "$kotlin_changed" -eq 1 ]; then
         ./gradlew --no-daemon spotlessCheck
     fi
 fi
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo detached)"
+origin_url="$(git remote get-url origin 2>/dev/null || echo none)"
+echo "pre-commit: author='$author_name' branch='$branch' origin='$origin_url'"

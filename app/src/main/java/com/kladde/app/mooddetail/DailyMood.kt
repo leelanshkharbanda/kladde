@@ -4,14 +4,7 @@ import com.kladde.app.database.JournalRules
 import com.kladde.app.database.MoodPeriod
 import java.time.LocalDate
 
-internal data class MoodPost(
-    val day: String,
-    val entryId: String,
-    val occurredMs: Long,
-    val offsetSec: Int,
-    val minute: Int,
-    val rating: Int?,
-)
+internal typealias MoodPost = com.kladde.app.database.MoodPost
 
 internal data class MoodSample(
     val entryId: String,
@@ -49,12 +42,18 @@ internal data class DailyMood(
         fun fromPosts(
             day: LocalDate,
             posts: List<MoodPost>,
-        ) = DailyMood(
-            day,
-            posts.size,
-            posts.mapNotNull { post ->
-                post.rating?.let { MoodSample(post.entryId, post.occurredMs, post.offsetSec, post.minute, it) }
-            },
-        )
+        ): DailyMood {
+            val expectedDay = day.toString()
+            require(posts.all { it.day == expectedDay }) {
+                "DailyMood.fromPosts($expectedDay) requires all posts to belong to that saved day"
+            }
+            return DailyMood(
+                day,
+                posts.size,
+                posts.mapNotNull { post ->
+                    post.rating?.let { MoodSample(post.entryId, post.occurredMs, post.offsetSec, post.minute, it) }
+                },
+            )
+        }
     }
 }

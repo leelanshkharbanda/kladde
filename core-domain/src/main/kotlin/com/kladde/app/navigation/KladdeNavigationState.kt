@@ -11,12 +11,12 @@ private data class SavedNavigation(
     val pending: KladdeRoute?,
 )
 
-internal data class VisibleNavigation(
+data class VisibleNavigation(
     val route: KladdeRoute? = null,
     val canGoBack: Boolean = false,
 )
 
-internal class KladdeNavigationState(
+class KladdeNavigationState(
     serialized: String? = null,
 ) {
     private val saved =
@@ -115,7 +115,7 @@ internal class KladdeNavigationState(
     }
 }
 
-internal class GuardedPicker<T> {
+class GuardedPicker<T> {
     private sealed interface Slot<out T> {
         data object Idle : Slot<Nothing>
 

@@ -6,6 +6,12 @@ import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.database.TranscriptEntity
 import com.kladde.app.database.TranscriptState
+import com.kladde.app.network.GuardedGetRequest
+import com.kladde.app.network.GuardedHttpResponse
+import com.kladde.app.network.GuardedMultipartRequest
+import com.kladde.app.network.HttpTransportErrorKind
+import com.kladde.app.network.KladdeHttpTransport
+import com.kladde.app.network.WebUrl
 import com.kladde.app.speech.SpeechAttempt
 import com.kladde.app.speech.SpeechAttempts
 import com.kladde.app.speech.SpeechFailure
@@ -19,13 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
-import okio.Buffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,8 +32,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
-import java.net.SocketTimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -314,54 +311,43 @@ class CloudspeechContractTest {
             // Reject non-HTTPS endpoints.
             val nonHttpsFailed =
                 runCatching {
-                    OpenAiTranscriptionClient(endpoint = "http://api.openai.com/v1/audio/transcriptions".toHttpUrl())
+                    OpenAiTranscriptionClient(endpoint = WebUrl.requireParse("http://api.openai.com/v1/audio/transcriptions"))
                 }.isFailure
             assertTrue(nonHttpsFailed)
 
-            var capturedAuth: String? = null
-            var capturedBodyText = ""
+            var captured: GuardedMultipartRequest? = null
             val callCount = AtomicInteger()
 
             fun clientReturning(
                 code: Int,
                 jsonBody: String,
-                throwIo: IOException? = null,
+                error: HttpTransportErrorKind? = null,
             ): OpenAiTranscriptionClient {
-                val okHttp =
-                    OpenAiTranscriptionClient
-                        .defaultClient()
-                        .newBuilder()
-                        .addInterceptor { chain ->
+                val transport =
+                    object : KladdeHttpTransport {
+                        override suspend fun get(request: GuardedGetRequest): GuardedHttpResponse = error("Unexpected GET")
+
+                        override suspend fun postMultipart(request: GuardedMultipartRequest): GuardedHttpResponse {
                             callCount.incrementAndGet()
-                            val req = chain.request()
-                            capturedAuth = req.header("Authorization")
-                            val sink = Buffer()
-                            req.body?.writeTo(sink)
-                            capturedBodyText = sink.readUtf8()
-                            if (throwIo != null) throw throwIo
-                            Response
-                                .Builder()
-                                .request(req)
-                                .protocol(Protocol.HTTP_1_1)
-                                .code(code)
-                                .message("Synthetic")
-                                .body(jsonBody.toResponseBody("application/json".toMediaType()))
-                                .build()
-                        }.build()
-                return OpenAiTranscriptionClient(client = okHttp)
+                            captured = request
+                            if (error != null) return GuardedHttpResponse(code = 0, error = error)
+                            return GuardedHttpResponse(code = code, bytes = jsonBody.encodeToByteArray())
+                        }
+                    }
+                return OpenAiTranscriptionClient(http = transport)
             }
 
             val req = CloudSpeechRequest(sampleWav, "audio/wav", OPENAI_TRANSCRIPTION_MODEL, language = "de")
             val ok = clientReturning(200, """{"text":"  Bahnhof heute  "}""").transcribe(req, sentinelKey.toCharArray())
             assertTrue(ok is CloudSpeechResponse.Success)
             assertEquals("Bahnhof heute", (ok as CloudSpeechResponse.Success).text)
-            assertEquals("Bearer $sentinelKey", capturedAuth)
-            assertTrue(capturedBodyText.contains("name=\"file\"; filename=\"recording.wav\""))
-            assertTrue(capturedBodyText.contains("name=\"model\""))
-            assertTrue(capturedBodyText.contains(OPENAI_TRANSCRIPTION_MODEL))
-            assertTrue(capturedBodyText.contains("name=\"response_format\""))
-            assertTrue(capturedBodyText.contains("name=\"language\""))
-            assertTrue(capturedBodyText.contains("de"))
+            val sent = checkNotNull(captured)
+            assertEquals("Bearer $sentinelKey", sent.headers["Authorization"])
+            assertEquals("file", sent.filePart.fieldName)
+            assertEquals("recording.wav", sent.filePart.filename)
+            assertEquals(OPENAI_TRANSCRIPTION_MODEL, sent.fields["model"])
+            assertEquals("json", sent.fields["response_format"])
+            assertEquals("de", sent.fields["language"])
             assertEquals(1, callCount.get())
 
             assertEquals(
@@ -382,11 +368,11 @@ class CloudspeechContractTest {
             )
             assertEquals(
                 CloudSpeechResponse.Failure(SpeechFailure.TimedOut),
-                clientReturning(200, "", throwIo = SocketTimeoutException("read timed out")).transcribe(req, sentinelKey.toCharArray()),
+                clientReturning(200, "", error = HttpTransportErrorKind.TIMEOUT).transcribe(req, sentinelKey.toCharArray()),
             )
             assertEquals(
                 CloudSpeechResponse.Failure(SpeechFailure.NetworkUnavailable),
-                clientReturning(200, "", throwIo = IOException("offline")).transcribe(req, sentinelKey.toCharArray()),
+                clientReturning(200, "", error = HttpTransportErrorKind.OFFLINE).transcribe(req, sentinelKey.toCharArray()),
             )
             assertEquals(
                 CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed),

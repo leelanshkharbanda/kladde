@@ -1,13 +1,12 @@
 package com.kladde.app.links
 
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import com.kladde.app.network.WebUrl
 import java.net.URI
 
-internal data class JournalLink(
+data class JournalLink(
     val start: Int,
     val end: Int,
-    val url: HttpUrl,
+    val url: WebUrl,
 ) {
     val host get() = url.host
 }
@@ -16,10 +15,10 @@ private val webToken = Regex("""(?i)(?<![\p{L}\p{N}_@])https?://[^\s<>"'\p{C}]+"
 private val hostname = Regex("""(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?""")
 private val siteLocal = setOf("local", "localhost", "internal", "home", "lan", "onion")
 private val sensitivePath = setOf("auth", "oauth", "login", "logout", "reset", "invite", "token", "sign-in", "signin")
-internal const val MAX_PREVIEW_LINKS = 6
+const val MAX_PREVIEW_LINKS = 6
 private const val MAX_URL_LENGTH = 2_048
 
-internal fun journalLinks(body: String): List<JournalLink> =
+fun journalLinks(body: String): List<JournalLink> =
     webToken
         .findAll(body)
         .mapNotNull { hit ->
@@ -59,7 +58,7 @@ internal fun journalLinks(body: String): List<JournalLink> =
         }.take(48)
         .toList()
 
-internal fun linkDestination(raw: String): HttpUrl? {
+fun linkDestination(raw: String): WebUrl? {
     if (raw.length !in 1..MAX_URL_LENGTH || raw.any { it.isISOControl() || it == '\\' }) return null
     val address =
         try {
@@ -68,20 +67,20 @@ internal fun linkDestination(raw: String): HttpUrl? {
             return null
         }
     if (address.isOpaque || address.rawAuthority.isNullOrEmpty() || '@' in address.rawAuthority) return null
-    val url = raw.toHttpUrlOrNull() ?: return null
+    val url = WebUrl.parse(raw) ?: return null
     if (url.encodedUsername.isNotEmpty() || url.encodedPassword.isNotEmpty()) return null
     if (!hostname.matches(url.host) || url.host.substringAfterLast('.') in siteLocal) return null
     return url
 }
 
-internal fun previewDestination(url: HttpUrl): HttpUrl? {
+fun previewDestination(url: WebUrl): WebUrl? {
     val parsed = linkDestination(url.toString()) ?: return null
     if (!parsed.isHttps || parsed.port != 443 || parsed.encodedQuery != null) return null
     if (parsed.pathSegments.any { it.lowercase() in sensitivePath }) return null
-    return parsed.newBuilder().fragment(null).build()
+    return parsed.withoutFragment()
 }
 
-internal fun samePreviewSite(
-    from: HttpUrl,
-    target: HttpUrl,
+fun samePreviewSite(
+    from: WebUrl,
+    target: WebUrl,
 ): Boolean = from.scheme == target.scheme && from.host == target.host && from.port == target.port

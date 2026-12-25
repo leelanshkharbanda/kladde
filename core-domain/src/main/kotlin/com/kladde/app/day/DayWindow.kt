@@ -4,9 +4,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-internal class DayOwnerToken
+class DayOwnerToken
 
-internal data class DayRequest(
+data class DayRequest(
     val date: LocalDate,
     val zone: ZoneId,
     val owner: DayOwnerToken,
@@ -15,7 +15,7 @@ internal data class DayRequest(
     val window = DayWindow(date, zone)
 }
 
-internal data class DayWindow(
+data class DayWindow(
     val date: LocalDate,
     val zone: ZoneId,
 ) {

@@ -21,6 +21,7 @@ git config core.hooksPath .githooks
 ```
 
 The `.githooks/pre-commit` hook runs lightweight checks on staged files before each commit:
+- Verifies the configured Git author and blocks third-party assets under `docs/reference/`.
 - Blocks keystore/secret filenames, private key headers, common API tokens, and files larger than 5 MiB.
 - Checks Python syntax (`py_compile`) for staged `.py` files and runs `tools/test_build.py` when `tools/` or `gradle/wrapper/` changes.
 - Runs `spotlessCheck` when staged `.kt` or `.kts` files are modified.
@@ -58,7 +59,7 @@ This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) u
 Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0`:
 
 ```sh
-python3 tools/build.py --no-daemon spotlessCheck :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+python3 tools/build.py spotlessCheck :core-consent:test :core-network:test :core-domain:test :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
 ```
 
 The build assembles the debug instrumentation APK without running device tests. For instrumented tests on an isolated API 37 emulator, run `./gradlew :app:connectedDebugAndroidTest`.
@@ -125,3 +126,18 @@ gh attestation verify app-release.aab --repo leelanshkharbanda/kladde
 - Keep top-level workflow permissions read-only (`contents: read`) and scope write permissions (`contents: write`, `id-token: write`, `attestations: write`) strictly to the release publishing job.
 - Never interpolate untrusted GitHub event payloads or ref names directly inside shell `run:` commands; pass values through step `env:` variables.
 - Use distinct artifact names across workflow jobs so uploaded artifacts never overwrite each other.
+
+## Mechanically enforced invariants
+
+Run `python3 tools/verify.py` (add `--lint` before merge) for fast local verification.
+
+| Rule | Enforcer |
+|---|---|
+| No direct `OkHttpClient` in `:app`; all HTTP confined to `:core-network` with host-key policy | Gradle module boundary (`:core-network`, `:core-consent`), `ArchitectureInvariantTest` |
+| Canonical inbox, day-source, and opaque-ID route contracts stay Android-free | Gradle pure-JVM module (`:core-domain`), `ArchitectureInvariantTest` |
+| No Android logging, cleartext HTTP, WebView, tracking deps, or unencrypted prefs | `ArchitectureInvariantTest`, `app/lint.xml` |
+| No `@Insert(REPLACE)` on CASCADE-parent tables, leading-`WITH` CTEs, or new read-only `withTransaction` | `ArchitectureInvariantTest` |
+| Coroutines propagate `CancellationException` and guard `continuation.resume` with `isActive` | `ArchitectureInvariantTest` |
+| No nested `.verticalScroll()` in `KladdeChooserSheet`, non-`Unit` JUnit 4 `@Test` expressions, or new package 2-cycles (`<= 17`) | `ArchitectureInvariantTest` |
+| `MainActivity.kt` stays below the size ratchet (`<= 1400` lines); screen wiring lives in `*RouteHosts.kt` | `ArchitectureInvariantTest` |
+| No third-party reference assets under `docs/reference/` or `app/src/main` | `ArchitectureInvariantTest`, `.githooks/pre-commit` |

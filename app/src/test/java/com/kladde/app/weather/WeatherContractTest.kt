@@ -4,13 +4,13 @@ import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
+import com.kladde.app.network.WebUrl
 import com.kladde.app.settings.TemperatureUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
-import okhttp3.HttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -158,7 +158,7 @@ class WeatherContractTest {
         runTest {
             val today = LocalDate.of(2026, 12, 21)
             val day = today.minusDays(14)
-            val captured = mutableListOf<HttpUrl>()
+            val captured = mutableListOf<WebUrl>()
             val kiritimati = checkNotNull(CoarseCoordinates.of(1.87, -157.36))
             val client =
                 WeatherClient(
@@ -275,7 +275,7 @@ class WeatherContractTest {
                 }
             gate.setForeground(true)
 
-            val requestedUrls = mutableListOf<HttpUrl>()
+            val requestedUrls = mutableListOf<WebUrl>()
             val zone = ZoneId.of("Europe/Berlin")
             val today = LocalDate.of(2026, 12, 21)
             val day = today.minusDays(10)

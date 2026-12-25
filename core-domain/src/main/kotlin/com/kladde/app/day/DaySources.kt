@@ -3,9 +3,9 @@ package com.kladde.app.day
 import java.time.Instant
 import java.time.LocalDate
 
-internal enum class DaySource { LIBRARY_PHOTOS, CALENDAR, STEPS, SLEEP, WORKOUTS, VISITS, WEATHER }
+enum class DaySource { LIBRARY_PHOTOS, CALENDAR, STEPS, SLEEP, WORKOUTS, VISITS, WEATHER }
 
-internal data class DaySourceId(
+data class DaySourceId(
     val source: DaySource,
     val namespace: String,
     val item: String,
@@ -15,7 +15,7 @@ internal data class DaySourceId(
     }
 }
 
-internal sealed interface DayEventTime {
+sealed interface DayEventTime {
     data class At(
         val instant: Instant,
     ) : DayEventTime
@@ -39,7 +39,7 @@ internal sealed interface DayEventTime {
     }
 }
 
-internal data class DaySourceRow(
+data class DaySourceRow(
     val id: DaySourceId,
     val time: DayEventTime,
     val label: String? = null,
@@ -70,7 +70,7 @@ internal data class DaySourceRow(
         }
 }
 
-internal sealed interface DaySourceValue {
+sealed interface DaySourceValue {
     data class Rows(
         val rows: List<DaySourceRow>,
     ) : DaySourceValue
@@ -93,7 +93,7 @@ internal sealed interface DaySourceValue {
     }
 }
 
-internal sealed interface DaySourceState {
+sealed interface DaySourceState {
     data object Disabled : DaySourceState
 
     data object Loading : DaySourceState
@@ -115,17 +115,17 @@ internal sealed interface DaySourceState {
     enum class Reason { UNSUPPORTED, FAILED, INVALID_RESPONSE, HISTORY_UNAVAILABLE }
 }
 
-internal data class DaySourceRequest(
+data class DaySourceRequest(
     val day: DayRequest,
     val source: DaySource,
     val generation: Long,
 )
 
-internal fun interface DaySourceProvider {
+fun interface DaySourceProvider {
     suspend fun read(request: DaySourceRequest): DaySourceState.Complete
 }
 
-internal fun normalizeDaySource(
+fun normalizeDaySource(
     ticket: DaySourceRequest,
     state: DaySourceState.Complete,
 ): DaySourceState.Complete {

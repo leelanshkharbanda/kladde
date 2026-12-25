@@ -4,12 +4,11 @@ import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.SourceConsentStore
+import com.kladde.app.network.WebUrl
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
-import okhttp3.Dns
-import okhttp3.HttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,12 +50,7 @@ class LinksContractTest {
         val local = InetAddress.getLoopbackAddress()
         assertTrue(isPublicPreviewAddress(public))
         assertFalse(isPublicPreviewAddress(local))
-        val mixed =
-            PublicPreviewDns(
-                object : Dns {
-                    override fun lookup(hostname: String) = listOf(public, local)
-                },
-            )
+        val mixed = PublicPreviewDns { listOf(public, local) }
         assertThrows(UnknownHostException::class.java) { mixed.lookup("example.com") }
     }
 
@@ -201,7 +195,7 @@ class LinksContractTest {
 
     private fun fake(
         seen: MutableList<String>,
-        response: (HttpUrl) -> PreviewResponse,
+        response: (WebUrl) -> PreviewResponse,
     ) = LinkPreviewClient(
         PreviewTransport { url, _, _ ->
             seen += url.toString()

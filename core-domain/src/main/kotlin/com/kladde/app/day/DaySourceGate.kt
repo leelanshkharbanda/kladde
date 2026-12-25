@@ -4,7 +4,7 @@ import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceConsentGate
 import kotlinx.coroutines.CancellationException
 
-internal class DaySourceGate(
+class DaySourceGate(
     private val consent: SourceConsentGate,
 ) {
     fun onInvalidate(

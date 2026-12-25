@@ -132,7 +132,12 @@ android {
         unitTests {
             isIncludeAndroidResources = false
             all {
-                it.systemProperty("kladde.projectRoot", rootProject.projectDir.absolutePath)
+                it.systemProperty(
+                    "kladde.projectRoot",
+                    layout.projectDirectory
+                        .dir("..")
+                        .asFile.canonicalPath,
+                )
             }
         }
     }
@@ -166,6 +171,9 @@ composeCompiler {
 }
 
 dependencies {
+    implementation(project(":core-consent"))
+    implementation(project(":core-network"))
+    implementation(project(":core-domain"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -192,7 +200,6 @@ dependencies {
     implementation(libs.vosk.android)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.okhttp)
     implementation(libs.jsoup)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

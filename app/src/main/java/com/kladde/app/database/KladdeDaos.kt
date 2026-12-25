@@ -8,9 +8,46 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
-import com.kladde.app.memories.ANNIVERSARY_POSTS_SQL
-import com.kladde.app.memories.AnniversaryPostRow
 import kotlinx.coroutines.flow.Flow
+
+data class AnniversaryPostRow(
+    val day: String,
+    val id: String,
+    val preview: String,
+    val count: Int,
+)
+
+// Outer SELECT ensures Android's SQLite connection router dispatches reads to the WAL reader pool.
+internal const val ANNIVERSARY_POSTS_SQL = """
+SELECT day, id, preview, count FROM (
+    WITH RECURSIVE years(y, max_y) AS (
+        SELECT CAST(substr(min_day, 1, 4) AS INTEGER),
+               CAST(substr(:currentYearStart, 1, 4) AS INTEGER) - 1
+          FROM (
+              SELECT local_day AS min_day
+                FROM entry
+               WHERE local_day >= '0001-01-01' AND local_day < :currentYearStart
+               ORDER BY local_day ASC
+               LIMIT 1
+          )
+         WHERE CAST(substr(min_day, 1, 4) AS INTEGER) <= CAST(substr(:currentYearStart, 1, 4) AS INTEGER) - 1
+        UNION ALL
+        SELECT y + 1, max_y FROM years WHERE y < max_y
+    ),
+    matched AS (
+        SELECT e.id, e.local_day,
+               COUNT(*) OVER (PARTITION BY e.local_day) AS post_count,
+               ROW_NUMBER() OVER (PARTITION BY e.local_day ORDER BY e.occurred_ms ASC, e.id ASC) AS preview_order
+          FROM years CROSS JOIN entry AS e
+         WHERE e.local_day = printf('%04d-%s', years.y, :monthDay)
+    )
+    SELECT matched.local_day AS day, entry.id AS id, substr(entry.body, 1, 240) AS preview,
+           matched.post_count AS count, matched.preview_order AS preview_order
+      FROM matched CROSS JOIN entry ON entry.id = matched.id
+     WHERE matched.preview_order <= 3
+)
+ORDER BY day DESC, preview_order ASC
+"""
 
 @Dao
 interface EntryDao {

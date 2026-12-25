@@ -1,27 +1,16 @@
 package com.kladde.app.cloudspeech
 
+import com.kladde.app.consent.JournalSource
+import com.kladde.app.network.GuardedMultipartRequest
+import com.kladde.app.network.HttpTransportErrorKind
+import com.kladde.app.network.KladdeHttpClient
+import com.kladde.app.network.KladdeHttpTransport
+import com.kladde.app.network.MultipartFilePart
+import com.kladde.app.network.WebUrl
 import com.kladde.app.speech.SpeechFailure
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import okhttp3.Authenticator
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.CookieJar
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import java.io.IOException
-import java.io.InterruptedIOException
-import java.net.Proxy
-import java.net.SocketTimeoutException
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 
 internal fun interface CloudSpeechTransport {
     suspend fun transcribe(
@@ -36,8 +25,8 @@ private data class OpenAiTranscriptPayload(
 )
 
 internal class OpenAiTranscriptionClient(
-    private val endpoint: HttpUrl = OPENAI_TRANSCRIPTION_ENDPOINT.toHttpUrl(),
-    private val client: OkHttpClient = defaultClient(),
+    private val endpoint: WebUrl = WebUrl.requireParse(OPENAI_TRANSCRIPTION_ENDPOINT),
+    private val http: KladdeHttpTransport = KladdeHttpClient(),
 ) : CloudSpeechTransport {
     init {
         require(endpoint.isHttps) { "Cloud transcription endpoint must use HTTPS" }
@@ -50,100 +39,82 @@ internal class OpenAiTranscriptionClient(
         if (apiKey.isEmpty()) return CloudSpeechResponse.Failure(SpeechFailure.RejectedKey)
         if (request.audioBytes.isEmpty()) return CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
 
-        val bodyBuilder =
-            MultipartBody
-                .Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart(
-                    name = "file",
-                    filename = request.filename,
-                    body = request.audioBytes.toRequestBody(request.mimeType.toMediaType()),
-                ).addFormDataPart("model", request.model)
-                .addFormDataPart("response_format", "json")
-        request.language?.trim()?.takeIf(String::isNotEmpty)?.let { lang ->
-            bodyBuilder.addFormDataPart("language", lang)
-        }
+        val fields =
+            buildMap {
+                put("model", request.model)
+                put("response_format", "json")
+                request.language
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty)
+                    ?.let { put("language", it) }
+            }
 
-        val httpRequest =
-            Request
-                .Builder()
-                .url(endpoint)
-                .header("Authorization", "Bearer ${String(apiKey)}")
-                .header("Accept", "application/json")
-                .post(bodyBuilder.build())
-                .build()
-
-        return suspendCancellableCoroutine { continuation ->
-            val call = client.newCall(httpRequest)
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(
-                object : Callback {
-                    override fun onFailure(
-                        call: Call,
-                        e: IOException,
-                    ) {
-                        if (!continuation.isActive) return
-                        val response =
-                            when {
-                                call.isCanceled() -> {
-                                    CloudSpeechResponse.Cancelled
-                                }
-
-                                e is SocketTimeoutException || e is InterruptedIOException -> {
-                                    CloudSpeechResponse.Failure(SpeechFailure.TimedOut)
-                                }
-
-                                else -> {
-                                    CloudSpeechResponse.Failure(SpeechFailure.NetworkUnavailable)
-                                }
-                            }
-                        continuation.resume(response)
-                    }
-
-                    override fun onResponse(
-                        call: Call,
-                        response: Response,
-                    ) {
-                        if (!continuation.isActive) {
-                            response.close()
-                            return
-                        }
-                        val parsed = response.use(::parseResponse)
-                        continuation.resume(parsed)
-                    }
-                },
+        val response =
+            http.postMultipart(
+                GuardedMultipartRequest(
+                    source = JournalSource.CLOUD_TRANSCRIPTION,
+                    url = endpoint,
+                    headers =
+                        mapOf(
+                            "Authorization" to "Bearer ${String(apiKey)}",
+                            "Accept" to "application/json",
+                        ),
+                    fields = fields,
+                    filePart =
+                        MultipartFilePart(
+                            fieldName = "file",
+                            filename = request.filename,
+                            mimeType = request.mimeType,
+                            bytes = request.audioBytes,
+                        ),
+                    maxBytes = MAX_CLOUD_RESPONSE_BYTES,
+                    connectTimeoutSec = 10,
+                    writeTimeoutSec = 30,
+                    readTimeoutSec = 60,
+                    callTimeoutSec = 90,
+                ),
             )
+
+        return when (response.error) {
+            HttpTransportErrorKind.CANCELLED -> {
+                CloudSpeechResponse.Cancelled
+            }
+
+            HttpTransportErrorKind.TIMEOUT -> {
+                CloudSpeechResponse.Failure(SpeechFailure.TimedOut)
+            }
+
+            HttpTransportErrorKind.OFFLINE, HttpTransportErrorKind.IO -> {
+                CloudSpeechResponse.Failure(SpeechFailure.NetworkUnavailable)
+            }
+
+            HttpTransportErrorKind.POLICY_REJECTED -> {
+                CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
+            }
+
+            null -> {
+                parseResponse(response.code, response.bytes)
+            }
         }
     }
 
-    private fun parseResponse(response: Response): CloudSpeechResponse {
-        val code = response.code
+    private fun parseResponse(
+        code: Int,
+        bytes: ByteArray?,
+    ): CloudSpeechResponse {
         if (code == 401 || code == 403) return CloudSpeechResponse.Failure(SpeechFailure.RejectedKey)
         if (code == 429) return CloudSpeechResponse.Failure(SpeechFailure.RateLimited)
         if (code == 408 || code == 504) return CloudSpeechResponse.Failure(SpeechFailure.TimedOut)
         if (code !in 200..299) return CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
-
-        val body = response.body ?: return CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
-        if (body.contentLength() > MAX_CLOUD_RESPONSE_BYTES) {
-            return CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
-        }
-        val bytes =
-            try {
-                body.byteStream().readNBytes(MAX_CLOUD_RESPONSE_BYTES + 1)
-            } catch (_: SocketTimeoutException) {
-                return CloudSpeechResponse.Failure(SpeechFailure.TimedOut)
-            } catch (_: InterruptedIOException) {
-                return CloudSpeechResponse.Failure(SpeechFailure.TimedOut)
-            } catch (_: IOException) {
-                return CloudSpeechResponse.Failure(SpeechFailure.NetworkUnavailable)
-            }
-        if (bytes.isEmpty() || bytes.size > MAX_CLOUD_RESPONSE_BYTES) {
+        if (bytes == null || bytes.isEmpty() || bytes.size > MAX_CLOUD_RESPONSE_BYTES) {
             return CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
         }
         val decoded =
             try {
                 json.decodeFromString<OpenAiTranscriptPayload>(bytes.decodeToString())
-            } catch (_: Exception) {
+            } catch (_: SerializationException) {
+                return CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
+            } catch (_: IllegalArgumentException) {
                 return CloudSpeechResponse.Failure(SpeechFailure.ProviderFailed)
             }
         val text = decoded.text?.trim().orEmpty()
@@ -156,22 +127,5 @@ internal class OpenAiTranscriptionClient(
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
-
-        internal fun defaultClient(): OkHttpClient =
-            OkHttpClient
-                .Builder()
-                .proxy(Proxy.NO_PROXY)
-                .cookieJar(CookieJar.NO_COOKIES)
-                .cache(null)
-                .authenticator(Authenticator.NONE)
-                .proxyAuthenticator(Authenticator.NONE)
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .retryOnConnectionFailure(false)
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .callTimeout(90, TimeUnit.SECONDS)
-                .build()
     }
 }
