@@ -7,14 +7,6 @@ plugins {
 
 val runMinifiedCompat = providers.gradleProperty("kladde.minifiedCompat").orNull == "true"
 val offlineSpeechFixtures = providers.gradleProperty("kladde.offlineSpeechFixtures")
-val k48BenchmarkRole =
-    providers.gradleProperty("kladde.k48BenchmarkRole").orNull?.also { role ->
-        require(role == "trunk" || role == "head") { "K48 benchmark role must be trunk or head" }
-        val home = providers.environmentVariable("ANDROID_USER_HOME").orNull?.let { file(it).canonicalFile }
-        require(home?.isDirectory == true && home.name.startsWith("kladde-k48-android-home.")) {
-            "Set ANDROID_USER_HOME to an isolated kladde-k48-android-home. directory for K48"
-        }
-    }
 
 fun optionalSigningValue(
     propertyName: String,
@@ -95,15 +87,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-        }
-        if (k48BenchmarkRole != null) {
-            create("benchmark") {
-                initWith(getByName("release"))
-                applicationIdSuffix = ".k48bench.$k48BenchmarkRole"
-                isDebuggable = false
-                signingConfig = signingConfigs.getByName("debug")
-                matchingFallbacks += "release"
-            }
         }
         create("compat") {
             initWith(getByName("release"))
