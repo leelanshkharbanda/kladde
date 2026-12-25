@@ -259,6 +259,11 @@ internal fun FeedScreen(
                                     onOpenMood = openMood,
                                     tags = window.tags[item.row.id].orEmpty(),
                                     attachments = window.attachments[item.row.id],
+                                    photoPreview = {
+                                        window.photoPreviews[item.row.id]?.let { reference ->
+                                            FeedPhotoThumbnail(repository.media, reference)
+                                        }
+                                    },
                                     onOpenTag = actions.openTag,
                                     onEditTags = onEditTags,
                                 )

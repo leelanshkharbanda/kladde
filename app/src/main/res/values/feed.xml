@@ -36,4 +36,5 @@
         <item quantity="one">%d voice note</item>
         <item quantity="other">%d voice notes</item>
     </plurals>
+    <string name="feed_preview_unavailable">Preview unavailable</string>
 </resources>

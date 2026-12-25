@@ -346,6 +346,7 @@ internal fun FeedEntryRow(
     onEditTags: ((String) -> Unit)? = null,
     onOpenTag: ((String) -> Unit)? = null,
     attachments: FeedAttachmentCounts? = null,
+    photoPreview: @Composable () -> Unit = {},
 ) {
     var options by remember(entry.id) { mutableStateOf(false) }
     val colors = KladdeTheme.colors
@@ -387,6 +388,7 @@ internal fun FeedEntryRow(
             if (entry.body.isBlank() && entry.mood == null && attachments == null) {
                 BasicText(stringResource(R.string.feed_has_attachment), style = typography.body.copy(color = colors.secondaryText))
             }
+            photoPreview()
             if (attachments != null) {
                 FeedAttachmentLabels(attachments)
             }
