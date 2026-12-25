@@ -163,7 +163,7 @@ jobs:
 
           if [ "$SIGNED" = "true" ]; then
             apksigner_output="$("$apksigner" verify --verbose --print-certs "$apk_staged" 2>&1)"
-            signer_sha256="$(printf '%s\n' "$apksigner_output" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+            signer_sha256="$(printf '%s\n' "$apksigner_output" | sed -nE 's/^(Signer #1|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' | head -n 1)"
             if [ -z "$signer_sha256" ]; then
               echo "::error::Could not extract Signer #1 SHA-256 fingerprint from apksigner output."
               exit 1
