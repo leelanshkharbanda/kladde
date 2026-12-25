@@ -1,11 +1,17 @@
 package com.kladde.app.search
 
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -87,10 +93,13 @@ class SearchScreenTest {
             val state = SearchUiState(session)
             val repository = SearchRepository(database, session)
             val original = "Tea, Rainbow tea"
+            val arguments = InstrumentationRegistry.getArguments()
+            val captureEvidence = arguments.getString("kladdeSearchEvidence") == "true"
+            val dark = !captureEvidence || arguments.getString("kladdeSearchEvidenceTheme") != "light"
             state.takeInitialFocus()
             state.query(original)
             compose.setContent {
-                KladdeTheme(darkTheme = true, reducedMotion = true) {
+                KladdeTheme(darkTheme = dark, reducedMotion = true) {
                     SearchScreen(repository, state, SearchActions({}, {}, {}, { _, _ -> }, {}))
                 }
             }
@@ -103,12 +112,15 @@ class SearchScreenTest {
             publish(entries, "Rain in the city", 2, "2024-02-28T08:00:00Z")
             waitFor(offer)
             compose.onNodeWithText("Rainbow").assertIsDisplayed()
+            if (captureEvidence) saveEvidence(context, "search-word-recovery.png")
             compose.onNodeWithText("Tea").performClick()
             assertEquals(SearchRequest("Tea"), state.requests.value)
             waitFor("Tea near the lake")
             compose.onNodeWithText("Rain in the city").assertDoesNotExist()
             compose.onNodeWithText(offer).assertDoesNotExist()
 
+            compose.onNodeWithText(restore).assertIsDisplayed()
+            if (captureEvidence) saveEvidence(context, "search-word-result.png")
             compose.onNodeWithText(restore).performClick()
             assertEquals(SearchRequest(original), state.requests.value)
             waitFor(offer)
@@ -121,6 +133,13 @@ class SearchScreenTest {
         } finally {
             session.close()
             context.deleteDatabase(KladdeDatabase.fileNameForGeneration(session.generationId))
+        }
+    }
+
+    private fun saveEvidence(context: Context, filename: String) {
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        context.openFileOutput(filename, Context.MODE_PRIVATE).use {
+            check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
         }
     }
 
