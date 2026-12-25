@@ -232,7 +232,7 @@ class TimelinePhotoPreviewTest {
             val longBody = "Early sunlight, a cup of tea, and a walk in the park. Nothing spectacular today. I wanted to remember the ordinary part.\n\nThe afternoon was quiet."
             val readCounters = CopyOnWriteArrayList<Pair<MediaPurpose, Long>>()
             val importMs = mutableListOf<Long>()
-            val derivativeTailMs = mutableListOf<Long>()
+            val derivativeTailMs = mutableListOf<Double>()
             var originalCommittedNs = 0L
             db.media.onPublishStep = { step ->
                 if (step == PublishStep.COMMITTED) originalCommittedNs = SystemClock.elapsedRealtimeNanos()
