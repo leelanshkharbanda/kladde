@@ -8,13 +8,16 @@ import com.kladde.app.database.EntryMediaEntity
 import com.kladde.app.database.JournalRules
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.database.MediaKind
+import com.kladde.app.database.REPLY_DRAFT_SLOT_PREFIX
 import com.kladde.app.media.MediaReadResult
 import com.kladde.app.media.UnavailableMediaException
 import com.kladde.app.placement.PlacementChange
 import com.kladde.app.placement.withPhotoSuggestions
 import com.kladde.app.search.SearchIndex
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import java.time.Instant
@@ -36,12 +39,11 @@ class EntriesRepository(
     fun observeDay(localDay: String) = entries.observeDay(localDay)
 
     internal fun observeRecoverableFollowUp(entryId: String) =
-        drafts.observeReplyDraftsForEntry(entryId).map { rows ->
-            rows.firstNotNullOfOrNull { row ->
-                val slot = row.draft.validSlot() as? DraftSlot.Reply ?: return@firstNotNullOfOrNull null
-                slot.rootId.takeIf { decode(row.draft).hasRecoverableContent(row.hasMedia) }
-            }
-        }.distinctUntilChanged()
+        drafts.observeReplyDraftForEntry(entryId).map { row ->
+            val draft = row?.draft ?: return@map null
+            val slot = draft.validSlot() as? DraftSlot.Reply ?: return@map null
+            slot.rootId.takeIf { decode(draft).hasRecoverableContent(row.hasMedia) }
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     suspend fun readPage(limit: Int, after: EntryEntity? = null): List<EntryEntity> {
         require(limit > 0) { "Page size must be positive" }
@@ -325,7 +327,7 @@ class EntriesRepository(
 private fun DraftSlot.storageKey(): String = when (this) {
     DraftSlot.New -> "new"
     is DraftSlot.Edit -> "edit:$entryId"
-    is DraftSlot.Reply -> "reply:$rootId"
+    is DraftSlot.Reply -> "$REPLY_DRAFT_SLOT_PREFIX$rootId"
 }
 
 private fun DraftEntity.validSlot(): DraftSlot? {
