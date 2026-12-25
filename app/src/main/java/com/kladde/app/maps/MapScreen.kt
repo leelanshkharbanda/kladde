@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -102,6 +104,7 @@ internal class MapCameraStore {
     private val cameras = mutableMapOf<MapScope, MapCamera>()
     private val selectedClusters = mutableMapOf<MapScope, String?>()
     private val listScopes = mutableSetOf<MapScope>()
+    private val namedPageCursors = mutableMapOf<MapScope, List<NamedPlaceCursor>>()
 
     fun cameraFor(scope: MapScope): MapCamera? = cameras[scope]
     fun saveCamera(scope: MapScope, camera: MapCamera) {
@@ -118,10 +121,16 @@ internal class MapCameraStore {
         if (showList) listScopes.add(scope) else listScopes.remove(scope)
     }
 
+    fun namedPagesFor(scope: MapScope): List<NamedPlaceCursor> = namedPageCursors[scope].orEmpty()
+    fun saveNamedPages(scope: MapScope, pages: List<NamedPlaceCursor>) {
+        if (pages.isEmpty()) namedPageCursors.remove(scope) else namedPageCursors[scope] = pages
+    }
+
     fun clear() {
         cameras.clear()
         selectedClusters.clear()
         listScopes.clear()
+        namedPageCursors.clear()
     }
 }
 
@@ -144,6 +153,7 @@ internal fun MapScreen(
     visitCollectionActive: Boolean = false,
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
+    namedPages: ((NamedPlaceCursor?) -> Flow<NamedPlacePage>)? = null,
 ) {
     var readAttempt by remember(scope, pointsFlow) { mutableIntStateOf(0) }
     val load by key(scope, pointsFlow, readAttempt) {
@@ -176,6 +186,7 @@ internal fun MapScreen(
         onStopVisits = onStopVisits,
         onClearVisits = onClearVisits,
         onRetryFailedRead = if (load == LocalPlacesLoad.Failed) ({ readAttempt++ }) else null,
+        namedPages = namedPages,
     )
 }
 
@@ -195,6 +206,7 @@ internal fun MapScreenContent(
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
     onRetryFailedRead: (() -> Unit)? = null,
+    namedPages: ((NamedPlaceCursor?) -> Flow<NamedPlacePage>)? = null,
 ) {
     val colors = KladdeTheme.colors
     val loadedPoints = points.orEmpty()
@@ -206,6 +218,24 @@ internal fun MapScreenContent(
     var cameraFitted by remember(scope) { mutableStateOf(cameraStore.cameraFor(scope) != null) }
     var selectedClusterId by remember(scope) { mutableStateOf(cameraStore.selectedClusterFor(scope)) }
     var listMode by remember(scope) { mutableStateOf(cameraStore.showsList(scope)) }
+    var pageCursors by remember(scope) { mutableStateOf(cameraStore.namedPagesFor(scope)) }
+    var namesRetry by remember(scope) { mutableIntStateOf(0) }
+    val names = if (namedPages != null && points != null && (listMode || points.isEmpty()) && onRetryFailedRead == null) {
+        val cursor = pageCursors.lastOrNull()
+        val result by key(scope, cursor, namedPages, namesRetry) {
+            produceState<NamedPlacesLoad>(NamedPlacesLoad.Loading) {
+                try {
+                    namedPages(cursor).collect { value = NamedPlacesLoad.Ready(it) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    value = NamedPlacesLoad.Failed
+                }
+            }
+        }
+        result
+    } else null
+    val showNames = names != null && (names !is NamedPlacesLoad.Ready || names.page.rows.isNotEmpty() || pageCursors.isNotEmpty())
     var tileFailed by remember(tilesEnabled, cacheGeneration) { mutableStateOf(false) }
 
     LaunchedEffect(loadedPoints, scope) {
@@ -229,6 +259,15 @@ internal fun MapScreenContent(
     fun showList(show: Boolean) {
         listMode = show
         cameraStore.saveListMode(scope, show)
+    }
+
+    fun changeNamedPage(cursors: List<NamedPlaceCursor>) {
+        pageCursors = cursors
+        cameraStore.saveNamedPages(scope, cursors)
+    }
+    // A named-only list remains a list if a coordinate-bearing entry arrives later.
+    LaunchedEffect(loadedPoints.isEmpty(), names) {
+        if (loadedPoints.isEmpty() && names is NamedPlacesLoad.Ready && names.page.rows.isNotEmpty()) showList(true)
     }
 
     val cellSize = LocalMapClusterer.cellSizeForZoom(camera.zoom)
@@ -322,7 +361,7 @@ internal fun MapScreenContent(
                 return@Column
             }
 
-            if (points == null) {
+            if (points == null || (loadedPoints.isEmpty() && names == NamedPlacesLoad.Loading)) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     BasicText(
                         stringResource(R.string.maps_loading),
@@ -332,7 +371,7 @@ internal fun MapScreenContent(
                 return@Column
             }
 
-            if (loadedPoints.isEmpty()) {
+            if (loadedPoints.isEmpty() && !showNames) {
                 KladdeEmptyState(
                     title = stringResource(R.string.maps_empty_title),
                     body = stringResource(R.string.maps_empty_body),
@@ -340,7 +379,7 @@ internal fun MapScreenContent(
                 return@Column
             }
 
-            if (listMode) {
+            if (listMode || loadedPoints.isEmpty()) {
                 ClusterTextList(
                     clusters = clusters,
                     selectedClusterId = selectedClusterId,
@@ -353,6 +392,17 @@ internal fun MapScreenContent(
                     onOpenEntry = onOpenEntry,
                     onOpenPhoto = onOpenPhoto,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    namedPageNumber = pageCursors.size,
+                    namedSectionVisible = showNames,
+                    namedItems = {
+                        if (showNames && names != null) namedPlaceItems(
+                            names, pageCursors.size, onOpenEntry,
+                            onRetry = { namesRetry++ },
+                            onNext = { next -> changeNamedPage(pageCursors + next) },
+                            onPrevious = { changeNamedPage(pageCursors.dropLast(1)) },
+                            onFirst = { changeNamedPage(emptyList()) },
+                        )
+                    },
                 )
             } else {
                 Box(
@@ -792,9 +842,20 @@ private fun ClusterTextList(
     onOpenEntry: ((String) -> Unit)?,
     onOpenPhoto: ((entryId: String, mediaId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    namedPageNumber: Int = 0,
+    namedSectionVisible: Boolean = false,
+    namedItems: LazyListScope.() -> Unit = {},
 ) {
     val colors = KladdeTheme.colors
-    LazyColumn(modifier = modifier) {
+    val listState = rememberLazyListState()
+    var previousPageNumber by remember { mutableIntStateOf(0) }
+    LaunchedEffect(namedPageNumber) {
+        if (previousPageNumber != namedPageNumber) {
+            previousPageNumber = namedPageNumber
+            listState.scrollToItem(if (namedSectionVisible) clusters.size else (clusters.size - 1).coerceAtLeast(0))
+        }
+    }
+    LazyColumn(state = listState, modifier = modifier) {
         items(clusters, key = { it.id }) { cluster ->
             Column(
                 modifier = Modifier.fillMaxWidth()
@@ -825,6 +886,7 @@ private fun ClusterTextList(
                 KladdeHairline()
             }
         }
+        namedItems()
     }
 }
 

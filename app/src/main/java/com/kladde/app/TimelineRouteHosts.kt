@@ -39,6 +39,7 @@ import com.kladde.app.health.HealthAvailabilityNotices
 import com.kladde.app.health.rememberDayHealthLane
 import com.kladde.app.maps.DayMapHeader
 import com.kladde.app.maps.MapCameraStore
+import com.kladde.app.maps.NamedPlaceCursor
 import com.kladde.app.maps.MapRepository
 import com.kladde.app.maps.MapScope
 import com.kladde.app.maps.MapScreen
@@ -309,6 +310,9 @@ internal fun MainActivity.MapRouteHost(
         val mapScope = MapScope.fromRoute(route)
         val repository = remember(binding) { MapRepository(binding.database, binding.vault) }
         val pointsFlow = remember(repository, mapScope) { repository.observePoints(mapScope) }
+        val namedPages = remember(repository, mapScope) {
+            { cursor: NamedPlaceCursor? -> repository.observeNamedPlaces(mapScope, cursor) }
+        }
         val visitCollectionState by binding.visitStatus.collectAsState()
         MapScreen(
             scope = mapScope,
@@ -332,6 +336,7 @@ internal fun MainActivity.MapRouteHost(
             visitCollectionActive = visitCollectionState == VisitCollectionStatus.PASSIVE_ONLY,
             onStopVisits = { changeSource(JournalSource.VISITS, false) },
             onClearVisits = ::clearSavedVisits,
+            namedPages = namedPages,
         )
     }
     return

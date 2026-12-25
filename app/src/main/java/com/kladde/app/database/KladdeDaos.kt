@@ -159,6 +159,13 @@ data class PlacedEntryRow(
     val photoMediaId: String?,
 )
 
+data class NamedPlaceRow(
+    val entryId: String,
+    val localDay: String,
+    val occurredMs: Long,
+    val label: String,
+)
+
 @Dao
 interface EntryPlaceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -232,6 +239,28 @@ interface EntryPlaceDao {
         ORDER BY link.position ASC
     """)
     suspend fun getEntryPlacedRows(entryId: String): List<PlacedEntryRow>
+
+    // Text-only saved names are list rows, never spatial points. Only the visible bounded page is read.
+    @Query("""
+        SELECT e.id AS entryId, e.local_day AS localDay, e.occurred_ms AS occurredMs, p.label AS label
+        FROM entry AS e JOIN entry_place AS p ON p.entry_id = e.id
+        WHERE p.lat_e7 IS NULL AND p.lon_e7 IS NULL AND p.label IS NOT NULL AND length(trim(p.label)) > 0
+          AND e.local_day BETWEEN :firstDay AND :lastDay
+          AND (e.local_day, e.occurred_ms, e.id) < (:beforeDay, :beforeMs, :beforeId)
+        ORDER BY e.local_day DESC, e.occurred_ms DESC, e.id DESC
+        LIMIT :limit
+    """)
+    suspend fun getNamedPlacePage(
+        firstDay: String, lastDay: String, beforeDay: String, beforeMs: Long, beforeId: String, limit: Int,
+    ): List<NamedPlaceRow>
+
+    @Query("""
+        SELECT e.id AS entryId, e.local_day AS localDay, e.occurred_ms AS occurredMs, p.label AS label
+        FROM entry AS e JOIN entry_place AS p ON p.entry_id = e.id
+        WHERE e.id = :entryId AND p.lat_e7 IS NULL AND p.lon_e7 IS NULL
+          AND p.label IS NOT NULL AND length(trim(p.label)) > 0
+    """)
+    suspend fun getNamedPlaceEntry(entryId: String): List<NamedPlaceRow>
 }
 
 internal const val REPLY_DRAFT_SLOT_PREFIX = "reply:"

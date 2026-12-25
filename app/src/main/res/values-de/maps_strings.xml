@@ -28,6 +28,14 @@
     <string name="maps_header_collapse">Karte verkleinern</string>
     <string name="maps_picker_title">Auf Karte auswählen</string>
 
+    <string name="maps_saved_names">Gespeicherte Ortsnamen</string>
+    <string name="maps_no_pin">Keine Kartenmarkierung</string>
+    <string name="maps_names_empty_page">Keine weiteren gespeicherten Ortsnamen auf dieser Seite</string>
+    <string name="maps_names_page">Seite %1$d</string>
+    <string name="maps_names_previous">Vorherige Namen</string>
+    <string name="maps_names_first">Erste Seite</string>
+    <string name="maps_names_next">Weitere Namen</string>
+
     <plurals name="maps_cluster_count">
         <item quantity="one">%1$d Eintrag</item>
         <item quantity="other">%1$d Elemente</item>
