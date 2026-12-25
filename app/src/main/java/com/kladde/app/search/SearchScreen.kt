@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +56,8 @@ import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.moodLabelRes
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -341,15 +344,20 @@ private fun SearchAppliedFilters(filters: SearchFilters, directory: SearchDirect
     if (filters.activeCount == 0) return
     val people = remember(directory) { directory?.people?.associateBy(SearchFacetOption::id).orEmpty() }
     val tags = remember(directory) { directory?.tags?.associateBy(SearchFacetOption::id).orEmpty() }
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     FlowRow(
         Modifier.fillMaxWidth().heightIn(max = 112.dp).verticalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         filters.dates?.let { dates ->
+            val from = dates.from?.format(dateFormatter)
+            val through = dates.through?.format(dateFormatter)
             val label = when {
-                dates.from != null && dates.through != null -> stringResource(R.string.search_dates_span, dates.from.toString(), dates.through.toString())
-                dates.from != null -> stringResource(R.string.search_from_applied, dates.from.toString())
-                else -> stringResource(R.string.search_through_applied, dates.through.toString())
+                from != null && dates.from == dates.through -> from
+                from != null && through != null -> stringResource(R.string.search_dates_span, from, through)
+                from != null -> stringResource(R.string.search_from_applied, from)
+                else -> stringResource(R.string.search_through_applied, checkNotNull(through))
             }
             RemoveSearchChip(label) { update(filters.copy(dates = null)) }
         }

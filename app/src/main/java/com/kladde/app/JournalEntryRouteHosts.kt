@@ -100,7 +100,7 @@ internal fun MainActivity.HomeComposerRouteHost(
                 profile = { navigation.navigate(KladdeRoute.Profile) },
                 search = {
                     if (isCurrentEntryRoute(binding, route)) {
-                        binding.search.leavingSearch()
+                        binding.search.openJournalSearch()
                         navigation.navigate(KladdeRoute.Search)
                     }
                 },
