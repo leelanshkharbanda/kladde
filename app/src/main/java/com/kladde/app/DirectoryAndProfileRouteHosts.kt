@@ -26,6 +26,7 @@ import com.kladde.app.memories.MemoriesRepository
 import com.kladde.app.memories.MemoriesScreen
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.people.PeopleDirectoryScreen
+import com.kladde.app.people.PeopleNavigationState
 import com.kladde.app.people.PeopleRepository
 import com.kladde.app.people.PersonDetailScreen
 import com.kladde.app.profile.ProfileMonth
@@ -251,6 +252,7 @@ internal fun MainActivity.StatisticsRouteHost(
 @Composable
 internal fun MainActivity.PeopleDirectoryRouteHost(
     binding: OwnerSettingsSession,
+    peopleNavigation: PeopleNavigationState,
 ) {
     key(binding) {
         val people = remember(binding) { PeopleRepository(binding.database) }
@@ -258,7 +260,13 @@ internal fun MainActivity.PeopleDirectoryRouteHost(
             repository = people,
             media = binding.database.media,
             onOpenPerson = { id -> navigation.navigate(KladdeRoute.PersonDetail(id)) },
-            onClose = navigation::back,
+            onClose = {
+                if (isCurrentEntryRoute(binding, KladdeRoute.PeopleDirectory)) {
+                    peopleNavigation.closeDirectory()
+                    navigation.back()
+                }
+            },
+            position = peopleNavigation.directory,
         )
     }
     return
@@ -269,11 +277,13 @@ internal fun MainActivity.PersonDetailRouteHost(
     route: KladdeRoute.PersonDetail,
     binding: OwnerSettingsSession,
     config: JournalSettings,
+    peopleNavigation: PeopleNavigationState,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
 ) {
     key(binding, route) {
         val people = remember(binding) { PeopleRepository(binding.database, binding.database.notes) }
+        val position = remember(binding, route, peopleNavigation) { peopleNavigation.detail(route.personId) }
         PersonDetailScreen(
             personId = route.personId,
             repository = people,
@@ -290,6 +300,7 @@ internal fun MainActivity.PersonDetailRouteHost(
             use24Hours = config.portable.use24HourClockOverride,
             privateNotes = binding.database.notes,
             onClose = navigation::back,
+            position = position,
         )
     }
     return
