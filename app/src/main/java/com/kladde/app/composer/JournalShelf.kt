@@ -2,6 +2,7 @@ package com.kladde.app.composer
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ internal fun JournalShelf(
     focusedGlow: Float = 0f,
     focusedGlowProvider: (() -> Float)? = null,
     mood: Int? = null,
+    quiet: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = KladdeTheme.colors
@@ -54,6 +56,18 @@ internal fun JournalShelf(
         animationSpec = spring(dampingRatio = 1f, stiffness = 360f),
         alignment = Alignment.BottomCenter,
     )
+    if (quiet) {
+        Surface(
+            modifier = modifier,
+            shape = RoundedCornerShape(20.dp),
+            color = colors.raisedPanel,
+            contentColor = colors.mainText,
+            border = BorderStroke(1.dp, colors.controlOutline),
+        ) {
+            Box(springSize) { content() }
+        }
+        return
+    }
     val glowOverlay = if (focusedGlowProvider != null) {
         val accent = colors.accent
         Modifier.drawWithCache {
