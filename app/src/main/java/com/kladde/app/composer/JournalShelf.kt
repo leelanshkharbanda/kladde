@@ -18,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
@@ -57,9 +60,13 @@ internal fun JournalShelf(
         alignment = Alignment.BottomCenter,
     )
     if (quiet) {
+        val corner = 20.dp
         Surface(
-            modifier = modifier,
-            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.drawBehind {
+                val cover = (journalShelfVerticalInset + corner).toPx().coerceAtMost(size.height)
+                drawRect(colors.canvas, Offset(0f, size.height - cover), Size(size.width, cover))
+            }.then(modifier),
+            shape = RoundedCornerShape(corner),
             color = colors.raisedPanel,
             contentColor = colors.mainText,
             border = BorderStroke(1.dp, colors.controlOutline),
