@@ -1,7 +1,7 @@
 package com.kladde.app.speech
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.database.TranscriptEntity
 import com.kladde.app.database.TranscriptState
+import com.kladde.app.design.KladdeTheme
 import kotlinx.coroutines.launch
 
 /** Attached under the existing published-clip playback controls; never owns or changes playback. */
@@ -34,10 +35,10 @@ internal fun LocalTranscriptPanel(
     onProvideModel: (VoskPack) -> Unit,
     isExternalEngine: (String?) -> Boolean = { false },
     externalStatus: (@Composable (TranscriptEntity?) -> String?)? = null,
-    externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean) -> Unit)? = null,
+    externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean, showControls: Boolean) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val state by remember(speech, recording) { speech.observe(recording) }.collectAsState(SpeechStatus.NotStarted)
+    val state by remember(speech, recording) { speech.observe(recording) }.collectAsState(initial = null)
     var selected by remember(speech, recording) { mutableStateOf(VoskPack.English) }
     var startResult by remember(speech, recording, modelRevision) { mutableStateOf<SpeechStart?>(null) }
     var submitting by remember(speech, recording) { mutableStateOf(false) }
@@ -47,12 +48,15 @@ internal fun LocalTranscriptPanel(
     val localActive = active && !isExternalRow
     val ready = row?.state == TranscriptState.COMPLETE.code
     val installedMissing = (startResult as? SpeechStart.NeedsModel)?.takeIf { it.locale == selected.locale }
-    val canStart = state != SpeechStatus.NoRecording && !ready && !active && !submitting
+    val canStart = state != null && state != SpeechStatus.NoRecording && !ready && !active && !submitting
     val externalStatusText = if (isExternalRow || state == SpeechStatus.NotStarted) {
         externalStatus?.invoke(row)
     } else {
         null
     }
+    var expanded by remember(speech, recording) { mutableStateOf(false) }
+    val idle = state == SpeechStatus.NotStarted && !submitting && startResult == null
+    val showControls = !idle || expanded
     val status = when {
         externalStatusText != null && isExternalRow -> externalStatusText
         row?.state == TranscriptState.QUEUED.code -> stringResource(R.string.speech_queued)
@@ -80,10 +84,20 @@ internal fun LocalTranscriptPanel(
         else -> stringResource(R.string.speech_not_started)
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (ready) row.text?.let { Text(it) }
-        if (canStart) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (idle) TranscriptDisclosure(expanded, { expanded = !expanded })
+        if (state != null && (showControls || externalStatusText != null)) {
+            Text(
+                status,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = KladdeTheme.typography.secondary,
+                color = KladdeTheme.colors.secondaryText,
+            )
+        }
+        if (ready) row.text?.let {
+            Text(it, style = KladdeTheme.typography.body, color = KladdeTheme.colors.mainText)
+        }
+        if (canStart && showControls) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (pack in VoskPack.entries) {
                     FilterChip(
                         selected = selected == pack,
@@ -118,8 +132,20 @@ internal fun LocalTranscriptPanel(
                 }
             }
         }
-        if (state != SpeechStatus.NoRecording) {
-            externalControls?.invoke(row, active, localActive)
+        if (state != null && state != SpeechStatus.NoRecording) {
+            externalControls?.invoke(row, active, localActive, showControls)
         }
+    }
+}
+
+/** Only untouched transcript options are collapsible; errors, processing and saved text remain visible. */
+@Composable
+internal fun TranscriptDisclosure(expanded: Boolean, onToggle: () -> Unit) {
+    TextButton(onClick = onToggle) {
+        Text(
+            stringResource(if (expanded) R.string.speech_hide_options else R.string.speech_options),
+            style = KladdeTheme.typography.secondary,
+            color = KladdeTheme.colors.secondaryText,
+        )
     }
 }
