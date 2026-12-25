@@ -67,7 +67,8 @@
 
         <activity
             android:name=".consent.HealthPrivacyActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/source_health_privacy_title" />
 
         <activity-alias
             android:name=".consent.ViewHealthPermissionUsage"

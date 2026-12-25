@@ -72,21 +72,22 @@ internal fun MainActivity.ProfileRouteHost(
     openSavedHistory: (SearchFilters) -> Unit,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
+    editingIdentity: Any?,
+    onEditingIdentityChange: (Any?) -> Unit,
 ) {
     val avatar by ownerAvatar(binding.database.media, owner.avatarId)
     val profile = remember(binding) { ProfileRepository(binding.database) }
     val civilDay = rememberFeedClock(config.portable.use24HourClockOverride).today
     val month = YearMonth.from(civilDay)
     val profileScope = rememberCoroutineScope()
-    var editingIdentity by remember(binding, route) { mutableStateOf<Any?>(null) }
     val currentEditor = editingIdentity
     if (currentEditor != null) {
         fun currentEdit() = profileScope.isActive && isCurrentEntryRoute(binding, route) && editingIdentity === currentEditor
-        BackHandler { editingIdentity = null }
+        BackHandler { onEditingIdentityChange(null) }
         OwnerIdentitySetupScreen(
             owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
             onComplete = { name ->
-                if (currentEdit()) editSettings(afterSaving = { if (currentEdit()) editingIdentity = null }) {
+                if (currentEdit()) editSettings(afterSaving = { if (currentEdit()) onEditingIdentityChange(null) }) {
                     it.repository.ensureOwnerProfile(name, defaultName)
                 }
             },
@@ -112,7 +113,7 @@ internal fun MainActivity.ProfileRouteHost(
                     }
                 }
             },
-            onClose = { editingIdentity = null },
+            onClose = { onEditingIdentityChange(null) },
         )
         return
     }
@@ -149,7 +150,7 @@ internal fun MainActivity.ProfileRouteHost(
         onActivityDay = { day -> openSavedHistory(SearchFilters(dates = SearchDates(day, day))) },
         onEditIdentity = {
             if (isCurrentEntryRoute(binding, route)) {
-                editingIdentity = Any()
+                onEditingIdentityChange(Any())
                 photoPickerUnavailable = false
             }
         },

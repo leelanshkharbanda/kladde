@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import com.kladde.app.backup.AndroidBackupDocument
 import com.kladde.app.backup.BackupScreen
 import com.kladde.app.backup.RoomBackupSnapshot
@@ -23,6 +24,7 @@ import com.kladde.app.backup.newBackupDocumentIntent
 import com.kladde.app.consent.JournalSource
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceSettingsScreen
+import com.kladde.app.design.KladdeScreenContainer
 import com.kladde.app.events.AndroidCalendarProvider
 import com.kladde.app.events.CalendarController
 import com.kladde.app.events.CalendarSelectionSheet
@@ -366,30 +368,34 @@ internal fun MainActivity.RestoreRouteHost(
 
 @Composable
 internal fun MainActivity.PublicRestoreDestination() {
-    RestorePreviewScreen(
-        restoreDocument,
-        choose = {
-            if (!foregroundReady || publicRestoreState() == null || publicRestorePickerPending ||
-                waitingPublicRestore != null || restoreAuthentication?.isActive == true
-            ) false else {
-                restoreAuthenticationError = false
-                publicRestorePickerPending = true
-                try {
-                    publicRestorePicker.launch(restoreDocumentIntent())
-                    true
-                } catch (_: ActivityNotFoundException) {
-                    publicRestorePickerPending = false
-                    false
-                } catch (_: SecurityException) {
-                    publicRestorePickerPending = false
-                    false
-                }
-            }
-        },
-        close = ::closePublicRestore,
-        isCurrent = { foregroundReady && publicRestoreState() != null },
-        authenticationError = restoreAuthenticationError,
-        replacement = restoreActions(firstJournal = publicRestoreState() == VaultState.New),
-    )
+    key("public_restore") {
+        KladdeScreenContainer(title = stringResource(R.string.restore_inspect_title)) {
+            RestorePreviewScreen(
+                restoreDocument,
+                choose = {
+                    if (!foregroundReady || publicRestoreState() == null || publicRestorePickerPending ||
+                        waitingPublicRestore != null || restoreAuthentication?.isActive == true
+                    ) false else {
+                        restoreAuthenticationError = false
+                        publicRestorePickerPending = true
+                        try {
+                            publicRestorePicker.launch(restoreDocumentIntent())
+                            true
+                        } catch (_: ActivityNotFoundException) {
+                            publicRestorePickerPending = false
+                            false
+                        } catch (_: SecurityException) {
+                            publicRestorePickerPending = false
+                            false
+                        }
+                    }
+                },
+                close = ::closePublicRestore,
+                isCurrent = { foregroundReady && publicRestoreState() != null },
+                authenticationError = restoreAuthenticationError,
+                replacement = restoreActions(firstJournal = publicRestoreState() == VaultState.New),
+            )
+        }
+    }
 }
 

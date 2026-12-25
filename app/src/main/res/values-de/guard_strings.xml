@@ -24,4 +24,10 @@
     <string name="guard_day">Tag im Tagebuch</string>
     <string name="guard_database_update">Aktualisiere Kladde, bevor du dieses Tagebuch öffnest. Deine Dateien bleiben unverändert.</string>
     <string name="guard_destination_unavailable">Diese Tagebuchansicht ist in dieser Version nicht verfügbar.</string>
+    <string name="guard_welcome_pane_title">Willkommen bei Kladde</string>
+    <string name="guard_locked_pane_title">Tagebuch entsperren</string>
+    <string name="pane_title_home">Tagebuch</string>
+    <string name="pane_title_entry_photo">Foto</string>
+    <string name="pane_title_person_detail">Personendetails</string>
+    <string name="pane_title_design_catalog">Designkatalog</string>
 </resources>
