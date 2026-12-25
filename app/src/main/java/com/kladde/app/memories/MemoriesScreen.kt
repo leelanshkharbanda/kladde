@@ -35,7 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,17 +72,17 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoriesScreen(
     anniversary: Anniversary,
     clock: FeedClock,
-    groups: List<MemoryYear>,
-    loading: Boolean,
-    journalFailed: Boolean,
+    postsFlow: Flow<List<AnniversaryPostRow>>,
     gallery: MediaStoreDayGallery,
-    revision: Long,
+    isCurrent: () -> Boolean,
     onBack: () -> Unit,
     onChooseDate: () -> Unit,
     onToday: () -> Unit,
@@ -86,6 +90,25 @@ internal fun MemoriesScreen(
     onOpenDay: (LocalDate) -> Unit,
     onOpenEntry: (String) -> Unit,
 ) {
+    val current by rememberUpdatedState(isCurrent)
+    val posts by key(anniversary, postsFlow) {
+        produceState<Result<List<AnniversaryPostRow>>?>(null) {
+            try {
+                postsFlow.collect { if (current()) value = Result.success(it) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (current()) value = Result.failure(failure)
+            }
+        }
+    }
+    val photos = rememberAnniversaryPhotos(gallery, anniversary, isCurrent)
+    val groups = remember(anniversary, posts, photos.days) {
+        groupMemories(anniversary, posts?.getOrNull().orEmpty(), photos.days)
+    }
+    val loading = posts == null || photos.isLoading
+    val journalFailed = posts?.isFailure == true
+    val revision = photos.revision
     val colors = KladdeTheme.colors
     val monthDay = anniversary.day.atYear(2000).format(
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(clock.locale, "MMMMd"), clock.locale),
