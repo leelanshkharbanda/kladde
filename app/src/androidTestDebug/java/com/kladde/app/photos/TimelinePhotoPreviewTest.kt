@@ -52,7 +52,14 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -143,6 +150,69 @@ class TimelinePhotoPreviewTest {
                     val window = FeedRepository(reopenedDb).read(null).window
                     assertNull(window.photoPreviews[rows.entryId])
                     assertEquals(1, window.attachments.getValue(rows.entryId).photos)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun committedOriginalRecoversOnceWhenDerivativePublicationIsInterrupted() {
+        val jpeg = syntheticBook()
+        for (lock in listOf(false, true)) {
+            Fixture().use { fixture ->
+                val db = fixture.db
+                val durable = CompletableDeferred<Unit>()
+                val derivativePublished = CompletableDeferred<Unit>()
+                val release = CountDownLatch(1)
+                runBlocking {
+                    val entries = EntriesRepository(db)
+                    val draft = checkNotNull(entries.begin(DraftSlot.New))
+                    val intake = PhotoIntake(db, fixture.session)
+                    var publishedFiles = 0
+                    db.media.onPublishStep = { step ->
+                        if (step == PublishStep.COMMITTED) durable.complete(Unit)
+                        if (step == PublishStep.FILE_PUBLISHED && ++publishedFiles == 2) {
+                            derivativePublished.complete(Unit)
+                            check(release.await(15, TimeUnit.SECONDS))
+                        }
+                    }
+                    val job = async(Dispatchers.IO) {
+                        intake.attachSelected(
+                            checkNotNull(intake.begin(draft.stamp.id, PhotoSource.PICKER)),
+                            listOf(Uri.parse("content://synthetic/derivative-interruption")),
+                        ) { jpeg.inputStream() }
+                    }
+                    try {
+                        withTimeout(20_000) { durable.await(); derivativePublished.await() }
+                        if (lock) fixture.session.invalidate() else job.cancel()
+                    } finally {
+                        release.countDown()
+                    }
+                    assertTrue(runCatching { job.await() }.exceptionOrNull() is CancellationException)
+                    fixture.session.close()
+                    assertEquals(2, fixture.mediaDir.list().orEmpty().size)
+                    VaultSession(fixture.generation, fixture.key).use { reopened ->
+                        val restored = KladdeDatabaseFactory.openForSession(fixture.context, reopened, VaultOpenMode.EXISTING)
+                        val recovered = checkNotNull(EntriesRepository(restored).recover(DraftSlot.New))
+                        val id = recovered.stamp.mediaIds.single()
+                        assertEquals(draft.stamp.id, recovered.stamp.id)
+                        assertEquals(listOf(id), restored.mediaDao().getAllIds())
+                        assertTrue(restored.mediaStorageDao().thumbnails().isEmpty())
+                        assertEquals(setOf(id), fixture.mediaDir.list().orEmpty().toSet())
+                        val original = restored.media.openMedia(id) as MediaReadResult.Ready
+                        assertTrue(original.stream.use { it.readBytes() }.contentEquals(jpeg))
+                        // A surviving original is still publishable and a later derivative remains session-scoped.
+                        val published = EntriesRepository(restored).publish(recovered.stamp) as PublishResult.Published
+                        inspectPhoto(jpeg, jpeg.size).use {
+                            com.kladde.app.media.writeTimelinePreview(restored.media, id, it.bitmap)
+                        }
+                        val ref = FeedRepository(restored).read(null).window.photoPreviews.getValue(published.entryId)
+                        assertNotNull(loadTimelinePreview(restored.media, ref.entryId, ref.sourceId, ref.objectId))
+                        assertTrue(restored.media.bitmaps.count() > 0)
+                        reopened.close()
+                        assertEquals(0, restored.media.bitmaps.count())
+                        assertNull(loadTimelinePreview(restored.media, ref.entryId, ref.sourceId, ref.objectId))
+                    }
                 }
             }
         }
