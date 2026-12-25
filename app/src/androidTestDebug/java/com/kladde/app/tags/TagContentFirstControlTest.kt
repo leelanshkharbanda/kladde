@@ -110,6 +110,14 @@ class TagContentFirstControlTest {
             Log.i("KladdeTagRecall", "tag initial first body bounds=$bounds root=$root; no scroll yet")
             if (capture) save("tag-initial-normal.png")
 
+            compose.waitUntil(8_000) { state.month != null }
+            val month = checkNotNull(state.month)
+            compose.onNodeWithContentDescription(label(R.string.album_tags_prev_month)).assertIsDisplayed().performTouchInput { click() }
+            compose.waitUntil(8_000) { state.month == month.minusMonths(1) }
+            compose.onNodeWithContentDescription(label(R.string.album_tags_next_month)).assertIsDisplayed().performTouchInput { click() }
+            compose.waitUntil(8_000) { state.month == month }
+            waitFor(label(R.string.album_tags_choose_day))
+
             reveal(recent, towardOlder = true)
             tap(recent)
             compose.waitUntil(8_000) { navigation.visible.value.route == KladdeRoute.EntryDetail(newestId) }
