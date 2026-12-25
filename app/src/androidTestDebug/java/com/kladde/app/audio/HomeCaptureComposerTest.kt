@@ -1,23 +1,28 @@
 package com.kladde.app.audio
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -26,6 +31,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.composer.ComposerBar
 import com.kladde.app.composer.ComposerController
@@ -42,6 +48,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +56,16 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class HomeCaptureComposerTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun saveEvidence(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("kladdeCaptureEvidence") != "true" ||
+            !Build.PRODUCT.startsWith("sdk_") || Build.VERSION.SDK_INT != 37) return
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        context.openFileOutput(name, Context.MODE_PRIVATE).use {
+            assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
 
     @Test fun compactHomeRecordsOnlyOnExplicitTapAndResumesAMediaOnlyDraft() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -100,6 +117,7 @@ class HomeCaptureComposerTest {
                     val mic = compose.onNodeWithContentDescription(context.getString(R.string.capture_record_voice))
                     mic.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
                     compose.onNodeWithContentDescription(context.getString(R.string.composer_voice)).assertDoesNotExist()
+                    saveEvidence("capture-compact-write.png")
 
                     mic.performClick()
                     compose.onNodeWithText(context.getString(R.string.voice_microphone_denied)).assertIsDisplayed()
@@ -131,14 +149,17 @@ class HomeCaptureComposerTest {
                     val retained = runBlocking { checkNotNull(entries.recover(DraftSlot.New)) }
                     val mediaId = retained.stamp.mediaIds.single()
                     assertEquals("", retained.payload.body)
-                    compose.onNodeWithText(context.getString(R.string.composer_resume))
-                        .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-                        .performTouchInput { click(center) }
+                    val resume = compose.onNodeWithText(context.getString(R.string.composer_resume))
+                    resume.assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+                    mic.assertIsDisplayed()
+                    saveEvidence("capture-compact-resume.png")
+                    resume.performTouchInput { click(center) }
                     val field = compose.onNode(hasSetTextAction())
                     compose.waitUntil(8_000) {
                         runCatching { field.assertIsDisplayed().assertIsFocused() }.isSuccess
                     }
                     field.assertIsDisplayed().assertIsFocused()
+                    saveEvidence("capture-resume-focused.png")
                     val body = "A synthetic voice note with a written follow-up."
                     field.performTextInput(body)
                     compose.waitUntil(8_000) { controller.state.value.payload?.body == body }
