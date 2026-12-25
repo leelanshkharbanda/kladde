@@ -127,8 +127,9 @@ class FeedLatestRecoveryTest {
             val inserted = entry(76, latestDay, 901, "A newly published synthetic recent note.")
             runBlocking { db.entryDao().insert(inserted) }
             compose.waitUntil(12_000) {
-                compose.onAllNodesWithText(rows.first().body).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText(inserted.body).fetchSemanticsNodes().isNotEmpty()
             }
+            compose.onNodeWithText(inserted.body).assertIsDisplayed()
             compose.onNodeWithText(latestLabel).assertDoesNotExist()
             assertEquals(draft, runBlocking { entries.recover(DraftSlot.New) })
         } finally {
