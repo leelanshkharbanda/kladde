@@ -61,6 +61,7 @@ import com.kladde.app.consent.SourceAccess
 import com.kladde.app.consent.SourceConsentGate
 import com.kladde.app.consent.VaultSourceConsentStore
 import com.kladde.app.database.KladdeDatabaseFactory
+import com.kladde.app.day.DayReturnPositions
 import com.kladde.app.design.KladdeDarkColors
 import com.kladde.app.design.KladdeLightColors
 import com.kladde.app.design.KladdeTheme
@@ -455,6 +456,13 @@ class MainActivity : FragmentActivity() {
                 val statisticsPosition = remember(binding) { StatisticsPosition() }
                 val tagNavigation = remember(binding) { AlbumTagNavigationState() }
                 val peopleNavigation = rememberPeopleNavigation(binding?.vault)
+                val dayPositions = remember(binding) { DayReturnPositions() }
+                DisposableEffect(dayPositions) { onDispose { dayPositions.clear() } }
+                LaunchedEffect(dayPositions, privateRoute) {
+                    // A temporary curtain must not discard the still-unlocked visit.
+                    // A new/closed vault binding gets a fresh store above.
+                    if (privateRoute != null) dayPositions.retain(navigation.activeDayRoutes())
+                }
                 val mapCameras = remember(binding) { MapCameraStore() }
                 val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
                 DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
@@ -522,7 +530,7 @@ class MainActivity : FragmentActivity() {
                                 if (binding != null && data != null && peopleNavigation != null) {
                                     PrivateDestination(
                                         route, binding, data, feedPosition, profileScroll,
-                                        tagNavigation, statisticsPosition, mapCameras, mapTiles, peopleNavigation,
+                                        tagNavigation, statisticsPosition, mapCameras, mapTiles, peopleNavigation, dayPositions,
                                     )
                                 }
                             },
@@ -1185,6 +1193,7 @@ class MainActivity : FragmentActivity() {
         mapCameras: MapCameraStore,
         mapTiles: MapTileSession?,
         peopleNavigation: PeopleNavigationState,
+        dayPositions: DayReturnPositions,
     ) {
         val config = data.settings
         val owner = config.owner
@@ -1243,8 +1252,10 @@ class MainActivity : FragmentActivity() {
                 HomeComposerRouteHost(route, binding, config, owner, feedPosition, mapTiles, ::openStoredMood, moodOverlay)
             KladdeRoute.Calendar ->
                 CalendarRouteHost(route, binding, config, ::openSavedHistory)
-            is KladdeRoute.DayDetail ->
-                DayDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay)
+            is KladdeRoute.DayDetail -> {
+                val position = remember(dayPositions, route) { dayPositions.position(route) }
+                DayDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay, position)
+            }
             KladdeRoute.Search ->
                 SearchRouteHost(route, binding, config)
             is KladdeRoute.EntryDetail, is KladdeRoute.EntryRecording ->
