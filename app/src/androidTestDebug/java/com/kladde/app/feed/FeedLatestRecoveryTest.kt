@@ -1,0 +1,233 @@
+package com.kladde.app.feed
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kladde.app.R
+import com.kladde.app.composer.ComposerBar
+import com.kladde.app.composer.ComposerController
+import com.kladde.app.composer.VaultComposerDrafts
+import com.kladde.app.database.EntryEntity
+import com.kladde.app.database.KladdeDatabase
+import com.kladde.app.design.KladdePlush
+import com.kladde.app.design.KladdePlushArt
+import com.kladde.app.design.KladdeTheme
+import com.kladde.app.entries.DraftSlot
+import com.kladde.app.entries.EntriesRepository
+import com.kladde.app.settings.PortablePreferences
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class FeedLatestRecoveryTest {
+    @get:Rule val compose = createComposeRule()
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val args get() = InstrumentationRegistry.getArguments()
+    private val evidence get() = args.getString("kladdeLatestEvidence") == "true"
+    private val dark get() = args.getString("kladdeLatestTheme") == "dark"
+    private val theme get() = if (dark) "dark" else "light"
+    private val generation = "synthetic-historical-recovery"
+
+    @Test
+    fun historicalBoundaryReturnsToLatestInOnePressAndRetainsDraft() {
+        val db = Room.inMemoryDatabaseBuilder(context, KladdeDatabase::class.java).build()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val visible = mutableStateOf(true)
+        val latestDay = LocalDate.now().minusDays(1)
+        val oldDay = latestDay.minusDays(20)
+        val rows = history(latestDay, oldDay)
+        try {
+            val entries = EntriesRepository(db)
+            val draft = runBlocking {
+                rows.forEach { db.entryDao().insert(it) }
+                val created = checkNotNull(entries.begin(DraftSlot.New))
+                checkNotNull(entries.autosave(created.stamp.id, 1, created.payload.copy(body = "An unsaved synthetic draft")))
+            }
+            val position = FeedPosition()
+            val writer = ComposerController(VaultComposerDrafts(entries), scope)
+            val repository = FeedRepository(db)
+            val latestLabel = context.getString(R.string.feed_back_to_latest)
+            val newerLabel = context.getString(R.string.feed_load_newer)
+            compose.setContent {
+                if (visible.value) KladdeTheme(darkTheme = dark, reducedMotion = true) {
+                    FeedScreen(repository, position, generation, "Me", null, FeedActions(profile = {}),
+                        editor = { collapsed, height -> ComposerBar(writer, PortablePreferences(), collapsed, height) })
+                }
+            }
+            compose.waitUntil(12_000) {
+                writer.state.value.editable && compose.onAllNodesWithText(rows.first().body).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(latestLabel).assertDoesNotExist()
+            compose.onNodeWithContentDescription(context.getString(R.string.feed_jump)).performClick()
+            val oldLabel = oldDay.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(context.resources.configuration.locales[0]))
+            compose.waitUntil(12_000) { compose.onAllNodesWithText(oldLabel).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(oldLabel).performClick()
+            compose.waitUntil(12_000) {
+                compose.runOnIdle { position.read(generation)?.cursor?.day == oldDay.toString() }
+            }
+            compose.onNodeWithText(rows.last().body).assertIsDisplayed()
+            val feed = compose.onNodeWithTag("journal-feed")
+            feed.performScrollToNode(hasText(newerLabel))
+            compose.onNodeWithText(newerLabel).assertIsDisplayed()
+            compose.onNodeWithText(latestLabel).assertIsDisplayed()
+            if (evidence) save("history-latest-$theme-before.png")
+            // The existing page action remains a distinct physical target.
+            compose.onNodeWithText(newerLabel).performTouchInput { click() }
+            compose.waitUntil(12_000) {
+                runCatching {
+                    feed.performScrollToNode(hasText(latestLabel))
+                    compose.onAllNodesWithText(latestLabel).fetchSemanticsNodes().isNotEmpty()
+                }.getOrDefault(false)
+            }
+            compose.onNodeWithText(latestLabel).assertIsDisplayed().performTouchInput { click() }
+            compose.waitUntil(12_000) {
+                compose.runOnIdle { position.read(generation)?.cursor?.id == rows.first().id } &&
+                    compose.onAllNodesWithText(rows.first().body).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(rows.first().body).assertIsDisplayed()
+            compose.onNodeWithText(latestLabel).assertDoesNotExist()
+            assertEquals(draft, runBlocking { entries.recover(DraftSlot.New) })
+            if (evidence) save("history-latest-$theme-after.png")
+            val inserted = entry(76, latestDay, 901, "A newly published synthetic recent note.")
+            runBlocking { db.entryDao().insert(inserted) }
+            compose.waitUntil(12_000) {
+                compose.onAllNodesWithText(rows.first().body).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(latestLabel).assertDoesNotExist()
+            assertEquals(draft, runBlocking { entries.recover(DraftSlot.New) })
+        } finally {
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            scope.cancel()
+            db.close()
+        }
+    }
+
+    @Test
+    fun actualPageBoundaryNeedsMultipleNewerReadsAndLatestRejectsStaleOrFailedRequests() {
+        val db = Room.inMemoryDatabaseBuilder(context, KladdeDatabase::class.java).build()
+        try {
+            runBlocking {
+                val latestDay = LocalDate.now().minusDays(1)
+                val oldDay = latestDay.minusDays(20)
+                val rows = history(latestDay, oldDay)
+                rows.forEach { db.entryDao().insert(it) }
+                val controller = FeedController(FeedRepository(db))
+                controller.load(FeedRequest.Refresh) { null }
+                controller.openPicker()
+                controller.load(FeedRequest.Jump(oldDay.toString())) { null }
+                val historical = controller.state.value
+                val first = checkNotNull(historical.window?.edge(FeedDirection.Newer))
+                assertEquals(oldDay.toString(), historical.anchor?.cursor?.day)
+                assertTrue(historical.window?.hasNewer == true)
+                assertFalse(historical.window!!.rows.any { it.id == rows.first().id })
+                controller.load(FeedRequest.Extend(FeedDirection.Newer, first)) { historical.anchor }
+                val paged = controller.state.value
+                val next = checkNotNull(paged.window?.edge(FeedDirection.Newer))
+                assertTrue(paged.window?.hasNewer == true)
+                assertFalse(paged.window!!.rows.any { it.id == rows.first().id })
+                controller.load(FeedRequest.Latest(first)) { historical.anchor }
+                assertEquals(paged, controller.state.value)
+                controller.load(FeedRequest.Latest(next)) { historical.anchor }
+                val newest = controller.state.value
+                assertEquals(rows.first().id, newest.window?.rows?.first()?.id)
+                assertFalse(newest.window!!.hasNewer)
+                assertNull(newest.anchor)
+                // Real failing read keeps the exact old window/anchor and Retry identity.
+                controller.openPicker()
+                controller.load(FeedRequest.Jump(oldDay.toString())) { null }
+                val old = controller.state.value
+                val request = FeedRequest.Latest(checkNotNull(old.window?.edge(FeedDirection.Newer)))
+                db.openHelper.writableDatabase.execSQL("ALTER TABLE entry RENAME TO injected_read_failure")
+                controller.load(request) { old.anchor }
+                assertEquals(old.copy(pending = null, failed = request), controller.state.value)
+            }
+        } finally {
+            if (db.isOpen) db.close()
+        }
+    }
+
+    @Test
+    fun plainAndNubReturnControlsUseTheSameAccessiblePhysicalAction() {
+        var page = 0
+        var latest = 0
+        compose.setContent {
+            KladdeTheme(darkTheme = dark, reducedMotion = true) {
+                Column(
+                    Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).padding(horizontal = 16.dp, vertical = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(40.dp),
+                ) {
+                    FeedHistoryActions({ page++ }, { latest++ }, enabled = true)
+                    FeedHistoryActions({ page++ }, { latest++ }, enabled = true,
+                        latestMark = { KladdePlushArt(KladdePlush.Nub, Modifier.size(24.dp)) })
+                }
+            }
+        }
+        val label = context.getString(R.string.feed_back_to_latest)
+        val controls = compose.onAllNodesWithText(label)
+        compose.waitUntil(8_000) { controls.fetchSemanticsNodes().size == 2 }
+        controls[0].assertIsDisplayed()
+        controls[1].assertIsDisplayed()
+        if (evidence) save("history-latest-$theme-component-plain-and-nub.png")
+        controls[0].performTouchInput { click() }
+        controls[1].performTouchInput { click() }
+        compose.runOnIdle { assertEquals(2, latest); assertEquals(0, page) }
+    }
+
+    private fun save(filename: String) {
+        context.openFileOutput(filename, Context.MODE_PRIVATE).use {
+            check(compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
+
+    private companion object {
+        fun history(latestDay: LocalDate, oldDay: LocalDate): List<EntryEntity> =
+            List(75) { index -> entry(index, latestDay, 900-index, "Synthetic recent note $index.") } +
+                entry(75, oldDay, 720, "A historical synthetic entry.")
+
+        fun entry(index: Int, day: LocalDate, minute: Int, body: String): EntryEntity {
+            val instant = day.atStartOfDay().plusMinutes(minute.toLong()).toInstant(ZoneOffset.UTC).toEpochMilli()
+            return EntryEntity(
+                id = "a1a1a1a1-0000-4000-8000-${index.toString().padStart(12, '0')}",
+                body = body, localDay = day.toString(), minute = minute, occurredMs = instant,
+                zoneId = "UTC", offsetSec = 0, createdMs = instant, updatedMs = instant,
+            )
+        }
+    }
+}

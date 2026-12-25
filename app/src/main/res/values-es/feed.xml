@@ -38,4 +38,5 @@
         <item quantity="other">%d notas de voz</item>
     </plurals>
     <string name="feed_preview_unavailable">Vista previa no disponible</string>
+    <string name="feed_back_to_latest">Volver a lo más reciente</string>
 </resources>
