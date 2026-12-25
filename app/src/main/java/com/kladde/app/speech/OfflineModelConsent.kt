@@ -3,13 +3,12 @@ package com.kladde.app.speech
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,27 +20,52 @@ import androidx.compose.ui.res.stringResource
 import com.kladde.app.R
 import kotlinx.coroutines.launch
 
+internal val OFFLINE_MODEL_MIME_TYPES = arrayOf(
+    "application/zip",
+    "application/x-zip-compressed",
+    "application/octet-stream",
+)
+
+internal data class PickedOfflineModel(
+    val generation: String,
+    val entryId: String,
+    val linkedRecordingId: String,
+    val pack: VoskPack,
+    val uri: Uri?,
+)
+
+internal fun canDeliverOfflineModelPick(
+    expectedGeneration: String,
+    currentGeneration: String?,
+    isCurrentRoute: Boolean,
+): Boolean = currentGeneration == expectedGeneration && isCurrentRoute
+
 /** Called only after tapping the installed-language action, and only for a fully audited archive. */
 @Composable
 internal fun OfflineModelConsent(
     audit: AuditedVoskArchive,
     importer: VoskModelImport,
     stillCurrent: () -> Boolean,
+    onChooseZip: () -> Boolean,
     onInstalled: () -> Unit,
     onDismiss: () -> Unit,
+    pickedUri: Uri? = null,
+    onConsumePickedUri: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(stillCurrent)
+    val chooseZip by rememberUpdatedState(onChooseZip)
     val installed by rememberUpdatedState(onInstalled)
-    var picking by remember(audit) { mutableStateOf(false) }
+    val consumePickedUri by rememberUpdatedState(onConsumePickedUri)
     var importing by remember(audit) { mutableStateOf(false) }
     var message by remember(audit) { mutableStateOf<Int?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val selectedForThisRequest = picking
-        picking = false
-        if (uri == null || !selectedForThisRequest || !current()) return@rememberLauncherForActivityResult
+    LaunchedEffect(audit, pickedUri) {
+        val uri = pickedUri ?: return@LaunchedEffect
+        consumePickedUri()
+        if (!current() || importing) return@LaunchedEffect
         importing = true
+        message = null
         scope.launch {
             try {
                 when (importer.import(audit) { context.contentResolver.openInputStream(uri) }) {
@@ -63,7 +87,7 @@ internal fun OfflineModelConsent(
         text = {
             Column {
                 Text(message?.let { stringResource(it) } ?: stringResource(R.string.speech_model_consent_body, sizeMb))
-                TextButton(enabled = !picking && !importing, onClick = {
+                TextButton(enabled = !importing, onClick = {
                     if (current()) {
                         val uri = Uri.parse("https://alphacephei.com/vosk/models/${audit.pack.release}.zip")
                         try {
@@ -76,14 +100,10 @@ internal fun OfflineModelConsent(
             }
         },
         confirmButton = {
-            TextButton(enabled = !picking && !importing, onClick = {
+            TextButton(enabled = !importing, onClick = {
                 if (current()) {
-                    picking = true
                     message = null
-                    try {
-                        picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                    } catch (_: ActivityNotFoundException) {
-                        picking = false
+                    if (!chooseZip()) {
                         message = R.string.speech_model_storage_unavailable
                     }
                 }

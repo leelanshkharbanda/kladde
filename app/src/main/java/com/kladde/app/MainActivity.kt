@@ -120,6 +120,7 @@ import com.kladde.app.settings.importOwnerPhoto
 import com.kladde.app.settings.ownerAvatar
 import com.kladde.app.settings.platformLocaleUpdate
 import com.kladde.app.social.SharedPhotoProvider
+import com.kladde.app.speech.PickedOfflineModel
 import com.kladde.app.tags.AlbumTagNavigationState
 import com.kladde.app.vault.AndroidDeviceCredential
 import com.kladde.app.vault.AndroidKeystoreKeyWrapper
@@ -189,6 +190,7 @@ class MainActivity : FragmentActivity() {
     internal var photoPickerUnavailable by mutableStateOf(false)
     internal var pendingPersonPhoto by mutableStateOf<PendingAvatarCrop?>(null)
     internal var pickedReadableExport by mutableStateOf<PickedReadableExport?>(null)
+    internal var pickedOfflineModel by mutableStateOf<PickedOfflineModel?>(null)
     internal var createdBackupDocument by mutableStateOf<AndroidBackupDocument?>(null)
     internal var pendingComposerLaunch by mutableStateOf<ComposerLaunch?>(null)
     internal var launchNonce = 0L
@@ -604,6 +606,7 @@ class MainActivity : FragmentActivity() {
         activeShareUri = null
         externalPicker.clear()
         pickedReadableExport = null
+        pickedOfflineModel = null
         createdBackupDocument = null
         closePublicRestore()
         clearCameraHandoff()
@@ -727,6 +730,7 @@ class MainActivity : FragmentActivity() {
         restoreCompletion = null
         restoreDocument = null
         pickedReadableExport = null
+        pickedOfflineModel = null
         createdBackupDocument = null
         val binding = ownerSettings.get()
         foregroundReady = false
@@ -1380,7 +1384,6 @@ class MainActivity : FragmentActivity() {
         }
         return true
     }
-
 
     internal fun isCurrentEntryRoute(binding: OwnerSettingsSession, route: KladdeRoute): Boolean =
         ownerSettings.get() === binding && canShowPrivate() && navigation.visible.value.route == route

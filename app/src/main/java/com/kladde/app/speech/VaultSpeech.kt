@@ -2,6 +2,7 @@ package com.kladde.app.speech
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,10 +62,27 @@ internal fun PublishedClipTranscript(
     isExternalEngine: (String?) -> Boolean = { false },
     externalStatus: (@Composable (TranscriptEntity?) -> String?)? = null,
     externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean) -> Unit)? = null,
+    pickedOfflineModel: PickedOfflineModel? = null,
+    onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
+    onClearPickedOfflineModel: () -> Unit = {},
 ) {
     val recording = remember(entryId, linkedRecordingId) { SpeechRecording(entryId, linkedRecordingId) }
     var model by remember(speech, recording) { mutableStateOf<AuditedVoskArchive?>(null) }
     var modelRevision by remember(speech, recording) { mutableIntStateOf(0) }
+    val matchingPick = pickedOfflineModel?.takeIf {
+        it.entryId == entryId && it.linkedRecordingId == linkedRecordingId
+    }
+    val matchingAudit = matchingPick?.let { speech.audit(it.pack) }
+    LaunchedEffect(matchingPick, matchingAudit) {
+        if (matchingPick != null) {
+            if (matchingAudit == null) {
+                onClearPickedOfflineModel()
+            } else if (matchingPick.uri == null) {
+                model = matchingAudit
+                onClearPickedOfflineModel()
+            }
+        }
+    }
     LocalTranscriptPanel(
         speech.transcriptions,
         recording,
@@ -75,13 +93,28 @@ internal fun PublishedClipTranscript(
         externalStatus = externalStatus,
         externalControls = externalControls,
     )
-    val selected = model
+    val selected = model ?: matchingAudit
     if (selected != null && speech.isOpen) {
+        val pendingUri = matchingPick?.uri?.takeIf { matchingPick.pack == selected.pack }
         OfflineModelConsent(
-            selected, speech.importer,
-            stillCurrent = { speech.isOpen && model == selected },
-            onInstalled = { model = null; modelRevision++ },
-            onDismiss = { model = null },
+            audit = selected,
+            importer = speech.importer,
+            stillCurrent = { speech.isOpen && (model == selected || matchingAudit == selected) },
+            onChooseZip = { onChooseOfflineModel(entryId, linkedRecordingId, selected.pack) },
+            onInstalled = {
+                model = null
+                onClearPickedOfflineModel()
+                modelRevision++
+            },
+            onDismiss = {
+                model = null
+                onClearPickedOfflineModel()
+            },
+            pickedUri = pendingUri,
+            onConsumePickedUri = {
+                model = selected
+                onClearPickedOfflineModel()
+            },
         )
     }
 }

@@ -71,8 +71,10 @@ import com.kladde.app.cloudspeech.CloudTranscriptControls
 import com.kladde.app.cloudspeech.VoiceTranscriptPanel
 import com.kladde.app.cloudspeech.cloudTranscriptStatusText
 import com.kladde.app.cloudspeech.isCloudTranscriptEngine
+import com.kladde.app.speech.PickedOfflineModel
 import com.kladde.app.speech.PublishedClipTranscript
 import com.kladde.app.speech.VaultSpeech
+import com.kladde.app.speech.VoskPack
 import com.kladde.app.links.JournalEntryLinks
 import com.kladde.app.links.JournalLink
 import com.kladde.app.links.LinkPreviewSession
@@ -158,6 +160,9 @@ internal fun EntryDetailScreen(
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
     speech: VaultSpeech? = null,
+    pickedOfflineModel: PickedOfflineModel? = null,
+    onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
+    onClearPickedOfflineModel: () -> Unit = {},
     onOpenMood: ((entryId: String, savedDay: String) -> Unit)? = null,
     linkPreviews: LinkPreviewSession? = null,
     onOpenLink: ((JournalLink) -> Boolean)? = null,
@@ -528,6 +533,9 @@ internal fun EntryDetailScreen(
                         onOpenSourceSettings = onOpenSourceSettings,
                         requestedRecordingId = requestedRecordingId,
                         speech = speech,
+                        pickedOfflineModel = pickedOfflineModel,
+                        onChooseOfflineModel = onChooseOfflineModel,
+                        onClearPickedOfflineModel = onClearPickedOfflineModel,
                         onOpenPerson = onOpenPerson,
                         linkPreviews = linkPreviews,
                         onOpenLink = onOpenLink,
@@ -643,6 +651,9 @@ internal fun EntryDetailContent(
     onOpenSourceSettings: (() -> Unit)? = null,
     requestedRecordingId: String? = null,
     speech: VaultSpeech? = null,
+    pickedOfflineModel: PickedOfflineModel? = null,
+    onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
+    onClearPickedOfflineModel: () -> Unit = {},
     onOpenMood: (() -> Unit)? = null,
     linkPreviews: LinkPreviewSession? = null,
     onOpenLink: ((JournalLink) -> Boolean)? = null,
@@ -811,9 +822,19 @@ internal fun EntryDetailContent(
                                                     onOpenSourceSettings = onOpenSourceSettings,
                                                 )
                                             },
+                                            pickedOfflineModel = pickedOfflineModel,
+                                            onChooseOfflineModel = onChooseOfflineModel,
+                                            onClearPickedOfflineModel = onClearPickedOfflineModel,
                                         )
                                     }
-                                    speech != null -> PublishedClipTranscript(speech, entry.id, attachment.id)
+                                    speech != null -> PublishedClipTranscript(
+                                        speech = speech,
+                                        entryId = entry.id,
+                                        linkedRecordingId = attachment.id,
+                                        pickedOfflineModel = pickedOfflineModel,
+                                        onChooseOfflineModel = onChooseOfflineModel,
+                                        onClearPickedOfflineModel = onClearPickedOfflineModel,
+                                    )
                                     cloudSpeech != null -> VoiceTranscriptPanel(
                                         mediaId = attachment.id,
                                         clipNumber = slot + 1,
