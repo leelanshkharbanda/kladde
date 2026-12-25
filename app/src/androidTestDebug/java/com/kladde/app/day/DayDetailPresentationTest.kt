@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsEnabled
@@ -34,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -66,6 +69,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -99,7 +103,7 @@ class DayDetailPresentationTest {
             }
             // The first event occurred the previous UTC date; its archived civil date is still October 21.
             val id = post(first, "2026-10-20T14:00:00Z", savedZone)
-            post(later, "2026-10-21T06:00:00Z", savedZone)
+            val laterId = post(later, "2026-10-21T06:00:00Z", savedZone)
             post(other, "2026-10-20T14:00:00Z", viewingZone)
 
             val navigation = KladdeNavigationState().apply { setPrivateVisible(true) }
@@ -110,6 +114,7 @@ class DayDetailPresentationTest {
             val locale = context.resources.configuration.locales[0]
             val clock = FeedClock(today = date.plusDays(1), is24Hour = true, locale = locale, zone = viewingZone)
             val dateLabel = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+            val loadedIds = AtomicReference<List<String>?>(null)
 
             compose.setContent {
                 val visible by navigation.visible.collectAsState()
@@ -126,6 +131,7 @@ class DayDetailPresentationTest {
                                     is KladdeRoute.DayDetail -> {
                                         val timeline = remember(route) { DayTimeline.open(LocalDate.parse(route.localDay), viewingZone) }
                                         val journal by remember(timeline.request) { days.observe(timeline.request) }.collectAsState(initial = null)
+                                        SideEffect { loadedIds.set(journal?.rows?.map { it.id }) }
                                         DayDetailScreen(
                                             timeline = journal?.let(timeline::updateJournal) ?: timeline,
                                             failed = false,
@@ -167,13 +173,14 @@ class DayDetailPresentationTest {
             assertEquals(context.getString(R.string.memories_open_day),
                 dateAction.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
             saveEvidence("date-link-entry-200.png")
-            dateAction.performClick()
+            dateAction.performTouchInput { click(center) }
             assertEquals(KladdeRoute.DayDetail(date.toString()), navigation.visible.value.route)
 
-            compose.waitUntil(8_000) {
-                compose.onAllNodesWithText(first).fetchSemanticsNodes().isNotEmpty()
-            }
+            compose.waitUntil(8_000) { loadedIds.get() != null }
+            assertEquals(setOf(id, laterId), loadedIds.get()?.toSet())
+            assertEquals(2, loadedIds.get()?.size)
             compose.onNodeWithText(dateLabel).assertIsDisplayed()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(first))
             compose.onNodeWithText(first).assertIsDisplayed()
             saveEvidence("date-link-day-200.png")
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(later))
