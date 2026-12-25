@@ -38,6 +38,7 @@ internal fun ComposerDialogs(
     hasDraft: Boolean,
     canSave: Boolean,
     onClose: () -> Unit,
+    onResumeDraft: () -> Unit,
     onSaveNow: () -> Unit,
     onDiscard: () -> Unit,
     onAskDiscard: () -> Unit,
@@ -145,7 +146,8 @@ internal fun ComposerDialogs(
                 title = { Text(stringResource(if (replace) R.string.composer_resume else R.string.composer_discard)) },
                 text = { Text(stringResource(if (replace) R.string.composer_replace_warning else R.string.composer_discard_warning)) },
                 dismissButton = {
-                    ComposerDialogButton(if (replace) R.string.composer_resume else R.string.action_cancel, onClose)
+                    if (replace) ComposerDialogButton(R.string.composer_resume, onResumeDraft)
+                    else ComposerDialogButton(R.string.action_cancel, onClose)
                 },
                 confirmButton = {
                     ComposerDialogButton(if (replace) R.string.composer_replace else R.string.composer_discard, onDiscard)
