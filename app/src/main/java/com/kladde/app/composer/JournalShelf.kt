@@ -26,8 +26,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.kladde.app.design.DesignGlyph
-import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.matteGlass
@@ -109,14 +107,23 @@ internal fun JournalShelf(
 }
 
 @Composable
-internal fun JournalWritePrompt(label: String, icon: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon) DesignGlyph(DesignIcon.Add, size = 17.dp, color = KladdeTheme.colors.accent)
-        BasicText(label, style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.secondaryText))
+internal fun JournalWritePrompt(
+    label: String,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).heightIn(min = KladdeSpacing.minTouchTarget)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.invoke()
+            BasicText(label, style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.secondaryText))
+        }
+        trailing?.invoke()
     }
 }

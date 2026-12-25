@@ -81,6 +81,8 @@ import com.kladde.app.R
 import com.kladde.app.database.JournalRules
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
+import com.kladde.app.design.KladdePlush
+import com.kladde.app.design.KladdePlushArt
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
@@ -187,6 +189,7 @@ internal fun ComposerBar(
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
     registerPristineCheck: (((() -> Boolean)?) -> Unit)? = null,
+    homeCapture: Boolean = false,
 ) {
     val state by controller.state.collectAsState()
     val voiceDraft = state.draftId
@@ -227,7 +230,11 @@ internal fun ComposerBar(
     var unavailable by remember { mutableStateOf<Int?>(null) }
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
     val prompts = ComposerPrompts(preferences.promptMoodOnSave, preferences.promptTagsOnSave)
-    val hint = stringResource(if (editing) R.string.detail_edit_text else R.string.composer_hint)
+    val hint = stringResource(when {
+        editing -> R.string.detail_edit_text
+        homeCapture -> R.string.feed_write
+        else -> R.string.composer_hint
+    })
     val mode = state.panel
     val draftTags = state.payload?.tags.orEmpty()
     var tagLoadAttempt by remember(tagging) { mutableStateOf(0) }
@@ -282,6 +289,10 @@ internal fun ComposerBar(
     val chromeRevealed by remember(ime) { derivedStateOf { chromeProgress() > .001f } }
     val chromeInteractive by remember(ime) { derivedStateOf { chromeProgress() >= .5f } }
     val promptLabel = if (state.hasDraft) stringResource(R.string.composer_resume) else hint
+    val promptArt: (@Composable () -> Unit)? = if (homeCapture && state.hasDraft) {
+        { KladdePlushArt(KladdePlush.Nub, Modifier.size(28.dp)) }
+    } else null
+    val voiceNotice = voice?.notice?.takeIf { captureState == VoiceCaptureState.Idle }
     val clock = rememberFeedClock(preferences.use24HourClockOverride)
 
     val currentBody = editor.text.toString()
@@ -472,11 +483,30 @@ internal fun ComposerBar(
         mood = state.payload?.mood,
     ) {
         if (collapsed) {
-            JournalWritePrompt(
-                label = promptLabel,
-                icon = false,
-                onClick = { expandForFocus = true },
-            )
+            Column {
+                JournalWritePrompt(
+                    label = promptLabel,
+                    onClick = { expandForFocus = true },
+                    leading = promptArt,
+                    trailing = if (homeCapture && voice != null) {
+                        {
+                            ComposerTool(DesignIcon.Voice, R.string.capture_record_voice, state.editable) {
+                                leaveEditorForAction()
+                                voice.start()
+                            }
+                        }
+                    } else null,
+                )
+                if (homeCapture && voiceNotice != null) {
+                    Text(
+                        stringResource(voiceNotice),
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        style = KladdeTheme.typography.secondary,
+                        color = KladdeTheme.colors.secondaryText,
+                    )
+                }
+            }
         } else {
             val editorInteractive = !morphActive || chromeInteractive
             ComposerMorphLayout(
@@ -650,7 +680,7 @@ internal fun ComposerBar(
                                 }
                             }
                         }
-                        voice?.notice?.takeIf { captureState == VoiceCaptureState.Idle }?.let { Text(stringResource(it)) }
+                        voiceNotice?.let { Text(stringResource(it)) }
                         val colors = KladdeTheme.colors
                         val solid = KladdeTheme.preferSolidPanels
                         val capsule = Modifier.clip(CircleShape).background(
@@ -722,7 +752,7 @@ internal fun ComposerBar(
                     }
                 },
                 prompt = if (morphActive) {
-                    { JournalWritePrompt(promptLabel, false) { expandForFocus = true } }
+                    { JournalWritePrompt(promptLabel, onClick = { expandForFocus = true }, leading = promptArt) }
                 } else null,
             )
         }
