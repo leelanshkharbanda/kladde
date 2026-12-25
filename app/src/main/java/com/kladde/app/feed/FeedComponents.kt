@@ -53,11 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -80,7 +82,6 @@ import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingIconButton
 import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeDottedRule
-import com.kladde.app.design.KladdeMark
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.KladdeSpacing
@@ -436,7 +437,10 @@ internal fun FeedEmpty() {
         Modifier.fillMaxWidth().padding(top = 54.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        KladdeMark(size = 44.dp)
+        val folio = painterResource(R.drawable.pocket_press_fg)
+        Canvas(Modifier.size(44.dp)) {
+            scale(108f / 66f) { with(folio) { draw(this@Canvas.size) } }
+        }
         Spacer(Modifier.height(12.dp))
         BasicText(stringResource(R.string.app_name), style = KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText))
         Spacer(Modifier.height(6.dp))
