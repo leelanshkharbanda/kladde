@@ -3,8 +3,10 @@ package com.kladde.app.feed
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +37,7 @@ internal fun FeedPhotoThumbnail(media: MediaRepository, reference: FeedPhotoPrev
     }
     val (loaded, preview) = state
     Box(
-        Modifier.size(96.dp).clip(RoundedCornerShape(10.dp)).background(KladdeTheme.colors.chipBackground)
+        Modifier.width(96.dp).heightIn(min = 96.dp).clip(RoundedCornerShape(10.dp)).background(KladdeTheme.colors.chipBackground)
             .testTag("feed-photo-preview:${reference.entryId}"),
         contentAlignment = Alignment.Center,
     ) {

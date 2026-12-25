@@ -35,6 +35,7 @@ import com.kladde.app.feed.FeedScreen
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.media.MediaPurpose
 import com.kladde.app.media.MediaReadResult
+import com.kladde.app.media.MediaSizeLimitException
 import com.kladde.app.media.PublishStep
 import com.kladde.app.media.TIMELINE_PREVIEW_MAX_BYTES
 import com.kladde.app.media.TIMELINE_PREVIEW_MAX_EDGE
@@ -98,6 +99,12 @@ class TimelinePhotoPreviewTest {
                 assertNull(db.mediaStorageDao().thumbnail(oldMedia))
                 assertTrue(db.mediaStorageDao().thumbnail(first)!!.byteCount in 1..TIMELINE_PREVIEW_MAX_BYTES.toLong())
                 val thumb = window.photoPreviews.getValue(original)
+                val overCap = ByteArray(TIMELINE_PREVIEW_MAX_BYTES + 1).apply {
+                    input.copyInto(this, 0, 0, minOf(input.size, size))
+                }
+                assertTrue(runCatching { db.media.writeThumbnail(first, overCap.inputStream(), "image/jpeg") }
+                    .exceptionOrNull() is MediaSizeLimitException)
+                assertEquals(thumb.objectId, db.mediaStorageDao().thumbnail(first)?.objectId)
                 db.media.bitmaps.clear()
                 val reads = CopyOnWriteArrayList<Pair<MediaPurpose, Long>>()
                 db.media.onReadObject = { purpose, count -> reads.add(purpose to count) }
@@ -155,12 +162,18 @@ class TimelinePhotoPreviewTest {
             val longBody = "Early sunlight, a cup of tea, and a walk in the park. Nothing spectacular today. I wanted to remember the ordinary part.\n\nThe afternoon was quiet."
             val readCounters = CopyOnWriteArrayList<Pair<MediaPurpose, Long>>()
             val importMs = mutableListOf<Long>()
+            val derivativeTailMs = mutableListOf<Long>()
+            var originalCommittedNs = 0L
+            db.media.onPublishStep = { step ->
+                if (step == PublishStep.COMMITTED) originalCommittedNs = SystemClock.elapsedRealtimeNanos()
+            }
+            val afterImport: () -> Unit = { derivativeTailMs += (SystemClock.elapsedRealtimeNanos() - originalCommittedNs) / 1_000_000.0 }
             val laterPhotos = mutableListOf<String>()
             var controlMs = 0L
             val photoId = runBlocking {
                 fixture.publish("Coffee outside before the city woke up.", 750, null, false)
                 val started = SystemClock.elapsedRealtime()
-                val selected = fixture.publish(body, 740, source, true)
+                val selected = fixture.publish(body, 740, source, true, imported = afterImport)
                 importMs += SystemClock.elapsedRealtime() - started
                 val controlStart = SystemClock.elapsedRealtime()
                 fixture.publish(oldBody, 730, source, false)
@@ -168,9 +181,10 @@ class TimelinePhotoPreviewTest {
                 fixture.publish(longBody, 720, null, false)
                 for (i in 0..4) {
                     val before = SystemClock.elapsedRealtime()
-                    laterPhotos += fixture.publish("Quiet photograph $i", 710 - i, source, true)
+                    laterPhotos += fixture.publish("Quiet photograph $i", 710 - i, source, true, imported = afterImport)
                     importMs += SystemClock.elapsedRealtime() - before
                 }
+                db.media.onPublishStep = {}
                 db.media.bitmaps.clear()
                 db.media.onReadObject = { purpose, count -> readCounters.add(purpose to count) }
                 selected
@@ -236,6 +250,8 @@ class TimelinePhotoPreviewTest {
                     fixture.context.openFileOutput("timeline-photo-$theme-metrics.txt", Context.MODE_PRIVATE).bufferedWriter().use { writer ->
                         writer.write("Synthetic 4032×3024 JPEG padded to exact $MAX_PHOTO_BYTES bytes; import+publish ms (new, 6 trials): $importMs; replicated legacy count-only import+publish ms (one trial): $controlMs")
                         writer.newLine()
+                        writer.write("Post-durable-commit to picker attach result ms (derivation plus normal tail, 6 trials): $derivativeTailMs")
+                        writer.newLine()
                         writer.write("Cold feed render+semantic scroll elapsed ms: ${SystemClock.elapsedRealtime() - started}; read objects: $readCounters; underlying source open count zero.")
                         writer.newLine()
                         writer.write("Vault decoded bitmap cache bytes: ${db.media.bitmaps.sizeBytes()}; not a process peak-memory or frame-time measurement.")
@@ -263,7 +279,10 @@ class TimelinePhotoPreviewTest {
         val db: KladdeDatabase = runBlocking { KladdeDatabaseFactory.openForSession(context, session, VaultOpenMode.CREATE) }
         private val entries = EntriesRepository(db)
 
-        suspend fun publish(body: String, minute: Int, jpeg: ByteArray?, preview: Boolean, camera: Boolean = false): String {
+        suspend fun publish(
+            body: String, minute: Int, jpeg: ByteArray?, preview: Boolean, camera: Boolean = false,
+            imported: (() -> Unit)? = null,
+        ): String {
             val moment = EntryMoment.fromInstant(
                 LocalDate.now().atStartOfDay().plusMinutes(minute.toLong()).toInstant(ZoneOffset.UTC), ZoneOffset.UTC,
             )
@@ -279,6 +298,7 @@ class TimelinePhotoPreviewTest {
                             listOf(Uri.parse("content://synthetic/timeline"))) { padded(jpeg) }.single()
                     }
                     assertTrue(item is PhotoItem.Attached)
+                    imported?.invoke()
                 } else {
                     // Replicates the original picker buffer, validated decode and durable original import.
                     PhotoBytes().use { buffer ->
@@ -319,6 +339,23 @@ class TimelinePhotoPreviewTest {
                 paint.textSize = 190f
                 canvas.drawText("FIELD NOTES", 1180f, 1250f, paint)
                 canvas.drawText("December", 1180f, 1550f, paint)
+                val pixels = IntArray(image.width)
+                var seed = 601
+                for (y in 0 until image.height) {
+                    image.getPixels(pixels, 0, pixels.size, 0, y, pixels.size, 1)
+                    for (x in pixels.indices) {
+                        seed = seed * 1664525 + 1013904223
+                        val noise = ((seed ushr 24) % 25) - 12
+                        val rgb = pixels[x]
+                        pixels[x] = Color.rgb(
+                            (Color.red(rgb) + noise).coerceIn(0, 255),
+                            (Color.green(rgb) + noise).coerceIn(0, 255),
+                            (Color.blue(rgb) + noise).coerceIn(0, 255),
+                        )
+                    }
+                    image.setPixels(pixels, 0, pixels.size, 0, y, pixels.size, 1)
+                }
+                pixels.fill(0)
                 ByteArrayOutputStream().use { output ->
                     check(image.compress(Bitmap.CompressFormat.JPEG, 92, output))
                     output.toByteArray()
