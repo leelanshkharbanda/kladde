@@ -60,7 +60,7 @@ internal fun PublishedClipTranscript(
     linkedRecordingId: String,
     isExternalEngine: (String?) -> Boolean = { false },
     externalStatus: (@Composable (TranscriptEntity?) -> String?)? = null,
-    externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean) -> Unit)? = null,
+    externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean, showControls: Boolean) -> Unit)? = null,
 ) {
     val recording = remember(entryId, linkedRecordingId) { SpeechRecording(entryId, linkedRecordingId) }
     var model by remember(speech, recording) { mutableStateOf<AuditedVoskArchive?>(null) }

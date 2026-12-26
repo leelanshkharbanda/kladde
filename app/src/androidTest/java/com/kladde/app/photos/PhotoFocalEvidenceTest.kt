@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
-import java.io.File
 import kotlin.math.hypot
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -63,10 +62,15 @@ class PhotoFocalEvidenceTest {
         val viewer = rule.onNodeWithContentDescription(label)
         rule.waitForIdle()
         val beforeImage = viewer.captureToImage().asAndroidBitmap()
-        val before = landmark(beforeImage)
+        val before = try {
+            val found = landmark(beforeImage)
+            assertTrue("Fixture must be off-center", kotlin.math.abs(found.x - beforeImage.width / 2f) > 30f)
+            found
+        } finally {
+            beforeImage.recycle()
+        }
         val center = Offset(before.x, before.y)
         val radius = Offset(45f, 0f)
-        assertTrue("Fixture must be off-center", kotlin.math.abs(before.x - beforeImage.width / 2f) > 30f)
         viewer.performTouchInput {
             down(0, center - radius)
             down(1, center + radius)
@@ -78,22 +82,13 @@ class PhotoFocalEvidenceTest {
         }
         rule.waitForIdle()
         val afterImage = viewer.captureToImage().asAndroidBitmap()
-        val after = landmark(afterImage)
-        val drift = hypot((after.x - before.x).toDouble(), (after.y - before.y).toDouble())
-        val folder = File(instrumentation.targetContext.filesDir, "interface_photo_focal_fixture").apply { mkdirs() }
-        File(folder, "before.png").outputStream().use { beforeImage.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        File(folder, "after.png").outputStream().use { afterImage.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        File(folder, "measurement.txt").writeText(
-            "viewport=${beforeImage.width}x${beforeImage.height}\n" +
-                "finger_centroid=${before.x},${before.y}\n" +
-                "initial_radius_px=45; final_radius_px=85.5\n" +
-                "landmark_before=${before.x},${before.y}; area=${before.count}\n" +
-                "landmark_after=${after.x},${after.y}; area=${after.count}\n" +
-                "drift_px=$drift\n",
-        )
-        assertTrue("Meaningful actual zoom must enlarge landmark; ${before.count} → ${after.count}", after.count >= before.count * 2)
-        if (InstrumentationRegistry.getArguments().getString("expectPhotoAnchor") != "false") {
-            assertTrue("Off-center landmark drift $drift px exceeds 5 px", drift <= 5.0)
+        val after = try {
+            landmark(afterImage)
+        } finally {
+            afterImage.recycle()
         }
+        val drift = hypot((after.x - before.x).toDouble(), (after.y - before.y).toDouble())
+        assertTrue("Meaningful actual zoom must enlarge landmark; ${before.count} → ${after.count}", after.count >= before.count * 2)
+        assertTrue("Off-center landmark drift $drift px exceeds 5 px", drift <= 5.0)
     }
 }

@@ -38,7 +38,7 @@
     <string name="people_activity_dates">Activity dates</string>
     <string name="people_activity_empty">No linked entries yet.</string>
     <string name="people_activity_day_description">%1$s: %2$s</string>
-    <string name="people_filtered_day">Showing %1$s</string>
+    <string name="people_filtered_day">Entries: %1$s</string>
     <string name="people_new_post">New post mentioning @%1$s</string>
     <string name="people_delete">Delete person</string>
     <string name="people_delete_title">Delete %1$s?</string>

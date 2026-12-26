@@ -2,6 +2,7 @@ package com.kladde.app.feed
 
 import androidx.room.withTransaction
 import com.kladde.app.database.EntryEntity
+import com.kladde.app.database.FeedPhotoPreview
 import com.kladde.app.database.KladdeDatabase
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.map
@@ -23,6 +24,7 @@ internal data class FeedWindow(
     val parentQuotes: Map<String, FeedParentQuote> = emptyMap(),
     val tags: Map<String, List<FeedTag>> = emptyMap(),
     val attachments: Map<String, FeedAttachmentCounts> = emptyMap(),
+    val photoPreviews: Map<String, FeedPhotoPreview> = emptyMap(),
 )
 
 internal data class FeedLoad(val window: FeedWindow, val anchor: FeedAnchor?)
@@ -30,8 +32,9 @@ internal data class FeedLoad(val window: FeedWindow, val anchor: FeedAnchor?)
 internal class FeedRepository(private val database: KladdeDatabase, private val pageSize: Int = 24) {
     private val entries = database.entryDao()
     private val dao = database.feedDao()
+    val media get() = database.media
 
-    val changes = database.invalidationTracker.createFlow("entry", "entry_media", "media", "entry_tag", "tag")
+    val changes = database.invalidationTracker.createFlow("entry", "entry_media", "media", "entry_tag", "tag", "media_thumbnail")
         .conflate()
         .map { Unit }
 
@@ -60,6 +63,7 @@ internal class FeedRepository(private val database: KladdeDatabase, private val 
                     rows = combined, days = window.days + summaries(rows), hasNewer = page.size > pageSize,
                     parentQuotes = window.parentQuotes + parentQuotes(rows), tags = window.tags + tags(rows),
                     attachments = window.attachments + attachmentCounts(rows),
+                    photoPreviews = window.photoPreviews + photoPreviews(rows),
                 )
             }
             FeedDirection.Older -> {
@@ -70,6 +74,7 @@ internal class FeedRepository(private val database: KladdeDatabase, private val 
                     rows = combined, days = window.days + summaries(rows), hasOlder = page.size > pageSize,
                     parentQuotes = window.parentQuotes + parentQuotes(rows), tags = window.tags + tags(rows),
                     attachments = window.attachments + attachmentCounts(rows),
+                    photoPreviews = window.photoPreviews + photoPreviews(rows),
                 )
             }
         }
@@ -84,6 +89,7 @@ internal class FeedRepository(private val database: KladdeDatabase, private val 
             FeedWindow(
                 rows, summaries(rows), hasNewer = false, hasOlder = page.size > pageSize,
                 parentQuotes = parentQuotes(rows), tags = tags(rows), attachments = attachmentCounts(rows),
+                photoPreviews = photoPreviews(rows),
             ),
             null,
         )
@@ -98,6 +104,7 @@ internal class FeedRepository(private val database: KladdeDatabase, private val 
             FeedWindow(
                 rows, summaries(rows), hasNewer = previous.size > pageSize, hasOlder = next.size > pageSize,
                 parentQuotes = parentQuotes(rows), tags = tags(rows), attachments = attachmentCounts(rows),
+                photoPreviews = photoPreviews(rows),
             ),
             FeedAnchor(key, offset, atHeader),
         )
@@ -115,6 +122,9 @@ internal class FeedRepository(private val database: KladdeDatabase, private val 
 
     private suspend fun attachmentCounts(rows: List<EntryEntity>): Map<String, FeedAttachmentCounts> =
         rows.map(EntryEntity::id).chunked(500).flatMap { dao.attachmentCounts(it) }.associateBy(FeedAttachmentCounts::entryId)
+
+    private suspend fun photoPreviews(rows: List<EntryEntity>): Map<String, FeedPhotoPreview> =
+        rows.map(EntryEntity::id).chunked(500).flatMap { dao.photoPreviews(it) }.associateBy(FeedPhotoPreview::entryId)
 
     private suspend fun older(cursor: FeedCursor, limit: Int) =
         entries.getFeedPageAfter(cursor.day, cursor.occurredMs, cursor.id, limit)

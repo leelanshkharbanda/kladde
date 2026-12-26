@@ -135,6 +135,8 @@ class RoomBackupDeviceTest {
                 ))
                 val original = syntheticPng()
                 val image = database.media.importImage(MediaOwner.Draft(draft.stamp.id.value), original.inputStream(), 2, 2, "image/png")
+                database.media.writeThumbnail(image.id, original.inputStream(), "image/png")
+                val derivativeId = checkNotNull(database.mediaStorageDao().thumbnail(image.id)).objectId
                 val orphan = database.media.importImage(MediaOwner.Draft(draft.stamp.id.value), original.inputStream(), 2, 2, "image/png")
                 database.media.unlink(MediaOwner.Draft(draft.stamp.id.value), orphan.id)
 
@@ -228,6 +230,8 @@ class RoomBackupDeviceTest {
                 assertFalse(prefsJsonl.contains("lastVerifiedBackupMs") || prefsJsonl.contains("should-never-enter-backup"))
                 assertTrue(decoded.media.getValue("media/${image.id}").contentEquals(original))
                 assertFalse(decoded.media.containsKey("media/${orphan.id}"))
+                assertFalse(mediaJsonl.contains(derivativeId))
+                assertFalse(decoded.media.containsKey("media/$derivativeId"))
             } finally {
                 vault.close()
                 key.fill(0)

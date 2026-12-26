@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,16 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
-import com.kladde.app.design.FloatingPanel
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
-import com.kladde.app.detail.DetailHeading
 import com.kladde.app.feed.rememberFeedClock
 
 @Composable
@@ -48,11 +47,12 @@ internal fun EntryBookmarkAction(entry: EntryEntity, enabled: Boolean, onSet: (S
         enabled = enabled,
         modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             BookmarkGlyph(bookmarked)
             Text(
                 bookmarkLabel(bookmarked),
-                color = if (enabled) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
+                style = KladdeTheme.typography.secondary,
+                color = KladdeTheme.colors.secondaryText,
             )
         }
     }
@@ -62,7 +62,7 @@ internal fun EntryBookmarkAction(entry: EntryEntity, enabled: Boolean, onSet: (S
 private fun BookmarkGlyph(bookmarked: Boolean) {
     DesignGlyph(
         if (bookmarked) DesignIcon.BookmarkFilled else DesignIcon.Bookmark,
-        size = 18.dp,
+        size = 16.dp,
         color = if (bookmarked) KladdeTheme.colors.mainText else KladdeTheme.colors.secondaryText,
     )
 }
@@ -88,7 +88,7 @@ internal fun EntryThread(
         Column(
             Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
                 .clickable(enabled = enabled, role = Role.Button) { onOpenEntry(entry.id) }
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
@@ -109,15 +109,14 @@ internal fun EntryThread(
     val quote = thread.quote
     if (quote != null) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DetailHeading(stringResource(R.string.social_original_entry))
-            FloatingPanel(
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-                elevation = 0.dp, elevated = false, reflectedMood = null,
-            ) { Line(quote) }
+            Text(stringResource(R.string.social_original_entry), Modifier.semantics { heading() },
+                style = type.rowTitle, color = colors.secondaryText)
+            Line(quote)
         }
     } else if (thread.replies.isNotEmpty()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            DetailHeading(stringResource(R.string.social_replies))
+            Text(stringResource(R.string.social_replies), Modifier.semantics { heading() },
+                style = type.rowTitle, color = colors.secondaryText)
             thread.replies.forEach { reply -> key(reply.id) { Line(reply) } }
         }
     }

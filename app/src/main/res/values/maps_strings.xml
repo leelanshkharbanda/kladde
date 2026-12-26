@@ -28,6 +28,14 @@
     <string name="maps_header_collapse">Collapse map</string>
     <string name="maps_picker_title">Select on map</string>
 
+    <string name="maps_saved_names">Saved place names</string>
+    <string name="maps_no_pin">No map pin</string>
+    <string name="maps_names_empty_page">No more saved place names on this page</string>
+    <string name="maps_names_page">Page %1$d</string>
+    <string name="maps_names_previous">Previous names</string>
+    <string name="maps_names_first">First page</string>
+    <string name="maps_names_next">More names</string>
+
     <plurals name="maps_cluster_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
