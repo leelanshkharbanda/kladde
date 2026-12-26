@@ -23,7 +23,6 @@ internal fun FeedHistoryActions(
     onNewer: () -> Unit,
     onLatest: () -> Unit,
     enabled: Boolean,
-    latestMark: (@Composable () -> Unit)? = null,
 ) {
     FlowRow(
         Modifier.padding(vertical = 8.dp),
@@ -33,10 +32,8 @@ internal fun FeedHistoryActions(
     ) {
         KladdeSecondaryButton(stringResource(R.string.feed_load_newer), onNewer, enabled = enabled)
         TextButton(onLatest, Modifier.heightIn(min = KladdeSpacing.minTouchTarget), enabled = enabled) {
-            latestMark?.invoke()
             Text(
                 stringResource(R.string.feed_back_to_latest),
-                Modifier.padding(start = if (latestMark != null) 6.dp else 0.dp),
                 style = KladdeTheme.typography.rowTitle,
                 color = if (enabled) KladdeTheme.colors.accent else KladdeTheme.colors.secondaryText,
             )

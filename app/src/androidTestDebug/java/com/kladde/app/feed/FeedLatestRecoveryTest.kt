@@ -3,11 +3,9 @@ package com.kladde.app.feed
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -15,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -26,7 +25,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -38,8 +36,6 @@ import com.kladde.app.composer.ComposerController
 import com.kladde.app.composer.VaultComposerDrafts
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
-import com.kladde.app.design.KladdePlush
-import com.kladde.app.design.KladdePlushArt
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.EntriesRepository
@@ -199,30 +195,34 @@ class FeedLatestRecoveryTest {
     }
 
     @Test
-    fun plainAndNubReturnControlsUseTheSameAccessiblePhysicalAction() {
+    fun plainLatestControlUsesDistinctAccessiblePhysicalActionAndHonorsDisabledState() {
         var page = 0
         var latest = 0
+        val enabled = mutableStateOf(true)
         compose.setContent {
             KladdeTheme(darkTheme = dark, reducedMotion = true) {
                 Column(
                     Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).padding(horizontal = 16.dp, vertical = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(40.dp),
                 ) {
-                    FeedHistoryActions({ page++ }, { latest++ }, enabled = true)
-                    FeedHistoryActions({ page++ }, { latest++ }, enabled = true,
-                        latestMark = { KladdePlushArt(KladdePlush.Nub, Modifier.size(24.dp)) })
+                    FeedHistoryActions({ page++ }, { latest++ }, enabled = enabled.value)
                 }
             }
         }
-        val label = context.getString(R.string.feed_back_to_latest)
-        val controls = compose.onAllNodesWithText(label)
-        compose.waitUntil(8_000) { controls.fetchSemanticsNodes().size == 2 }
-        controls[0].assertIsDisplayed()
-        controls[1].assertIsDisplayed()
-        if (evidence) save("history-latest-$theme-component-plain-and-nub.png")
-        controls[0].performTouchInput { click() }
-        controls[1].performTouchInput { click() }
-        compose.runOnIdle { assertEquals(2, latest); assertEquals(0, page) }
+        val latestControl = compose.onNodeWithText(context.getString(R.string.feed_back_to_latest))
+        val pageControl = compose.onNodeWithText(context.getString(R.string.feed_load_newer))
+        latestControl.assertIsDisplayed().assertIsEnabled()
+        pageControl.assertIsDisplayed().assertIsEnabled()
+        if (evidence) save("history-latest-$theme-component-plain.png")
+        latestControl.performTouchInput { click() }
+        pageControl.performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(1, latest)
+            assertEquals(1, page)
+            enabled.value = false
+        }
+        latestControl.assertIsNotEnabled().performTouchInput { click() }
+        pageControl.assertIsNotEnabled().performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, latest); assertEquals(1, page) }
     }
 
     private fun save(filename: String) {
