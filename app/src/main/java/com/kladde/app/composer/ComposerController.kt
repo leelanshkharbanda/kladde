@@ -79,6 +79,7 @@ internal data class ComposerState(
     val editable get() = work == null && problem != ComposerProblem.OPEN && !editUnavailable && editDiscarded == null
     val canSave get() = editable && payload?.hasPublishableContent(mediaIds.size) == true
     val hasDraft get() = payload?.hasRecoverableContent(mediaIds.isNotEmpty()) == true
+    val showEmptyWelcome get() = !hasDraft && work == null && problem == null && posted == null
 }
 
 internal class ComposerController(
