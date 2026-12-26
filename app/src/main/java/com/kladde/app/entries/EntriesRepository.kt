@@ -8,12 +8,17 @@ import com.kladde.app.database.EntryMediaEntity
 import com.kladde.app.database.JournalRules
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.database.MediaKind
+import com.kladde.app.database.REPLY_DRAFT_SLOT_PREFIX
 import com.kladde.app.media.MediaReadResult
 import com.kladde.app.media.UnavailableMediaException
 import com.kladde.app.placement.PlacementChange
 import com.kladde.app.placement.withPhotoSuggestions
 import com.kladde.app.search.SearchIndex
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import java.time.Instant
 import java.time.ZoneId
@@ -33,6 +38,13 @@ class EntriesRepository(
 
     fun observeDay(localDay: String) = entries.observeDay(localDay)
 
+    internal fun observeRecoverableFollowUp(entryId: String) =
+        drafts.observeReplyDraftForEntry(entryId).map { row ->
+            val draft = row?.draft ?: return@map null
+            val slot = draft.validSlot() as? DraftSlot.Reply ?: return@map null
+            slot.rootId.takeIf { decode(draft).hasRecoverableContent(row.hasMedia) }
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
     suspend fun readPage(limit: Int, after: EntryEntity? = null): List<EntryEntity> {
         require(limit > 0) { "Page size must be positive" }
         return if (after == null) entries.getFeedPage(limit)
@@ -42,9 +54,14 @@ class EntriesRepository(
     suspend fun begin(
         slot: DraftSlot,
         initialMoment: EntryMoment = EntryMoment.fromInstant(Instant.ofEpochMilli(clockMs()), ZoneId.systemDefault()),
-    ): JournalDraft? = database.withTransaction {
+    ): JournalDraft? = beginDraft(slot, initialMoment, freshOnly = false)
+
+    internal suspend fun beginFreshEdit(slot: DraftSlot.Edit, moment: EntryMoment): JournalDraft? =
+        beginDraft(slot, moment, freshOnly = true)
+
+    private suspend fun beginDraft(slot: DraftSlot, initialMoment: EntryMoment, freshOnly: Boolean): JournalDraft? = database.withTransaction {
         val key = slot.storageKey()
-        drafts.getBySlot(key)?.let { return@withTransaction snapshot(it) }
+        drafts.getBySlot(key)?.let { return@withTransaction if (freshOnly) null else snapshot(it) }
         val original = if (slot is DraftSlot.Edit) entries.getById(slot.entryId) ?: return@withTransaction null else null
         val parent = if (slot is DraftSlot.Reply) {
             entries.getById(slot.rootId)?.takeIf { it.parentId == null } ?: return@withTransaction null
@@ -114,6 +131,17 @@ class EntriesRepository(
     suspend fun discard(id: DraftId): Boolean = database.withTransaction {
         if (drafts.getById(id.value) == null) return@withTransaction false
         drafts.deleteById(id.value)
+        true
+    }
+
+    internal suspend fun discardPristineEdit(slot: DraftSlot.Edit, stamp: DraftStamp): Boolean = database.withTransaction {
+        val row = drafts.getById(stamp.id.value) ?: return@withTransaction false
+        if (stamp.revision != 0 || row.validSlot() != slot || currentStamp(row) != stamp) return@withTransaction false
+        val original = entries.getById(slot.entryId) ?: return@withTransaction false
+        if (row.baseRevision != original.revision || decode(row) != relations.editPayload(original) ||
+            stamp.mediaIds != media.getEntryMedia(original.id).map { it.mediaId }
+        ) return@withTransaction false
+        drafts.deleteById(row.id)
         true
     }
 
@@ -299,7 +327,7 @@ class EntriesRepository(
 private fun DraftSlot.storageKey(): String = when (this) {
     DraftSlot.New -> "new"
     is DraftSlot.Edit -> "edit:$entryId"
-    is DraftSlot.Reply -> "reply:$rootId"
+    is DraftSlot.Reply -> "$REPLY_DRAFT_SLOT_PREFIX$rootId"
 }
 
 private fun DraftEntity.validSlot(): DraftSlot? {

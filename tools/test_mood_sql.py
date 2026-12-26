@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "app/schemas/com.kladde.app.database.KladdeDatabase/2.json"
-DAO = ROOT / "app/src/main/java/com/kladde/app/mooddetail/MoodDao.kt"
+DAO = ROOT / "app/src/main/java/com/kladde/app/database/MoodDao.kt"
 
 
 class MoodSqlTest(unittest.TestCase):

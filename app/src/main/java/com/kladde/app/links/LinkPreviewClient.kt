@@ -1,25 +1,17 @@
 package com.kladde.app.links
 
 import androidx.compose.ui.graphics.ImageBitmap
+import com.kladde.app.consent.JournalSource
+import com.kladde.app.network.GuardedGetRequest
+import com.kladde.app.network.KladdeHttpClient
+import com.kladde.app.network.KladdeHttpTransport
+import com.kladde.app.network.WebUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import okhttp3.Authenticator
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.CookieJar
-import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 import org.jsoup.Jsoup
-import java.io.IOException
-import java.net.Proxy
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 
 internal data class PreviewCard(
     val title: String,
@@ -41,66 +33,39 @@ internal data class PreviewResponse(
 )
 
 internal fun interface PreviewTransport {
-    suspend fun get(url: HttpUrl, allowedMime: Set<String>, limit: Int): PreviewResponse?
+    suspend fun get(url: WebUrl, allowedMime: Set<String>, limit: Int): PreviewResponse?
 }
 
-private class AndroidPreviewTransport : PreviewTransport {
-    private val client = OkHttpClient.Builder()
-        .dns(PublicPreviewDns())
-        .proxy(Proxy.NO_PROXY)
-        .cookieJar(CookieJar.NO_COOKIES)
-        .cache(null)
-        .authenticator(Authenticator.NONE)
-        .proxyAuthenticator(Authenticator.NONE)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .retryOnConnectionFailure(false)
-        .connectTimeout(3, TimeUnit.SECONDS)
-        .readTimeout(3, TimeUnit.SECONDS)
-        .callTimeout(5, TimeUnit.SECONDS)
-        .build()
-
-    override suspend fun get(url: HttpUrl, allowedMime: Set<String>, limit: Int): PreviewResponse? =
-        suspendCancellableCoroutine { continuation ->
-            val request = Request.Builder()
-                .url(url)
-                .header("Accept", allowedMime.joinToString(", "))
-                .header("Accept-Encoding", "identity")
-                .header("User-Agent", "KladdePreview/1.0")
-                .get()
-                .build()
-            val call = client.newCall(request)
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) = continuation.resume(null)
-
-                override fun onResponse(call: Call, response: Response) {
-                    val result = try {
-                        response.use { incoming ->
-                            if (!incoming.isSuccessful) {
-                                PreviewResponse(incoming.code, incoming.header("Location"))
-                            } else {
-                                val body = incoming.body ?: return@use null
-                                val type = body.contentType() ?: return@use null
-                                val mime = "${type.type}/${type.subtype}"
-                                if (mime !in allowedMime || body.contentLength() > limit) return@use null
-                                val bytes = body.byteStream().readNBytes(limit + 1)
-                                if (bytes.isEmpty() || bytes.size > limit) return@use null
-                                PreviewResponse(
-                                    incoming.code, mime = mime,
-                                    charset = type.charset()?.name(), bytes = bytes,
-                                )
-                            }
-                        }
-                    } catch (_: IOException) {
-                        null
-                    } catch (_: IllegalArgumentException) {
-                        null
-                    }
-                    continuation.resume(result)
-                }
-            })
-        }
+private class AndroidPreviewTransport(
+    private val http: KladdeHttpTransport = KladdeHttpClient(),
+) : PreviewTransport {
+    override suspend fun get(url: WebUrl, allowedMime: Set<String>, limit: Int): PreviewResponse? {
+        val response = http.get(
+            GuardedGetRequest(
+                source = JournalSource.LINK_PREVIEWS,
+                url = url,
+                headers = mapOf(
+                    "Accept" to allowedMime.joinToString(", "),
+                    "Accept-Encoding" to "identity",
+                    "User-Agent" to "KladdePreview/1.0",
+                ),
+                allowedMime = allowedMime,
+                maxBytes = limit,
+                connectTimeoutSec = 3,
+                readTimeoutSec = 3,
+                callTimeoutSec = 5,
+                publicDnsOnly = true,
+            ),
+        )
+        if (response.error != null) return null
+        return PreviewResponse(
+            code = response.code,
+            location = response.location,
+            mime = response.mime,
+            charset = response.charset,
+            bytes = response.bytes,
+        )
+    }
 }
 
 internal class LinkPreviewClient(
@@ -108,7 +73,7 @@ internal class LinkPreviewClient(
     private val decodeImage: (ByteArray) -> ImageBitmap? = ::decodePreviewImage,
     private val budgetMs: Long = 5_000,
 ) {
-    suspend fun fetch(url: HttpUrl): LinkPreviewResult = withContext(Dispatchers.Default) {
+    suspend fun fetch(url: WebUrl): LinkPreviewResult = withContext(Dispatchers.Default) {
         withTimeoutOrNull(budgetMs) {
             val destination = previewDestination(url) ?: return@withTimeoutOrNull LinkPreviewResult.Unavailable
             val (page, payload) = download(destination, htmlTypes, maxHtmlBytes)
@@ -130,10 +95,10 @@ internal class LinkPreviewClient(
     }
 
     private suspend fun download(
-        source: HttpUrl,
+        source: WebUrl,
         types: Set<String>,
         maxBytes: Int,
-    ): Pair<HttpUrl, PreviewResponse>? {
+    ): Pair<WebUrl, PreviewResponse>? {
         var url = source
         repeat(maxRedirects + 1) { step ->
             currentCoroutineContext().ensureActive()

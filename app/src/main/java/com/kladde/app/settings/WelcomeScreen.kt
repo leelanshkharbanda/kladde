@@ -311,8 +311,8 @@ internal fun OwnerProfileScreen(
                     }
                 }
                 val overview = activity?.getOrNull()
-                val showFrequency = onActivityDay != null && frequency.any { it.postCount > 0 }
-                if (activity != null || showFrequency) {
+                val frequencyAction = onActivityDay?.takeIf { frequency.any { it.postCount > 0 } }
+                if (activity != null || frequencyAction != null) {
                     KladdeHairline(Modifier.padding(top = 4.dp))
                     BasicText(
                         stringResource(R.string.profile_journal_activity),
@@ -327,12 +327,12 @@ internal fun OwnerProfileScreen(
                             style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
                         )
                     }
-                    if (showFrequency && onActivityDay != null) {
+                    if (frequencyAction != null) {
                         BasicText(
                             stringResource(R.string.profile_stats_frequency),
                             style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
                         )
-                        ProfileFrequencyGraph(frequency, onActivityDay)
+                        ProfileFrequencyGraph(frequency, frequencyAction)
                     }
                 }
             }
