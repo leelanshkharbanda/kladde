@@ -1,6 +1,7 @@
 package com.kladde.app.design
 
 import android.animation.ValueAnimator
+import android.app.UiModeManager
 import android.view.inputmethod.EditorInfo
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -10,10 +11,16 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.text.TextStyle
@@ -281,6 +288,25 @@ private val privateEditorInfo = PlatformTextInputInterceptor { request, next ->
                 outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
             }
     })
+}
+
+@Composable
+fun rememberSystemHighContrast(): Boolean {
+    val context = LocalContext.current
+    val uiModeManager = remember(context) { context.getSystemService(UiModeManager::class.java) }
+    var highContrast by remember(uiModeManager) {
+        mutableStateOf((uiModeManager?.contrast ?: 0f) > 0f)
+    }
+    DisposableEffect(context, uiModeManager) {
+        if (uiModeManager == null) return@DisposableEffect onDispose {}
+        val listener = UiModeManager.ContrastChangeListener { contrast ->
+            highContrast = contrast > 0f
+        }
+        uiModeManager.addContrastChangeListener(context.mainExecutor, listener)
+        highContrast = uiModeManager.contrast > 0f
+        onDispose { uiModeManager.removeContrastChangeListener(listener) }
+    }
+    return highContrast
 }
 
 @Composable

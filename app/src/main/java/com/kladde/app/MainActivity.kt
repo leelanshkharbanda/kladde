@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.app.KeyguardManager
 import android.app.LocaleManager
-import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -66,6 +65,7 @@ import com.kladde.app.design.KladdeDarkColors
 import com.kladde.app.design.KladdeLightColors
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalTactile
+import com.kladde.app.design.rememberSystemHighContrast
 import com.kladde.app.entries.DraftId
 import com.kladde.app.events.openCalendarSelections
 import com.kladde.app.export.ExportApproval
@@ -500,20 +500,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
-                val uiModeManager = remember { getSystemService(UiModeManager::class.java) }
-                var systemHighContrast by remember(uiModeManager) {
-                    mutableStateOf((uiModeManager?.contrast ?: 0f) > 0f)
-                }
-                DisposableEffect(uiModeManager) {
-                    if (uiModeManager == null) return@DisposableEffect onDispose {}
-                    val listener = UiModeManager.ContrastChangeListener { contrast ->
-                        systemHighContrast = contrast > 0f
-                    }
-                    uiModeManager.addContrastChangeListener(mainExecutor, listener)
-                    systemHighContrast = uiModeManager.contrast > 0f
-                    onDispose { uiModeManager.removeContrastChangeListener(listener) }
-                }
-                val preferSolidPanels = (settings?.portable?.preferSolidPanels == true) || systemHighContrast
+                val preferSolidPanels = (settings?.portable?.preferSolidPanels == true) || rememberSystemHighContrast()
                 KladdeTheme(darkTheme = dark, preferSolidPanels = preferSolidPanels) {
                     CompositionLocalProvider(LocalTactile provides (settings?.portable?.hapticsEnabled ?: true)) {
                         KladdeGuardHost(
