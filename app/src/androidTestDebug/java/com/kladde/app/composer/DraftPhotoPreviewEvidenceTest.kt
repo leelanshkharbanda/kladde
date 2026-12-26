@@ -7,8 +7,20 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -24,6 +36,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
@@ -38,6 +51,11 @@ import com.kladde.app.feed.FeedRepository
 import com.kladde.app.feed.FeedScreen
 import com.kladde.app.media.MediaPurpose
 import com.kladde.app.media.MediaReadResult
+import com.kladde.app.media.ORIGINAL_THUMBNAIL_MAX_EDGE
+import com.kladde.app.photos.LoadedPhoto
+import com.kladde.app.photos.PhotoThumbnail
+import com.kladde.app.photos.loadDraftSessionPhoto
+import com.kladde.app.photos.loadSessionPhoto
 import com.kladde.app.photos.PhotoIntake
 import com.kladde.app.photos.PhotoItem
 import com.kladde.app.photos.PhotoSource
@@ -54,14 +72,19 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReferenceArray
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -78,6 +101,174 @@ class DraftPhotoPreviewEvidenceTest {
     @Test fun oneNewPhotoBeforeSave() = exercise(1)
 
     @Test fun threeNewPhotosBeforeSaveThenReorderRemoveAndPartialFailure() = exercise(3)
+
+    /** Descriptive paired cold-bitmap probe; same encrypted post-import files, not a handset benchmark. */
+    @OptIn(ExperimentalLayoutApi::class)
+    @Test
+    fun pairedIdenticalThumbnailRowFirstAndAllVisible() {
+        assumeTrue("Opt-in paired preview measurement", args.getString("kladdeDraftPhotoPaired") == "true")
+        Fixture(context).use { fixture ->
+            val db = fixture.db
+            val entries = EntriesRepository(db)
+            val sources = List(3) { source(it, 8 + it) }
+            val original = runBlocking {
+                val draft = checkNotNull(entries.begin(DraftSlot.New))
+                val intake = PhotoIntake(db, fixture.session)
+                val sourceByUri = sources.associateBy(Source::uri)
+                val results = intake.attachSelected(
+                    checkNotNull(intake.begin(draft.stamp.id, PhotoSource.PICKER)),
+                    sources.map(Source::uri),
+                ) { sourceByUri.getValue(it).open() }
+                assertTrue(results.all { it is PhotoItem.Attached })
+                checkNotNull(entries.recover(DraftSlot.New))
+            }
+            val ids = original.stamp.mediaIds
+            assertEquals(3, ids.size)
+            val draftId = original.stamp.id.value
+            val centers = AtomicReferenceArray<Offset>(3)
+            val display = mutableStateOf<PairedDisplay?>(null)
+            val reads = CopyOnWriteArrayList<Pair<MediaPurpose, Long>>()
+            db.media.onReadObject = { kind, length -> reads.add(kind to length) }
+            val orders = listOf(
+                listOf(false, true), listOf(true, false), listOf(false, true), listOf(true, false),
+            )
+            val rows = mutableListOf("phase\tpair\tmode\tfirstMs\tallMs\treads\tdecodedCacheBytes")
+            fun ms(nanos: Long): Double = nanos / 1_000_000.0
+            fun record(phase: String, pair: Int, derived: Boolean, first: Long, all: Long) {
+                val actual = reads.toList()
+                if (derived) {
+                    assertEquals(3, actual.size)
+                    assertTrue(actual.all { it.first == MediaPurpose.THUMBNAIL })
+                    assertTrue(actual.all { it.second in 1..(128L * 1024) })
+                } else {
+                    assertEquals(sources.map { it.byteCount.toLong() }.sorted(),
+                        actual.filter { it.first == MediaPurpose.ATTACHMENT }.map { it.second }.sorted())
+                    assertEquals(3, actual.size)
+                }
+                rows += listOf(phase, pair, if (derived) "derived" else "legacy",
+                    ms(first), ms(all), actual, db.media.bitmaps.sizeBytes()).joinToString("\t")
+            }
+            try {
+                compose.setContent {
+                    KladdeTheme(darkTheme = dark, reducedMotion = true) {
+                        Column(Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).padding(16.dp)) {
+                            display.value?.let { mode ->
+                                key(mode) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        ids.forEachIndexed { index, id ->
+                                            PhotoThumbnail(
+                                                db.media, id, context.getString(R.string.photo_open_preview, index + 1),
+                                                size = 48.dp,
+                                                modifier = Modifier.onGloballyPositioned {
+                                                    centers.set(index, it.boundsInRoot().center)
+                                                },
+                                                draftId = if (mode.derived) draftId else null,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // Measure first and all true visible colors in ONE captured root per polling step.
+                // Both use the same layout and same encrypted inputs; clear only the app bitmap cache,
+                // not the OS filesystem cache, which is warm after picker publication in both workflows.
+                orders.forEachIndexed { pair, modes ->
+                    modes.forEach { derived ->
+                        compose.runOnIdle { display.value = null }
+                        compose.waitForIdle()
+                        db.media.bitmaps.clear()
+                        reads.clear()
+                        var started = 0L
+                        var first = 0L
+                        var all = 0L
+                        compose.runOnIdle {
+                            repeat(3) { centers.set(it, null) }
+                            started = SystemClock.elapsedRealtimeNanos()
+                            display.value = PairedDisplay(pair, derived)
+                        }
+                        compose.waitUntil(30_000) {
+                            runCatching {
+                                val points = (0..2).map { centers.get(it) }
+                                if (points.any { it == null }) return@runCatching false
+                                val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+                                val shown = try {
+                                    points.mapIndexed { index, point ->
+                                        val center = checkNotNull(point)
+                                        val x = center.x.toInt()
+                                        val y = center.y.toInt()
+                                        x in 0 until bitmap.width && y in 0 until bitmap.height &&
+                                            near(bitmap.getPixel(x, y), sources[index].color)
+                                    }
+                                } finally {
+                                    bitmap.recycle()
+                                }
+                                val observed = SystemClock.elapsedRealtimeNanos() - started
+                                if (shown.any { it } && first == 0L) first = observed
+                                if (shown.all { it }) all = observed
+                                shown.all { it }
+                            }.getOrDefault(false)
+                        }
+                        assertTrue(first > 0 && all >= first)
+                        record("visible", pair + 1, derived, first, all)
+                    }
+                }
+                compose.runOnIdle { display.value = null }
+                compose.waitForIdle()
+
+                // Separate paired real loader completions from Compose capture/scheduling.
+                // Launch all three exactly as concurrent thumbnail effects do.
+                orders.forEachIndexed { pair, modes ->
+                    modes.forEach { derived ->
+                        db.media.bitmaps.clear()
+                        reads.clear()
+                        val (first, all) = runBlocking {
+                            coroutineScope {
+                                val started = SystemClock.elapsedRealtimeNanos()
+                                val completed = ids.mapIndexed { index, id ->
+                                    async {
+                                        val photo = if (derived) loadDraftSessionPhoto(db.media, draftId, id)
+                                        else loadSessionPhoto(db.media, id, ORIGINAL_THUMBNAIL_MAX_EDGE)
+                                        val done = SystemClock.elapsedRealtimeNanos() - started
+                                        assertTrue(photo is LoadedPhoto.Ready)
+                                        val bitmap = (photo as LoadedPhoto.Ready).bitmap.asAndroidBitmap()
+                                        assertTrue(near(bitmap.getPixel(bitmap.width / 2, bitmap.height / 2), sources[index].color))
+                                        done
+                                    }
+                                }.awaitAll()
+                                completed.min() to completed.max()
+                            }
+                        }
+                        record("loader", pair + 1, derived, first, all)
+                    }
+                }
+                // Original bytes and exact draft links survive both loaders.
+                runBlocking {
+                    ids.zip(sources).forEach { (id, input) ->
+                        val actual = db.media.openMedia(id) as MediaReadResult.Ready
+                        assertEquals(input.byteCount.toLong(), actual.byteCount)
+                        assertArrayEquals(input.open().use(::sha256), actual.stream.use(::sha256))
+                    }
+                    assertEquals(original, entries.recover(DraftSlot.New))
+                }
+                context.openFileOutput("draft-photo-paired-$theme.tsv", Context.MODE_PRIVATE).bufferedWriter().use {
+                    it.write(rows.joinToString("\n"))
+                    it.newLine()
+                    it.write("# Same real 8/9/10 MiB synthetic 4032x3024 inputs; AB/BA order; bitmap cache cleared, OS cache not dropped. Native root captures include polling and test overhead; loader includes coroutine scheduling. All pixels/digests verified; no latency guarantee.")
+                    it.newLine()
+                }
+            } finally {
+                compose.runOnIdle { display.value = null }
+                compose.waitForIdle()
+                db.media.onReadObject = null
+                db.media.bitmaps.clear()
+            }
+        }
+    }
+
+    private data class PairedDisplay(val pair: Int, val derived: Boolean)
 
     private fun exercise(count: Int) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
