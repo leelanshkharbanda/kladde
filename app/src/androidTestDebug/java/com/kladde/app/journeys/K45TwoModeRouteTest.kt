@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -199,7 +200,7 @@ class K45TwoModeRouteTest {
                     compose.waitUntil(8_000) { sees(replyBody) }
                     assertEquals(0, calls.get())
                     compose.onNodeWithText(replyBody, substring = true).performClick()
-                    compose.waitUntil(8_000) { navigation.visible.value.route == detailRoute && sees(text(R.string.voice_play)) }
+                    compose.waitUntil(8_000) { navigation.visible.value.route == detailRoute && compose.onAllNodesWithContentDescription(text(R.string.voice_play)).fetchSemanticsNodes().isNotEmpty() }
                     compose.onNodeWithText(text(R.string.action_back)).performClick()
                     compose.waitUntil(8_000) { navigation.visible.value.route == todayRoute && sees(replyBody) }
 

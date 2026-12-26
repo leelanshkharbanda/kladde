@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,6 +63,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -70,7 +74,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.kladde.app.R
 import com.kladde.app.consent.SourceAccess
 import com.kladde.app.design.FloatingPanel
-import com.kladde.app.design.KladdeDottedRule
 import com.kladde.app.design.KladdeEmptyState
 import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeSecondaryButton
@@ -78,7 +81,6 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.SheetHeader
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.placement.formatCoordinates
 import kotlin.math.floor
 import kotlin.math.pow
@@ -96,11 +98,13 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 /**
- * In-memory per-vault store preserving camera position and selected cluster when returning from an item.
+ * In-memory per-vault store preserving camera, view mode and selected cluster on return.
  */
 internal class MapCameraStore {
     private val cameras = mutableMapOf<MapScope, MapCamera>()
     private val selectedClusters = mutableMapOf<MapScope, String?>()
+    private val listScopes = mutableSetOf<MapScope>()
+    private val namedPageCursors = mutableMapOf<MapScope, List<NamedPlaceCursor>>()
 
     fun cameraFor(scope: MapScope): MapCamera? = cameras[scope]
     fun saveCamera(scope: MapScope, camera: MapCamera) {
@@ -112,9 +116,21 @@ internal class MapCameraStore {
         selectedClusters[scope] = clusterId
     }
 
+    fun showsList(scope: MapScope): Boolean = scope in listScopes
+    fun saveListMode(scope: MapScope, showList: Boolean) {
+        if (showList) listScopes.add(scope) else listScopes.remove(scope)
+    }
+
+    fun namedPagesFor(scope: MapScope): List<NamedPlaceCursor> = namedPageCursors[scope].orEmpty()
+    fun saveNamedPages(scope: MapScope, pages: List<NamedPlaceCursor>) {
+        if (pages.isEmpty()) namedPageCursors.remove(scope) else namedPageCursors[scope] = pages
+    }
+
     fun clear() {
         cameras.clear()
         selectedClusters.clear()
+        listScopes.clear()
+        namedPageCursors.clear()
     }
 }
 
@@ -137,6 +153,7 @@ internal fun MapScreen(
     visitCollectionActive: Boolean = false,
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
+    namedPages: ((NamedPlaceCursor?) -> Flow<NamedPlacePage>)? = null,
 ) {
     var readAttempt by remember(scope, pointsFlow) { mutableIntStateOf(0) }
     val load by key(scope, pointsFlow, readAttempt) {
@@ -169,6 +186,7 @@ internal fun MapScreen(
         onStopVisits = onStopVisits,
         onClearVisits = onClearVisits,
         onRetryFailedRead = if (load == LocalPlacesLoad.Failed) ({ readAttempt++ }) else null,
+        namedPages = namedPages,
     )
 }
 
@@ -188,6 +206,7 @@ internal fun MapScreenContent(
     onStopVisits: (() -> Unit)? = null,
     onClearVisits: (() -> Unit)? = null,
     onRetryFailedRead: (() -> Unit)? = null,
+    namedPages: ((NamedPlaceCursor?) -> Flow<NamedPlacePage>)? = null,
 ) {
     val colors = KladdeTheme.colors
     val loadedPoints = points.orEmpty()
@@ -198,7 +217,25 @@ internal fun MapScreenContent(
     }
     var cameraFitted by remember(scope) { mutableStateOf(cameraStore.cameraFor(scope) != null) }
     var selectedClusterId by remember(scope) { mutableStateOf(cameraStore.selectedClusterFor(scope)) }
-    var listMode by remember(scope) { mutableStateOf(false) }
+    var listMode by remember(scope) { mutableStateOf(cameraStore.showsList(scope)) }
+    var pageCursors by remember(scope) { mutableStateOf(cameraStore.namedPagesFor(scope)) }
+    var namesRetry by remember(scope) { mutableIntStateOf(0) }
+    val names = if (namedPages != null && points != null && (listMode || points.isEmpty()) && onRetryFailedRead == null) {
+        val cursor = pageCursors.lastOrNull()
+        val result by key(scope, cursor, namedPages, namesRetry) {
+            produceState<NamedPlacesLoad>(NamedPlacesLoad.Loading) {
+                try {
+                    namedPages(cursor).collect { value = NamedPlacesLoad.Ready(it) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    value = NamedPlacesLoad.Failed
+                }
+            }
+        }
+        result
+    } else null
+    val showNames = names != null && (names !is NamedPlacesLoad.Ready || names.page.rows.isNotEmpty() || pageCursors.isNotEmpty())
     var tileFailed by remember(tilesEnabled, cacheGeneration) { mutableStateOf(false) }
 
     LaunchedEffect(loadedPoints, scope) {
@@ -217,6 +254,20 @@ internal fun MapScreenContent(
     fun selectCluster(clusterId: String?) {
         selectedClusterId = clusterId
         cameraStore.saveSelectedCluster(scope, clusterId)
+    }
+
+    fun showList(show: Boolean) {
+        listMode = show
+        cameraStore.saveListMode(scope, show)
+    }
+
+    fun changeNamedPage(cursors: List<NamedPlaceCursor>) {
+        pageCursors = cursors
+        cameraStore.saveNamedPages(scope, cursors)
+    }
+    // A named-only list remains a list if a coordinate-bearing entry arrives later.
+    LaunchedEffect(loadedPoints.isEmpty(), names) {
+        if (loadedPoints.isEmpty() && names is NamedPlacesLoad.Ready && names.page.rows.isNotEmpty()) showList(true)
     }
 
     val cellSize = LocalMapClusterer.cellSizeForZoom(camera.zoom)
@@ -238,7 +289,6 @@ internal fun MapScreenContent(
         Modifier
             .fillMaxSize()
             .background(colors.canvas)
-            .notebookDotGrid()
             .safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -253,21 +303,29 @@ internal fun MapScreenContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (!tilesEnabled) {
-                    MetadataPill(
-                        label = stringResource(if (points == null) R.string.maps_tiles_off else R.string.maps_tiles_disabled_banner),
-                        onClick = onOpenSources,
-                    )
-                } else if (tileFailed && points != null) {
-                    MetadataPill(
-                        label = stringResource(R.string.maps_tiles_unavailable_banner),
-                    )
-                }
                 if (loadedPoints.isNotEmpty()) {
                     MetadataPill(
                         label = stringResource(if (listMode) R.string.maps_show_map else R.string.maps_show_list),
-                        onClick = { listMode = !listMode },
+                        contentColor = colors.accentInk,
+                        onClick = { showList(!listMode) },
                     )
+                }
+                if (!tilesEnabled) {
+                    val label = stringResource(if (points == null) R.string.maps_tiles_off else R.string.maps_tiles_disabled_banner)
+                    if (onOpenSources != null) {
+                        TextButton(
+                            onClick = onOpenSources,
+                            colors = ButtonDefaults.textButtonColors(contentColor = colors.secondaryText),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) { Text(label, style = KladdeTheme.typography.chip) }
+                    } else {
+                        BasicText(label, Modifier.align(Alignment.CenterVertically),
+                            style = KladdeTheme.typography.chip.copy(color = colors.secondaryText))
+                    }
+                } else if (tileFailed && points != null) {
+                    BasicText(stringResource(R.string.maps_tiles_unavailable_banner),
+                        Modifier.align(Alignment.CenterVertically),
+                        style = KladdeTheme.typography.chip.copy(color = colors.secondaryText))
                 }
                 if (scope !is MapScope.Entry && visitCollectionActive && onStopVisits != null) {
                     MetadataPill(
@@ -303,7 +361,7 @@ internal fun MapScreenContent(
                 return@Column
             }
 
-            if (points == null) {
+            if (points == null || (loadedPoints.isEmpty() && names == NamedPlacesLoad.Loading)) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     BasicText(
                         stringResource(R.string.maps_loading),
@@ -313,7 +371,7 @@ internal fun MapScreenContent(
                 return@Column
             }
 
-            if (loadedPoints.isEmpty()) {
+            if (loadedPoints.isEmpty() && !showNames) {
                 KladdeEmptyState(
                     title = stringResource(R.string.maps_empty_title),
                     body = stringResource(R.string.maps_empty_body),
@@ -321,14 +379,30 @@ internal fun MapScreenContent(
                 return@Column
             }
 
-            if (listMode) {
+            if (listMode || loadedPoints.isEmpty()) {
                 ClusterTextList(
                     clusters = clusters,
                     selectedClusterId = selectedClusterId,
-                    onSelectCluster = { selectCluster(it.id) },
+                    onShowClusterOnMap = { cluster ->
+                        selectCluster(cluster.id)
+                        updateCamera(camera.copy(centerLatE7 = MapProjection.clampLatE7(cluster.centerLatE7),
+                            centerLonE7 = cluster.centerLonE7))
+                        showList(false)
+                    },
                     onOpenEntry = onOpenEntry,
                     onOpenPhoto = onOpenPhoto,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    namedPageNumber = pageCursors.size,
+                    namedSectionVisible = showNames,
+                    namedItems = {
+                        if (showNames && names != null) namedPlaceItems(
+                            names, pageCursors.size, onOpenEntry,
+                            onRetry = { namesRetry++ },
+                            onNext = { next -> changeNamedPage(pageCursors + next) },
+                            onPrevious = { changeNamedPage(pageCursors.dropLast(1)) },
+                            onFirst = { changeNamedPage(emptyList()) },
+                        )
+                    },
                 )
             } else {
                 Box(
@@ -402,7 +476,7 @@ internal fun MapScreenContent(
             }
 
             // Selected cluster member panel
-            if (selectedCluster != null) {
+            if (!listMode && selectedCluster != null) {
                 ClusterMemberPanel(
                     cluster = selectedCluster,
                     onClose = { selectCluster(null) },
@@ -614,7 +688,10 @@ internal fun MapCanvas(
                         }
                         .size(KladdeSpacing.minTouchTarget)
                         .clickable(enabled = onCameraGesture != null, role = Role.Button) { onSelectCluster(cluster) }
-                        .semantics { contentDescription = markerDescription },
+                        .semantics {
+                            contentDescription = markerDescription
+                            if (onCameraGesture != null) selected = isSelected
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     val fill = when {
@@ -678,7 +755,7 @@ private fun ClusterMemberPanel(
                             heading()
                             liveRegion = LiveRegionMode.Polite
                         },
-                        style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText),
+                        style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
                     )
                     formatCoordinates(cluster.centerLatE7, cluster.centerLonE7)?.let { coords ->
                         BasicText(
@@ -691,7 +768,7 @@ private fun ClusterMemberPanel(
                     Text(stringResource(R.string.action_close))
                 }
             }
-            KladdeDottedRule()
+            KladdeHairline()
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(cluster.points, key = { it.id }) { point ->
                     ClusterMemberRow(point = point, onOpenEntry = onOpenEntry, onOpenPhoto = onOpenPhoto)
@@ -761,35 +838,55 @@ private fun ClusterMemberRow(
 private fun ClusterTextList(
     clusters: List<MapCluster>,
     selectedClusterId: String?,
-    onSelectCluster: (MapCluster) -> Unit,
+    onShowClusterOnMap: (MapCluster) -> Unit,
     onOpenEntry: ((String) -> Unit)?,
     onOpenPhoto: ((entryId: String, mediaId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    namedPageNumber: Int = 0,
+    namedSectionVisible: Boolean = false,
+    namedItems: LazyListScope.() -> Unit = {},
 ) {
     val colors = KladdeTheme.colors
-    LazyColumn(modifier = modifier) {
+    val listState = rememberLazyListState()
+    var previousPageNumber by remember { mutableIntStateOf(0) }
+    LaunchedEffect(namedPageNumber) {
+        if (previousPageNumber != namedPageNumber) {
+            previousPageNumber = namedPageNumber
+            listState.scrollToItem(if (namedSectionVisible) clusters.size else (clusters.size - 1).coerceAtLeast(0))
+        }
+    }
+    LazyColumn(state = listState, modifier = modifier) {
         items(clusters, key = { it.id }) { cluster ->
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onSelectCluster(cluster) }
-                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                val coords = formatCoordinates(cluster.centerLatE7, cluster.centerLonE7).orEmpty()
-                BasicText(
-                    text = "${pluralStringResource(R.plurals.maps_cluster_count, cluster.count, cluster.count)} · $coords",
-                    style = KladdeTheme.typography.rowTitle.copy(
-                        color = if (cluster.id == selectedClusterId) colors.accentInk else colors.mainText,
-                    ),
-                )
                 cluster.points.forEach { point ->
                     ClusterMemberRow(point = point, onOpenEntry = onOpenEntry, onOpenPhoto = onOpenPhoto)
                 }
-                Spacer(Modifier.height(4.dp))
+                val coords = formatCoordinates(cluster.centerLatE7, cluster.centerLonE7).orEmpty()
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        BasicText(
+                            pluralStringResource(R.plurals.maps_cluster_count, cluster.count, cluster.count),
+                            style = KladdeTheme.typography.secondary.copy(
+                                color = if (cluster.id == selectedClusterId) colors.accentInk else colors.secondaryText),
+                        )
+                        BasicText(coords, style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText))
+                    }
+                    TextButton(onClick = { onShowClusterOnMap(cluster) }) {
+                        Text(stringResource(R.string.maps_view_on_map))
+                    }
+                }
                 KladdeHairline()
             }
         }
+        namedItems()
     }
 }
 

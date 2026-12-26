@@ -6,4 +6,5 @@
     <string name="memories_open_day">Open day</string>
     <string name="memories_empty">No memories on this date in earlier years.</string>
     <string name="memories_calendar">Open calendar</string>
+    <string name="memories_journal_unavailable">Could not load journal entries for this date.</string>
 </resources>

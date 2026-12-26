@@ -115,6 +115,7 @@ class FeedDayHeaderNavigationTest {
             local.resources.getQuantityString(R.plurals.feed_entries_count, count, count))
         val options = local.getString(R.string.feed_day_options)
         val map = local.getString(R.string.feed_view_map)
+        val add = local.getString(R.string.feed_add_on_day)
         VoiceMediaDeviceTest.Fixture().use { fixture ->
             val db = fixture.open(VaultOpenMode.CREATE)
             val feed = FeedRepository(db)
@@ -131,6 +132,7 @@ class FeedDayHeaderNavigationTest {
             }
             val showing = mutableStateOf(true)
             var mapDay: String? = null
+            var addedDay: String? = null
             compose.setContent {
                 if (showing.value) CompositionLocalProvider(
                     LocalDensity provides LocalDensity.current.let { if (it.fontScale == 2f) it else Density(it.density, 2f) },
@@ -142,7 +144,7 @@ class FeedDayHeaderNavigationTest {
                             when (val route = visible.route) {
                                 KladdeRoute.Home -> FeedScreen(feed, position, "fixture", "Owner", null,
                                     FeedActions(profile = {}, openDay = { nav.navigate(KladdeRoute.DayDetail(it)) },
-                                        mapDay = { mapDay = it }), use24Hours = true)
+                                        addOnDay = { addedDay = it }, mapDay = { mapDay = it }), use24Hours = true)
                                 is KladdeRoute.DayDetail -> {
                                     val blank = remember(route) { DayTimeline.open(LocalDate.parse(route.localDay), ZoneOffset.UTC) }
                                     val saved by remember(blank) { days.observe(blank.request) }.collectAsState(initial = null)
@@ -188,6 +190,14 @@ class FeedDayHeaderNavigationTest {
                     .assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
                 assertTrue(pill.getUnclippedBoundsInRoot().right <= overflow.getUnclippedBoundsInRoot().left)
                 val mapItem = compose.onNodeWithText(map)
+                val addItem = compose.onNodeWithText(add)
+                overflow.performTouchInput { click() }
+                compose.waitUntil(8_000) { mapItem.isDisplayed() && addItem.isDisplayed() }
+                addItem.assertIsDisplayed().performTouchInput { click() }
+                compose.runOnIdle {
+                    assertEquals(day.toString(), addedDay)
+                    assertEquals(KladdeRoute.Home, nav.visible.value.route)
+                }
                 overflow.performTouchInput { click() }
                 compose.waitUntil(8_000) { mapItem.isDisplayed() }
                 mapItem.assertIsDisplayed()
@@ -197,7 +207,17 @@ class FeedDayHeaderNavigationTest {
                 pill.performTouchInput { longClick() }
                 compose.waitUntil(8_000) { mapItem.isDisplayed() }
                 mapItem.assertIsDisplayed().performTouchInput { click() }
-                compose.runOnIdle { assertEquals(day.toString(), mapDay) }
+                compose.runOnIdle {
+                    assertEquals(day.toString(), mapDay)
+                    addedDay = null
+                }
+                pill.performTouchInput { longClick() }
+                compose.waitUntil(8_000) { addItem.isDisplayed() }
+                addItem.assertIsDisplayed().performTouchInput { click() }
+                compose.runOnIdle {
+                    assertEquals(day.toString(), addedDay)
+                    assertEquals(KladdeRoute.Home, nav.visible.value.route)
+                }
 
                 pill.performTouchInput { swipeUp() }
                 compose.waitUntil(5_000) {

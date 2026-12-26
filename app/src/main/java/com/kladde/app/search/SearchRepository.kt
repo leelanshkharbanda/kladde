@@ -51,6 +51,40 @@ internal class SearchRepository(private val database: KladdeDatabase, private va
 
     suspend fun search(request: SearchRequest): SearchResult = inVault { read(request.statement()) }
 
+    // Only an ordinary resolved text miss asks for these actual saved names. No label directory is kept.
+    fun observePlaceNames(query: String): Flow<SearchPlaceMatches> = channelFlow {
+        inVault {
+            require(query.isNotBlank() && SearchRequest(query).statement().error == null)
+            val term = query.trim()
+            database.invalidationTracker.createFlow("entry", "entry_place")
+                .mapLatest { readPlaceNames(term) }.distinctUntilChanged().collect {
+                    checkOpen()
+                    send(it)
+                }
+        }
+    }.buffer(Channel.RENDEZVOUS)
+
+    private suspend fun readPlaceNames(term: String): SearchPlaceMatches = readCursor(
+        """SELECT e.id, e.local_day, p.label
+           FROM entry e JOIN entry_place p ON p.entry_id = e.id
+           WHERE p.label IS NOT NULL AND length(trim(p.label)) > 0
+           ORDER BY e.local_day DESC, e.occurred_ms DESC, e.id DESC""",
+        emptyList(),
+    ) { cursor, cancellation ->
+        // Use the same literal, Unicode-aware contains comparison as people/tag shortcuts, not FTS or LIKE syntax.
+        // The join has at most one place per saved entry. Retain only three recent hits and one truthful sentinel.
+        val matches = ArrayList<SearchPlaceMatch>(4)
+        while (cursor.moveToNext()) {
+            cancellation.throwIfCanceled()
+            val label = cursor.getString(2)
+            if (label.contains(term, ignoreCase = true)) {
+                matches.add(SearchPlaceMatch(cursor.getString(0), LocalDate.parse(cursor.getString(1)), label))
+                if (matches.size == 4) break
+            }
+        }
+        SearchPlaceMatches(matches.take(3), matches.size > 3)
+    }
+
     fun observeDirectory(): Flow<SearchDirectory> = channelFlow {
         inVault {
             database.invalidationTracker.createFlow("person", "tag").mapLatest {

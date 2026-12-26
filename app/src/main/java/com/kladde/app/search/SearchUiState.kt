@@ -14,7 +14,15 @@ internal class SearchUiState(private val vault: VaultSession) {
     private val current = MutableStateFlow(SearchRequest())
     private val open = MutableStateFlow(vault.isOpen)
     private var position = SearchPosition()
+    private var beforeWordChoice: SearchRequest? = null
     private var requestFocus = true
+    // Only one ordinary Search is remembered while a report drill-down is active.
+    private data class OrdinarySearch(
+        val request: SearchRequest,
+        val position: SearchPosition,
+        val beforeWordChoice: SearchRequest?,
+    )
+    private var ordinaryBeforeContext: OrdinarySearch? = null
     val requests = current.asStateFlow()
     val unlocked = open.asStateFlow()
 
@@ -22,8 +30,9 @@ internal class SearchUiState(private val vault: VaultSession) {
         vault.registerResource {
             synchronized(monitor) {
                 open.value = false
-                current.value = SearchRequest()
-                position = SearchPosition()
+                setRequest(SearchRequest())
+                beforeWordChoice = null
+                ordinaryBeforeContext = null
                 requestFocus = false
             }
         }
@@ -32,12 +41,50 @@ internal class SearchUiState(private val vault: VaultSession) {
     fun query(value: String) = update { it.copy(query = value) }
     fun filters(value: SearchFilters) = update { it.copy(filters = value) }
 
+    fun trySingleWord(request: SearchRequest, word: String) {
+        synchronized(monitor) {
+            if (!vault.isOpen || current.value != request || word !in request.singleWordChoices()) return
+            beforeWordChoice = request
+            setRequest(request.copy(query = word))
+        }
+    }
+
+    fun canRestoreOriginalQuery(request: SearchRequest): Boolean = synchronized(monitor) {
+        vault.isOpen && current.value == request && beforeWordChoice != null
+    }
+
+    fun restoreOriginalQuery(request: SearchRequest) {
+        synchronized(monitor) {
+            if (!vault.isOpen || current.value != request) return
+            val original = beforeWordChoice ?: return
+            beforeWordChoice = null
+            setRequest(original)
+        }
+    }
+
     fun openWithFilters(value: SearchFilters) {
         synchronized(monitor) {
             if (!vault.isOpen) return
-            position = SearchPosition()
-            current.value = SearchRequest(filters = value)
+            if (ordinaryBeforeContext == null) {
+                ordinaryBeforeContext = OrdinarySearch(current.value, position, beforeWordChoice)
+            }
+            beforeWordChoice = null
+            setRequest(SearchRequest(filters = value))
             requestFocus = false
+        }
+    }
+
+    /** Explicit Home Search starts the ordinary task, not the previous report's drill-down. */
+    fun openJournalSearch() {
+        synchronized(monitor) {
+            if (!vault.isOpen) return
+            ordinaryBeforeContext?.let { ordinary ->
+                ordinaryBeforeContext = null
+                setRequest(ordinary.request)
+                position = ordinary.position
+                beforeWordChoice = ordinary.beforeWordChoice
+            }
+            requestFocus = true
         }
     }
 
@@ -46,10 +93,15 @@ internal class SearchUiState(private val vault: VaultSession) {
             if (!vault.isOpen) return
             val next = change(current.value)
             if (next != current.value) {
-                position = SearchPosition()
-                current.value = next
+                beforeWordChoice = null
+                setRequest(next)
             }
         }
+    }
+
+    private fun setRequest(request: SearchRequest) {
+        position = SearchPosition()
+        current.value = request
     }
 
     fun position(request: SearchRequest): SearchPosition = synchronized(monitor) {

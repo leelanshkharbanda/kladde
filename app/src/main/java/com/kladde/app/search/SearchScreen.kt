@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,10 +39,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -52,13 +55,17 @@ import com.kladde.app.R
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.KladdeSecondaryButton
+import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.moodLabelRes
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
@@ -73,9 +80,19 @@ internal data class SearchActions(
     val close: () -> Unit,
 )
 
-internal data class SearchRead(val request: SearchRequest, val result: SearchResult? = null, val failed: Boolean = false) {
+internal data class SearchRead(
+    val request: SearchRequest,
+    val result: SearchResult? = null,
+    val failed: Boolean = false,
+    val placeMatches: SearchPlaceMatches? = null,
+) {
     fun showControls(position: SearchPosition): Boolean =
         result != null || failed || position == SearchPosition()
+
+    fun singleWordChoices(): List<String> =
+        if (!failed && placeMatches?.rows.isNullOrEmpty() && result is SearchResult.Filtered && result.hasEntries && result.matches.isEmpty()) {
+            request.singleWordChoices()
+        } else emptyList()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class, ExperimentalLayoutApi::class)
@@ -96,14 +113,22 @@ internal fun SearchScreen(
         state.requests
             .debounce { req -> if (req.query.isBlank()) 0L else 150L }
             .flatMapLatest { requested ->
-            repository.observe(requested).map { SearchRead(requested, it) }
-                .onStart { emit(SearchRead(requested)) }
-                .catch { emit(SearchRead(requested, failed = true)) }
-        }.buffer(Channel.RENDEZVOUS)
+                repository.observe(requested).flatMapLatest { result ->
+                    if (requested.filters.activeCount == 0 && requested.query.isNotBlank() &&
+                        result is SearchResult.Filtered && result.hasEntries && result.matches.isEmpty()
+                    ) {
+                        repository.observePlaceNames(requested.query)
+                            .map { names -> SearchRead(requested, result, placeMatches = names) }
+                            .onStart { emit(SearchRead(requested)) }
+                    } else flowOf(SearchRead(requested, result))
+                }.onStart { emit(SearchRead(requested)) }
+                    .catch { emit(SearchRead(requested, failed = true)) }
+            }.buffer(Channel.RENDEZVOUS)
     }
     val current by readings.collectAsState(initial = SearchRead(request))
     val read = current.takeIf { it.request == request } ?: SearchRead(request)
     val result = read.result
+    val namedMatches = read.placeMatches
     val requester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var showFilters by remember { mutableStateOf(false) }
@@ -151,6 +176,12 @@ internal fun SearchScreen(
                             Text(stringResource(R.string.search_clear_filters))
                         }
                     }
+                    if (state.canRestoreOriginalQuery(request)) {
+                        TextButton(
+                            onClick = { state.restoreOriginalQuery(request) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.search_restore_original_query)) }
+                    }
                 }
                 SearchAppliedFilters(request.filters, (directory as? SearchDirectoryState.Ready)?.directory, state::filters)
                 if (result !is SearchResult.InvalidQuery && request.query.isNotBlank() && result != null) {
@@ -176,7 +207,20 @@ internal fun SearchScreen(
                         result == null -> SearchStatus(R.string.search_loading)
                         result is SearchResult.InvalidQuery -> SearchStatus(searchErrorLabel(result.reason))
                         !result.hasEntries -> SearchStatus(R.string.search_no_entries)
-                        else -> SearchStatus(R.string.search_no_matches)
+                        namedMatches != null && namedMatches.rows.isNotEmpty() ->
+                            SearchSavedPlaceNames(namedMatches, actions.openEntry)
+                        else -> {
+                            val words = remember(read) { read.singleWordChoices() }
+                            if (words.isEmpty()) {
+                                SearchStatus(R.string.search_no_matches)
+                            } else {
+                                SearchStatus(R.string.search_no_matches, Modifier.padding(top = 18.dp))
+                                SearchSingleWordRecovery(words) { word ->
+                                    keyboard?.hide()
+                                    state.trySingleWord(request, word)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -249,13 +293,29 @@ private fun SearchField(query: String, change: (String) -> Unit, requester: Focu
 }
 
 @Composable
-private fun SearchStatus(label: Int) {
+private fun SearchStatus(label: Int, modifier: Modifier = Modifier.padding(vertical = 18.dp)) {
     Text(
         stringResource(label),
-        Modifier.padding(vertical = 18.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = KladdeTheme.typography.body,
         color = KladdeTheme.colors.secondaryText,
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchSingleWordRecovery(words: List<String>, choose: (String) -> Unit) {
+    SearchSectionHeading(stringResource(R.string.search_try_one_word))
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        words.forEach { word ->
+            TextButton({ choose(word) }, Modifier.heightIn(min = 48.dp)) {
+                Text(word)
+            }
+        }
+    }
 }
 
 @Composable
@@ -263,6 +323,31 @@ private fun SearchSectionHeading(label: String) {
     Text(
         label, Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
         style = KladdeTheme.typography.rowTitle, color = KladdeTheme.colors.mainText,
+    )
+}
+
+@Composable
+private fun SearchSavedPlaceNames(matches: SearchPlaceMatches, onOpenEntry: (String) -> Unit) {
+    SearchSectionHeading(stringResource(R.string.search_saved_place_names))
+    val colors = KladdeTheme.colors
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val openLabel = stringResource(R.string.feed_open_entry)
+    matches.rows.forEach { row ->
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = openLabel) {
+                onOpenEntry(row.entryId)
+            }.padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(row.label, style = KladdeTheme.typography.rowTitle, color = colors.mainText)
+            Text(row.day.format(format), style = KladdeTheme.typography.chip, color = colors.secondaryText)
+        }
+        KladdeHairline()
+    }
+    if (matches.hasMore) Text(
+        stringResource(R.string.search_saved_place_more, matches.rows.size),
+        Modifier.padding(vertical = 8.dp), style = KladdeTheme.typography.secondary, color = colors.secondaryText,
     )
 }
 
@@ -303,15 +388,20 @@ private fun SearchAppliedFilters(filters: SearchFilters, directory: SearchDirect
     if (filters.activeCount == 0) return
     val people = remember(directory) { directory?.people?.associateBy(SearchFacetOption::id).orEmpty() }
     val tags = remember(directory) { directory?.tags?.associateBy(SearchFacetOption::id).orEmpty() }
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     FlowRow(
         Modifier.fillMaxWidth().heightIn(max = 112.dp).verticalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         filters.dates?.let { dates ->
+            val from = dates.from?.format(dateFormatter)
+            val through = dates.through?.format(dateFormatter)
             val label = when {
-                dates.from != null && dates.through != null -> stringResource(R.string.search_dates_span, dates.from.toString(), dates.through.toString())
-                dates.from != null -> stringResource(R.string.search_from_applied, dates.from.toString())
-                else -> stringResource(R.string.search_through_applied, dates.through.toString())
+                from != null && dates.from == dates.through -> from
+                from != null && through != null -> stringResource(R.string.search_dates_span, from, through)
+                from != null -> stringResource(R.string.search_from_applied, from)
+                else -> stringResource(R.string.search_through_applied, checkNotNull(through))
             }
             RemoveSearchChip(label) { update(filters.copy(dates = null)) }
         }

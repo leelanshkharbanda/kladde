@@ -1,5 +1,7 @@
 package com.kladde.app.search
 
+import java.text.Normalizer
+
 internal data class SearchStatement(
     val sql: String,
     val values: List<Any>,
@@ -9,16 +11,32 @@ internal data class SearchStatement(
 
 private val literalTerms = Regex("""[\p{L}\p{N}\p{Co}][\p{L}\p{N}\p{Co}\p{M}]*""")
 
-internal fun literalMatch(raw: String): String? = literalTerms.findAll(raw)
-    .joinToString(" ") { "\"${it.value}*\"" }
+private const val MaxQueryLength = 1_024
+private const val MaxChoiceLength = 32
+
+private fun searchTerms(raw: String): Sequence<String> = literalTerms.findAll(raw).map { it.value }
+
+internal fun literalMatch(raw: String): String? = searchTerms(raw)
+    .joinToString(" ") { "\"$it*\"" }
     .ifEmpty { null }
+
+internal fun SearchRequest.singleWordChoices(): List<String> {
+    if (filters.activeCount != 0 || query.length > MaxQueryLength) return emptyList()
+    return searchTerms(query)
+        .filter { it.length <= MaxChoiceLength }
+        .distinctBy { Normalizer.normalize(it, Normalizer.Form.NFC).lowercase() }
+        .take(3)
+        .toList()
+        .takeIf { it.size >= 2 }
+        .orEmpty()
+}
 
 internal fun SearchRequest.statement(): SearchStatement {
     fun rejected(reason: SearchInputError) = SearchStatement(
         SEARCH_ROWS.replace("%JOIN%", "").replace("%WHERE%", "WHERE 0"), emptyList(), error = reason,
     )
 
-    if (query.length > 1024) return rejected(SearchInputError.TEXT_TOO_LONG)
+    if (query.length > MaxQueryLength) return rejected(SearchInputError.TEXT_TOO_LONG)
     val hasText = query.isNotBlank()
     val expression = if (hasText) {
         literalMatch(query) ?: return rejected(SearchInputError.NO_SEARCHABLE_TEXT)

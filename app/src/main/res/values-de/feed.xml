@@ -36,4 +36,6 @@
         <item quantity="one">%d Sprachnotiz</item>
         <item quantity="other">%d Sprachnotizen</item>
     </plurals>
+    <string name="feed_preview_unavailable">Vorschau nicht verfügbar</string>
+    <string name="feed_back_to_latest">Zu den neuesten Einträgen</string>
 </resources>

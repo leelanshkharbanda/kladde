@@ -47,6 +47,7 @@ class MediaRepository private constructor(
     internal val bitmaps = VaultBitmapCache()
 
     internal var onPublishStep: (PublishStep) -> Unit = {}
+    internal var onReadObject: ((MediaPurpose, Long) -> Unit)? = null
 
     suspend fun importImage(
         owner: MediaOwner,
@@ -272,8 +273,14 @@ class MediaRepository private constructor(
             val original = requireNotNull(media.getById(sourceId))
             require(original.kind == MediaKind.IMAGE.code && files.exists(sourceId))
             val (version, key) = currentKey()
-            val thumb = write(source, MediaKind.IMAGE, declaredMime, MediaPurpose.THUMBNAIL, key)
+            val context = currentCoroutineContext()
+            val thumb = files.write(
+                source, MediaKind.IMAGE, declaredMime, MediaPurpose.THUMBNAIL, key,
+                maxBytes = TIMELINE_PREVIEW_MAX_BYTES.toLong(), checkpoint = onPublishStep,
+            ) { context.ensureActive(); checkOpen() }
             source.close()
+            context.ensureActive()
+            checkOpen()
             storage.writeThumbnail(MediaThumbnailEntity(sourceId, thumb.id, thumb.byteCount, version))
         }
     }
@@ -281,6 +288,42 @@ class MediaRepository private constructor(
     suspend fun openThumbnail(sourceId: String): MediaReadResult = readInSession {
         val thumb = storage.thumbnail(sourceId) ?: return@readInSession unavailable(MediaReadResult.Reason.NO_RECORD)
         read(thumb.objectId, MediaPurpose.THUMBNAIL, thumb.keyVersion, thumb.byteCount)
+    }
+
+    internal suspend fun openLinkedThumbnail(entryId: String, sourceId: String, objectId: String): TimelinePreviewSource? =
+        readInSession<TimelinePreviewSource?>(null) {
+            if (media.findLinkedPhoto(entryId, sourceId) == null || !files.exists(sourceId)) return@readInSession null
+            ownedThumbnail(sourceId, objectId)
+        }
+
+    internal suspend fun openDraftPhotoThumbnail(
+        draftId: String,
+        sourceId: String,
+        preferDerivative: Boolean = true,
+    ): DraftPhotoSource = readInSession<DraftPhotoSource>(DraftPhotoSource.Unavailable) {
+        val original = media.findLinkedDraftImage(draftId, sourceId)?.takeIf {
+            it.byteCount in 1..EncryptedMediaStore.limit(MediaKind.IMAGE)
+        } ?: return@readInSession DraftPhotoSource.Unavailable
+        if (!files.exists(sourceId)) return@readInSession DraftPhotoSource.Unavailable
+        if (preferDerivative) {
+            ownedThumbnail(sourceId, expectedObjectId = null)?.let { return@readInSession DraftPhotoSource.Derived(it) }
+        }
+        bitmaps.get(originalThumbnailCacheKey(sourceId, ORIGINAL_THUMBNAIL_MAX_EDGE))?.let {
+            return@readInSession DraftPhotoSource.LegacyCached(it)
+        }
+        val ready = read(sourceId, MediaPurpose.ATTACHMENT, original.keyVersion, original.byteCount) as? MediaReadResult.Ready
+        if (ready != null) DraftPhotoSource.LegacyOriginal(ready) else DraftPhotoSource.Unavailable
+    }
+
+    private suspend fun ownedThumbnail(sourceId: String, expectedObjectId: String?): TimelinePreviewSource? {
+        val thumb = storage.thumbnail(sourceId)?.takeIf {
+            (expectedObjectId == null || it.objectId == expectedObjectId) &&
+                it.byteCount in 1..TIMELINE_PREVIEW_MAX_BYTES.toLong()
+        } ?: return null
+        if (!files.exists(thumb.objectId)) return null
+        bitmaps.get(timelinePreviewCacheKey(thumb.objectId))?.let { return TimelinePreviewSource.Cached(it) }
+        return (read(thumb.objectId, MediaPurpose.THUMBNAIL, thumb.keyVersion, thumb.byteCount) as? MediaReadResult.Ready)
+            ?.let { TimelinePreviewSource.Encoded(thumb.objectId, it) }
     }
 
     suspend fun rotateKey(): Int = serialized {
@@ -391,6 +434,7 @@ class MediaRepository private constructor(
         } ?: return unavailable(MediaReadResult.Reason.UNREADABLE)
         if (!files.exists(id)) return unavailable(MediaReadResult.Reason.MISSING_FILE)
         return try {
+            onReadObject?.invoke(purpose, bytes)
             MediaReadResult.Ready(tracked(files.open(id, purpose, key)), bytes)
         } catch (_: FileNotFoundException) {
             unavailable(if (isOpen()) MediaReadResult.Reason.MISSING_FILE else MediaReadResult.Reason.LOCKED)
@@ -454,7 +498,7 @@ class MediaRepository private constructor(
         }
     }
 
-    private fun isOpen(): Boolean = synchronized(lifetime) { !closed && session.isOpen }
+    internal fun isOpen(): Boolean = synchronized(lifetime) { !closed && session.isOpen }
 
     private fun checkOpen() = check(isOpen()) { "Vault session is closed" }
 
