@@ -98,6 +98,7 @@ internal fun FeedScreen(
     moodOverlay: (@Composable () -> Unit)? = null,
     editor: (@Composable (collapsed: Boolean, availableHeight: Dp) -> Unit)? = null,
     tagging: TaggingRepository? = null,
+    showEmptyWelcome: Boolean = true,
 ) {
     val controller = remember(repository) { FeedController(repository) }
     val state by controller.state.collectAsState()
@@ -272,7 +273,7 @@ internal fun FeedScreen(
                             }
                         }
                     }
-                    if (window.rows.isEmpty()) item("empty") {
+                    if (window.rows.isEmpty() && showEmptyWelcome) item("empty") {
                         FeedEmpty()
                     }
                     if (state.pending is FeedRequest.Extend) item("loading-more") {
