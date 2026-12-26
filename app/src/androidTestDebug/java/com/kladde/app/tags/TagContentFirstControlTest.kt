@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,7 +55,6 @@ class TagContentFirstControlTest {
     private val arguments get() = InstrumentationRegistry.getArguments()
     private val capture get() = arguments.getString("kladdeTagRecallEvidence") == "true"
     private val dark get() = arguments.getString("kladdeTagRecallDark") == "true"
-    private val requireInitialBody get() = arguments.getString("kladdeTagRecallRequireInitialBody") == "true"
     private val captureTheme get() = if (dark) "dark" else "light"
     private fun label(id: Int) = context.getString(id)
 
@@ -109,14 +109,15 @@ class TagContentFirstControlTest {
             waitFor(tagName)
             waitFor(label(R.string.album_tags_choose_day))
             compose.waitForIdle()
-            // Record real initial geometry before any scroll; source control need not assume a failing layout.
+            // Real initial history viewport excludes the system safe drawing bottom, unlike the window root.
             val linked = compose.onNodeWithText(recent)
             val root = compose.onRoot().getUnclippedBoundsInRoot()
+            val viewport = compose.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
             val bounds = if (linked.isDisplayed()) linked.getUnclippedBoundsInRoot() else null
-            val completeInitialBody = bounds != null && bounds.top >= root.top && bounds.bottom <= root.bottom
-            Log.i("KladdeTagRecall", "theme=$captureTheme tag initial first body bounds=$bounds root=$root complete=$completeInitialBody; no scroll yet")
+            val completeInitialBody = bounds != null && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom
+            Log.i("KladdeTagRecall", "theme=$captureTheme tag initial first body bounds=$bounds root=$root viewport=$viewport complete=$completeInitialBody; no scroll yet")
             if (capture) save("tag-initial-$captureTheme.png")
-            if (requireInitialBody) assertTrue("The exact first saved body should fit in the initial normal viewport", completeInitialBody)
+            assertTrue("The exact first saved body should fit in the initial normal viewport", completeInitialBody)
 
             compose.waitUntil(8_000) { state.month != null }
             val month = checkNotNull(state.month)
