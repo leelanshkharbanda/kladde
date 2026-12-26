@@ -199,7 +199,7 @@ class K34AcceptanceTest {
         val startNs = SystemClock.elapsedRealtimeNanos()
         compose.setContent {
             KladdeTheme {
-                MemoriesScreen(
+                MemoriesContent(
                     anniversary = target,
                     clock = clock,
                     groups = groups,
@@ -207,6 +207,7 @@ class K34AcceptanceTest {
                     journalFailed = false,
                     gallery = gallery,
                     revision = gate.status(JournalSource.PHOTOS).revision,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {},
                     onChooseDate = {},
                     onToday = {},
@@ -273,9 +274,10 @@ class K34AcceptanceTest {
                 val clock = FeedClock(today, is24Hour = true, locale = Locale.US, zone = zone)
                 compose.setContent {
                     KladdeTheme {
-                        MemoriesScreen(
+                        MemoriesContent(
                             target, clock, groups, loading = false, journalFailed = false,
                             gallery = gallery, revision = gate.status(JournalSource.PHOTOS).revision,
+                            onRetry = { error("Unexpected journal read failure") },
                             onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                             onOpenDay = {}, onOpenEntry = {},
                         )
@@ -314,10 +316,11 @@ class K34AcceptanceTest {
         var revision by mutableStateOf(gate.status(JournalSource.PHOTOS).revision)
         compose.setContent {
             KladdeTheme {
-                MemoriesScreen(
+                MemoriesContent(
                     target, clock, groupMemories(target, posts, photos.days),
                     loading = false, journalFailed = false,
                     gallery = gallery, revision = revision,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                     onOpenDay = {}, onOpenEntry = {},
                 )
@@ -350,9 +353,10 @@ class K34AcceptanceTest {
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.6f)) {
                 KladdeTheme {
-                    MemoriesScreen(
+                    MemoriesContent(
                         target, clock, emptyList(), loading = false, journalFailed = false,
                         gallery = gallery, revision = 0L,
+                        onRetry = { error("Unexpected journal read failure") },
                         onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                         onOpenDay = {}, onOpenEntry = {},
                     )
@@ -378,9 +382,10 @@ class K34AcceptanceTest {
         val groups = groupMemories(target, listOf(AnniversaryPostRow(prior.toString(), "p1", "Evening rain", 1)), emptyMap())
         compose.setContent {
             KladdeTheme(darkTheme = true) {
-                MemoriesScreen(
+                MemoriesContent(
                     target, clock, groups, loading = false, journalFailed = false,
                     gallery = gallery, revision = 0L,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                     onOpenDay = {}, onOpenEntry = {},
                 )
@@ -416,9 +421,10 @@ class K34AcceptanceTest {
         val gallery = MediaStoreDayGallery(context, gate)
         compose.setContent {
             KladdeTheme {
-                MemoriesScreen(
+                MemoriesContent(
                     Anniversary(MonthDay.of(10, 21), today, zone), clock, emptyList(),
                     loading = false, journalFailed = false, gallery = gallery, revision = 0L,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                     onOpenDay = {}, onOpenEntry = {},
                 )
@@ -443,9 +449,10 @@ class K34AcceptanceTest {
         val groups = groupMemories(target, listOf(AnniversaryPostRow(prior.toString(), "p1", "Harbor note", 1)), emptyMap())
         compose.setContent {
             KladdeTheme {
-                MemoriesScreen(
+                MemoriesContent(
                     target, clock, groups, loading = false, journalFailed = false,
                     gallery = gallery, revision = 0L,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                     onOpenDay = {
                         if (routeOpen) {
@@ -477,9 +484,10 @@ class K34AcceptanceTest {
         var calendarOpened = false
         compose.setContent {
             KladdeTheme {
-                MemoriesScreen(
+                MemoriesContent(
                     target, clock, emptyList(), loading = false, journalFailed = false,
                     gallery = gallery, revision = 0L,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {}, onChooseDate = {}, onToday = {},
                     onCalendar = { calendarOpened = true },
                     onOpenDay = {}, onOpenEntry = {},
@@ -512,9 +520,10 @@ class K34AcceptanceTest {
         val clock = FeedClock(today, is24Hour = true, locale = Locale.US, zone = zone)
         compose.setContent {
             KladdeTheme {
-                MemoriesScreen(
+                MemoriesContent(
                     target, clock, groups, loading = false, journalFailed = false,
                     gallery = gallery, revision = 0L,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                     onOpenDay = {}, onOpenEntry = {},
                 )
@@ -565,9 +574,10 @@ class K34AcceptanceTest {
         var showGroups by mutableStateOf(false)
         compose.setContent {
             KladdeTheme {
-                MemoriesScreen(
+                MemoriesContent(
                     target, clock, if (showGroups) groupMemories(target, posts, emptyMap()) else emptyList(),
                     loading = false, journalFailed = false, gallery = gallery, revision = 0L,
+                    onRetry = { error("Unexpected journal read failure") },
                     onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                     onOpenDay = {}, onOpenEntry = {},
                 )
@@ -623,10 +633,11 @@ class K34AcceptanceTest {
                 var revision by mutableStateOf(gate.status(JournalSource.PHOTOS).revision)
                 compose.setContent {
                     KladdeTheme {
-                        MemoriesScreen(
+                        MemoriesContent(
                             target, clock, groupMemories(target, posts, photos.days),
                             loading = false, journalFailed = false,
                             gallery = gallery, revision = revision,
+                            onRetry = { error("Unexpected journal read failure") },
                             onBack = {}, onChooseDate = {}, onToday = {}, onCalendar = {},
                             onOpenDay = {}, onOpenEntry = {},
                         )

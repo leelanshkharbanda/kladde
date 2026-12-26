@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -59,7 +60,6 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
 import com.kladde.app.design.sheetBackdropDepth
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.tagging.EntryTagEditSheet
 import com.kladde.app.tagging.TaggingRepository
 import kotlinx.coroutines.launch
@@ -82,7 +82,6 @@ internal data class FeedActions(
 @Stable
 private class FeedShelfState {
     var height by mutableIntStateOf(0)
-    var viewportHeight by mutableIntStateOf(0)
     var collapsed by mutableStateOf(false)
 }
 
@@ -99,6 +98,7 @@ internal fun FeedScreen(
     moodOverlay: (@Composable () -> Unit)? = null,
     editor: (@Composable (collapsed: Boolean, availableHeight: Dp) -> Unit)? = null,
     tagging: TaggingRepository? = null,
+    showEmptyWelcome: Boolean = true,
 ) {
     val controller = remember(repository) { FeedController(repository) }
     val state by controller.state.collectAsState()
@@ -140,7 +140,9 @@ internal fun FeedScreen(
 
     fun currentAnchor(): FeedAnchor? {
         val current = controller.state.value
-        if (current.scrollRevision != visibleRevision) return current.anchor ?: position.read(generation)
+        if (current.scrollRevision != visibleRevision) {
+            return if (current.window == null) position.read(generation) else current.anchor
+        }
         return content.visibleAnchor(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
     }
 
@@ -203,7 +205,7 @@ internal fun FeedScreen(
 
     Column(
         Modifier.fillMaxSize().sheetBackdropDepth(depth.value, fraction)
-            .background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding(),
+            .background(KladdeTheme.colors.canvas).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         FeedToolbar(
@@ -212,7 +214,7 @@ internal fun FeedScreen(
             onJump = openJump,
         )
         Box(
-            Modifier.weight(1f).fillMaxWidth().onSizeChanged { shelf.viewportHeight = it.height },
+            Modifier.weight(1f).fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (window == null) {
@@ -240,10 +242,10 @@ internal fun FeedScreen(
                         when (item) {
                             FeedItem.Newer -> item(item.key, contentType = "page") {
                                 val edge = window.edge(FeedDirection.Newer)
-                                val event = edge?.let { FeedRequest.Extend(FeedDirection.Newer, it) }
-                                KladdeSecondaryButton(
-                                    stringResource(R.string.feed_load_newer), { event?.let(::request) },
-                                    Modifier.padding(vertical = 8.dp), enabled = state.pending == null,
+                                FeedHistoryActions(
+                                    onNewer = { edge?.let { request(FeedRequest.Extend(FeedDirection.Newer, it)) } },
+                                    onLatest = { edge?.let { request(FeedRequest.Latest(it)) } },
+                                    enabled = state.pending == null && edge != null,
                                 )
                             }
                             is FeedItem.Header -> stickyHeader(item.key, contentType = "header") {
@@ -254,19 +256,24 @@ internal fun FeedScreen(
                             }
                             is FeedItem.Post -> item(item.key, contentType = "post") {
                                 FeedEntryRow(
-                                    item.row, owner, avatar, clock, openEntry,
+                                    item.row, clock, openEntry,
                                     continuesDay = content.getOrNull(index + 1) is FeedItem.Post,
                                     parentQuote = window.parentQuotes[item.row.id],
                                     onOpenMood = openMood,
                                     tags = window.tags[item.row.id].orEmpty(),
                                     attachments = window.attachments[item.row.id],
+                                    photoPreview = {
+                                        window.photoPreviews[item.row.id]?.let { reference ->
+                                            FeedPhotoThumbnail(repository.media, reference)
+                                        }
+                                    },
                                     onOpenTag = actions.openTag,
                                     onEditTags = onEditTags,
                                 )
                             }
                         }
                     }
-                    if (window.rows.isEmpty()) item("empty") {
+                    if (window.rows.isEmpty() && showEmptyWelcome) item("empty") {
                         FeedEmpty()
                     }
                     if (state.pending is FeedRequest.Extend) item("loading-more") {
@@ -331,9 +338,8 @@ private fun FeedComposerOverlay(
     editor: @Composable (collapsed: Boolean, availableHeight: Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    Box(modifier.onSizeChanged { shelf.height = it.height }) {
-        val height = (with(density) { shelf.viewportHeight.toDp() } - journalShelfVerticalInset * 2).coerceAtLeast(0.dp)
+    BoxWithConstraints(modifier.onSizeChanged { shelf.height = it.height }) {
+        val height = (maxHeight - journalShelfVerticalInset * 2).coerceAtLeast(0.dp)
         editor(shelf.collapsed, height)
     }
 }

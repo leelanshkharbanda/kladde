@@ -28,6 +28,14 @@
     <string name="maps_header_collapse">Contraer mapa</string>
     <string name="maps_picker_title">Seleccionar en el mapa</string>
 
+    <string name="maps_saved_names">Nombres de lugares guardados</string>
+    <string name="maps_no_pin">Sin marcador en el mapa</string>
+    <string name="maps_names_empty_page">No hay más nombres de lugares guardados en esta página</string>
+    <string name="maps_names_page">Página %1$d</string>
+    <string name="maps_names_previous">Nombres anteriores</string>
+    <string name="maps_names_first">Primera página</string>
+    <string name="maps_names_next">Más nombres</string>
+
     <plurals name="maps_cluster_count">
         <item quantity="one">%1$d elemento</item>
         <item quantity="other">%1$d elementos</item>

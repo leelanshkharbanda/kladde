@@ -77,8 +77,6 @@ import com.kladde.app.importer.RestoreReplacementActions
 import com.kladde.app.importer.closeDetachedPreview
 import com.kladde.app.importer.sweepDetachedRestore
 import com.kladde.app.inbox.AndroidCaptureInboxHost
-import com.kladde.app.maps.MapCameraStore
-import com.kladde.app.maps.MapTileSession
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.mooddetail.MoodRepository
 import com.kladde.app.mooddetail.SavedMoodPanel
@@ -90,6 +88,8 @@ import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
 import com.kladde.app.navigation.UnavailableRouteScreen
 import com.kladde.app.navigation.blocksScreenshots
+import com.kladde.app.people.PeopleNavigationState
+import com.kladde.app.people.rememberPeopleNavigation
 import com.kladde.app.people.PendingAvatarCrop
 import com.kladde.app.people.decodeAvatarSource
 import com.kladde.app.photos.DraftCameraOutput
@@ -452,9 +452,8 @@ class MainActivity : FragmentActivity() {
                 val profileScroll = remember(binding) { ScrollState(0) }
                 val statisticsPosition = remember(binding) { StatisticsPosition() }
                 val tagNavigation = remember(binding) { AlbumTagNavigationState() }
-                val mapCameras = remember(binding) { MapCameraStore() }
-                val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
-                DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
+                val peopleNavigation = rememberPeopleNavigation(binding?.vault)
+                val timelineState = rememberTimelineRouteState(binding, navigation, privateRoute)
                 val data = binding?.state?.collectAsState()?.value
                 val settings = data?.settings
                 val restoring = present && publicRestore && (state is VaultState.New || state is VaultState.RecoveryRequired)
@@ -516,10 +515,10 @@ class MainActivity : FragmentActivity() {
                             onCloseRestore = ::closePublicRestore,
                             restoreDestination = { PublicRestoreDestination() },
                             privateDestination = { route ->
-                                if (binding != null && data != null) {
+                                if (binding != null && data != null && peopleNavigation != null) {
                                     PrivateDestination(
                                         route, binding, data, feedPosition, profileScroll,
-                                        tagNavigation, statisticsPosition, mapCameras, mapTiles,
+                                        tagNavigation, statisticsPosition, timelineState, peopleNavigation,
                                     )
                                 }
                             },
@@ -1179,8 +1178,8 @@ class MainActivity : FragmentActivity() {
         profileScroll: ScrollState,
         tagNavigation: AlbumTagNavigationState,
         statisticsPosition: StatisticsPosition,
-        mapCameras: MapCameraStore,
-        mapTiles: MapTileSession?,
+        timelineState: TimelineRouteState,
+        peopleNavigation: PeopleNavigationState,
     ) {
         val config = data.settings
         val owner = config.owner
@@ -1236,17 +1235,17 @@ class MainActivity : FragmentActivity() {
         }
         when (route) {
             KladdeRoute.Home, KladdeRoute.Composer ->
-                HomeComposerRouteHost(route, binding, config, owner, feedPosition, mapTiles, ::openStoredMood, moodOverlay)
+                HomeComposerRouteHost(route, binding, config, owner, feedPosition, timelineState.mapTiles, ::openStoredMood, moodOverlay)
             KladdeRoute.Calendar ->
                 CalendarRouteHost(route, binding, config, ::openSavedHistory)
             is KladdeRoute.DayDetail ->
-                DayDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay)
+                DayDetailRouteHost(route, binding, config, owner, timelineState.mapTiles, ::openStoredMood, moodOverlay, timelineState.dayPositions)
             KladdeRoute.Search ->
                 SearchRouteHost(route, binding, config)
             is KladdeRoute.EntryDetail, is KladdeRoute.EntryRecording ->
-                EntryDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay)
-            is KladdeRoute.EntryEdit -> key(binding, route) { EditDestination(route, binding, config.portable, mapTiles) }
-            is KladdeRoute.EntryReply -> key(binding, route) { ReplyDestination(route, binding, config.portable, mapTiles) }
+                EntryDetailRouteHost(route, binding, config, owner, timelineState.mapTiles, ::openStoredMood, moodOverlay)
+            is KladdeRoute.EntryEdit -> key(binding, route) { EditDestination(route, binding, config.portable, timelineState.mapTiles) }
+            is KladdeRoute.EntryReply -> key(binding, route) { ReplyDestination(route, binding, config.portable, timelineState.mapTiles) }
             KladdeRoute.Settings ->
                 SettingsRouteHost(route, binding, data, config)
             KladdeRoute.Backup ->
@@ -1260,13 +1259,13 @@ class MainActivity : FragmentActivity() {
             KladdeRoute.Profile ->
                 ProfileRouteHost(route, binding, data, config, owner, defaultName, profileScroll, ::openSavedHistory, ::openStoredMood, moodOverlay)
             KladdeRoute.OnThisDay ->
-                OnThisDayRouteHost(route, binding, config)
+                OnThisDayRouteHost(route, binding, config, timelineState.memoriesPositions)
             KladdeRoute.Statistics ->
                 StatisticsRouteHost(route, binding, config, statisticsPosition, ::openSavedHistory)
             KladdeRoute.PeopleDirectory ->
-                PeopleDirectoryRouteHost(binding)
+                PeopleDirectoryRouteHost(binding, peopleNavigation)
             is KladdeRoute.PersonDetail ->
-                PersonDetailRouteHost(route, binding, config, ::openStoredMood, moodOverlay)
+                PersonDetailRouteHost(route, binding, config, peopleNavigation, ::openStoredMood, moodOverlay)
             KladdeRoute.TagDirectory ->
                 TagDirectoryRouteHost(route, binding, tagNavigation)
             is KladdeRoute.TagDetail ->
@@ -1274,7 +1273,7 @@ class MainActivity : FragmentActivity() {
             KladdeRoute.Bookmarks ->
                 BookmarksRouteHost(route, binding, config, owner, ::openStoredMood, moodOverlay)
             is KladdeRoute.MapView ->
-                MapRouteHost(route, binding, config, mapCameras, mapTiles)
+                MapRouteHost(route, binding, config, timelineState.mapCameras, timelineState.mapTiles)
             is KladdeRoute.EntryPhoto ->
                 EntryPhotoRouteHost(route, binding)
             KladdeRoute.Restore ->

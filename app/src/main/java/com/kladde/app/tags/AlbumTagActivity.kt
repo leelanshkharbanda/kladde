@@ -31,10 +31,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -48,7 +46,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,41 +66,16 @@ import java.time.temporal.WeekFields
 @Composable
 internal fun TagAlbumHero(tag: TagOption) {
     val colors = KladdeTheme.colors
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.matchParentSize().clearAndSetSemantics {}.drawWithCache {
-                val center = Offset(size.width * .54f, size.height * .28f)
-                val washBrush = Brush.radialGradient(
-                    listOf(colors.wash, colors.wash.copy(alpha = .48f), Color.Transparent),
-                    center, radius = size.width * .56f,
-                )
-                val dashColor = colors.accent.copy(alpha = if (colors.isDark) .27f else .22f)
-                val dashEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 5.dp.toPx()))
-                val dashStroke = 1.dp.toPx()
-                val dashY = size.height * .67f
-                onDrawBehind {
-                    drawRect(washBrush)
-                    drawLine(
-                        dashColor,
-                        Offset(size.width * .16f, dashY),
-                        Offset(size.width * .26f, dashY),
-                        strokeWidth = dashStroke,
-                        pathEffect = dashEffect,
-                    )
-                }
-            },
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TagBadge(tag.emoji, 48.dp)
+        BasicText(
+            tag.name, Modifier.weight(1f).semantics { heading() },
+            style = KladdeTheme.typography.hero.copy(color = colors.mainText),
         )
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            TagBadge(tag.emoji, 96.dp)
-            BasicText(
-                tag.name, Modifier.semantics { heading() },
-                style = KladdeTheme.typography.hero.copy(color = colors.mainText, textAlign = TextAlign.Center),
-            )
-        }
     }
 }
 
@@ -117,7 +89,7 @@ internal fun TagBadge(emoji: String?, diameter: Dp) {
         contentAlignment = Alignment.Center,
     ) {
         if (emoji != null) {
-            BasicText(emoji, style = TextStyle(fontSize = if (large) 42.sp else 16.sp), maxLines = 1)
+            BasicText(emoji, style = TextStyle(fontSize = if (large) (diameter.value * 42f / 96f).sp else 16.sp), maxLines = 1)
         } else {
             val accent = colors.accent
             Box(

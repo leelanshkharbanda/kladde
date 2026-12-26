@@ -38,6 +38,7 @@ internal fun ComposerDialogs(
     hasDraft: Boolean,
     canSave: Boolean,
     onClose: () -> Unit,
+    onResumeDraft: () -> Unit,
     onSaveNow: () -> Unit,
     onDiscard: () -> Unit,
     onAskDiscard: () -> Unit,
@@ -53,6 +54,8 @@ internal fun ComposerDialogs(
     placeNotice: Int? = null,
     onOpenDateTime: (() -> Unit)? = null,
     onOpenPlace: (() -> Unit)? = null,
+    onOpenMood: (() -> Unit)? = null,
+    onOpenTags: (() -> Unit)? = null,
     onApplyMoment: ((EntryMoment) -> Unit)? = null,
     onApplyPlace: ((DraftPlace?) -> Unit)? = null,
     onRememberLocationChange: ((Boolean) -> Unit)? = null,
@@ -87,6 +90,8 @@ internal fun ComposerDialogs(
                 ComposerMenuAction(R.string.composer_place) {
                     if (onOpenPlace != null) onOpenPlace() else onUnsupported(R.string.composer_place)
                 }
+                onOpenMood?.let { ComposerMenuAction(R.string.composer_mood, it) }
+                onOpenTags?.let { ComposerMenuAction(R.string.composer_tags, it) }
                 ComposerMenuAction(R.string.composer_mention, onMention)
             }
             if (canSave || hasDraft) {
@@ -145,7 +150,8 @@ internal fun ComposerDialogs(
                 title = { Text(stringResource(if (replace) R.string.composer_resume else R.string.composer_discard)) },
                 text = { Text(stringResource(if (replace) R.string.composer_replace_warning else R.string.composer_discard_warning)) },
                 dismissButton = {
-                    ComposerDialogButton(if (replace) R.string.composer_resume else R.string.action_cancel, onClose)
+                    if (replace) ComposerDialogButton(R.string.composer_resume, onResumeDraft)
+                    else ComposerDialogButton(R.string.action_cancel, onClose)
                 },
                 confirmButton = {
                     ComposerDialogButton(if (replace) R.string.composer_replace else R.string.composer_discard, onDiscard)
