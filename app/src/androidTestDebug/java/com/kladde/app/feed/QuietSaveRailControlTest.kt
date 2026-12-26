@@ -76,9 +76,16 @@ class QuietSaveRailControlTest {
 
     @Test fun failedSaveKeepsDraftAndPhysicalRetryPublishesExactlyOnce() = exercise(failFirst = true)
 
-    private fun exercise(failFirst: Boolean) {
-        val mode = if (failFirst) "retry" else "success"
-        val body = "A quiet synthetic thought for the Save rail."
+    @Test fun longUnfocusedDraftSaveReportsTheActualHeldFieldViewport() = exercise(failFirst = false, longBody = true)
+
+    private fun exercise(failFirst: Boolean, longBody: Boolean = false) {
+        val mode = if (longBody) "long" else if (failFirst) "retry" else "success"
+        val body = if (longBody) {
+            "I stopped at the little stationery shop after class and bought a used novel with a green jacket. The owner had left a note inside it.\n\n" +
+                "By the time I reached the park the rain had stopped. I sat on a bench for a while and watched the puddles catch the evening light.\n\n" +
+                "I want to remember how ordinary the afternoon felt. No big plans or rush, just enough time to read a few pages before heading home."
+        } else "A quiet synthetic thought for the Save rail."
+        if (longBody) assertEquals(398, body.length)
         val visible = mutableStateOf(true)
         VoiceMediaDeviceTest.Fixture().use { fixture ->
             val db = runBlocking { fixture.open(VaultOpenMode.CREATE) }
@@ -129,6 +136,10 @@ class QuietSaveRailControlTest {
                 val beforeSave = save.getUnclippedBoundsInRoot()
                 val beforeAdd = add.assertIsDisplayed().getUnclippedBoundsInRoot()
                 val beforeVoice = voice.assertIsDisplayed().getUnclippedBoundsInRoot()
+                val beforeField = if (longBody) field.getUnclippedBoundsInRoot() else null
+                if (beforeField != null) {
+                    assertTrue("The ordinary resting long draft is genuinely bounded", beforeField.bottom - beforeField.top <= 113.dp)
+                }
                 assertTrue(beforeSave.bottom - beforeSave.top >= 48.dp)
                 assertEquals(original, runBlocking { entries.recover(DraftSlot.New) })
                 capture("save-rail-$theme-$mode-before.png")
@@ -139,6 +150,14 @@ class QuietSaveRailControlTest {
                 val pendingSave = pending.getUnclippedBoundsInRoot()
                 val pendingAdd = add.assertIsDisplayed().getUnclippedBoundsInRoot()
                 val pendingVoice = voice.assertIsDisplayed().getUnclippedBoundsInRoot()
+                val pendingField = if (longBody) compose.onNodeWithContentDescription(label(R.string.feed_write))
+                    .assertIsDisplayed().getUnclippedBoundsInRoot() else null
+                if (beforeField != null && pendingField != null) {
+                    record("$theme long legacy=$legacy fieldBefore=${beforeField.toRecord()} fieldPending=${pendingField.toRecord()} " +
+                        "heightBefore=${beforeField.bottom - beforeField.top} heightPending=${pendingField.bottom - pendingField.top}")
+                    // Observe the old actual geometry without assuming that source-derived expansion occurs.
+                    if (!legacy) assertEquals("Pending ordinary long Save must not inflate or move its editor", beforeField, pendingField)
+                }
                 if (legacy) {
                     val extra = compose.onNodeWithText(pendingLabel).assertIsDisplayed().getUnclippedBoundsInRoot()
                     assertTrue("Old separate pending row sits underneath its action rail", extra.top >= pendingAdd.bottom)
