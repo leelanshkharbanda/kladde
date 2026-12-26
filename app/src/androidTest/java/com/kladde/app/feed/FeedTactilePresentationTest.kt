@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.kladde.app.testing.legacyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FeedTactilePresentationTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     private val clock = FeedClock(LocalDate.parse("2026-10-21"), is24Hour = true, locale = Locale.ENGLISH)
 

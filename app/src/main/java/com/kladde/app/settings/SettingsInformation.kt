@@ -21,12 +21,12 @@ import java.util.zip.ZipFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal enum class SettingsInformation(@StringRes val title: Int) {
+internal enum class SettingsInformation(@param:StringRes @get:StringRes val title: Int) {
     Shortcuts(R.string.settings_shortcut_help),
     Credits(R.string.settings_licenses_credits),
 }
 
-private enum class LicenseNotice(@StringRes val title: Int, val asset: String? = null) {
+private enum class LicenseNotice(@param:StringRes @get:StringRes val title: Int, val asset: String? = null) {
     Geist(R.string.settings_notice_geist, "licenses/Geist-OFL.txt"),
     SqlCipher(R.string.settings_notice_sqlcipher, "licenses/SQLCipher-Android-LICENSE.txt"),
     Packaged(R.string.settings_notice_packaged),

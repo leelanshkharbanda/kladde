@@ -9,7 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.kladde.app.testing.legacyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,7 +54,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PublishedVoiceAttachmentPresentationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun silentPublishedClipPlaysSeeksAndDisclosesExplicitTranscriptOptions(): Unit = runBlocking {

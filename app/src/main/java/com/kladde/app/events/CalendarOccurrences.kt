@@ -88,6 +88,7 @@ internal data class CalendarInstance(
         }
 }
 
+@ConsistentCopyVisibility
 internal data class CalendarOccurrence internal constructor(
     val id: CalendarOccurrenceId,
     val time: CalendarOccurrenceTime,
@@ -97,6 +98,7 @@ internal data class CalendarOccurrence internal constructor(
         get() = "calendar:${id.calendarId.value}:${id.eventId}:${id.occurrenceStartMs}"
 }
 
+@ConsistentCopyVisibility
 internal data class CalendarViewRequest internal constructor(
     val eventId: Long,
     val beginMs: Long,

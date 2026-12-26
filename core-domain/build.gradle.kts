@@ -5,6 +5,9 @@ plugins {
 
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
 }
 
 dependencies {

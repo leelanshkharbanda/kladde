@@ -2,7 +2,7 @@ package com.kladde.app.maps
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.kladde.app.testing.legacyAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -13,7 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class MapGestureTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = legacyAndroidComposeRule<ComponentActivity>()
 
     private val store = MapCameraStore()
     private val marker get() = rule.onNodeWithContentDescription("Anchor", substring = true)

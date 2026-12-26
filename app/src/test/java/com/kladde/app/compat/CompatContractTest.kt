@@ -5,6 +5,7 @@ import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.StreamingAead
 import com.google.crypto.tink.streamingaead.PredefinedStreamingAeadParameters
 import com.google.crypto.tink.streamingaead.StreamingAeadConfig
+import org.bouncycastle.openpgp.api.MessageEncryptionMechanism
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,7 +61,7 @@ class CompatContractTest {
             val encrypted = ByteArrayOutputStream()
             val encryption = EncryptionOptions.encryptCommunications(api)
                 .addMessagePassphrase(passphrase)
-                .overrideEncryptionAlgorithm(SymmetricKeyAlgorithm.AES_256)
+                .overrideEncryptionMechanism(MessageEncryptionMechanism.integrityProtected(SymmetricKeyAlgorithm.AES_256.algorithmId))
             val options = ProducerOptions.encrypt(encryption).setAsciiArmor(false)
             val message = api.generateMessage().onOutputStream(encrypted).withOptions(options)
             ZipOutputStream(message).use {

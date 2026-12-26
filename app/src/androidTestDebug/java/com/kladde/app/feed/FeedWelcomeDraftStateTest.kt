@@ -1,10 +1,10 @@
 package com.kladde.app.feed
 
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.KeyEvent
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
@@ -93,7 +93,7 @@ class FeedWelcomeDraftStateTest {
             try {
                 compose.runOnUiThread {
                     compose.activity.enableEdgeToEdge()
-                    compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                    compose.activity.window.enableLegacyAdjustResizeForTest()
                 }
                 compose.setContent {
                     if (visible.value) key(writer.value) {

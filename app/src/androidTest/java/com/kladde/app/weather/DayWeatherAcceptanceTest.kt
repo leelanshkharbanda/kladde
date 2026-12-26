@@ -5,7 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.kladde.app.testing.legacyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,7 +39,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DayWeatherAcceptanceTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     private val berlin = WeatherPlace("berlin", "Berlin", checkNotNull(CoarseCoordinates.of(52.52, 13.40)))
     private val munich = WeatherPlace("munich", "Munich", checkNotNull(CoarseCoordinates.of(48.14, 11.58)))

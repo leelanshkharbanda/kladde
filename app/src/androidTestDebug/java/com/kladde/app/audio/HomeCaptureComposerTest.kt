@@ -1,9 +1,9 @@
 package com.kladde.app.audio
 
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
@@ -86,7 +86,7 @@ class HomeCaptureComposerTest {
                 try {
                     compose.runOnUiThread {
                         compose.activity.enableEdgeToEdge()
-                        compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                        compose.activity.window.enableLegacyAdjustResizeForTest()
                     }
                     compose.setContent {
                         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {

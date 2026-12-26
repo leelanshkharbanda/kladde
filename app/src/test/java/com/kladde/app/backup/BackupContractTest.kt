@@ -20,6 +20,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.bouncycastle.openpgp.api.MessageEncryptionMechanism
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -261,7 +262,7 @@ class BackupContractTest {
         return try {
             val out = ByteArrayOutputStream()
             val encryption = EncryptionOptions.encryptCommunications(api).addMessagePassphrase(credential)
-                .overrideEncryptionAlgorithm(SymmetricKeyAlgorithm.AES_256)
+                .overrideEncryptionMechanism(MessageEncryptionMechanism.integrityProtected(SymmetricKeyAlgorithm.AES_256.algorithmId))
             val options = ProducerOptions.encrypt(encryption).setAsciiArmor(false)
             api.generateMessage().onOutputStream(out).withOptions(options).use { encrypted ->
                 ZipOutputStream(encrypted).use(write)

@@ -18,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import org.bouncycastle.openpgp.api.MessageEncryptionMechanism
 import org.pgpainless.PGPainless
 import org.pgpainless.algorithm.SymmetricKeyAlgorithm
 import org.pgpainless.decryption_verification.ConsumerOptions
@@ -90,7 +91,7 @@ internal object BackupArchive {
     ): BackupManifest = withPassphrase(secret) { passphrase ->
         val api = PGPainless.getInstance()
         val encryption = EncryptionOptions.encryptCommunications(api).addMessagePassphrase(passphrase)
-            .overrideEncryptionAlgorithm(SymmetricKeyAlgorithm.AES_256)
+            .overrideEncryptionMechanism(MessageEncryptionMechanism.integrityProtected(SymmetricKeyAlgorithm.AES_256.algorithmId))
         val options = ProducerOptions.encrypt(encryption).setAsciiArmor(false)
         val counts = linkedMapOf<String, Int>()
         val index = linkedMapOf<String, BackupMemberDigest>()

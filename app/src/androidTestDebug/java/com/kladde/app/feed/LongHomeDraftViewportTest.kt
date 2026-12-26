@@ -1,5 +1,6 @@
 package com.kladde.app.feed
 
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -7,7 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.SideEffect
@@ -122,7 +122,7 @@ class LongHomeDraftViewportTest {
             try {
                 compose.runOnUiThread {
                     compose.activity.enableEdgeToEdge()
-                    compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                    compose.activity.window.enableLegacyAdjustResizeForTest()
                     if (scenario == Scenario.HARDWARE) {
                         val configuration = compose.activity.resources.configuration
                         assertEquals("The opt-in hardware fixture needs a real QWERTY keyboard", Configuration.KEYBOARD_QWERTY, configuration.keyboard)

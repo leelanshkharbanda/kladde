@@ -395,7 +395,7 @@ internal fun MapScreenContent(
                     namedPageNumber = pageCursors.size,
                     namedSectionVisible = showNames,
                     namedItems = {
-                        if (showNames && names != null) namedPlaceItems(
+                        if (showNames) namedPlaceItems(
                             names, pageCursors.size, onOpenEntry,
                             onRetry = { namesRetry++ },
                             onNext = { next -> changeNamedPage(pageCursors + next) },
