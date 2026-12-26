@@ -45,6 +45,7 @@ import com.kladde.app.maps.MapScope
 import com.kladde.app.maps.MapScreen
 import com.kladde.app.maps.MapTileSession
 import com.kladde.app.maps.observeDayMapPreview
+import com.kladde.app.memories.MemoriesReturnPositions
 import com.kladde.app.mooddetail.MoodRepository
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
@@ -70,6 +71,7 @@ internal data class TimelineRouteState(
     val mapCameras: MapCameraStore,
     val mapTiles: MapTileSession?,
     val dayPositions: DayReturnPositions,
+    val memoriesPositions: MemoriesReturnPositions,
 )
 
 @Composable
@@ -82,13 +84,24 @@ internal fun rememberTimelineRouteState(
     val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
     DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
     val dayPositions = remember(binding) { DayReturnPositions() }
-    DisposableEffect(dayPositions) { onDispose { dayPositions.clear() } }
-    LaunchedEffect(dayPositions, privateRoute) {
+    val memoriesPositions = remember(binding) { MemoriesReturnPositions() }
+    DisposableEffect(dayPositions, memoriesPositions) {
+        onDispose {
+            dayPositions.clear()
+            memoriesPositions.clear()
+        }
+    }
+    LaunchedEffect(dayPositions, memoriesPositions, privateRoute) {
         // A temporary curtain must not discard the still-unlocked visit.
         // A new/closed vault binding gets a fresh store above.
-        if (privateRoute != null) dayPositions.retain(navigation.activeDayRoutes())
+        if (privateRoute != null) {
+            dayPositions.retain(navigation.activeDayRoutes())
+            memoriesPositions.retain(navigation.hasActiveMemoriesRoute())
+        }
     }
-    return remember(mapCameras, mapTiles, dayPositions) { TimelineRouteState(mapCameras, mapTiles, dayPositions) }
+    return remember(mapCameras, mapTiles, dayPositions, memoriesPositions) {
+        TimelineRouteState(mapCameras, mapTiles, dayPositions, memoriesPositions)
+    }
 }
 
 @Composable
