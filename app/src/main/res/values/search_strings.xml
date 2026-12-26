@@ -27,6 +27,8 @@
     <string name="search_remove_filter">Remove filter: %1$s</string>
     <string name="search_no_entries">No entries yet</string>
     <string name="search_no_matches">No matching journal entries</string>
+    <string name="search_try_one_word">Try one word</string>
+    <string name="search_restore_original_query">Restore original search</string>
     <string name="search_loading">Looking in your journal…</string>
     <string name="search_failed">Search is unavailable. Try again.</string>
     <string name="search_type_words">Enter a letter or number to search.</string>
@@ -40,6 +42,8 @@
     <string name="search_transcript_match">Open matching recording</string>
     <string name="search_recording_removed">The matching recording is no longer attached to this entry.</string>
     <string name="search_recording_unavailable">Recording %1$d matched. Playback is not available yet.</string>
+    <string name="search_saved_place_names">Saved place names</string>
+    <string name="search_saved_place_more">Showing %1$d recent matches. Refine your search.</string>
     <string name="search_directory_matches">People and tags</string>
     <plurals name="search_journal_entry_count">
         <item quantity="one">%d journal entry</item>

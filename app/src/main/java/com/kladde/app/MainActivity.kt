@@ -37,12 +37,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.WindowCompat
@@ -63,7 +61,6 @@ import com.kladde.app.consent.VaultSourceConsentStore
 import com.kladde.app.database.KladdeDatabaseFactory
 import com.kladde.app.design.KladdeDarkColors
 import com.kladde.app.design.KladdeLightColors
-import com.kladde.app.design.KladdeScreenContainer
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.entries.DraftId
@@ -78,20 +75,14 @@ import com.kladde.app.importer.RestoreReplacementActions
 import com.kladde.app.importer.closeDetachedPreview
 import com.kladde.app.importer.sweepDetachedRestore
 import com.kladde.app.inbox.AndroidCaptureInboxHost
-import com.kladde.app.maps.MapCameraStore
-import com.kladde.app.maps.MapTileSession
-import com.kladde.app.media.MediaOwner
-import com.kladde.app.mooddetail.MoodRepository
-import com.kladde.app.mooddetail.SavedMoodPanel
-import com.kladde.app.mooddetail.SavedMoodPanelSheet
 import com.kladde.app.navigation.GuardedPicker
 import com.kladde.app.navigation.KladdeGuardHost
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
-import com.kladde.app.navigation.UnavailableRouteScreen
 import com.kladde.app.navigation.blocksScreenshots
-import com.kladde.app.navigation.paneTitleRes
+import com.kladde.app.people.PeopleNavigationState
+import com.kladde.app.people.rememberPeopleNavigation
 import com.kladde.app.people.PendingAvatarCrop
 import com.kladde.app.people.decodeAvatarSource
 import com.kladde.app.photos.DraftCameraOutput
@@ -111,15 +102,12 @@ import com.kladde.app.restore.GenerationRecovery
 import com.kladde.app.restore.ReplacementResult
 import com.kladde.app.restore.ReplacementReview
 import com.kladde.app.restore.RestoreCompletionDialog
-import com.kladde.app.search.SearchFilters
 import com.kladde.app.settings.AppLanguage
 import com.kladde.app.settings.AppThemeMode
-import com.kladde.app.settings.OwnerIdentitySetupScreen
 import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.OwnerSettingsState
 import com.kladde.app.settings.SettingsRepository
 import com.kladde.app.settings.importOwnerPhoto
-import com.kladde.app.settings.ownerAvatar
 import com.kladde.app.settings.platformLocaleUpdate
 import com.kladde.app.social.SharedPhotoProvider
 import com.kladde.app.tags.AlbumTagNavigationState
@@ -136,7 +124,6 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -454,9 +441,8 @@ class MainActivity : FragmentActivity() {
                 val profileScroll = remember(binding) { ScrollState(0) }
                 val statisticsPosition = remember(binding) { StatisticsPosition() }
                 val tagNavigation = remember(binding) { AlbumTagNavigationState() }
-                val mapCameras = remember(binding) { MapCameraStore() }
-                val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
-                DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
+                val peopleNavigation = rememberPeopleNavigation(binding?.vault)
+                val timelineState = rememberTimelineRouteState(binding, navigation, privateRoute)
                 val data = binding?.state?.collectAsState()?.value
                 val settings = data?.settings
                 val restoring = present && publicRestore && (state is VaultState.New || state is VaultState.RecoveryRequired)
@@ -518,10 +504,10 @@ class MainActivity : FragmentActivity() {
                             onCloseRestore = ::closePublicRestore,
                             restoreDestination = { PublicRestoreDestination() },
                             privateDestination = { route ->
-                                if (binding != null && data != null) {
+                                if (binding != null && data != null && peopleNavigation != null) {
                                     PrivateDestination(
                                         route, binding, data, feedPosition, profileScroll,
-                                        tagNavigation, statisticsPosition, mapCameras, mapTiles,
+                                        tagNavigation, statisticsPosition, timelineState, peopleNavigation,
                                     )
                                 }
                             },
@@ -1170,117 +1156,6 @@ class MainActivity : FragmentActivity() {
             }
         }
         if (!launched) Toast.makeText(this, R.string.people_error_photo, Toast.LENGTH_SHORT).show()
-    }
-
-    @Composable
-    private fun PrivateDestination(
-        route: KladdeRoute,
-        binding: OwnerSettingsSession,
-        data: OwnerSettingsState,
-        feedPosition: FeedPosition,
-        profileScroll: ScrollState,
-        tagNavigation: AlbumTagNavigationState,
-        statisticsPosition: StatisticsPosition,
-        mapCameras: MapCameraStore,
-        mapTiles: MapTileSession?,
-    ) {
-        val config = data.settings
-        val owner = config.owner
-        val defaultName = stringResource(R.string.label_me)
-        if (config.needsIdentity || owner == null) {
-            key("owner_identity_setup") {
-                KladdeScreenContainer(title = stringResource(R.string.settings_identity_title)) {
-                    val avatar by ownerAvatar(binding.database.media, owner?.avatarId)
-                    OwnerIdentitySetupScreen(
-                        owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
-                        onComplete = { name -> editSettings { it.repository.completeOnboarding(name, defaultName) } },
-                        onChoosePhoto = ::chooseOwnerPhoto,
-                        onRemovePhoto = {
-                            owner?.avatarId?.let { id ->
-                                editSettings(failure = R.string.settings_photo_failed) { it.database.media.unlink(MediaOwner.Profile, id) }
-                            }
-                        },
-                    )
-                }
-            }
-            return
-        }
-        var editingProfileIdentity by remember(binding, route) { mutableStateOf<Any?>(null) }
-        val isEditingProfile = route == KladdeRoute.Profile && editingProfileIdentity != null
-        val paneKey: Any = if (isEditingProfile) "profile_edit_identity" else route
-        val paneTitleRes = if (isEditingProfile) R.string.profile_edit_identity else route.paneTitleRes()
-        key(paneKey) {
-            KladdeScreenContainer(title = stringResource(paneTitleRes)) {
-                fun openSavedHistory(filters: SearchFilters) {
-                    if (!isCurrentEntryRoute(binding, route)) return
-                    binding.search.openWithFilters(filters)
-                    navigation.navigate(KladdeRoute.Search)
-                }
-                var moodPanel by remember(binding, route, feedPosition) { mutableStateOf<SavedMoodPanel?>(null) }
-                val moodScope = rememberCoroutineScope()
-                fun canUseMood() = moodScope.isActive && isCurrentEntryRoute(binding, route)
-                fun openStoredMood(entryId: String?, savedDay: String) {
-                    if (!canUseMood() || moodPanel != null) return
-                    val day = runCatching { LocalDate.parse(savedDay) }.getOrNull() ?: return
-                    moodPanel = if (entryId == null) SavedMoodPanel.Day(day) else SavedMoodPanel.Recorded(day, entryId)
-                }
-                val moodOverlay: @Composable () -> Unit = {
-                    moodPanel?.let { shown ->
-                        val moods = remember(binding) { MoodRepository(binding.database.moodDao()) }
-                        SavedMoodPanelSheet(
-                            shown, moods, config.portable.use24HourClockOverride,
-                            onOpenEntry = { id ->
-                                if (canUseMood() && moodPanel === shown) {
-                                    moodPanel = null
-                                    if (route != KladdeRoute.EntryDetail(id)) navigation.navigate(KladdeRoute.EntryDetail(id))
-                                }
-                            },
-                            onOpenDay = { day ->
-                                if (canUseMood() && moodPanel === shown && shown is SavedMoodPanel.Recorded && day == shown.day) {
-                                    moodPanel = SavedMoodPanel.Day(day, backTo = shown)
-                                }
-                            },
-                            onClose = {
-                                if (canUseMood() && moodPanel === shown) moodPanel = (shown as? SavedMoodPanel.Day)?.backTo
-                            },
-                        )
-                    }
-                }
-                when (route) {
-                    KladdeRoute.Home, KladdeRoute.Composer ->
-                        HomeComposerRouteHost(route, binding, config, owner, feedPosition, mapTiles, ::openStoredMood, moodOverlay)
-                    KladdeRoute.Calendar -> CalendarRouteHost(route, binding, config, ::openSavedHistory)
-                    is KladdeRoute.DayDetail ->
-                        DayDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay)
-                    KladdeRoute.Search -> SearchRouteHost(route, binding, config)
-                    is KladdeRoute.EntryDetail, is KladdeRoute.EntryRecording ->
-                        EntryDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay)
-                    is KladdeRoute.EntryEdit -> key(binding, route) { EditDestination(route, binding, config.portable, mapTiles) }
-                    is KladdeRoute.EntryReply -> key(binding, route) { ReplyDestination(route, binding, config.portable, mapTiles) }
-                    KladdeRoute.Settings -> SettingsRouteHost(route, binding, data, config)
-                    KladdeRoute.Backup -> BackupRouteHost(route, binding, config)
-                    KladdeRoute.Export -> ExportRouteHost(binding, config)
-                    KladdeRoute.RemindersSettings -> RemindersRouteHost(binding, config)
-                    KladdeRoute.SourcesSettings -> SourcesSettingsRouteHost(binding, data)
-                    KladdeRoute.Profile -> ProfileRouteHost(
-                        route, binding, data, config, owner, defaultName, profileScroll, ::openSavedHistory, ::openStoredMood, moodOverlay,
-                        editingProfileIdentity, { editingProfileIdentity = it },
-                    )
-                    KladdeRoute.OnThisDay -> OnThisDayRouteHost(route, binding, config)
-                    KladdeRoute.Statistics -> StatisticsRouteHost(route, binding, config, statisticsPosition, ::openSavedHistory)
-                    KladdeRoute.PeopleDirectory -> PeopleDirectoryRouteHost(binding)
-                    is KladdeRoute.PersonDetail -> PersonDetailRouteHost(route, binding, config, ::openStoredMood, moodOverlay)
-                    KladdeRoute.TagDirectory -> TagDirectoryRouteHost(route, binding, tagNavigation)
-                    is KladdeRoute.TagDetail ->
-                        TagDetailRouteHost(route, binding, config, owner, tagNavigation, ::openStoredMood, moodOverlay)
-                    KladdeRoute.Bookmarks -> BookmarksRouteHost(route, binding, config, owner, ::openStoredMood, moodOverlay)
-                    is KladdeRoute.MapView -> MapRouteHost(route, binding, config, mapCameras, mapTiles)
-                    is KladdeRoute.EntryPhoto -> EntryPhotoRouteHost(route, binding)
-                    KladdeRoute.Restore -> RestoreRouteHost(route, binding)
-                    else -> UnavailableRouteScreen(route, navigation::back)
-                }
-            }
-        }
     }
 
     internal fun publicRestoreState(): VaultState? {

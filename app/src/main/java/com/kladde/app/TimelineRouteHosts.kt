@@ -2,6 +2,7 @@ package com.kladde.app
 
 import android.content.ActivityNotFoundException
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import com.kladde.app.database.ProfileEntity
 import com.kladde.app.day.DayDetailScreen
 import com.kladde.app.day.DayJournal
 import com.kladde.app.day.DayRepository
+import com.kladde.app.day.DayReturnPositions
 import com.kladde.app.day.DaySource
 import com.kladde.app.day.DayTimeline
 import com.kladde.app.day.DayTimelineLanes
@@ -37,12 +39,15 @@ import com.kladde.app.health.HealthAvailabilityNotices
 import com.kladde.app.health.rememberDayHealthLane
 import com.kladde.app.maps.DayMapHeader
 import com.kladde.app.maps.MapCameraStore
+import com.kladde.app.maps.NamedPlaceCursor
 import com.kladde.app.maps.MapRepository
 import com.kladde.app.maps.MapScope
 import com.kladde.app.maps.MapScreen
 import com.kladde.app.maps.MapTileSession
 import com.kladde.app.maps.observeDayMapPreview
+import com.kladde.app.memories.MemoriesReturnPositions
 import com.kladde.app.mooddetail.MoodRepository
+import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.photos.PhotoIntake
 import com.kladde.app.photos.PhotoItem
@@ -53,7 +58,6 @@ import com.kladde.app.search.SearchScreen
 import com.kladde.app.settings.JournalSettings
 import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.TemperatureUnit
-import com.kladde.app.settings.ownerAvatar
 import com.kladde.app.visits.VisitCollectionStatus
 import com.kladde.app.visits.observeVisitDayLane
 import com.kladde.app.weather.DayWeather
@@ -61,6 +65,44 @@ import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
+
+/** Vault-local transient state shared by history and its map destinations. */
+internal data class TimelineRouteState(
+    val mapCameras: MapCameraStore,
+    val mapTiles: MapTileSession?,
+    val dayPositions: DayReturnPositions,
+    val memoriesPositions: MemoriesReturnPositions,
+)
+
+@Composable
+internal fun rememberTimelineRouteState(
+    binding: OwnerSettingsSession?,
+    navigation: KladdeNavigationState,
+    privateRoute: KladdeRoute?,
+): TimelineRouteState {
+    val mapCameras = remember(binding) { MapCameraStore() }
+    val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
+    DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
+    val dayPositions = remember(binding) { DayReturnPositions() }
+    val memoriesPositions = remember(binding) { MemoriesReturnPositions() }
+    DisposableEffect(dayPositions, memoriesPositions) {
+        onDispose {
+            dayPositions.clear()
+            memoriesPositions.clear()
+        }
+    }
+    LaunchedEffect(dayPositions, memoriesPositions, privateRoute) {
+        // A temporary curtain must not discard the still-unlocked visit.
+        // A new/closed vault binding gets a fresh store above.
+        if (privateRoute != null) {
+            dayPositions.retain(navigation.activeDayRoutes())
+            memoriesPositions.retain(navigation.hasActiveMemoriesRoute())
+        }
+    }
+    return remember(mapCameras, mapTiles, dayPositions, memoriesPositions) {
+        TimelineRouteState(mapCameras, mapTiles, dayPositions, memoriesPositions)
+    }
+}
 
 @Composable
 internal fun MainActivity.CalendarRouteHost(
@@ -92,7 +134,9 @@ internal fun MainActivity.DayDetailRouteHost(
     mapTiles: MapTileSession?,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
+    dayPositions: DayReturnPositions,
 ) {
+    val returnPosition = remember(binding, route, dayPositions) { dayPositions.position(route) }
     val date = LocalDate.parse(route.localDay)
     val clock = rememberFeedClock(config.portable.use24HourClockOverride)
     val initial = remember(binding, route, clock.zone) { DayTimeline.open(date, clock.zone) }
@@ -112,7 +156,6 @@ internal fun MainActivity.DayDetailRouteHost(
             }
         }
     }
-    val avatar by ownerAvatar(binding.database.media, owner.avatarId)
     fun open(destination: KladdeRoute) {
         if (isCurrentEntryRoute(binding, route)) navigation.navigate(destination)
     }
@@ -168,10 +211,12 @@ internal fun MainActivity.DayDetailRouteHost(
     val openDayMap = { open(KladdeRoute.MapView("day", route.localDay)) }
     DayDetailScreen(
         timeline = journal?.getOrNull()?.let(timeline::updateJournal) ?: timeline,
+        returnPosition = returnPosition,
         failed = journal?.isFailure == true,
         clock = clock,
         author = owner.name,
-        authorPortrait = avatar,
+        // Day rows no longer show the repeated self-avatar; don't read/decrypt it.
+        authorPortrait = null,
         media = binding.database.media,
         useFahrenheit = config.portable.resolvedTemperatureUnit() == TemperatureUnit.FAHRENHEIT,
         onBack = { if (isCurrentEntryRoute(binding, route)) navigation.back() },
@@ -277,6 +322,9 @@ internal fun MainActivity.MapRouteHost(
         val mapScope = MapScope.fromRoute(route)
         val repository = remember(binding) { MapRepository(binding.database, binding.vault) }
         val pointsFlow = remember(repository, mapScope) { repository.observePoints(mapScope) }
+        val namedPages = remember(repository, mapScope) {
+            { cursor: NamedPlaceCursor? -> repository.observeNamedPlaces(mapScope, cursor) }
+        }
         val visitCollectionState by binding.visitStatus.collectAsState()
         MapScreen(
             scope = mapScope,
@@ -300,6 +348,7 @@ internal fun MainActivity.MapRouteHost(
             visitCollectionActive = visitCollectionState == VisitCollectionStatus.PASSIVE_ONLY,
             onStopVisits = { changeSource(JournalSource.VISITS, false) },
             onClearVisits = ::clearSavedVisits,
+            namedPages = namedPages,
         )
     }
     return

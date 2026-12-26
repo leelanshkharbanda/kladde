@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -103,8 +104,8 @@ class SearchRecordingPresentationTest {
             compose.waitUntil(8_000) { compose.onAllNodesWithText(good).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText(good).assertIsDisplayed()
             compose.onNodeWithText(context.getString(R.string.voice_search_recording_match, 1)).assertDoesNotExist()
-            compose.onAllNodesWithText(context.getString(R.string.voice_play)).assertCountEquals(2)
-            compose.onAllNodesWithText(context.getString(R.string.voice_pause)).assertCountEquals(0)
+            compose.onAllNodesWithContentDescription(context.getString(R.string.voice_play)).assertCountEquals(2)
+            compose.onAllNodesWithContentDescription(context.getString(R.string.voice_pause)).assertCountEquals(0)
             compose.runOnIdle { assertEquals(posted.entryId to matched.id, picked) }
         }
     }

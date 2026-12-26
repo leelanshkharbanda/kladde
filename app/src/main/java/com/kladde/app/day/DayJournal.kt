@@ -1,6 +1,7 @@
 package com.kladde.app.day
 
 import com.kladde.app.database.EntryEntity
+import com.kladde.app.database.FeedAttachmentCounts
 import com.kladde.app.feed.FeedTag
 import com.kladde.app.weather.WeatherPlace
 
@@ -29,6 +30,7 @@ internal data class DaySavedEntries(
     val ownedPhotoCount: Int,
     val tags: Map<String, List<FeedTag>> = emptyMap(),
     val weatherPlaces: List<WeatherPlace> = emptyList(),
+    val attachments: Map<String, FeedAttachmentCounts> = emptyMap(),
 )
 
 internal data class DayJournal(
@@ -39,6 +41,7 @@ internal data class DayJournal(
     val ownedPhotoCount: Int,
     val tags: Map<String, List<FeedTag>>,
     val weatherPlaces: List<WeatherPlace> = emptyList(),
+    val attachments: Map<String, FeedAttachmentCounts> = emptyMap(),
 ) {
     val moodRows: List<EntryEntity> get() = rows.filter { it.mood != null }
 
@@ -52,7 +55,10 @@ internal data class DayJournal(
             }
             val people = mentions.values.flatten().distinctBy(DayMention::personId).map(DayMention::person)
             val tags = rows.associate { row -> row.id to saved.tags[row.id].orEmpty() }
-            return DayJournal(request, rows, mentions, people, saved.ownedPhotoCount, tags, saved.weatherPlaces)
+            val attachments = rows.mapNotNull { row ->
+                saved.attachments[row.id]?.takeIf { it.entryId == row.id }?.let { row.id to it }
+            }.toMap()
+            return DayJournal(request, rows, mentions, people, saved.ownedPhotoCount, tags, saved.weatherPlaces, attachments)
         }
     }
 }

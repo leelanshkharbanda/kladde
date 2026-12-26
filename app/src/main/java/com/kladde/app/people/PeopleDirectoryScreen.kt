@@ -1,5 +1,6 @@
 package com.kladde.app.people
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,10 +69,12 @@ internal fun PeopleDirectoryScreen(
     media: MediaRepository,
     onOpenPerson: (String) -> Unit,
     onClose: () -> Unit,
+    position: PeopleDirectoryPosition = remember { PeopleDirectoryPosition() },
 ) {
     var adding by remember { mutableStateOf(false) }
+    BackHandler(enabled = !adding, onBack = onClose)
     val directory = remember(repository) { repository.observeDirectory("") }
-    PeopleDirectoryContent(directory, media, onOpenPerson, onClose, onAdd = { adding = true })
+    PeopleDirectoryContent(directory, media, onOpenPerson, onClose, onAdd = { adding = true }, position = position)
     if (adding) {
         PersonEditorDialog(
             repository = repository,
@@ -101,8 +104,9 @@ internal fun PeopleDirectoryContent(
     onOpenPerson: (String) -> Unit,
     onClose: () -> Unit,
     onAdd: () -> Unit,
+    position: PeopleDirectoryPosition = remember { PeopleDirectoryPosition() },
 ) {
-    var query by remember { mutableStateOf("") }
+    val query = position.query
     val allPeople by directory.collectAsState(initial = null)
     val filtered = remember(allPeople, query) {
         filterPeopleDirectory(allPeople.orEmpty(), query, JournalRules::normalizeKey)
@@ -134,12 +138,12 @@ internal fun PeopleDirectoryContent(
             )
             OutlinedTextField(
                 value = query,
-                onValueChange = { if (it.length <= 64) query = it },
+                onValueChange = position::updateQuery,
                 placeholder = { Text(stringResource(R.string.people_search_hint)) },
                 leadingIcon = { DesignGlyph(DesignIcon.Search, size = 18.dp, color = colors.secondaryText) },
                 trailingIcon = if (query.isNotEmpty()) {
                     {
-                        TextButton(onClick = { query = "" }) {
+                        TextButton(onClick = { position.updateQuery("") }) {
                             Text(stringResource(R.string.action_clear))
                         }
                     }
@@ -189,6 +193,7 @@ internal fun PeopleDirectoryContent(
                 }
                 else -> {
                     LazyColumn(
+                        state = position.scroll,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             horizontal = KladdeSpacing.screenGutter,

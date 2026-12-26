@@ -22,13 +22,12 @@ import com.kladde.app.gallery.MediaStoreDayGallery
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.memories.Anniversary
 import com.kladde.app.memories.AnniversaryDateDialog
-import com.kladde.app.memories.AnniversaryPostRow
 import com.kladde.app.memories.MemoriesRepository
+import com.kladde.app.memories.MemoriesReturnPositions
 import com.kladde.app.memories.MemoriesScreen
-import com.kladde.app.memories.groupMemories
-import com.kladde.app.memories.rememberAnniversaryPhotos
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.people.PeopleDirectoryScreen
+import com.kladde.app.people.PeopleNavigationState
 import com.kladde.app.people.PeopleRepository
 import com.kladde.app.people.PersonDetailScreen
 import com.kladde.app.profile.ProfileMonth
@@ -72,22 +71,21 @@ internal fun MainActivity.ProfileRouteHost(
     openSavedHistory: (SearchFilters) -> Unit,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
-    editingIdentity: Any?,
-    onEditingIdentityChange: (Any?) -> Unit,
+    profileEditor: ProfileIdentityEditorState,
 ) {
     val avatar by ownerAvatar(binding.database.media, owner.avatarId)
     val profile = remember(binding) { ProfileRepository(binding.database) }
     val civilDay = rememberFeedClock(config.portable.use24HourClockOverride).today
     val month = YearMonth.from(civilDay)
     val profileScope = rememberCoroutineScope()
-    val currentEditor = editingIdentity
+    val currentEditor = profileEditor.activeToken
     if (currentEditor != null) {
-        fun currentEdit() = profileScope.isActive && isCurrentEntryRoute(binding, route) && editingIdentity === currentEditor
-        BackHandler { onEditingIdentityChange(null) }
+        fun currentEdit() = profileScope.isActive && profileEditor.isCurrent(currentEditor)
+        BackHandler { if (profileScope.isActive) profileEditor.close(currentEditor) }
         OwnerIdentitySetupScreen(
             owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
             onComplete = { name ->
-                if (currentEdit()) editSettings(afterSaving = { if (currentEdit()) onEditingIdentityChange(null) }) {
+                if (currentEdit()) editSettings(afterSaving = { if (currentEdit()) profileEditor.close(currentEditor) }) {
                     it.repository.ensureOwnerProfile(name, defaultName)
                 }
             },
@@ -113,7 +111,7 @@ internal fun MainActivity.ProfileRouteHost(
                     }
                 }
             },
-            onClose = { onEditingIdentityChange(null) },
+            onClose = { if (profileScope.isActive) profileEditor.close(currentEditor) },
         )
         return
     }
@@ -149,8 +147,7 @@ internal fun MainActivity.ProfileRouteHost(
         frequency = monthActivity?.graph().orEmpty(),
         onActivityDay = { day -> openSavedHistory(SearchFilters(dates = SearchDates(day, day))) },
         onEditIdentity = {
-            if (isCurrentEntryRoute(binding, route)) {
-                onEditingIdentityChange(Any())
+            if (profileEditor.open()) {
                 photoPickerUnavailable = false
             }
         },
@@ -176,6 +173,7 @@ internal fun MainActivity.OnThisDayRouteHost(
     route: KladdeRoute,
     binding: OwnerSettingsSession,
     config: JournalSettings,
+    memoriesPositions: MemoriesReturnPositions,
 ) {
     val current = { isCurrentEntryRoute(binding, route) }
     val clock = rememberFeedClock(config.portable.use24HourClockOverride)
@@ -183,35 +181,22 @@ internal fun MainActivity.OnThisDayRouteHost(
     var choosing by remember(binding) { mutableStateOf(false) }
     val selectedDay = selected ?: clock.today
     val target = Anniversary(MonthDay.from(selectedDay), clock.today, clock.zone)
+    val returnPosition = remember(binding, target, memoriesPositions) { memoriesPositions.position(target) }
     val repo = remember(binding) { MemoriesRepository(binding.database, binding.vault) }
-    val posts by key(binding, target) {
-        produceState<Result<List<AnniversaryPostRow>>?>(null) {
-            try {
-                repo.observe(target).collect { if (current()) value = Result.success(it) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                if (current()) value = Result.failure(failure)
-            }
-        }
-    }
+    val posts = remember(repo, target) { repo.observe(target) }
     val gallery = remember(binding) { MediaStoreDayGallery(this, binding.sourceConsent) }
-    val photos = rememberAnniversaryPhotos(gallery, target, current)
-    val groups = remember(target, posts, photos.days) {
-        groupMemories(target, posts?.getOrNull().orEmpty(), photos.days)
-    }
     fun open(next: KladdeRoute) {
         if (current()) navigation.navigate(next)
     }
     MemoriesScreen(
-        target, clock, groups, posts == null || photos.isLoading, posts?.isFailure == true,
-        gallery, photos.revision,
+        target, clock, posts, gallery, isCurrent = current,
         onBack = { if (current()) navigation.back() },
         onChooseDate = { if (current()) choosing = true },
         onToday = { if (current()) binding.anniversaryDate.value = null },
         onCalendar = { open(KladdeRoute.Calendar) },
         onOpenDay = { open(KladdeRoute.DayDetail(it.toString())) },
         onOpenEntry = { open(KladdeRoute.EntryDetail(it)) },
+        returnPosition = returnPosition,
     )
     if (choosing) AnniversaryDateDialog(selectedDay, clock.today, { choosing = false }) {
         if (current()) binding.anniversaryDate.value = it
@@ -270,6 +255,7 @@ internal fun MainActivity.StatisticsRouteHost(
 @Composable
 internal fun MainActivity.PeopleDirectoryRouteHost(
     binding: OwnerSettingsSession,
+    peopleNavigation: PeopleNavigationState,
 ) {
     key(binding) {
         val people = remember(binding) { PeopleRepository(binding.database) }
@@ -277,7 +263,13 @@ internal fun MainActivity.PeopleDirectoryRouteHost(
             repository = people,
             media = binding.database.media,
             onOpenPerson = { id -> navigation.navigate(KladdeRoute.PersonDetail(id)) },
-            onClose = navigation::back,
+            onClose = {
+                if (isCurrentEntryRoute(binding, KladdeRoute.PeopleDirectory)) {
+                    peopleNavigation.closeDirectory()
+                    navigation.back()
+                }
+            },
+            position = peopleNavigation.directory,
         )
     }
     return
@@ -288,11 +280,13 @@ internal fun MainActivity.PersonDetailRouteHost(
     route: KladdeRoute.PersonDetail,
     binding: OwnerSettingsSession,
     config: JournalSettings,
+    peopleNavigation: PeopleNavigationState,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
 ) {
     key(binding, route) {
         val people = remember(binding) { PeopleRepository(binding.database, binding.database.notes) }
+        val position = remember(binding, route, peopleNavigation) { peopleNavigation.detail(route.personId) }
         PersonDetailScreen(
             personId = route.personId,
             repository = people,
@@ -309,6 +303,7 @@ internal fun MainActivity.PersonDetailRouteHost(
             use24Hours = config.portable.use24HourClockOverride,
             privateNotes = binding.database.notes,
             onClose = navigation::back,
+            position = position,
         )
     }
     return
