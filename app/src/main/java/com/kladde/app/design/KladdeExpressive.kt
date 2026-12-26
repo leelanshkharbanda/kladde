@@ -109,7 +109,7 @@ internal fun KladdeSegmentedGlassToggle(
         modifier
             .clip(trackShape)
             .background(colors.raisedPanel, trackShape)
-            .border(1.dp, colors.controlOutline.copy(alpha = 0.72f), trackShape)
+            .border(1.dp, colors.controlOutline, trackShape)
             .padding(3.dp)
             .selectableGroup(),
     ) {
