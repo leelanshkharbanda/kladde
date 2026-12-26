@@ -156,7 +156,8 @@ class PhotoImportInterruptionTest {
                 val recovered = checkNotNull(repository.recover(DraftSlot.New))
                 assertEquals(saved, recovered.payload)
                 assertEquals(listOf(first.mediaId, retry.mediaId), recovered.stamp.mediaIds)
-                assertEquals(filesBefore + retry.mediaId, directory.list().orEmpty().toSet())
+                val retryThumb = checkNotNull(db.mediaStorageDao().thumbnail(retry.mediaId))
+                assertEquals(filesBefore + retry.mediaId + retryThumb.objectId, directory.list().orEmpty().toSet())
                 assertTrue(db.entryDao().getAll().isEmpty())
             }
             if (lockJournal) {

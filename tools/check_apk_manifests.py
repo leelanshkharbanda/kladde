@@ -76,21 +76,7 @@ def verify(manifest, package, debuggable):
     print(f"{package}: PASS: {', '.join(checks)}")
 
 
-def parse_args(argv=None):
-    parser = argparse.ArgumentParser(
-        description="Check the manifests packaged in the debug and/or release APKs."
-    )
-    parser.add_argument(
-        "--variant",
-        choices=("debug", "release", "all"),
-        default="all",
-        help="Which APK variant(s) to verify (default: all).",
-    )
-    parser.add_argument("apkanalyzer", help="Path to the Android SDK apkanalyzer tool.")
-    return parser.parse_args(argv)
-
-
-def targets_for_variant(variant):
+def select_targets(variant="all"):
     targets = []
     if variant in ("debug", "all"):
         targets.append(("debug", Path("app/build/outputs/apk/debug/app-debug.apk"), ".debug"))
@@ -99,12 +85,22 @@ def targets_for_variant(variant):
     return tuple(targets)
 
 
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="Check manifests packaged in Kladde APKs.")
+    parser.add_argument(
+        "--variant",
+        choices=("all", "debug", "release"),
+        default="all",
+        help="APK variant(s) to check (default: all).",
+    )
+    parser.add_argument("apkanalyzer", help="Path to Android apkanalyzer binary.")
+    return parser.parse_args(argv)
+
+
 def main(argv=None):
     args = parse_args(argv)
-    for variant, apk, suffix in targets_for_variant(args.variant):
-        manifest = ET.fromstring(
-            subprocess.check_output([args.apkanalyzer, "manifest", "print", str(apk)])
-        )
+    for variant, apk, suffix in select_targets(args.variant):
+        manifest = ET.fromstring(subprocess.check_output([args.apkanalyzer, "manifest", "print", str(apk)]))
         verify(manifest, APP_ID + suffix, debuggable=(variant == "debug"))
 
 

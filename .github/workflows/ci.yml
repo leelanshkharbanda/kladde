@@ -10,12 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   ANDROID_BUILD_TOOLS_VERSION: "37.0.0"
-  CI_GRADLE_JVMARGS: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
 jobs:
   lint-workflows:
@@ -25,6 +24,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
       - name: Run actionlint
         env:
@@ -42,12 +43,15 @@ jobs:
           tar -xzf "$archive" -C "$bin_dir" actionlint
           "$bin_dir/actionlint"
 
-  verify:
+  verify-debug:
+    name: Verify debug, lint, and tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
       - name: Set up Android build
         uses: ./.github/actions/setup-android-build
@@ -57,14 +61,52 @@ jobs:
       - name: Run Python test suites
         run: python3 -B tools/run_python_tests.py
 
-      - name: Run lint and unit tests, then assemble app and test APKs
-        run: >-
-          python3 tools/build.py --no-daemon
-          "-Dorg.gradle.jvmargs=${CI_GRADLE_JVMARGS}"
-          :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+      - name: Run lint, unit tests, and assemble debug app and test APKs
+        run: python3 tools/build.py :core-consent:test :core-network:test :core-domain:test :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 
-      - name: Check the packaged APK manifests
-        run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+      - name: Check the packaged debug APK manifest
+        run: python3 tools/check_apk_manifests.py --variant debug "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+
+      - name: Verify packaged debug APK native libraries and alignment
+        run: |
+          set -euo pipefail
+          ZIPALIGN="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/zipalign"
+          python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload failure reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ci-verify-debug-reports
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/tests/testDebugUnitTest/
+            core-consent/build/reports/tests/test/
+            core-network/build/reports/tests/test/
+            core-domain/build/reports/tests/test/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  verify-release:
+    name: Verify release APK and policies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Android build
+        uses: ./.github/actions/setup-android-build
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Assemble release APK
+        run: python3 tools/build.py :app:assembleRelease
+
+      - name: Check the packaged release APK manifest
+        run: python3 tools/check_apk_manifests.py --variant release "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 
       - name: Check the release APK transfer policy
         run: |
@@ -76,20 +118,8 @@ jobs:
             "$APK" \
             "$SHA"
 
-      - name: Verify packaged APK native libraries and alignment
+      - name: Verify packaged release APK native libraries and alignment
         run: |
           set -euo pipefail
           ZIPALIGN="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/zipalign"
-          python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/debug/app-debug.apk
           python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/release/app-release-unsigned.apk
-
-      - name: Upload failure reports
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ci-verify-reports
-          path: |
-            app/build/reports/lint-results-debug.html
-            app/build/reports/tests/testDebugUnitTest/
-          if-no-files-found: ignore
-          retention-days: 7

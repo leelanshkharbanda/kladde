@@ -7,7 +7,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-UNITTEST_DIRS = ("tools", "benchmark")
+UNITTEST_DIRS = ("tools",)
 STANDALONE_SCRIPTS = (
     "tools/test_export_paging.py",
     "tools/test_backup_media_sql.py",

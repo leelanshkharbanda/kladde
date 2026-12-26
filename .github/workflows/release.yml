@@ -15,7 +15,6 @@ concurrency:
 
 env:
   ANDROID_BUILD_TOOLS_VERSION: "37.0.0"
-  CI_GRADLE_JVMARGS: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
 jobs:
   verify:
@@ -25,6 +24,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
       - name: Set up Android build
         uses: ./.github/actions/setup-android-build
@@ -35,10 +36,7 @@ jobs:
         run: python3 -B tools/run_python_tests.py
 
       - name: Run lint, unit tests, and assemble debug app and test APKs
-        run: >-
-          python3 tools/build.py --no-daemon
-          "-Dorg.gradle.jvmargs=${CI_GRADLE_JVMARGS}"
-          :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+        run: python3 tools/build.py --no-daemon :core-consent:test :core-network:test :core-domain:test :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: Check the packaged debug APK manifest
         run: python3 tools/check_apk_manifests.py --variant debug "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
@@ -58,6 +56,9 @@ jobs:
           path: |
             app/build/reports/lint-results-debug.html
             app/build/reports/tests/testDebugUnitTest/
+            core-consent/build/reports/tests/test/
+            core-network/build/reports/tests/test/
+            core-domain/build/reports/tests/test/
           if-no-files-found: ignore
 
   release:
@@ -73,11 +74,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
       - name: Set up Android build
         uses: ./.github/actions/setup-android-build
         with:
           cache-read-only: "true"
+          use-gradle-cache: "false"
 
       - name: Prepare release signing keystore
         id: signing
@@ -100,7 +104,7 @@ jobs:
             keystore_path="${RUNNER_TEMP}/kladde-release.jks"
             printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$keystore_path"
             chmod 600 "$keystore_path"
-            echo "KEYSTORE_FILE=$keystore_path" >> "$GITHUB_ENV"
+            echo "keystore_path=$keystore_path" >> "$GITHUB_OUTPUT"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "::notice::Signing secrets are not configured; running unsigned dry-run rehearsal."
@@ -113,6 +117,7 @@ jobs:
       - name: Assemble release APK and Android App Bundle
         env:
           SIGNED: ${{ steps.signing.outputs.signed }}
+          KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_path }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -121,9 +126,7 @@ jobs:
           if [ "$SIGNED" != "true" ]; then
             unset KEYSTORE_FILE KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD
           fi
-          python3 tools/build.py --no-daemon \
-            "-Dorg.gradle.jvmargs=${CI_GRADLE_JVMARGS}" \
-            :app:assembleRelease :app:bundleRelease
+          python3 tools/build.py --no-daemon :app:assembleRelease :app:bundleRelease
 
       - name: Check packaged release APK manifest, transfer policy, and alignment
         env:
@@ -189,7 +192,7 @@ jobs:
 
           if [ "$SIGNED" = "true" ]; then
             apksigner_output="$("$apksigner" verify --verbose --print-certs "$apk_staged" 2>&1)"
-            signer_sha256="$(printf '%s\n' "$apksigner_output" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+            signer_sha256="$(printf '%s\n' "$apksigner_output" | sed -nE 's/^(Signer #1|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' | head -n 1)"
             if [ -z "$signer_sha256" ]; then
               echo "::error::Could not extract Signer #1 SHA-256 fingerprint from apksigner output."
               exit 1

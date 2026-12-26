@@ -76,4 +76,10 @@
     <string name="tag_load_error">Tags could not be loaded.</string>
     <string name="tag_save_error">Tags could not be saved.</string>
     <string name="tag_changed">This entry changed. Reopen tags to try again.</string>
+    <string name="composer_group_attachments">Attachments</string>
+    <string name="composer_group_details">Entry details</string>
+    <string name="composer_group_draft">Draft</string>
+    <string name="composer_take_photo">Take photo</string>
+    <string name="composer_choose_photos">Choose photos</string>
+    <string name="composer_save_without_prompts">Save without prompts</string>
 </resources>

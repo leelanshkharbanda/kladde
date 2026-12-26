@@ -165,7 +165,7 @@ internal fun PrivateNotesScreen(
     LazyColumn(
         state = state.scroll,
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = 96.dp),
+        contentPadding = PaddingValues(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         header()

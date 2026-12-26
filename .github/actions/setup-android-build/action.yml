@@ -1,9 +1,13 @@
 name: Set up Android build
-description: Validate the Gradle wrapper, set up JDK 17 and Gradle caching, and verify Android API 37 SDK availability.
+description: Validate the Gradle wrapper, set up JDK 17 and optional Gradle caching, and verify Android API 37 SDK availability.
 
 inputs:
   cache-read-only:
     description: Whether Gradle cache saves should be disabled for this job.
+    required: false
+    default: "true"
+  use-gradle-cache:
+    description: Whether to run gradle/actions/setup-gradle for Gradle caching.
     required: false
     default: "true"
 
@@ -20,6 +24,7 @@ runs:
         java-version: "17"
 
     - name: Set up Gradle
+      if: inputs.use-gradle-cache == 'true'
       uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       with:
         cache-read-only: ${{ inputs.cache-read-only }}

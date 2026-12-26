@@ -2,9 +2,12 @@ package com.kladde.app.composer
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -63,13 +66,15 @@ class PhotoReorderPresentationTest {
             compose.waitUntil(8_000) { controller.state.value.mediaIds == initial }
             val earlier = context.getString(R.string.composer_move_attachment_earlier)
             val later = context.getString(R.string.composer_move_attachment_later)
-            compose.onNodeWithText(context.getString(R.string.composer_attachment_options, 1)).performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.composer_attachment_options, 1))
+                .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
             compose.onNodeWithText(earlier).assertIsNotEnabled()
             compose.onNodeWithText(later).assertIsEnabled().performClick()
             compose.waitUntil(8_000) { controller.state.value.mediaIds == initial.reversed() }
             assertEquals(initial.reversed(), runBlocking { entries.recover(DraftSlot.New)?.stamp?.mediaIds })
 
-            compose.onNodeWithText(context.getString(R.string.composer_attachment_options, 2)).performClick()
+            compose.onNodeWithContentDescription(context.getString(R.string.composer_attachment_options, 2))
+                .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
             compose.onNodeWithText(later).assertIsNotEnabled()
             compose.onNodeWithText(earlier).assertIsEnabled().performClick()
             compose.waitUntil(8_000) { controller.state.value.mediaIds == initial }

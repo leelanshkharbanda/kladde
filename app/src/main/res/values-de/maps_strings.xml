@@ -5,6 +5,9 @@
     <string name="maps_title_entry">Eintragsort</string>
     <string name="maps_profile_subtitle">Gespeicherte Orte und Cluster erkunden</string>
     <string name="maps_loading">Gespeicherte Orte werden geladen…</string>
+    <string name="maps_read_failed">Gespeicherte Orte konnten nicht geladen werden</string>
+    <string name="maps_read_failed_detail">Versuche, die gespeicherten Orte erneut zu laden. Das Tagebuch wurde nicht verändert.</string>
+    <string name="maps_tiles_off">Kartenkacheln aus</string>
     <string name="maps_empty_title">Keine gespeicherten Orte</string>
     <string name="maps_empty_body">Füge einem Eintrag einen Ort hinzu, um dein Tagebuch nach Orten zu erkunden.</string>
     <string name="maps_tiles_disabled_banner">Kartenkacheln aus · gespeicherte Orte offline sichtbar</string>
@@ -24,6 +27,14 @@
     <string name="maps_header_expand">Karte vergrößern</string>
     <string name="maps_header_collapse">Karte verkleinern</string>
     <string name="maps_picker_title">Auf Karte auswählen</string>
+
+    <string name="maps_saved_names">Gespeicherte Ortsnamen</string>
+    <string name="maps_no_pin">Keine Kartenmarkierung</string>
+    <string name="maps_names_empty_page">Keine weiteren gespeicherten Ortsnamen auf dieser Seite</string>
+    <string name="maps_names_page">Seite %1$d</string>
+    <string name="maps_names_previous">Vorherige Namen</string>
+    <string name="maps_names_first">Erste Seite</string>
+    <string name="maps_names_next">Weitere Namen</string>
 
     <plurals name="maps_cluster_count">
         <item quantity="one">%1$d Eintrag</item>

@@ -45,6 +45,9 @@ internal data class SearchMatch(
     val mood: Int?,
 )
 
+internal data class SearchPlaceMatch(val entryId: String, val day: LocalDate, val label: String)
+internal data class SearchPlaceMatches(val rows: List<SearchPlaceMatch>, val hasMore: Boolean)
+
 internal enum class SearchInputError { NO_SEARCHABLE_TEXT, TEXT_TOO_LONG, TOO_MANY_SELECTIONS }
 
 internal sealed interface SearchResult {

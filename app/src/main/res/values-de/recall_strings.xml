@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recall_enter_coordinates">Koordinaten eingeben</string>
+    <string name="recall_tags_empty">Noch keine Tags. Gib einen Namen ein, um eines zu erstellen.</string>
+    <string name="recall_date_from">Von</string>
+    <string name="recall_date_through">Bis</string>
+    <string name="recall_date_format">JJJJ-MM-TT</string>
+    <string name="recall_pick_date">%1$s: Datum auswählen</string>
+</resources>
