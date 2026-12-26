@@ -64,7 +64,6 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.catch
@@ -103,7 +102,6 @@ internal fun SearchScreen(
     state: SearchUiState,
     actions: SearchActions,
     modifier: Modifier = Modifier,
-    placeLookup: ((String) -> Flow<SearchPlaceMatches>)? = null,
 ) {
     val unlocked by state.unlocked.collectAsState()
     if (!unlocked) return
@@ -111,8 +109,7 @@ internal fun SearchScreen(
     val request by state.requests.collectAsState()
     val directory = searchDirectoryState(repository)
     var retry by remember { mutableIntStateOf(0) }
-    val readings = remember(repository, state, retry, placeLookup) {
-        val lookup = placeLookup ?: repository::observePlaceNames
+    val readings = remember(repository, state, retry) {
         state.requests
             .debounce { req -> if (req.query.isBlank()) 0L else 150L }
             .flatMapLatest { requested ->
@@ -120,7 +117,7 @@ internal fun SearchScreen(
                     if (requested.filters.activeCount == 0 && requested.query.isNotBlank() &&
                         result is SearchResult.Filtered && result.hasEntries && result.matches.isEmpty()
                     ) {
-                        lookup(requested.query)
+                        repository.observePlaceNames(requested.query)
                             .map { names -> SearchRead(requested, result, placeMatches = names) }
                             .onStart { emit(SearchRead(requested)) }
                     } else flowOf(SearchRead(requested, result))
