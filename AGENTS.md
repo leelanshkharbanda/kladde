@@ -28,10 +28,11 @@ This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) u
 Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0`:
 
 ```sh
-python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+python3 tools/build.py :core-consent:test :core-network:test :core-domain:test :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+python3 tools/build.py :app:assembleRelease
 ```
 
-The build assembles the debug instrumentation APK without running device tests. For instrumented tests on an isolated API 37 emulator, run `./gradlew :app:connectedDebugAndroidTest`.
+The debug build assembles the debug instrumentation APK without running device tests; `.github/workflows/ci.yml` runs debug and release verification in parallel. For instrumented tests on an isolated API 37 emulator, run `python3 tools/build.py :app:connectedDebugAndroidTest`.
 
 After initial dependency resolution, pass `--offline` to rebuild without network access.
 
@@ -42,6 +43,7 @@ After initial dependency resolution, pass `--offline` to rebuild without network
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 
 # 2. Check release APK backup/transfer policy and cleartext setting (release APK only)
+# (On macOS without GNU coreutils, replace `sha256sum` with `shasum -a 256`.)
 APK="app/build/outputs/apk/release/app-release-unsigned.apk"
 SHA="$(sha256sum "$APK" | awk '{print $1}')"
 python3 tools/check_apk_transfer_policy.py "$ANDROID_HOME/build-tools/37.0.0/aapt2" "$APK" "$SHA"
@@ -55,16 +57,17 @@ python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/rel
 - Do not weaken or remove any check in `.github/workflows/ci.yml`.
 - Local and PR builds assemble an unsigned release APK (`app-release-unsigned.apk`) by default when release signing credentials are absent.
 - `tools/check_apk_manifests.py` automatically verifies `app-release.apk` when signed output is present and falls back to `app-release-unsigned.apk` on unsigned builds.
-- `tools/check_apk_transfer_policy.py` verifies package `com.kladde.app` and must be run only against the release APK (`app/build/outputs/apk/release/app-release-unsigned.apk`, not `app-debug.apk`).
-- Both `tools/check_apk_transfer_policy.py` and `tools/verify-k02-apk.py` invoke tools from `$ANDROID_HOME/build-tools/37.0.0`. If `build-tools;37.0.0` is upgraded in `.github/workflows/ci.yml`, update the tool paths here and in `.github/workflows/ci.yml` together.
+- Pass `--variant debug` or `--variant release` to `tools/check_apk_manifests.py` to check a single variant (default: `--variant all`).
+- `tools/check_apk_transfer_policy.py` verifies package `com.kladde.app` and must be run only against the release APK (`app-release.apk` or `app-release-unsigned.apk`, not `app-debug.apk`).
+- Both `tools/check_apk_transfer_policy.py` and `tools/verify-k02-apk.py` invoke tools from `$ANDROID_HOME/build-tools/37.0.0`. If `build-tools;37.0.0` is upgraded, update `ANDROID_BUILD_TOOLS_VERSION` in `.github/workflows/ci.yml` and `.github/workflows/release.yml`, `.github/actions/setup-android-build/action.yml`, and `tools/build.py` together.
 
 ## Release tagging workflow
 
 1. Update `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
 2. Optionally trigger `.github/workflows/release.yml` via `workflow_dispatch` to rehearse the build without creating a GitHub Release. The rehearsal uses signing only when all four secrets are configured.
 3. Push a version tag matching `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`).
-4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
-5. The `release` job builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies manifests and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
+4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions and read-only Gradle cache: Python tests, `:core-consent:test`, `:core-network:test`, `:core-domain:test`, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `--variant debug` manifest check, and debug APK alignment check), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
+5. The `release` job uses `setup-android-build` with `use-gradle-cache: "false"` so Gradle caching post-steps stay out of the signing job, builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies the release manifest (`--variant release`), transfer policy, 16 KB ELF/ZIP alignment, and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
 6. Review the draft release artifacts and verification summary on GitHub before publishing.
 
 ## Required GitHub Actions secrets
