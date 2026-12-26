@@ -1259,7 +1259,7 @@ class MainActivity : FragmentActivity() {
             KladdeRoute.Profile ->
                 ProfileRouteHost(route, binding, data, config, owner, defaultName, profileScroll, ::openSavedHistory, ::openStoredMood, moodOverlay)
             KladdeRoute.OnThisDay ->
-                OnThisDayRouteHost(route, binding, config)
+                OnThisDayRouteHost(route, binding, config, timelineState.memoriesPositions)
             KladdeRoute.Statistics ->
                 StatisticsRouteHost(route, binding, config, statisticsPosition, ::openSavedHistory)
             KladdeRoute.PeopleDirectory ->

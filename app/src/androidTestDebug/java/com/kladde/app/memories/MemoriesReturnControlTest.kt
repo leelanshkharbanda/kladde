@@ -2,6 +2,7 @@ package com.kladde.app.memories
 
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import com.kladde.app.gallery.MediaStoreDayGallery
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.vault.VaultOpenMode
+import kotlin.math.abs
 import java.time.LocalDate
 import java.time.MonthDay
 import java.time.ZoneId
@@ -56,7 +58,7 @@ import org.junit.runner.RunWith
 class MemoriesReturnControlTest {
     @get:Rule val compose = createComposeRule()
 
-    /** Record the existing behavior; don't assume a reset or a fix. No gallery permission. */
+    /** The real lower-year row must return at the same viewport; no gallery permission. */
     @Test
     fun lowerPriorYearChildBackReportsActualViewportAndExplicitTodayStartsFresh(): Unit = runBlocking {
         VoiceMediaDeviceTest.Fixture().use { fixture ->
@@ -96,6 +98,7 @@ class MemoriesReturnControlTest {
             val gallery = MediaStoreDayGallery(context, gate)
             assertFalse(gallery.status().enabled)
             val nav = KladdeNavigationState().apply { setPrivateVisible(true); navigate(KladdeRoute.OnThisDay) }
+            val positions = MemoriesReturnPositions()
             val selected = mutableStateOf(monthDay)
             val mounted = mutableStateOf(true)
             val evidence = InstrumentationRegistry.getArguments().getString("kladdeMemoriesReturnEvidence") == "true"
@@ -122,11 +125,13 @@ class MemoriesReturnControlTest {
                 compose.setContent {
                     if (mounted.value) KladdeTheme(reducedMotion = true) {
                         val visible by nav.visible.collectAsState()
+                        LaunchedEffect(visible.route) { positions.retain(nav.hasActiveMemoriesRoute()) }
                         BackHandler(enabled = visible.canGoBack, onBack = nav::back)
                         when (val route = visible.route) {
                             KladdeRoute.OnThisDay -> {
                                 val anniversary = Anniversary(selected.value, today, zone)
                                 val posts = remember(anniversary) { memories.observe(anniversary) }
+                                val returnPosition = remember(anniversary) { positions.position(anniversary) }
                                 MemoriesScreen(
                                     anniversary, clock, posts, gallery,
                                     isCurrent = { nav.visible.value.route == KladdeRoute.OnThisDay },
@@ -134,6 +139,7 @@ class MemoriesReturnControlTest {
                                     onToday = { selected.value = MonthDay.from(today) }, onCalendar = {},
                                     onOpenDay = { nav.navigate(KladdeRoute.DayDetail(it.toString())) },
                                     onOpenEntry = { nav.navigate(KladdeRoute.EntryDetail(it)) },
+                                    returnPosition = returnPosition,
                                 )
                             }
                             is KladdeRoute.EntryDetail -> EntryDetailScreen(
@@ -174,6 +180,22 @@ class MemoriesReturnControlTest {
                     """.trimIndent()
                     context.openFileOutput("memories-return-measurement.txt", 0).use { it.write(report.toByteArray()) }
                 }
+                assertTrue("Exact lower-year target must remain visible after Back", retained)
+                assertEquals(0, recovery)
+                assertFalse(firstVisible)
+                val returned = checkNotNull(after)
+                assertTrue(abs(before.top - returned.top) <= 2f)
+                assertTrue(abs(before.bottom - returned.bottom) <= 2f)
+
+                // Closing and reopening the same chosen anniversary is a fresh visit.
+                pressBack()
+                compose.waitUntil(8_000) { nav.visible.value.route == KladdeRoute.Home }
+                compose.waitForIdle()
+                compose.runOnIdle { nav.navigate(KladdeRoute.OnThisDay) }
+                await(firstYear)
+                compose.onNodeWithText(target).assertDoesNotExist()
+                capture("memories-return-reopened-top.png")
+
                 // An intentional anniversary change starts fresh; no separate gallery source.
                 compose.onNode(hasScrollAction()).performScrollToIndex(0)
                 compose.onNodeWithText(context.getString(R.string.label_today)).performTouchInput { click(center) }
