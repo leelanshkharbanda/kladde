@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.view.inputmethod.EditorInfo
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -301,7 +302,9 @@ fun KladdeTheme(
             colorScheme = if (darkTheme) darkMaterial else lightMaterial,
             typography = albumMaterialType,
         ) {
-            InterceptPlatformTextInput(privateEditorInfo, content)
+            CompositionLocalProvider(LocalContentColor provides kladdeColors.mainText) {
+                InterceptPlatformTextInput(privateEditorInfo, content)
+            }
         }
     }
 }
