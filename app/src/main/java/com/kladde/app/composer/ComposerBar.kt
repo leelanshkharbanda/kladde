@@ -566,7 +566,8 @@ internal fun ComposerBar(
                         val linkedTint = KladdeTheme.colors.accent.copy(alpha = if (KladdeTheme.colors.isDark) 0.24f else 0.12f)
                         val boundedRestingDraft = homeCapture && !editing && !collapse && state.hasDraft &&
                             currentBody.isNotBlank() && !explicitMoment && state.mediaIds.isEmpty() &&
-                            state.problem == null && state.work == null && state.photoMetadata == null &&
+                            state.problem == null && (state.work == null || state.work == ComposerWork.SAVE) &&
+                            state.photoMetadata == null &&
                             state.photoImportRejections.isEmpty() && voiceNotice == null &&
                             captureState == VoiceCaptureState.Idle && visiblePrompt == null
                         val fieldHeight = if (boundedRestingDraft) {
@@ -722,6 +723,8 @@ internal fun ComposerBar(
                         ).then(if (solid) Modifier else Modifier.border(.85.dp, colors.controlOutline.copy(alpha = .62f), CircleShape))
                         val inlineReceipt = !editing && state.posted != null && state.problem == null && state.work == null &&
                             captureState == VoiceCaptureState.Idle
+                        val inlineSaving = homeCapture && !editing && state.work == ComposerWork.SAVE &&
+                            captureState == VoiceCaptureState.Idle
                         val voiceAction: @Composable () -> Unit = {
                             ComposerTool(DesignIcon.Voice, R.string.composer_voice, state.editable && editorInteractive) {
                                 leaveEditorForAction()
@@ -781,6 +784,7 @@ internal fun ComposerBar(
                                     } else {
                                         ComposerSaveButton(
                                             enabled = saveEnabled,
+                                            saving = inlineSaving,
                                             onLongClick = { save(bypass = true) },
                                             onClick = { save(bypass = false) },
                                         )
@@ -797,7 +801,7 @@ internal fun ComposerBar(
                                 color = KladdeTheme.colors.secondaryText,
                             )
                         }
-                        ComposerStatus(state, controller, openEntry, inlineReceipt = inlineReceipt)
+                        ComposerStatus(state, controller, openEntry, inlineReceipt = inlineReceipt, inlineSaving = inlineSaving)
                     }
                 },
                 prompt = if (morphActive) {
@@ -923,10 +927,10 @@ private fun ComposerTool(
 }
 
 @Composable
-private fun ComposerSaveButton(enabled: Boolean, onLongClick: () -> Unit, onClick: () -> Unit) {
+private fun ComposerSaveButton(enabled: Boolean, saving: Boolean, onLongClick: () -> Unit, onClick: () -> Unit) {
     val colors = KladdeTheme.colors
     val source = remember { MutableInteractionSource() }
-    val name = stringResource(R.string.composer_save)
+    val name = stringResource(if (saving) R.string.composer_saving else R.string.composer_save)
     Box(
         Modifier.sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
             .clip(CircleShape)
@@ -938,17 +942,31 @@ private fun ComposerSaveButton(enabled: Boolean, onLongClick: () -> Unit, onClic
                 onLongClick = onLongClick,
                 onClick = onClick,
             )
-            .semantics { contentDescription = name },
+            .semantics {
+                contentDescription = name
+                if (saving) liveRegion = LiveRegionMode.Polite
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            stringResource(R.string.action_save),
-            modifier = Modifier.pressScale(source)
+        Box(
+            Modifier.pressScale(source)
                 .background(if (enabled) colors.accent else colors.chipBackground, CircleShape)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            style = KladdeTheme.typography.rowTitle,
-            color = if (enabled) colors.canvas else colors.secondaryText,
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.action_save),
+                modifier = if (saving) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics {} else Modifier,
+                style = KladdeTheme.typography.rowTitle,
+                color = if (enabled) colors.canvas else colors.secondaryText,
+            )
+            if (saving) {
+                // The localized label still owns measurement; the progress state cannot move the rail.
+                Box(Modifier.matchParentSize().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = colors.accentInk, strokeWidth = 2.dp)
+                }
+            }
+        }
     }
 }
 
@@ -958,6 +976,7 @@ private fun ComposerStatus(
     controller: ComposerController,
     openEntry: ((String) -> Unit)?,
     inlineReceipt: Boolean = false,
+    inlineSaving: Boolean = false,
 ) {
     if (state.work == null && state.photoImportRejections.isNotEmpty() &&
         (state.problem == ComposerProblem.PARTIAL_MEDIA || state.problem == ComposerProblem.MEDIA)
@@ -971,7 +990,7 @@ private fun ComposerStatus(
     }
     val status = when (state.work) {
         ComposerWork.OPEN -> R.string.composer_loading
-        ComposerWork.SAVE -> R.string.composer_saving
+        ComposerWork.SAVE -> if (inlineSaving) null else R.string.composer_saving
         ComposerWork.PICKER -> R.string.composer_opening_library
         ComposerWork.DISCARD -> R.string.composer_working
         null -> when (state.problem) {
