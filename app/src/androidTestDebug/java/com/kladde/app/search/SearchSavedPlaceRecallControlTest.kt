@@ -28,8 +28,11 @@ import com.kladde.app.entries.PublishResult
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.vault.VaultOpenMode
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -140,8 +143,69 @@ class SearchSavedPlaceRecallControlTest {
             compose.waitUntil(8_000) { first.isDisplayed() || noMatches.isDisplayed() }
             for (label in names.takeLast(3).reversed()) compose.onNodeWithText(label).assertIsDisplayed()
             for (label in names.dropLast(3)) compose.onNodeWithText(label).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.search_saved_place_more, 3)).assertIsDisplayed()
             first.performTouchInput { click() }
             compose.runOnIdle { assertEquals(listOf(ids.last()), opened) }
+        }
+    }
+
+    @Test
+    fun placeReadFailureIsNotEmptyRetryKeepsQueryAndVaultCloseRemovesNames() = runBlocking {
+        VoiceMediaDeviceTest.Fixture().use { fixture ->
+            val db = fixture.open(VaultOpenMode.CREATE)
+            val entries = EntriesRepository(db)
+            val label = "PaperOnlyAtrium"
+            val query = "paperonlyatrium"
+            val body = "An ordinary fictional control body."
+            val target = publish(entries, body, DraftPlace(null, null, PlaceSource.MANUAL.code, label), 0)
+            val state = SearchUiState(fixture.session)
+            state.takeInitialFocus()
+            state.query(query)
+            val attempts = AtomicInteger()
+            val opened = mutableListOf<String>()
+            val repository = SearchRepository(db, fixture.session)
+            val lookup: (String) -> kotlinx.coroutines.flow.Flow<SearchPlaceMatches> = { term ->
+                if (attempts.incrementAndGet() == 1) flow { throw IOException("synthetic place read failure") }
+                else repository.observePlaceNames(term)
+            }
+            compose.setContent {
+                KladdeTheme(reducedMotion = true) {
+                    SearchScreen(repository, state, SearchActions({ opened += it }, {}, {}, { _, _ -> }, {}),
+                        placeLookup = lookup)
+                }
+            }
+            val failed = compose.onNodeWithText(context.getString(R.string.search_failed))
+            val noMatches = compose.onNodeWithText(context.getString(R.string.search_no_matches))
+            val row = compose.onNode(hasText(label) and !hasSetTextAction() and !hasAnyAncestor(hasSetTextAction()),
+                useUnmergedTree = true)
+            compose.waitUntil(8_000) { failed.isDisplayed() }
+            noMatches.assertDoesNotExist()
+            row.assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.action_retry)).performTouchInput { click() }
+            compose.waitUntil(8_000) { row.isDisplayed() }
+            failed.assertDoesNotExist()
+            noMatches.assertDoesNotExist()
+            row.performTouchInput { click() }
+            compose.runOnIdle {
+                assertEquals(SearchRequest(query), state.requests.value)
+                assertEquals(listOf(target), opened)
+            }
+            assertEquals(2, attempts.get())
+
+            compose.runOnIdle { state.query("%%%") }
+            compose.waitUntil(8_000) { compose.onNodeWithText(context.getString(R.string.search_type_words)).isDisplayed() }
+            row.assertDoesNotExist()
+            assertEquals(2, attempts.get())
+            compose.runOnIdle { state.query("ordinary") }
+            compose.waitUntil(8_000) { compose.onNodeWithText(body).isDisplayed() }
+            row.assertDoesNotExist()
+            assertEquals(2, attempts.get())
+            compose.runOnIdle { state.query(query) }
+            compose.waitUntil(8_000) { row.isDisplayed() }
+            fixture.closeSession()
+            compose.waitUntil(8_000) { !state.unlocked.value && !row.isDisplayed() }
+            row.assertDoesNotExist()
+            compose.runOnIdle { assertEquals(SearchRequest(), state.requests.value) }
         }
     }
 
