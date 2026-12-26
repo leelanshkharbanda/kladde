@@ -173,6 +173,12 @@ class PersonHistoryQuietPresentationTest {
                     .withLocale(context.resources.configuration.locales[0]))
                 compose.onNodeWithText(dayText).performClick()
                 val selectedDay = context.getString(R.string.people_filtered_day, dayText)
+                val scopeLabel = when (context.resources.configuration.locales[0].language) {
+                    "de" -> "Einträge"
+                    "es" -> "Entradas"
+                    else -> "Entries"
+                }
+                assertEquals("$scopeLabel: $dayText", selectedDay)
                 scroll(0)
                 await(older)
                 compose.onNodeWithText(selectedDay).assertIsDisplayed()
@@ -190,6 +196,8 @@ class PersonHistoryQuietPresentationTest {
                 compose.onNodeWithText(label(R.string.people_tab_notes)).performClick()
                 awaitTab(label(R.string.people_tab_notes))
                 await(savedNote)
+                // Notes are private context, not filtered by the retained entry date.
+                compose.onNodeWithText(selectedDay).assertIsDisplayed()
                 assertFooter(label(R.string.private_notes_new))
                 compose.onNodeWithText(older).assertDoesNotExist()
                 capture("person-history-light-notes.png")
