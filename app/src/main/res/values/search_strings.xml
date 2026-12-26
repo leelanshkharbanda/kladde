@@ -42,6 +42,8 @@
     <string name="search_transcript_match">Open matching recording</string>
     <string name="search_recording_removed">The matching recording is no longer attached to this entry.</string>
     <string name="search_recording_unavailable">Recording %1$d matched. Playback is not available yet.</string>
+    <string name="search_saved_place_names">Saved place names</string>
+    <string name="search_saved_place_more">Showing %1$d recent matches. Refine your search.</string>
     <string name="search_directory_matches">People and tags</string>
     <plurals name="search_journal_entry_count">
         <item quantity="one">%d journal entry</item>
