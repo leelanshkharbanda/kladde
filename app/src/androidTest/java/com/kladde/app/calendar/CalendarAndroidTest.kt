@@ -1,9 +1,6 @@
 package com.kladde.app.calendar
 
 import android.content.res.Configuration
-import android.graphics.Bitmap
-import android.os.Build
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,7 +8,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -25,13 +21,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.espresso.Espresso.pressBack
@@ -53,7 +47,6 @@ import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.vault.VaultOpenMode
 import com.kladde.app.vault.VaultSession
-import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -108,25 +101,11 @@ class CalendarAndroidTest {
             val nextHeading = compose.onNodeWithText(previousMonth)
             nextHeading.assertIsDisplayed()
             val loadingY = nextHeading.fetchSemanticsNode().boundsInRoot.top
-            val evidence = if (
-                InstrumentationRegistry.getArguments().getString("kladdeCalendarLoadEvidence") == "disposable" &&
-                Build.PRODUCT.startsWith("sdk_") && Build.VERSION.SDK_INT == 37
-            ) File(context.filesDir, "calendar_load_evidence").apply { check(mkdirs() || isDirectory) } else null
-            fun capture(name: String) {
-                if (evidence == null) return
-                val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-                File(evidence, name).outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-            }
-            capture("01-waiting.png")
             compose.runOnIdle {
                 assertNull(opened)
                 state.value = MonthLoad.Ready(CalendarMonth(december, emptyMap()))
             }
             val readyY = nextHeading.fetchSemanticsNode().boundsInRoot.top
-            val measurement = "waitingY=${loadingY}px readyY=${readyY}px delta=${readyY - loadingY}px"
-            Log.i("CalendarLoadEvidence", measurement)
-            evidence?.let { File(it, "header-position.txt").writeText("$measurement\n") }
-            capture("02-ready.png")
             assertEquals(loadingY, readyY, 1f)
             compose.onNodeWithContentDescription(landingLabel).assertIsDisplayed().performClick()
             compose.runOnIdle {

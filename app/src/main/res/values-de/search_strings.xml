@@ -27,6 +27,8 @@
     <string name="search_remove_filter">Filter entfernen: %1$s</string>
     <string name="search_no_entries">Noch keine Einträge</string>
     <string name="search_no_matches">Keine passenden Tagebucheinträge</string>
+    <string name="search_try_one_word">Mit einem Wort suchen</string>
+    <string name="search_restore_original_query">Ursprüngliche Suche wiederherstellen</string>
     <string name="search_loading">Tagebuch wird durchsucht…</string>
     <string name="search_failed">Die Suche ist nicht verfügbar. Versuche es erneut.</string>
     <string name="search_type_words">Gib einen Buchstaben oder eine Zahl ein.</string>
@@ -40,6 +42,8 @@
     <string name="search_transcript_match">Passende Aufnahme öffnen</string>
     <string name="search_recording_removed">Die gefundene Aufnahme ist nicht mehr an diesen Eintrag angehängt.</string>
     <string name="search_recording_unavailable">Aufnahme %1$d passt zur Suche. Die Wiedergabe ist noch nicht verfügbar.</string>
+    <string name="search_saved_place_names">Gespeicherte Ortsnamen</string>
+    <string name="search_saved_place_more">%1$d neueste Treffer. Verfeinere deine Suche.</string>
     <string name="search_directory_matches">Personen und Tags</string>
     <plurals name="search_journal_entry_count">
         <item quantity="one">%d Tagebucheintrag</item>

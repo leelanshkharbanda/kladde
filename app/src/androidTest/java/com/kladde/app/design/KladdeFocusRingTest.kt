@@ -30,6 +30,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.database.ProfileEntity
+import com.kladde.app.feed.FeedActions
+import com.kladde.app.feed.FeedClock
+import com.kladde.app.feed.FeedDayHeader
+import com.kladde.app.feed.FeedDaySummary
 import com.kladde.app.reminders.ReminderSchedule
 import com.kladde.app.reminders.RemindersScreen
 import com.kladde.app.reminders.RemindersScreenState
@@ -40,11 +44,15 @@ import com.kladde.app.settings.OwnerProfileScreen
 import com.kladde.app.settings.PortablePreferences
 import com.kladde.app.settings.SettingsScreen
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.math.abs
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +61,16 @@ import org.junit.runner.RunWith
 class KladdeFocusRingTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Before
+    fun enterKeyboardInputMode() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+    }
+
+    @After
+    fun resetInputMode() {
+        InstrumentationRegistry.getInstrumentation().resetInTouchMode()
+    }
 
     @Test
     fun coreButtonsAndRefactoredControlsRenderFocusRingAndKeepClickSemantics() {
@@ -86,7 +104,7 @@ class KladdeFocusRingTest {
 
         val primary = compose.onNodeWithText("Primary")
         assertFalse("Primary button should not show canvas separator before focus", primary.hasBorderColor(canvas))
-        primary.requestFocus().assertIsFocused()
+        primary.focusInKeyboardMode()
         assertTrue("Primary button missing accent outer focus ring", primary.hasBorderColor(accent))
         assertTrue("Primary button missing canvas inner separator ring", primary.hasBorderColor(canvas))
         primary.performClick()
@@ -94,28 +112,28 @@ class KladdeFocusRingTest {
 
         val secondary = compose.onNodeWithText("Secondary")
         assertFalse("Secondary button should not show accent focus ring before focus", secondary.hasBorderColor(accent))
-        secondary.requestFocus().assertIsFocused()
+        secondary.focusInKeyboardMode()
         assertTrue("Secondary button missing accent focus ring", secondary.hasBorderColor(accent))
         secondary.performClick()
         assertEquals(1, secondaryClicks)
 
         val pill = compose.onNodeWithText("Tag pill")
         assertFalse("MetadataPill should not show accent focus ring before focus", pill.hasBorderColor(accent))
-        pill.requestFocus().assertIsFocused()
+        pill.focusInKeyboardMode()
         assertTrue("MetadataPill missing accent focus ring", pill.hasBorderColor(accent))
         pill.performClick()
         assertEquals(1, pillClicks)
 
         val icon = compose.onNodeWithContentDescription("Close icon")
         assertFalse("FloatingIconButton should not show accent focus ring before focus", icon.hasBorderColor(accent))
-        icon.requestFocus().assertIsFocused()
+        icon.focusInKeyboardMode()
         assertTrue("FloatingIconButton missing accent focus ring", icon.hasBorderColor(accent))
         icon.performClick()
         assertEquals(1, iconClicks)
 
         val day = compose.onNodeWithContentDescription("Today summary")
         assertFalse("DaySummaryPill should not show accent focus ring before focus", day.hasBorderColor(accent))
-        day.requestFocus().assertIsFocused()
+        day.focusInKeyboardMode()
         assertTrue("DaySummaryPill missing accent focus ring", day.hasBorderColor(accent))
         day.performClick()
         assertEquals(1, dayClicks)
@@ -144,7 +162,7 @@ class KladdeFocusRingTest {
 
         val monthTab = compose.onNodeWithText("Month")
         assertFalse("Segmented option should not show accent focus ring before focus", monthTab.hasBorderColor(accent))
-        monthTab.requestFocus().assertIsFocused()
+        monthTab.focusInKeyboardMode()
         assertTrue("Segmented option missing accent focus ring", monthTab.hasBorderColor(accent))
         monthTab.performClick().assertIsSelected()
         assertEquals(1, selectedSegment)
@@ -152,14 +170,14 @@ class KladdeFocusRingTest {
         val goodLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.mood_good)
         val moodChoice = compose.onNodeWithText(goodLabel)
         assertFalse("Mood choice should not show accent focus ring before focus", moodChoice.hasBorderColor(accent))
-        moodChoice.requestFocus().assertIsFocused()
+        moodChoice.focusInKeyboardMode()
         assertTrue("Mood choice missing accent focus ring", moodChoice.hasBorderColor(accent))
         moodChoice.performClick().assertIsSelected()
         assertEquals(4, selectedMood)
     }
 
     @Test
-    fun profileActionCardRendersFocusRingAndRemainsClickable() {
+    fun profileLinkRendersFocusRingAndRemainsClickable() {
         var bookmarksOpened = false
         val owner = ProfileEntity(name = "Robin", createdMs = 1L, updatedMs = 1L)
 
@@ -177,12 +195,37 @@ class KladdeFocusRingTest {
 
         val accent = KladdeLightColors.accent
         val bookmarksLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.social_bookmarks)
-        val card = compose.onNodeWithText(bookmarksLabel).performScrollTo()
-        assertFalse("ProfileActionCard should not show accent focus ring before focus", card.hasBorderColor(accent))
-        card.requestFocus().assertIsFocused()
-        assertTrue("ProfileActionCard missing accent focus ring", card.hasBorderColor(accent))
-        card.performClick()
+        val link = compose.onNodeWithText(bookmarksLabel).performScrollTo()
+        assertFalse("ProfileLink should not show accent focus ring before focus", link.hasBorderColor(accent))
+        link.focusInKeyboardMode()
+        assertTrue("ProfileLink missing accent focus ring", link.hasBorderColor(accent))
+        link.performClick()
         assertTrue(bookmarksOpened)
+    }
+
+    @Test
+    fun feedDateHeadingRendersFocusRingAndRemainsClickable() {
+        var openedDay: String? = null
+        val clock = FeedClock(LocalDate.parse("2026-10-21"), is24Hour = true, locale = Locale.ENGLISH)
+
+        compose.setContent {
+            KladdeTheme(darkTheme = false, reducedMotion = true, preferSolidPanels = true) {
+                FeedDayHeader(
+                    day = FeedDaySummary("2026-10-21", entries = 2, photos = 0),
+                    clock = clock,
+                    actions = FeedActions(profile = {}, openDay = { openedDay = it }),
+                    openJump = {},
+                )
+            }
+        }
+
+        val accent = KladdeLightColors.accent
+        val heading = compose.onNodeWithContentDescription("Today", substring = true)
+        assertFalse("FeedDateHeading should not show accent focus ring before focus", heading.hasBorderColor(accent))
+        heading.focusInKeyboardMode()
+        assertTrue("FeedDateHeading missing accent focus ring", heading.hasBorderColor(accent))
+        heading.performClick()
+        assertEquals("2026-10-21", openedDay)
     }
 
     @Test
@@ -208,7 +251,7 @@ class KladdeFocusRingTest {
         compose.onNodeWithText(ctx.getString(R.string.settings_theme)).performScrollTo().performClick()
 
         val darkOption = compose.onNodeWithText(ctx.getString(R.string.settings_dark))
-        darkOption.requestFocus().assertIsFocused()
+        darkOption.focusInKeyboardMode()
         assertTrue("Settings choice panel missing accent focus ring", darkOption.hasBorderColor(KladdeLightColors.accent))
         darkOption.performClick()
         assertEquals(AppThemeMode.DARK, settings.portable.resolvedThemeMode())
@@ -244,19 +287,25 @@ class KladdeFocusRingTest {
         val accent = KladdeLightColors.accent
         val stepChip = compose.onNodeWithContentDescription(ctx.getString(R.string.reminder_hour_plus_desc))
         assertFalse("StepChip should not show accent focus ring before focus", stepChip.hasBorderColor(accent))
-        stepChip.requestFocus().assertIsFocused()
+        stepChip.focusInKeyboardMode()
         assertTrue("StepChip missing accent focus ring", stepChip.hasBorderColor(accent))
         stepChip.performClick()
 
         val sundayChip = compose.onNodeWithText(ctx.getString(R.string.reminder_day_sun))
         sundayChip.assertIsOff()
         assertFalse("Weekday chip should not show accent focus ring before focus", sundayChip.hasBorderColor(accent))
-        sundayChip.requestFocus().assertIsFocused()
+        sundayChip.focusInKeyboardMode()
         assertTrue("Weekday chip missing accent focus ring", sundayChip.hasBorderColor(accent))
         sundayChip.performClick().assertIsOn()
 
         compose.onNodeWithText(ctx.getString(R.string.reminder_save)).performClick()
         assertEquals(9 * 60, savedMinute)
+    }
+
+    private fun SemanticsNodeInteraction.focusInKeyboardMode(): SemanticsNodeInteraction {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        compose.waitForIdle()
+        return requestFocus().assertIsFocused()
     }
 
     private fun SemanticsNodeInteraction.hasBorderColor(target: Color): Boolean {

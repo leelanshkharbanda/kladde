@@ -21,7 +21,7 @@ internal data class Anniversary(val day: MonthDay, val today: LocalDate, val zon
     }
 }
 
-data class AnniversaryPostRow(val day: String, val id: String, val preview: String, val count: Int)
+typealias AnniversaryPostRow = com.kladde.app.database.AnniversaryPostRow
 
 internal data class AnniversaryPhotoPage(
     val day: DayRequest,
@@ -51,31 +51,4 @@ internal fun groupMemories(
     }
 }
 
-internal const val ANNIVERSARY_POSTS_SQL = """
-WITH RECURSIVE years(y, max_y) AS (
-    SELECT CAST(substr(min_day, 1, 4) AS INTEGER),
-           CAST(substr(:currentYearStart, 1, 4) AS INTEGER) - 1
-      FROM (
-          SELECT local_day AS min_day
-            FROM entry
-           WHERE local_day >= '0001-01-01' AND local_day < :currentYearStart
-           ORDER BY local_day ASC
-           LIMIT 1
-      )
-     WHERE CAST(substr(min_day, 1, 4) AS INTEGER) <= CAST(substr(:currentYearStart, 1, 4) AS INTEGER) - 1
-    UNION ALL
-    SELECT y + 1, max_y FROM years WHERE y < max_y
-),
-matched AS (
-    SELECT e.id, e.local_day,
-           COUNT(*) OVER (PARTITION BY e.local_day) AS post_count,
-           ROW_NUMBER() OVER (PARTITION BY e.local_day ORDER BY e.occurred_ms ASC, e.id ASC) AS preview_order
-      FROM years CROSS JOIN entry AS e
-     WHERE e.local_day = printf('%04d-%s', years.y, :monthDay)
-)
-SELECT matched.local_day AS day, entry.id AS id, substr(entry.body, 1, 240) AS preview,
-       matched.post_count AS count
-  FROM matched CROSS JOIN entry ON entry.id = matched.id
- WHERE matched.preview_order <= 3
- ORDER BY matched.local_day DESC, matched.preview_order ASC
-"""
+internal const val ANNIVERSARY_POSTS_SQL = com.kladde.app.database.ANNIVERSARY_POSTS_SQL

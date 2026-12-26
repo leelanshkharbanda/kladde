@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Enforce privacy and security boundaries at Android Lint time. -->
+    <issue id="AllowBackup" severity="error" />
+    <issue id="UsesCleartextTraffic" severity="error" />
+    <issue id="ExportedReceiver" severity="error" />
+    <issue id="ExportedService" severity="error" />
+    <issue id="ExportedContentProvider" severity="error" />
+    <issue id="TrustAllX509TrustManager" severity="error" />
+    <issue id="BadHostnameVerifier" severity="error" />
+    <issue id="SetJavaScriptEnabled" severity="error" />
+    <issue id="AddJavascriptInterface" severity="error" />
+    <issue id="WorldReadableFiles" severity="error" />
+    <issue id="WorldWriteableFiles" severity="error" />
+    <issue id="UnsafeProtectedBroadcastReceiver" severity="error" />
+    <issue id="HardcodedDebugMode" severity="error" />
+    <issue id="PackageManagerGetSignatures" severity="error" />
+    <issue id="SslCertificateSocketFactoryCreateSocket" severity="error" />
+    <issue id="InsecureBaseConfiguration" severity="error" />
+</lint>
