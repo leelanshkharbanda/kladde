@@ -37,12 +37,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.WindowCompat
@@ -77,16 +75,11 @@ import com.kladde.app.importer.RestoreReplacementActions
 import com.kladde.app.importer.closeDetachedPreview
 import com.kladde.app.importer.sweepDetachedRestore
 import com.kladde.app.inbox.AndroidCaptureInboxHost
-import com.kladde.app.media.MediaOwner
-import com.kladde.app.mooddetail.MoodRepository
-import com.kladde.app.mooddetail.SavedMoodPanel
-import com.kladde.app.mooddetail.SavedMoodPanelSheet
 import com.kladde.app.navigation.GuardedPicker
 import com.kladde.app.navigation.KladdeGuardHost
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
-import com.kladde.app.navigation.UnavailableRouteScreen
 import com.kladde.app.navigation.blocksScreenshots
 import com.kladde.app.people.PendingAvatarCrop
 import com.kladde.app.people.PeopleNavigationState
@@ -109,17 +102,15 @@ import com.kladde.app.restore.GenerationRecovery
 import com.kladde.app.restore.ReplacementResult
 import com.kladde.app.restore.ReplacementReview
 import com.kladde.app.restore.RestoreCompletionDialog
-import com.kladde.app.search.SearchFilters
 import com.kladde.app.settings.AppLanguage
 import com.kladde.app.settings.AppThemeMode
-import com.kladde.app.settings.OwnerIdentitySetupScreen
 import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.OwnerSettingsState
 import com.kladde.app.settings.SettingsRepository
 import com.kladde.app.settings.importOwnerPhoto
-import com.kladde.app.settings.ownerAvatar
 import com.kladde.app.settings.platformLocaleUpdate
 import com.kladde.app.social.SharedPhotoProvider
+import com.kladde.app.speech.OfflineModelPickState
 import com.kladde.app.tags.AlbumTagNavigationState
 import com.kladde.app.vault.AndroidDeviceCredential
 import com.kladde.app.vault.AndroidKeystoreKeyWrapper
@@ -147,7 +138,6 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FragmentActivity() {
@@ -190,6 +180,7 @@ class MainActivity : FragmentActivity() {
     internal var photoPickerUnavailable by mutableStateOf(false)
     internal var pendingPersonPhoto by mutableStateOf<PendingAvatarCrop?>(null)
     internal var pickedReadableExport by mutableStateOf<PickedReadableExport?>(null)
+    internal val offlineModelPick = OfflineModelPickState<Uri>()
     internal var createdBackupDocument by mutableStateOf<AndroidBackupDocument?>(null)
     internal var pendingComposerLaunch by mutableStateOf<ComposerLaunch?>(null)
     internal var launchNonce = 0L
@@ -424,6 +415,7 @@ class MainActivity : FragmentActivity() {
                             ownerSettings.compareAndSet(binding, null)
                             pendingPersonPhoto = null
                             pendingComposerLaunch = null
+                            offlineModelPick.clearForSession(binding)
                         },
                     )
                     vaultController.setLockTimeout(snapshot.security.resolvedLockTimeout())
@@ -487,6 +479,7 @@ class MainActivity : FragmentActivity() {
                     val state by vaultController.state.collectAsState()
                     val covered by vaultController.curtainVisible.collectAsState()
                     val visible by navigation.visible.collectAsState()
+                    val routeVisit by navigation.routeVisit.collectAsState()
                     val present = initialized && foregroundReady
                     val privateRoute = visible.route.takeIf { canShowPrivate(state, covered) }
                     val binding =
@@ -513,7 +506,7 @@ class MainActivity : FragmentActivity() {
                         if (restoring) closePublicRestore() else navigation.back()
                     }
                     val privateVisible = privateRoute != null && settings != null
-                    LaunchedEffect(binding, privateRoute) {
+                    LaunchedEffect(binding, privateRoute, routeVisit) {
                         if (!publicRestore && privateRoute != KladdeRoute.Restore) restoreDocument = null
                         val result = pickedDraftPhotos
                         if (result != null && !isCurrentEntryRoute(result.binding, result.route)) clearPickedDraftPhotos()
@@ -521,6 +514,12 @@ class MainActivity : FragmentActivity() {
                         if (camera != null && !isCurrentEntryRoute(camera.binding, camera.route)) draftCamera = null
                         val location = pendingDraftLocation
                         if (location != null && !isCurrentEntryRoute(location.binding, location.route)) pendingDraftLocation = null
+                        offlineModelPick.prune(
+                            session = binding,
+                            generation = binding?.vault?.generationId,
+                            routeVisit = maxOf(routeVisit, navigation.routeVisit.value),
+                            isCurrentRoute = privateRoute != null && navigation.visible.value.route == privateRoute,
+                        )
                     }
                     val language = settings?.portable?.resolvedLanguage()?.takeIf { privateVisible }
                     LaunchedEffect(binding, language) {
@@ -667,6 +666,7 @@ class MainActivity : FragmentActivity() {
         activeShareUri = null
         externalPicker.clear()
         pickedReadableExport = null
+        offlineModelPick.clear()
         createdBackupDocument = null
         closePublicRestore()
         clearCameraHandoff()
@@ -807,6 +807,7 @@ class MainActivity : FragmentActivity() {
         restoreCompletion = null
         restoreDocument = null
         pickedReadableExport = null
+        offlineModelPick.clear()
         createdBackupDocument = null
         val binding = ownerSettings.get()
         foregroundReady = false

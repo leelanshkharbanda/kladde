@@ -26,6 +26,8 @@ class KladdeNavigationState(
     private val stack = mutableListOf<KladdeRoute>(KladdeRoute.Home)
     private val homeReset = MutableStateFlow(0L)
     val homeRevision = homeReset.asStateFlow()
+    private val visit = MutableStateFlow(0L)
+    val routeVisit = visit.asStateFlow()
 
     init {
         saved
@@ -45,7 +47,10 @@ class KladdeNavigationState(
     fun setPrivateVisible(visible: Boolean) {
         privateVisible = visible
         if (visible) {
-            pending?.let(::push)
+            pending?.let {
+                push(it)
+                visit.value++
+            }
             pending = null
         }
         publish()
@@ -74,6 +79,7 @@ class KladdeNavigationState(
     ) {
         if (!privateVisible || stack.last() != from || !RouteSanitizer.isValid(to)) return
         stack[stack.lastIndex] = to
+        visit.value++
         publish()
     }
 
@@ -82,6 +88,7 @@ class KladdeNavigationState(
             pending = null
         } else if (stack.size > 1) {
             stack.removeAt(stack.lastIndex)
+            visit.value++
         }
         publish()
     }
@@ -89,6 +96,7 @@ class KladdeNavigationState(
     fun resetAfterRestore() {
         pending = null
         push(KladdeRoute.Home)
+        visit.value++
         publish()
     }
 
@@ -102,6 +110,7 @@ class KladdeNavigationState(
 
     private fun push(route: KladdeRoute) {
         if (route == KladdeRoute.Home) {
+            if (stack.size > 1) visit.value++
             stack.subList(1, stack.size).clear()
             homeReset.value++
             return
@@ -109,6 +118,7 @@ class KladdeNavigationState(
         if (stack.last() == route) return
         if (stack.size == 64) stack.removeAt(1)
         stack.add(route)
+        visit.value++
     }
 
     private fun publish() {

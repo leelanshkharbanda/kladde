@@ -1,6 +1,7 @@
 package com.kladde.app
 
 import android.content.ActivityNotFoundException
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +54,10 @@ import com.kladde.app.social.SharedPhotoProvider
 import com.kladde.app.social.SocialRepository
 import com.kladde.app.social.entryPhotoChooser
 import com.kladde.app.social.entryTextChooser
+import com.kladde.app.speech.OFFLINE_MODEL_MIME_TYPES
+import com.kladde.app.speech.PickedOfflineModel
+import com.kladde.app.speech.VoskPack
+import com.kladde.app.speech.canDeliverOfflineModelPick
 import com.kladde.app.tagging.TaggingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -288,6 +293,7 @@ internal fun MainActivity.EntryDetailRouteHost(
                     close = confirmation::close,
                 )
             }
+        val routeVisit by navigation.routeVisit.collectAsState()
         EntryDetailScreen(
             entryId,
             binding.detailRepository,
@@ -325,6 +331,11 @@ internal fun MainActivity.EntryDetailRouteHost(
             },
             requestedRecordingId = recording?.mediaId,
             speech = binding.speech,
+            pickedOfflineModel = currentOfflineModelPick(binding, route, routeVisit),
+            onChooseOfflineModel = { targetEntryId, linkedRecordingId, pack ->
+                scope.isActive && chooseOfflineModel(route, targetEntryId, linkedRecordingId, pack)
+            },
+            onClearPickedOfflineModel = offlineModelPick::clearExact,
             linkPreviews = remember(binding) { LinkPreviewSession(binding.sourceConsent) },
             onOpenLink = { link ->
                 scope.isActive && isCurrentEntryRoute(binding, route) &&
@@ -357,6 +368,58 @@ internal fun MainActivity.EntryDetailRouteHost(
         moodOverlay()
     }
     return
+}
+
+internal fun MainActivity.currentOfflineModelPick(
+    binding: OwnerSettingsSession,
+    route: KladdeRoute,
+    observedRouteVisit: Long,
+): PickedOfflineModel? =
+    offlineModelPick.currentFor(
+        session = binding,
+        generation = binding.vault.generationId,
+        routeVisit = maxOf(observedRouteVisit, navigation.routeVisit.value),
+        isCurrentRoute = isCurrentEntryRoute(binding, route),
+    )
+
+internal fun MainActivity.chooseOfflineModel(
+    route: KladdeRoute,
+    entryId: String,
+    linkedRecordingId: String,
+    pack: VoskPack,
+): Boolean {
+    val active = ownerSettings.get() ?: return false
+    if (!isCurrentEntryRoute(active, route)) return false
+    val generation = active.vault.generationId
+    val expectedRouteVisit = navigation.routeVisit.value
+    val contract = ActivityResultContracts.OpenDocument()
+    val intent = contract.createIntent(this, OFFLINE_MODEL_MIME_TYPES)
+    return openPrivatePicker(intent) { result ->
+        val current = ownerSettings.get() ?: return@openPrivatePicker
+        if (!canDeliverOfflineModelPick(
+                expectedGeneration = generation,
+                currentGeneration = current.vault.generationId,
+                expectedRouteVisit = expectedRouteVisit,
+                currentRouteVisit = navigation.routeVisit.value,
+                isCurrentRoute = isCurrentEntryRoute(current, route),
+            )
+        ) {
+            return@openPrivatePicker
+        }
+        val uri = contract.parseResult(result.resultCode, result.data)
+        offlineModelPick.deliver(
+            expectedGeneration = generation,
+            expectedRouteVisit = expectedRouteVisit,
+            currentSession = current,
+            currentGeneration = current.vault.generationId,
+            currentRouteVisit = navigation.routeVisit.value,
+            isCurrentRoute = isCurrentEntryRoute(current, route),
+            entryId = entryId,
+            linkedRecordingId = linkedRecordingId,
+            pack = pack,
+            uri = uri,
+        )
+    }
 }
 
 @Composable

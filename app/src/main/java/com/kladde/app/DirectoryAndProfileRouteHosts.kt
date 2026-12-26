@@ -71,17 +71,17 @@ internal fun MainActivity.ProfileRouteHost(
     openSavedHistory: (SearchFilters) -> Unit,
     openStoredMood: (String?, String) -> Unit,
     moodOverlay: @Composable () -> Unit,
+    profileEditor: ProfileIdentityEditorState,
 ) {
     val avatar by ownerAvatar(binding.database.media, owner.avatarId)
     val profile = remember(binding) { ProfileRepository(binding.database) }
     val civilDay = rememberFeedClock(config.portable.use24HourClockOverride).today
     val month = YearMonth.from(civilDay)
     val profileScope = rememberCoroutineScope()
-    var editingIdentity by remember(binding, route) { mutableStateOf<Any?>(null) }
-    val currentEditor = editingIdentity
+    val currentEditor = profileEditor.activeToken
     if (currentEditor != null) {
-        fun currentEdit() = profileScope.isActive && isCurrentEntryRoute(binding, route) && editingIdentity === currentEditor
-        BackHandler { editingIdentity = null }
+        fun currentEdit() = profileScope.isActive && profileEditor.isCurrent(currentEditor)
+        BackHandler { if (profileScope.isActive) profileEditor.close(currentEditor) }
         OwnerIdentitySetupScreen(
             owner,
             avatar,
@@ -89,7 +89,7 @@ internal fun MainActivity.ProfileRouteHost(
             data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
             onComplete = { name ->
                 if (currentEdit()) {
-                    editSettings(afterSaving = { if (currentEdit()) editingIdentity = null }) {
+                    editSettings(afterSaving = { if (currentEdit()) profileEditor.close(currentEditor) }) {
                         it.repository.ensureOwnerProfile(name, defaultName)
                     }
                 }
@@ -119,7 +119,7 @@ internal fun MainActivity.ProfileRouteHost(
                     }
                 }
             },
-            onClose = { editingIdentity = null },
+            onClose = { if (profileScope.isActive) profileEditor.close(currentEditor) },
         )
         return
     }
@@ -156,8 +156,7 @@ internal fun MainActivity.ProfileRouteHost(
         frequency = monthActivity?.graph().orEmpty(),
         onActivityDay = { day -> openSavedHistory(SearchFilters(dates = SearchDates(day, day))) },
         onEditIdentity = {
-            if (isCurrentEntryRoute(binding, route)) {
-                editingIdentity = Any()
+            if (profileEditor.open()) {
                 photoPickerUnavailable = false
             }
         },
