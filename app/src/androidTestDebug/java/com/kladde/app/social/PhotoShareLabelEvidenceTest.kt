@@ -170,7 +170,7 @@ class PhotoShareLabelEvidenceTest {
         }
     }
 
-    private fun visibleLabel(index: Int) = context.getString(R.string.detail_photo_slot, index)
+    private fun visibleLabel(index: Int) = context.getString(R.string.social_share_photo_slot, index)
 
     private fun waitForText(text: String) {
         compose.waitUntil(8_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().size == 1 }

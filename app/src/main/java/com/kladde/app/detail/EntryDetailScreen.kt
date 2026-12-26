@@ -863,7 +863,7 @@ internal fun EntryDetailContent(
                     if (attachment.kind == MediaKind.IMAGE.code && onSharePhoto != null) {
                         val actionLabel = stringResource(R.string.social_preview_photo_slot, index + 1)
                         MetadataPill(
-                            stringResource(label, index + 1),
+                            stringResource(R.string.social_share_photo_slot, index + 1),
                             modifier = Modifier.heightIn(min = KladdeSpacing.minTouchTarget)
                                 .clickable(
                                     enabled = entryActionsEnabled,

@@ -18,6 +18,7 @@
     <string name="social_share_unavailable">This text is not available to share.</string>
     <string name="social_share_disclosure">Only the text shown here will be shared. Recipients can keep a copy.</string>
     <string name="social_preview_photo_share">Preview photo share</string>
+    <string name="social_share_photo_slot">Share photo %1$d</string>
     <string name="social_preview_photo_slot">Preview photo %1$d to share</string>
     <string name="social_photo_share_preview_description">Selected photo prepared without location metadata</string>
     <string name="social_photo_share_unavailable">This photo is not available to share.</string>
