@@ -1,5 +1,6 @@
 package com.kladde.app.people
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,8 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,6 +43,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
@@ -49,12 +53,11 @@ import com.kladde.app.database.JournalRules
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.FloatingIconButton
-import com.kladde.app.design.FloatingPanel
-import com.kladde.app.design.KladdeEmptyState
+import com.kladde.app.design.KladdeHairline
+import com.kladde.app.design.KladdePrimaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.design.pressScale
 import com.kladde.app.media.MediaRepository
 import com.kladde.app.settings.ownerAvatar
@@ -66,10 +69,12 @@ internal fun PeopleDirectoryScreen(
     media: MediaRepository,
     onOpenPerson: (String) -> Unit,
     onClose: () -> Unit,
+    position: PeopleDirectoryPosition = remember { PeopleDirectoryPosition() },
 ) {
     var adding by remember { mutableStateOf(false) }
+    BackHandler(enabled = !adding, onBack = onClose)
     val directory = remember(repository) { repository.observeDirectory("") }
-    PeopleDirectoryContent(directory, media, onOpenPerson, onClose, onAdd = { adding = true })
+    PeopleDirectoryContent(directory, media, onOpenPerson, onClose, onAdd = { adding = true }, position = position)
     if (adding) {
         PersonEditorDialog(
             repository = repository,
@@ -99,8 +104,9 @@ internal fun PeopleDirectoryContent(
     onOpenPerson: (String) -> Unit,
     onClose: () -> Unit,
     onAdd: () -> Unit,
+    position: PeopleDirectoryPosition = remember { PeopleDirectoryPosition() },
 ) {
-    var query by remember { mutableStateOf("") }
+    val query = position.query
     val allPeople by directory.collectAsState(initial = null)
     val filtered = remember(allPeople, query) {
         filterPeopleDirectory(allPeople.orEmpty(), query, JournalRules::normalizeKey)
@@ -111,7 +117,6 @@ internal fun PeopleDirectoryContent(
         Modifier
             .fillMaxSize()
             .background(colors.canvas)
-            .notebookDotGrid()
             .safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -133,12 +138,12 @@ internal fun PeopleDirectoryContent(
             )
             OutlinedTextField(
                 value = query,
-                onValueChange = { if (it.length <= 64) query = it },
+                onValueChange = position::updateQuery,
                 placeholder = { Text(stringResource(R.string.people_search_hint)) },
                 leadingIcon = { DesignGlyph(DesignIcon.Search, size = 18.dp, color = colors.secondaryText) },
                 trailingIcon = if (query.isNotEmpty()) {
                     {
-                        TextButton(onClick = { query = "" }) {
+                        TextButton(onClick = { position.updateQuery("") }) {
                             Text(stringResource(R.string.action_clear))
                         }
                     }
@@ -156,12 +161,22 @@ internal fun PeopleDirectoryContent(
                     }
                 }
                 allPeople.orEmpty().isEmpty() -> {
-                    KladdeEmptyState(
-                        title = stringResource(R.string.people_empty_title),
-                        body = stringResource(R.string.people_empty_body),
-                        actionLabel = stringResource(R.string.people_add),
-                        onAction = onAdd,
-                    )
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                            .padding(horizontal = KladdeSpacing.screenGutter, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        BasicText(
+                            stringResource(R.string.people_empty_title),
+                            Modifier.semantics { heading() },
+                            style = KladdeTheme.typography.section.copy(color = colors.mainText),
+                        )
+                        BasicText(
+                            stringResource(R.string.people_empty_body),
+                            style = KladdeTheme.typography.secondary.copy(color = colors.secondaryText),
+                        )
+                        KladdePrimaryButton(stringResource(R.string.people_add), onAdd)
+                    }
                 }
                 filtered.isEmpty() -> {
                     Box(
@@ -178,15 +193,16 @@ internal fun PeopleDirectoryContent(
                 }
                 else -> {
                     LazyColumn(
+                        state = position.scroll,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             horizontal = KladdeSpacing.screenGutter,
                             vertical = 10.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(filtered, key = { it.person.id }) { row ->
-                            PersonDirectoryRowCard(row, media, stackIdentities) { onOpenPerson(row.person.id) }
+                            PersonDirectoryRow(row, media, stackIdentities) { onOpenPerson(row.person.id) }
+                            KladdeHairline()
                         }
                     }
                 }
@@ -196,7 +212,7 @@ internal fun PeopleDirectoryContent(
 }
 
 @Composable
-private fun PersonDirectoryRowCard(
+private fun PersonDirectoryRow(
     row: PersonDirectoryRow,
     media: MediaRepository,
     stacked: Boolean,
@@ -208,64 +224,59 @@ private fun PersonDirectoryRowCard(
     val (bg, fg) = remember(person.id) { personAvatarColors(person.id) }
     val source = remember { MutableInteractionSource() }
     val countLabel = pluralStringResource(R.plurals.people_entry_count, row.entryCount, row.entryCount)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(12.dp)
 
-    FloatingPanel(
-        modifier = Modifier
-            .fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(min = 60.dp)
             .pressScale(source, tick = true)
             .clip(shape)
             .clickable(interactionSource = source, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = "${person.preferredLabel()}, @${person.handle}, $countLabel"
-            },
-        shape = shape,
-        elevation = 2.dp,
+            }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (stacked) 6.dp else 0.dp),
     ) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(if (stacked) 6.dp else 0.dp),
+        val named = !person.displayName.isNullOrBlank()
+        val name: @Composable (Modifier) -> Unit = { modifier ->
+            BasicText(person.preferredLabel(), modifier,
+                style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText))
+        }
+        val handle: @Composable () -> Unit = {
+            BasicText("@${person.handle}", style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText))
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val named = !person.displayName.isNullOrBlank()
-            val name: @Composable (Modifier) -> Unit = { modifier ->
-                BasicText(person.preferredLabel(), modifier,
-                    style = KladdeTheme.typography.rowTitle.copy(color = colors.mainText))
-            }
-            val handle: @Composable () -> Unit = {
-                BasicText("@${person.handle}", style = KladdeTheme.typography.monoMeta.copy(color = colors.secondaryText))
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AvatarBadge(
-                    label = person.preferredLabel(),
-                    size = 44.dp,
-                    backgroundColor = bg,
-                    textColor = fg,
-                    portrait = avatar?.let { remember(it) { BitmapPainter(it) } },
-                )
-                if (stacked) {
-                    if (named) name(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
-                } else {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        name(Modifier)
-                        if (named) handle()
-                    }
-                }
-                if (row.entryCount > 0) {
-                    CompactCountBadge(
-                        label = row.entryCount.toString(),
-                        backgroundColor = colors.chipBackground,
-                        contentColor = colors.mainText,
-                    )
-                }
-                DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
-            }
+            AvatarBadge(
+                label = person.preferredLabel(),
+                size = 44.dp,
+                backgroundColor = bg,
+                textColor = fg,
+                portrait = avatar?.let { remember(it) { BitmapPainter(it) } },
+            )
             if (stacked) {
-                if (named) handle() else name(Modifier)
+                if (named) name(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+            } else {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    name(Modifier)
+                    if (named) handle()
+                }
             }
+            if (row.entryCount > 0) {
+                CompactCountBadge(
+                    label = row.entryCount.toString(),
+                    backgroundColor = colors.chipBackground,
+                    contentColor = colors.mainText,
+                )
+            }
+            DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
+        }
+        if (stacked) {
+            if (named) handle() else name(Modifier)
         }
     }
 }

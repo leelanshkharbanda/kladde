@@ -1,0 +1,14 @@
+<resources>
+    <string name="profile_browse_journal">Explorar el diario</string>
+    <string name="profile_journal_activity">Actividad del diario</string>
+    <string name="settings_attachment_context">Fotos adjuntas y lugares</string>
+    <string name="settings_source_scope">Acceso al dispositivo y servicios en línea opcionales</string>
+    <string name="settings_export_recovery">Exportación y recuperación</string>
+    <string name="settings_export_scope">ZIP legible, sin cifrar y no apto para restaurar</string>
+    <string name="settings_backup_scope">Guarda una copia protegida con una frase de contraseña para restaurarla</string>
+    <string name="settings_restore_scope">Comprueba una copia antes de decidir si quieres reemplazar este diario</string>
+    <string name="source_group_device">Fotos y calendario</string>
+    <string name="source_group_health">Health Connect</string>
+    <string name="source_group_location">Ubicación en este dispositivo</string>
+    <string name="source_group_online">Servicios en línea</string>
+</resources>

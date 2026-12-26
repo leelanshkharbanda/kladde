@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
@@ -144,7 +147,17 @@ class TodaySaveReceiptTest {
                 check(problem == null) { "Composer reported $problem before publication" }
                 compose.onAllNodes(hasText(label(R.string.composer_saved), substring = false)).fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNodeWithText(label(R.string.composer_saved)).assertIsDisplayed()
+            val receipt = compose.onNodeWithText(label(R.string.composer_saved)).assertIsDisplayed()
+            val add = compose.onNodeWithContentDescription(label(R.string.composer_add)).assertIsDisplayed()
+            compose.onNodeWithContentDescription(label(R.string.composer_voice)).assertIsDisplayed()
+            val viewBounds = compose.onNodeWithText(label(R.string.composer_view_entry)).assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+            val addBounds = add.getUnclippedBoundsInRoot()
+            val receiptBounds = receipt.getUnclippedBoundsInRoot()
+            assertTrue("Receipt should share the action rail", receiptBounds.top < addBounds.bottom &&
+                receiptBounds.bottom > addBounds.top && viewBounds.top < addBounds.bottom &&
+                viewBounds.bottom > addBounds.top)
+            assertTrue(viewBounds.bottom - viewBounds.top >= 48.dp)
             val saved = runBlocking { database.entryDao().getDayEntries(today.toString()) }.single()
             assertEquals(token, saved.body)
             assertNull(runBlocking { entries.recover(DraftSlot.New) })
@@ -176,6 +189,18 @@ class TodaySaveReceiptTest {
             }
             assertEquals(listOf(saved), runBlocking { database.entryDao().getDayEntries(today.toString()) })
             assertNull(runBlocking { entries.recover(DraftSlot.New) })
+            if (!scrolled) {
+                val next = "A second quick synthetic thought"
+                val freshField = compose.onNode(hasSetTextAction())
+                freshField.assertIsDisplayed().performTouchInput { click(center) }
+                compose.waitUntil(8_000) { runCatching { freshField.assertIsFocused() }.isSuccess }
+                compose.onNodeWithText(label(R.string.composer_saved)).assertDoesNotExist()
+                freshField.performTextInput(next)
+                compose.onNodeWithContentDescription(label(R.string.composer_save))
+                    .assertIsDisplayed().assertIsEnabled().performTouchInput { click(center) }
+                compose.waitUntil(8_000) { runBlocking { database.entryDao().getDayEntries(today.toString()).size == 2 } }
+                assertEquals(setOf(token, next), runBlocking { database.entryDao().getDayEntries(today.toString()).map { it.body }.toSet() })
+            }
         } finally {
             compose.runOnIdle { visible.value = false }
             compose.waitForIdle()

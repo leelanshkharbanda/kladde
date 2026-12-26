@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,7 @@ import com.kladde.app.R
 import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
+import com.kladde.app.design.KladdeText
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.design.SheetHeader
@@ -105,6 +107,20 @@ internal fun SourceSettingsScreen(
                     val copy = copyBySource.getValue(source)
                     val status = states.getValue(source)
                     Column(Modifier.fillMaxWidth().padding(horizontal = KladdeSpacing.screenGutter)) {
+                        val section = when (source) {
+                            JournalSource.PHOTOS -> R.string.source_group_device
+                            JournalSource.HEALTH_STEPS -> R.string.source_group_health
+                            JournalSource.VISITS -> R.string.source_group_location
+                            JournalSource.MAPS -> R.string.source_group_online
+                            else -> null
+                        }
+                        section?.let {
+                            BasicText(
+                                stringResource(it),
+                                Modifier.padding(top = 14.dp, bottom = 6.dp).semantics { heading() },
+                                style = KladdeTheme.typography.section.copy(color = KladdeTheme.colors.mainText),
+                            )
+                        }
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
                                 .toggleable(status.enabled, enabled = !saving, role = Role.Switch) { checked ->
@@ -115,15 +131,23 @@ internal fun SourceSettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            BasicText(
-                                stringResource(copy.name),
-                                Modifier.weight(1f),
-                                style = KladdeTheme.typography.rowTitle.copy(color = KladdeTheme.colors.mainText),
-                            )
+                            Column(
+                                Modifier.weight(1f).padding(vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                BasicText(
+                                    stringResource(copy.name),
+                                    style = KladdeTheme.typography.rowTitle.copy(color = KladdeTheme.colors.mainText),
+                                )
+                                BasicText(
+                                    stringResource(statusLabel(source, status.access)),
+                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    style = KladdeTheme.typography.secondary.copy(color = KladdeTheme.colors.secondaryText),
+                                )
+                            }
                             Switch(checked = status.enabled, onCheckedChange = null, enabled = !saving)
                         }
                         SourceText(copy.detail)
-                        SourceText(statusLabel(source, status.access), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         val action = when {
                             !status.enabled || source.isNetwork -> null
                             source == JournalSource.PHOTOS && status.access.allowsRead(source) -> SourceAction.RESELECT
@@ -159,7 +183,7 @@ internal fun SourceSettingsScreen(
                                 KladdeSecondaryButton(stringResource(R.string.visit_history_clear), { confirmClearVisits = true })
                             }
                         }
-                        KladdeHairline(Modifier.padding(top = 12.dp, bottom = 4.dp))
+                        KladdeHairline(Modifier.padding(top = 10.dp, bottom = 3.dp))
                     }
                 }
             }
@@ -168,15 +192,28 @@ internal fun SourceSettingsScreen(
     if (confirmClearVisits) {
         AlertDialog(
             onDismissRequest = { confirmClearVisits = false },
-            title = { BasicText(stringResource(R.string.visit_history_clear_title)) },
+            title = {
+                KladdeText(
+                    stringResource(R.string.visit_history_clear_title),
+                    style = KladdeTheme.typography.section,
+                )
+            },
             text = { SourceText(R.string.visit_history_clear_detail) },
             confirmButton = {
                 TextButton(onClick = { confirmClearVisits = false; onClearVisits?.invoke() }) {
-                    BasicText(stringResource(R.string.visit_history_clear))
+                    KladdeText(
+                        stringResource(R.string.visit_history_clear),
+                        style = KladdeTheme.typography.rowTitle,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearVisits = false }) { BasicText(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { confirmClearVisits = false }) {
+                    KladdeText(
+                        stringResource(android.R.string.cancel),
+                        style = KladdeTheme.typography.rowTitle,
+                    )
+                }
             },
         )
     }

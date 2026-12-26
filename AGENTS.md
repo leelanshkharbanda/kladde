@@ -10,9 +10,9 @@ Guidance for coding agents and contributors working on **Kladde**.
 
 ## Strict lint and compiler warning policy
 
-`app/build.gradle.kts` enforces strict static checks:
+`app/build.gradle.kts`, `core-consent/build.gradle.kts`, `core-network/build.gradle.kts`, and `core-domain/build.gradle.kts` enforce strict static checks:
 
-- **Kotlin compiler warnings**: `kotlin.compilerOptions.allWarningsAsErrors = true` — all Kotlin compiler warnings fail compilation.
+- **Kotlin compiler warnings**: `kotlin.compilerOptions.allWarningsAsErrors = true` across `:app` and all `:core-*` modules — all Kotlin compiler warnings (including test and instrumentation source sets) fail compilation.
 - **Android Lint**: `android.lint.warningsAsErrors = true`, `abortOnError = true`, and `checkReleaseBuilds = true`, with pre-existing findings tracked in `app/lint-baseline.xml` — any new Android Lint warning or error fails the build. Only network-dependent version-update checks (`AndroidGradlePluginVersion`, `GradleDependency`, `NewerVersionAvailable`) are disabled so CI stays deterministic. Do not disable other lint checks or expand `app/lint-baseline.xml` to hide newly introduced warnings.
 
 ## Local verification commands
@@ -25,20 +25,21 @@ Run these local verification commands from the repository root to match `.github
 python3 -B tools/run_python_tests.py
 ```
 
-This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) under `tools/` and `benchmark/`, then executes the standalone Room v4 SQL verification scripts (`tools/test_export_paging.py` and `tools/test_backup_media_sql.py`) from the repository root.
+This stdlib-only runner discovers and runs all `unittest` suites (`test_*.py`) under `tools/`, then executes the standalone Room v4 SQL verification scripts (`tools/test_export_paging.py` and `tools/test_backup_media_sql.py`) from the repository root.
 
-- Keep any new `test_*.py` modules under `tools/` or `benchmark/` import-safe (guard CLI or `sys.stdin` execution behind `if __name__ == "__main__":`, as in `tools/test_search_sql.py`) so `unittest` discovery never blocks or mutates state at import time.
-- Do not add emulator-dependent scripts (such as `tools/run-k02-emulator.sh`, `tools/run-k04-emulator.sh`, or `tools/verify-k02-apk.py`) to `tools/run_python_tests.py`.
+- Keep any new `test_*.py` modules under `tools/` import-safe (guard CLI or `sys.stdin` execution behind `if __name__ == "__main__":`, as in `tools/test_search_sql.py`) so `unittest` discovery never blocks or mutates state at import time.
+- Do not add APK-artifact or emulator-dependent scripts (such as `tools/verify-k02-apk.py`) to `tools/run_python_tests.py`.
 
 ### Android Gradle build, lint, and unit tests
 
 Requires JDK 17 and `ANDROID_HOME` with `platforms;android-37.0` and `build-tools;37.0.0`:
 
 ```sh
-python3 tools/build.py --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+python3 tools/build.py :core-consent:test :core-network:test :core-domain:test :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+python3 tools/build.py :app:assembleRelease
 ```
 
-The build assembles the debug instrumentation APK without running device tests. For instrumented tests on an isolated API 37 emulator, run `./gradlew :app:connectedDebugAndroidTest`.
+The debug build assembles the debug instrumentation APK without running device tests; `.github/workflows/ci.yml` runs debug and release verification in parallel. For instrumented tests on an isolated API 37 emulator, run `python3 tools/build.py :app:connectedDebugAndroidTest`.
 
 After initial dependency resolution, pass `--offline` to rebuild without network access.
 
@@ -49,6 +50,7 @@ After initial dependency resolution, pass `--offline` to rebuild without network
 python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
 
 # 2. Check release APK backup/transfer policy and cleartext setting (release APK only)
+# (On macOS without GNU coreutils, replace `sha256sum` with `shasum -a 256`.)
 APK="app/build/outputs/apk/release/app-release-unsigned.apk"
 SHA="$(sha256sum "$APK" | awk '{print $1}')"
 python3 tools/check_apk_transfer_policy.py "$ANDROID_HOME/build-tools/37.0.0/aapt2" "$APK" "$SHA"
@@ -62,16 +64,17 @@ python3 tools/verify-k02-apk.py --zipalign "$ZIPALIGN" app/build/outputs/apk/rel
 - Do not weaken or remove any check in `.github/workflows/ci.yml`.
 - Local and PR builds assemble an unsigned release APK (`app-release-unsigned.apk`) by default when release signing credentials are absent.
 - `tools/check_apk_manifests.py` automatically verifies `app-release.apk` when signed output is present and falls back to `app-release-unsigned.apk` on unsigned builds.
-- `tools/check_apk_transfer_policy.py` verifies package `com.kladde.app` and must be run only against the release APK (`app/build/outputs/apk/release/app-release-unsigned.apk`, not `app-debug.apk`).
-- Both `tools/check_apk_transfer_policy.py` and `tools/verify-k02-apk.py` invoke tools from `$ANDROID_HOME/build-tools/37.0.0`. If `build-tools;37.0.0` is upgraded in `.github/workflows/ci.yml`, update the tool paths here and in `.github/workflows/ci.yml` together.
+- Pass `--variant debug` or `--variant release` to `tools/check_apk_manifests.py` to check a single variant (default: `--variant all`).
+- `tools/check_apk_transfer_policy.py` verifies package `com.kladde.app` and must be run only against the release APK (`app-release.apk` or `app-release-unsigned.apk`, not `app-debug.apk`).
+- Both `tools/check_apk_transfer_policy.py` and `tools/verify-k02-apk.py` invoke tools from `$ANDROID_HOME/build-tools/37.0.0`. If `build-tools;37.0.0` is upgraded, update `ANDROID_BUILD_TOOLS_VERSION` in `.github/workflows/ci.yml` and `.github/workflows/release.yml`, `.github/actions/setup-android-build/action.yml`, and `tools/build.py` together.
 
 ## Release tagging workflow
 
 1. Update `versionCode` and `versionName` in `app/build.gradle.kts` and merge to `main`.
 2. Optionally trigger `.github/workflows/release.yml` via `workflow_dispatch` to rehearse the build without creating a GitHub Release. The rehearsal uses signing only when all four secrets are configured.
 3. Push a version tag matching `v*` (for example `git tag v0.1.0 && git push origin v0.1.0`).
-4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
-5. The `release` job builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies manifests and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
+4. `.github/workflows/release.yml` runs the `verify` job first (read-only permissions and read-only Gradle cache: Python tests, `:core-consent:test`, `:core-network:test`, `:core-domain:test`, `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `--variant debug` manifest check, and debug APK alignment check), then runs the `release` job in the `release` GitHub Environment (configure required reviewers in GitHub Environment settings for manual approval before secrets are accessed).
+5. The `release` job uses `setup-android-build` with `use-gradle-cache: "false"` so Gradle caching post-steps stay out of the signing job, builds signed `app-release.apk` (`:app:assembleRelease`) and `app-release.aab` (`:app:bundleRelease`), verifies the release manifest (`--variant release`), transfer policy, 16 KB ELF/ZIP alignment, and `apksigner verify --verbose --print-certs`, generates `SHA256SUMS.txt`, emits build provenance attestations via `actions/attest-build-provenance`, and stages a **draft** GitHub Release with generated release notes and the verification summary.
 6. Review the draft release artifacts and verification summary on GitHub before publishing.
 
 ## Required GitHub Actions secrets
@@ -102,3 +105,18 @@ gh attestation verify app-release.aab --repo leelanshkharbanda/kladde
 - Keep top-level workflow permissions read-only (`contents: read`) and scope write permissions (`contents: write`, `id-token: write`, `attestations: write`) strictly to the release publishing job.
 - Never interpolate untrusted GitHub event payloads or ref names directly inside shell `run:` commands; pass values through step `env:` variables.
 - Use distinct artifact names across workflow jobs so uploaded artifacts never overwrite each other.
+
+## Mechanically enforced invariants
+
+Run `python3 tools/verify.py` (add `--lint` before merge) for fast local verification.
+
+| Rule | Enforcer |
+|---|---|
+| No direct `OkHttpClient` in `:app`; all HTTP confined to `:core-network` with host-key policy | Gradle module boundary (`:core-network`, `:core-consent`), `ArchitectureInvariantTest` |
+| Canonical inbox, day-source, and opaque-ID route contracts stay Android-free | Gradle pure-JVM module (`:core-domain`), `ArchitectureInvariantTest` |
+| No Android logging, cleartext HTTP, WebView, tracking deps, or unencrypted prefs | `ArchitectureInvariantTest`, `app/lint.xml` |
+| No `@Insert(REPLACE)` on CASCADE-parent tables, leading-`WITH` CTEs, or new read-only `withTransaction` | `ArchitectureInvariantTest` |
+| Coroutines propagate `CancellationException` and guard `continuation.resume` with `isActive` | `ArchitectureInvariantTest` |
+| No nested `.verticalScroll()` in `KladdeChooserSheet`, non-`Unit` JUnit 4 `@Test` expressions, or new package 2-cycles (`<= 17`) | `ArchitectureInvariantTest` |
+| `MainActivity.kt` stays below the size ratchet (`<= 1400` lines); screen wiring lives in `*RouteHosts.kt` | `ArchitectureInvariantTest` |
+| No third-party reference assets under `docs/reference/` or `app/src/main` | `ArchitectureInvariantTest`, `.githooks/pre-commit` |

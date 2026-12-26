@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.kladde.app.R
+import com.kladde.app.design.KladdeScreenContainer
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
@@ -24,9 +25,12 @@ class HealthPrivacyActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             KladdeTheme {
-                Column(Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).safeDrawingPadding()) {
-                    SheetHeader(stringResource(R.string.source_health_privacy_title), ::finish)
-                    HealthPrivacyText()
+                val title = stringResource(R.string.source_health_privacy_title)
+                KladdeScreenContainer(title = title) {
+                    Column(Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).safeDrawingPadding()) {
+                        SheetHeader(title, ::finish)
+                        HealthPrivacyText()
+                    }
                 }
             }
         }
