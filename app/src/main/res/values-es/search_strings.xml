@@ -42,6 +42,8 @@
     <string name="search_transcript_match">Abrir grabación coincidente</string>
     <string name="search_recording_removed">La grabación encontrada ya no está adjunta a esta entrada.</string>
     <string name="search_recording_unavailable">La grabación %1$d coincide. La reproducción aún no está disponible.</string>
+    <string name="search_saved_place_names">Nombres de lugares guardados</string>
+    <string name="search_saved_place_more">Se muestran %1$d coincidencias recientes. Afina la búsqueda.</string>
     <string name="search_directory_matches">Personas y etiquetas</string>
     <plurals name="search_journal_entry_count">
         <item quantity="one">%d entrada del diario</item>
