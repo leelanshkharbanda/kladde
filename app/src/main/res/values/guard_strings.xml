@@ -24,4 +24,10 @@
     <string name="guard_day">Journal day</string>
     <string name="guard_database_update">Update Kladde before opening this journal. Your files are unchanged.</string>
     <string name="guard_destination_unavailable">This journal screen is not available in this build.</string>
+    <string name="guard_welcome_pane_title">Welcome to Kladde</string>
+    <string name="guard_locked_pane_title">Unlock journal</string>
+    <string name="pane_title_home">Journal</string>
+    <string name="pane_title_entry_photo">Photo</string>
+    <string name="pane_title_person_detail">Person details</string>
+    <string name="pane_title_design_catalog">Design catalog</string>
 </resources>

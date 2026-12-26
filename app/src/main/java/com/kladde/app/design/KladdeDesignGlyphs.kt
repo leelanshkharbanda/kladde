@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 internal enum class DesignIcon {
-    Add, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Back, Bookmark, BookmarkFilled, Calendar, Chevron, Close, Copy, Edit, Grid, List, Minus, Mood, Pause, Play, Profile, Reset, Save, Search, Sliders, Tag, Trash, Voice,
+    Add, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Back, Bookmark, BookmarkFilled, Calendar, Chevron, Close, Copy, Edit, Grid, List, Minus, Mood, Profile, Reset, Save, Search, Sliders, Tag, Trash, Voice, Play, Pause,
 }
 
 private object GlyphPaths {

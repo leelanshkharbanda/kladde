@@ -105,6 +105,9 @@ class PhotoZoomStateTest {
         assertEquals(500f, clamped.offsetX, 0.001f)
         assertEquals(-400f, clamped.offsetY, 0.001f)
 
+        // Repeated pan in the clamped direction must be a no-op so D-pad focus can exit.
+        assertEquals(clamped, clamped.panBy(deltaX = 200f, deltaY = -200f, viewportWidth = 1000f, viewportHeight = 800f))
+
         assertEquals(PhotoZoomState(), clamped.reset())
     }
 

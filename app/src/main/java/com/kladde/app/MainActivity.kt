@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.app.KeyguardManager
 import android.app.LocaleManager
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -37,12 +38,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.WindowCompat
@@ -77,16 +76,11 @@ import com.kladde.app.importer.RestoreReplacementActions
 import com.kladde.app.importer.closeDetachedPreview
 import com.kladde.app.importer.sweepDetachedRestore
 import com.kladde.app.inbox.AndroidCaptureInboxHost
-import com.kladde.app.media.MediaOwner
-import com.kladde.app.mooddetail.MoodRepository
-import com.kladde.app.mooddetail.SavedMoodPanel
-import com.kladde.app.mooddetail.SavedMoodPanelSheet
 import com.kladde.app.navigation.GuardedPicker
 import com.kladde.app.navigation.KladdeGuardHost
 import com.kladde.app.navigation.KladdeNavigationState
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.RouteSanitizer
-import com.kladde.app.navigation.UnavailableRouteScreen
 import com.kladde.app.navigation.blocksScreenshots
 import com.kladde.app.people.PeopleNavigationState
 import com.kladde.app.people.rememberPeopleNavigation
@@ -109,17 +103,15 @@ import com.kladde.app.restore.GenerationRecovery
 import com.kladde.app.restore.ReplacementResult
 import com.kladde.app.restore.ReplacementReview
 import com.kladde.app.restore.RestoreCompletionDialog
-import com.kladde.app.search.SearchFilters
 import com.kladde.app.settings.AppLanguage
 import com.kladde.app.settings.AppThemeMode
-import com.kladde.app.settings.OwnerIdentitySetupScreen
 import com.kladde.app.settings.OwnerSettingsSession
 import com.kladde.app.settings.OwnerSettingsState
 import com.kladde.app.settings.SettingsRepository
 import com.kladde.app.settings.importOwnerPhoto
-import com.kladde.app.settings.ownerAvatar
 import com.kladde.app.settings.platformLocaleUpdate
 import com.kladde.app.social.SharedPhotoProvider
+import com.kladde.app.speech.OfflineModelPickState
 import com.kladde.app.tags.AlbumTagNavigationState
 import com.kladde.app.vault.AndroidDeviceCredential
 import com.kladde.app.vault.AndroidKeystoreKeyWrapper
@@ -134,7 +126,6 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -189,6 +180,7 @@ class MainActivity : FragmentActivity() {
     internal var photoPickerUnavailable by mutableStateOf(false)
     internal var pendingPersonPhoto by mutableStateOf<PendingAvatarCrop?>(null)
     internal var pickedReadableExport by mutableStateOf<PickedReadableExport?>(null)
+    internal val offlineModelPick = OfflineModelPickState<Uri>()
     internal var createdBackupDocument by mutableStateOf<AndroidBackupDocument?>(null)
     internal var pendingComposerLaunch by mutableStateOf<ComposerLaunch?>(null)
     internal var launchNonce = 0L
@@ -389,6 +381,7 @@ class MainActivity : FragmentActivity() {
                     ownerSettings.compareAndSet(binding, null)
                     pendingPersonPhoto = null
                     pendingComposerLaunch = null
+                    offlineModelPick.clearForSession(binding)
                 })
                 vaultController.setLockTimeout(snapshot.security.resolvedLockTimeout())
             },
@@ -442,6 +435,7 @@ class MainActivity : FragmentActivity() {
                 val state by vaultController.state.collectAsState()
                 val covered by vaultController.curtainVisible.collectAsState()
                 val visible by navigation.visible.collectAsState()
+                val routeVisit by navigation.routeVisit.collectAsState()
                 val present = initialized && foregroundReady
                 val privateRoute = visible.route.takeIf { canShowPrivate(state, covered) }
                 val binding = (state as? VaultState.Open)?.let { open ->
@@ -466,7 +460,7 @@ class MainActivity : FragmentActivity() {
                     if (restoring) closePublicRestore() else navigation.back()
                 }
                 val privateVisible = privateRoute != null && settings != null
-                LaunchedEffect(binding, privateRoute) {
+                LaunchedEffect(binding, privateRoute, routeVisit) {
                     if (!publicRestore && privateRoute != KladdeRoute.Restore) restoreDocument = null
                     val result = pickedDraftPhotos
                     if (result != null && !isCurrentEntryRoute(result.binding, result.route)) clearPickedDraftPhotos()
@@ -474,6 +468,12 @@ class MainActivity : FragmentActivity() {
                     if (camera != null && !isCurrentEntryRoute(camera.binding, camera.route)) draftCamera = null
                     val location = pendingDraftLocation
                     if (location != null && !isCurrentEntryRoute(location.binding, location.route)) pendingDraftLocation = null
+                    offlineModelPick.prune(
+                        session = binding,
+                        generation = binding?.vault?.generationId,
+                        routeVisit = maxOf(routeVisit, navigation.routeVisit.value),
+                        isCurrentRoute = privateRoute != null && navigation.visible.value.route == privateRoute,
+                    )
                 }
                 val language = settings?.portable?.resolvedLanguage()?.takeIf { privateVisible }
                 LaunchedEffect(binding, language) {
@@ -499,7 +499,21 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
-                KladdeTheme(darkTheme = dark) {
+                val uiModeManager = remember { getSystemService(UiModeManager::class.java) }
+                var systemHighContrast by remember(uiModeManager) {
+                    mutableStateOf((uiModeManager?.contrast ?: 0f) > 0f)
+                }
+                DisposableEffect(uiModeManager) {
+                    if (uiModeManager == null) return@DisposableEffect onDispose {}
+                    val listener = UiModeManager.ContrastChangeListener { contrast ->
+                        systemHighContrast = contrast > 0f
+                    }
+                    uiModeManager.addContrastChangeListener(mainExecutor, listener)
+                    systemHighContrast = uiModeManager.contrast > 0f
+                    onDispose { uiModeManager.removeContrastChangeListener(listener) }
+                }
+                val preferSolidPanels = (settings?.portable?.preferSolidPanels == true) || systemHighContrast
+                KladdeTheme(darkTheme = dark, preferSolidPanels = preferSolidPanels) {
                     CompositionLocalProvider(LocalTactile provides (settings?.portable?.hapticsEnabled ?: true)) {
                         KladdeGuardHost(
                             vaultState = state,
@@ -603,6 +617,7 @@ class MainActivity : FragmentActivity() {
         activeShareUri = null
         externalPicker.clear()
         pickedReadableExport = null
+        offlineModelPick.clear()
         createdBackupDocument = null
         closePublicRestore()
         clearCameraHandoff()
@@ -726,6 +741,7 @@ class MainActivity : FragmentActivity() {
         restoreCompletion = null
         restoreDocument = null
         pickedReadableExport = null
+        offlineModelPick.clear()
         createdBackupDocument = null
         val binding = ownerSettings.get()
         foregroundReady = false
@@ -1169,119 +1185,6 @@ class MainActivity : FragmentActivity() {
         if (!launched) Toast.makeText(this, R.string.people_error_photo, Toast.LENGTH_SHORT).show()
     }
 
-    @Composable
-    private fun PrivateDestination(
-        route: KladdeRoute,
-        binding: OwnerSettingsSession,
-        data: OwnerSettingsState,
-        feedPosition: FeedPosition,
-        profileScroll: ScrollState,
-        tagNavigation: AlbumTagNavigationState,
-        statisticsPosition: StatisticsPosition,
-        timelineState: TimelineRouteState,
-        peopleNavigation: PeopleNavigationState,
-    ) {
-        val config = data.settings
-        val owner = config.owner
-        val defaultName = stringResource(R.string.label_me)
-        if (config.needsIdentity || owner == null) {
-            val avatar by ownerAvatar(binding.database.media, owner?.avatarId)
-            OwnerIdentitySetupScreen(
-                owner, avatar, data.saving, data.error ?: R.string.settings_photo_failed.takeIf { photoPickerUnavailable },
-                onComplete = { name -> editSettings { it.repository.completeOnboarding(name, defaultName) } },
-                onChoosePhoto = ::chooseOwnerPhoto,
-                onRemovePhoto = {
-                    owner?.avatarId?.let { id ->
-                        editSettings(failure = R.string.settings_photo_failed) { it.database.media.unlink(MediaOwner.Profile, id) }
-                    }
-                },
-            )
-            return
-        }
-        fun openSavedHistory(filters: SearchFilters) {
-            if (!isCurrentEntryRoute(binding, route)) return
-            binding.search.openWithFilters(filters)
-            navigation.navigate(KladdeRoute.Search)
-        }
-        var moodPanel by remember(binding, route, feedPosition) { mutableStateOf<SavedMoodPanel?>(null) }
-        val moodScope = rememberCoroutineScope()
-        fun canUseMood() = moodScope.isActive && isCurrentEntryRoute(binding, route)
-        fun openStoredMood(entryId: String?, savedDay: String) {
-            if (!canUseMood() || moodPanel != null) return
-            val day = runCatching { LocalDate.parse(savedDay) }.getOrNull() ?: return
-            moodPanel = if (entryId == null) SavedMoodPanel.Day(day) else SavedMoodPanel.Recorded(day, entryId)
-        }
-        val moodOverlay: @Composable () -> Unit = {
-            moodPanel?.let { shown ->
-                val moods = remember(binding) { MoodRepository(binding.database.moodDao()) }
-                SavedMoodPanelSheet(
-                    shown, moods, config.portable.use24HourClockOverride,
-                    onOpenEntry = { id ->
-                        if (canUseMood() && moodPanel === shown) {
-                            moodPanel = null
-                            if (route != KladdeRoute.EntryDetail(id)) navigation.navigate(KladdeRoute.EntryDetail(id))
-                        }
-                    },
-                    onOpenDay = { day ->
-                        if (canUseMood() && moodPanel === shown && shown is SavedMoodPanel.Recorded && day == shown.day) {
-                            moodPanel = SavedMoodPanel.Day(day, backTo = shown)
-                        }
-                    },
-                    onClose = {
-                        if (canUseMood() && moodPanel === shown) moodPanel = (shown as? SavedMoodPanel.Day)?.backTo
-                    },
-                )
-            }
-        }
-        when (route) {
-            KladdeRoute.Home, KladdeRoute.Composer ->
-                HomeComposerRouteHost(route, binding, config, owner, feedPosition, timelineState.mapTiles, ::openStoredMood, moodOverlay)
-            KladdeRoute.Calendar ->
-                CalendarRouteHost(route, binding, config, ::openSavedHistory)
-            is KladdeRoute.DayDetail ->
-                DayDetailRouteHost(route, binding, config, owner, timelineState.mapTiles, ::openStoredMood, moodOverlay, timelineState.dayPositions)
-            KladdeRoute.Search ->
-                SearchRouteHost(route, binding, config)
-            is KladdeRoute.EntryDetail, is KladdeRoute.EntryRecording ->
-                EntryDetailRouteHost(route, binding, config, owner, timelineState.mapTiles, ::openStoredMood, moodOverlay)
-            is KladdeRoute.EntryEdit -> key(binding, route) { EditDestination(route, binding, config.portable, timelineState.mapTiles) }
-            is KladdeRoute.EntryReply -> key(binding, route) { ReplyDestination(route, binding, config.portable, timelineState.mapTiles) }
-            KladdeRoute.Settings ->
-                SettingsRouteHost(route, binding, data, config)
-            KladdeRoute.Backup ->
-                BackupRouteHost(route, binding, config)
-            KladdeRoute.Export ->
-                ExportRouteHost(binding, config)
-            KladdeRoute.RemindersSettings ->
-                RemindersRouteHost(binding, config)
-            KladdeRoute.SourcesSettings ->
-                SourcesSettingsRouteHost(binding, data)
-            KladdeRoute.Profile ->
-                ProfileRouteHost(route, binding, data, config, owner, defaultName, profileScroll, ::openSavedHistory, ::openStoredMood, moodOverlay)
-            KladdeRoute.OnThisDay ->
-                OnThisDayRouteHost(route, binding, config, timelineState.memoriesPositions)
-            KladdeRoute.Statistics ->
-                StatisticsRouteHost(route, binding, config, statisticsPosition, ::openSavedHistory)
-            KladdeRoute.PeopleDirectory ->
-                PeopleDirectoryRouteHost(binding, peopleNavigation)
-            is KladdeRoute.PersonDetail ->
-                PersonDetailRouteHost(route, binding, config, peopleNavigation, ::openStoredMood, moodOverlay)
-            KladdeRoute.TagDirectory ->
-                TagDirectoryRouteHost(route, binding, tagNavigation)
-            is KladdeRoute.TagDetail ->
-                TagDetailRouteHost(route, binding, config, owner, tagNavigation, ::openStoredMood, moodOverlay)
-            KladdeRoute.Bookmarks ->
-                BookmarksRouteHost(route, binding, config, owner, ::openStoredMood, moodOverlay)
-            is KladdeRoute.MapView ->
-                MapRouteHost(route, binding, config, timelineState.mapCameras, timelineState.mapTiles)
-            is KladdeRoute.EntryPhoto ->
-                EntryPhotoRouteHost(route, binding)
-            KladdeRoute.Restore ->
-                RestoreRouteHost(route, binding)
-            else -> UnavailableRouteScreen(route, navigation::back)
-        }
-    }
-
     internal fun publicRestoreState(): VaultState? {
         if (!initialized || !publicRestore || presentationFailed) return null
         return vaultController.state.value.takeIf { it is VaultState.New || it is VaultState.RecoveryRequired }
@@ -1379,7 +1282,6 @@ class MainActivity : FragmentActivity() {
         }
         return true
     }
-
 
     internal fun isCurrentEntryRoute(binding: OwnerSettingsSession, route: KladdeRoute): Boolean =
         ownerSettings.get() === binding && canShowPrivate() && navigation.visible.value.route == route
