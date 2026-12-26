@@ -24,6 +24,7 @@ import com.kladde.app.R
 import com.kladde.app.design.KladdeChooserSheet
 import com.kladde.app.design.KladdePrimaryButton
 import com.kladde.app.design.KladdeSpacing
+import com.kladde.app.design.KladdeText
 import com.kladde.app.design.KladdeTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -41,10 +42,10 @@ internal fun CalendarSelectionSheet(
         controller.visibleCalendars { value = it }
     }
     KladdeChooserSheet(stringResource(R.string.calendar_select_title), onCancel = onClose) {
-        BasicText(stringResource(R.string.calendar_select_explanation), style = KladdeTheme.typography.body)
+        KladdeText(stringResource(R.string.calendar_select_explanation))
         when (val result = found) {
             null -> {
-                BasicText(stringResource(R.string.calendar_select_loading), style = KladdeTheme.typography.body)
+                KladdeText(stringResource(R.string.calendar_select_loading))
             }
 
             is CalendarResult.Available -> {
@@ -59,7 +60,7 @@ internal fun CalendarSelectionSheet(
                 var saving by remember { mutableStateOf(false) }
                 var failed by remember { mutableStateOf(false) }
                 if (calendars.isEmpty()) {
-                    BasicText(stringResource(R.string.calendar_select_empty), style = KladdeTheme.typography.body)
+                    KladdeText(stringResource(R.string.calendar_select_empty))
                 }
                 for ((index, calendar) in calendars.withIndex()) {
                     val checked = calendar.id in staged
@@ -84,7 +85,7 @@ internal fun CalendarSelectionSheet(
                     }
                 }
                 if (failed) {
-                    BasicText(stringResource(R.string.calendar_select_failed), style = KladdeTheme.typography.body)
+                    KladdeText(stringResource(R.string.calendar_select_failed))
                 }
                 KladdePrimaryButton(stringResource(R.string.action_done), enabled = !saving, onClick = {
                     if (!current() || saving) return@KladdePrimaryButton
@@ -113,7 +114,7 @@ internal fun CalendarSelectionSheet(
             }
 
             else -> {
-                BasicText(stringResource(R.string.calendar_select_unavailable), style = KladdeTheme.typography.body)
+                KladdeText(stringResource(R.string.calendar_select_unavailable))
             }
         }
     }
