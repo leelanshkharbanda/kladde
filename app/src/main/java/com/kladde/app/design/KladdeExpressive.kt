@@ -145,6 +145,7 @@ internal fun KladdeSegmentedGlassToggle(
                         .weight(1f)
                         .sizeIn(minHeight = KladdeSpacing.minTouchTarget)
                         .pressScale(source)
+                        .kladdeFocusRing(thumbShape)
                         .clip(thumbShape)
                         .selectable(
                             selected = option.selected,

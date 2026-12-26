@@ -13,7 +13,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -85,6 +83,7 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MetadataPill
 import com.kladde.app.design.MoodFaceReactive
+import com.kladde.app.design.kladdeFocusRing
 import com.kladde.app.design.moodLabelRes
 import com.kladde.app.design.pressScale
 import com.kladde.app.tagging.TagPill
@@ -358,14 +357,13 @@ private fun FeedDateHeading(
 ) {
     val colors = KladdeTheme.colors
     val source = remember { MutableInteractionSource() }
-    var focused by remember { mutableStateOf(false) }
+    val headingShape = RoundedCornerShape(8.dp)
     FlowRow(
         modifier
             .sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
             .pressScale(source)
-            .clip(RoundedCornerShape(8.dp))
-            .onFocusChanged { focused = it.isFocused }
-            .then(if (focused) Modifier.border(1.dp, colors.accent, RoundedCornerShape(8.dp)) else Modifier)
+            .kladdeFocusRing(headingShape)
+            .clip(headingShape)
             .combinedClickable(
                 interactionSource = source,
                 role = Role.Button,

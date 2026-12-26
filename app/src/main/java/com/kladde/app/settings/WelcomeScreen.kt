@@ -70,6 +70,7 @@ import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
 import com.kladde.app.design.avatarInitial
+import com.kladde.app.design.kladdeFocusRing
 import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.profile.ProfileDayCount
 import com.kladde.app.profile.ProfileFrequencyGraph
@@ -397,10 +398,13 @@ private fun ProfileLink(
     onClick: () -> Unit,
 ) {
     val colors = KladdeTheme.colors
+    val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = KladdeSpacing.minTouchTarget)
+            .kladdeFocusRing(shape)
+            .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
