@@ -12,6 +12,10 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -163,6 +167,7 @@ class QuietSaveRailControlTest {
                     assertTrue("Old separate pending row sits underneath its action rail", extra.top >= pendingAdd.bottom)
                     assertTrue("Old rail moves upward while actual publication waits", pendingAdd.top < beforeAdd.top - 4.dp)
                 } else {
+                    pending.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
                     assertEquals("Pending Save must keep its existing hit rectangle", beforeSave, pendingSave)
                     assertEquals("Pending Save must not move Add", beforeAdd, pendingAdd)
                     assertEquals("Pending Save must not move Voice", beforeVoice, pendingVoice)
