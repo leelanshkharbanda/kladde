@@ -75,6 +75,8 @@ class KladdeNavigationState(serialized: String? = null) {
     fun activeDayRoutes(): List<KladdeRoute.DayDetail> =
         if (privateVisible) stack.filterIsInstance<KladdeRoute.DayDetail>() else emptyList()
 
+    fun hasActiveMemoriesRoute(): Boolean = privateVisible && KladdeRoute.OnThisDay in stack
+
     fun save(): String = Json.encodeToString(SavedNavigation(stack.drop(1), pending))
 
     private fun push(route: KladdeRoute) {

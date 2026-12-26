@@ -35,9 +35,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -93,6 +96,7 @@ internal fun MemoriesScreen(
     onCalendar: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenEntry: (String) -> Unit,
+    returnPosition: MemoriesReturnPosition? = null,
 ) {
     val current by rememberUpdatedState(isCurrent)
     var retry by remember(anniversary, postsFlow) { mutableIntStateOf(0) }
@@ -124,6 +128,7 @@ internal fun MemoriesScreen(
         onCalendar = onCalendar,
         onOpenDay = onOpenDay,
         onOpenEntry = onOpenEntry,
+        returnPosition = returnPosition,
     )
 }
 
@@ -144,14 +149,33 @@ internal fun MemoriesContent(
     onCalendar: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenEntry: (String) -> Unit,
+    returnPosition: MemoriesReturnPosition? = null,
 ) {
     val colors = KladdeTheme.colors
     val monthDay = anniversary.day.atYear(2000).format(
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(clock.locale, "MMMMd"), clock.locale),
     )
+    val anchor = remember(anniversary, returnPosition) { returnPosition?.anchor }
+    val target = anchor?.target(groups.map { it.date }, journalFailed, loading)
+    var initialized by remember(anniversary, returnPosition) { mutableStateOf(anchor == null) }
+    val ready = initialized || target != null
+    SideEffect { if (ready) initialized = true }
+    val listState = key(anniversary, returnPosition, ready) {
+        // A header-only loading frame must not clamp the saved lower-year anchor.
+        val initial = remember { target ?: MemoriesScrollTarget(0, 0) }
+        rememberLazyListState(initial.index, initial.offsetPx)
+    }
+    DisposableEffect(listState, returnPosition, ready) {
+        onDispose {
+            if (ready && returnPosition != null) {
+                val first = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == listState.firstVisibleItemIndex }
+                (first?.key as? String)?.let { returnPosition.capture(it, listState.firstVisibleItemScrollOffset) }
+            }
+        }
+    }
     LazyColumn(
         Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding(),
-        state = key(anniversary) { rememberLazyListState() },
+        state = listState,
         contentPadding = PaddingValues(horizontal = KladdeSpacing.screenGutter, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -181,7 +205,8 @@ internal fun MemoriesContent(
                 KladdeSecondaryButton(stringResource(R.string.action_retry), onRetry)
             }
         }
-        items(groups, key = { it.date.toString() }) { group ->
+        // Until a returning year is available, retain the ordinary header/loading state.
+        items(if (ready) groups else emptyList(), key = { it.date.toString() }) { group ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val title = clock.date(group.date.toString())
                 Row(

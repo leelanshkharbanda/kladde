@@ -23,6 +23,7 @@ import com.kladde.app.media.MediaOwner
 import com.kladde.app.memories.Anniversary
 import com.kladde.app.memories.AnniversaryDateDialog
 import com.kladde.app.memories.MemoriesRepository
+import com.kladde.app.memories.MemoriesReturnPositions
 import com.kladde.app.memories.MemoriesScreen
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.people.PeopleDirectoryScreen
@@ -173,6 +174,7 @@ internal fun MainActivity.OnThisDayRouteHost(
     route: KladdeRoute,
     binding: OwnerSettingsSession,
     config: JournalSettings,
+    memoriesPositions: MemoriesReturnPositions,
 ) {
     val current = { isCurrentEntryRoute(binding, route) }
     val clock = rememberFeedClock(config.portable.use24HourClockOverride)
@@ -180,6 +182,7 @@ internal fun MainActivity.OnThisDayRouteHost(
     var choosing by remember(binding) { mutableStateOf(false) }
     val selectedDay = selected ?: clock.today
     val target = Anniversary(MonthDay.from(selectedDay), clock.today, clock.zone)
+    val returnPosition = remember(binding, target, memoriesPositions) { memoriesPositions.position(target) }
     val repo = remember(binding) { MemoriesRepository(binding.database, binding.vault) }
     val posts = remember(repo, target) { repo.observe(target) }
     val gallery = remember(binding) { MediaStoreDayGallery(this, binding.sourceConsent) }
@@ -194,6 +197,7 @@ internal fun MainActivity.OnThisDayRouteHost(
         onCalendar = { open(KladdeRoute.Calendar) },
         onOpenDay = { open(KladdeRoute.DayDetail(it.toString())) },
         onOpenEntry = { open(KladdeRoute.EntryDetail(it)) },
+        returnPosition = returnPosition,
     )
     if (choosing) AnniversaryDateDialog(selectedDay, clock.today, { choosing = false }) {
         if (current()) binding.anniversaryDate.value = it
