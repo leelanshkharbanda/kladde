@@ -64,7 +64,7 @@ internal fun PublishedClipTranscript(
     externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean, showControls: Boolean) -> Unit)? = null,
     pickedOfflineModel: PickedOfflineModel? = null,
     onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
-    onClearPickedOfflineModel: () -> Unit = {},
+    onClearPickedOfflineModel: (PickedOfflineModel) -> Unit = {},
 ) {
     val recording = remember(entryId, linkedRecordingId) { SpeechRecording(entryId, linkedRecordingId) }
     var model by remember(speech, recording) { mutableStateOf<AuditedVoskArchive?>(null) }
@@ -73,13 +73,13 @@ internal fun PublishedClipTranscript(
         it.entryId == entryId && it.linkedRecordingId == linkedRecordingId
     }
     val matchingAudit = matchingPick?.let { speech.audit(it.pack) }
-    LaunchedEffect(matchingPick, matchingAudit) {
+    LaunchedEffect(matchingPick, matchingAudit, speech.isOpen) {
         if (matchingPick != null) {
-            if (matchingAudit == null) {
-                onClearPickedOfflineModel()
+            if (!speech.isOpen || matchingAudit == null) {
+                onClearPickedOfflineModel(matchingPick)
             } else if (matchingPick.uri == null) {
                 model = matchingAudit
-                onClearPickedOfflineModel()
+                onClearPickedOfflineModel(matchingPick)
             }
         }
     }
@@ -95,7 +95,8 @@ internal fun PublishedClipTranscript(
     )
     val selected = model ?: matchingAudit
     if (selected != null && speech.isOpen) {
-        val pendingUri = matchingPick?.uri?.takeIf { matchingPick.pack == selected.pack }
+        val selectedPick = matchingPick?.takeIf { it.pack == selected.pack }
+        val pendingPick = selectedPick?.takeIf { it.uri != null }
         OfflineModelConsent(
             audit = selected,
             importer = speech.importer,
@@ -103,17 +104,16 @@ internal fun PublishedClipTranscript(
             onChooseZip = { onChooseOfflineModel(entryId, linkedRecordingId, selected.pack) },
             onInstalled = {
                 model = null
-                onClearPickedOfflineModel()
                 modelRevision++
             },
             onDismiss = {
                 model = null
-                onClearPickedOfflineModel()
+                selectedPick?.let(onClearPickedOfflineModel)
             },
-            pickedUri = pendingUri,
+            pickedUri = pendingPick?.uri,
             onConsumePickedUri = {
                 model = selected
-                onClearPickedOfflineModel()
+                pendingPick?.let(onClearPickedOfflineModel)
             },
         )
     }

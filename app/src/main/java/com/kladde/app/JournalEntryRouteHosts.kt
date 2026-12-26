@@ -272,6 +272,7 @@ internal fun MainActivity.EntryDetailRouteHost(
                 close = confirmation::close,
             )
         }
+        val routeVisit by navigation.routeVisit.collectAsState()
         EntryDetailScreen(
             entryId, binding.detailRepository, entries,
             onClose = {
@@ -307,11 +308,11 @@ internal fun MainActivity.EntryDetailRouteHost(
             },
             requestedRecordingId = recording?.mediaId,
             speech = binding.speech,
-            pickedOfflineModel = pickedOfflineModel?.takeIf { it.generation == binding.vault.generationId },
+            pickedOfflineModel = currentOfflineModelPick(binding, route, routeVisit),
             onChooseOfflineModel = { targetEntryId, linkedRecordingId, pack ->
                 scope.isActive && chooseOfflineModel(route, targetEntryId, linkedRecordingId, pack)
             },
-            onClearPickedOfflineModel = { pickedOfflineModel = null },
+            onClearPickedOfflineModel = offlineModelPick::clearExact,
             linkPreviews = remember(binding) { LinkPreviewSession(binding.sourceConsent) },
             onOpenLink = { link ->
                 scope.isActive && isCurrentEntryRoute(binding, route) &&
@@ -346,6 +347,17 @@ internal fun MainActivity.EntryDetailRouteHost(
     return
 }
 
+internal fun MainActivity.currentOfflineModelPick(
+    binding: OwnerSettingsSession,
+    route: KladdeRoute,
+    observedRouteVisit: Long,
+): PickedOfflineModel? = offlineModelPick.currentFor(
+    session = binding,
+    generation = binding.vault.generationId,
+    routeVisit = maxOf(observedRouteVisit, navigation.routeVisit.value),
+    isCurrentRoute = isCurrentEntryRoute(binding, route),
+)
+
 internal fun MainActivity.chooseOfflineModel(
     route: KladdeRoute,
     entryId: String,
@@ -355,15 +367,34 @@ internal fun MainActivity.chooseOfflineModel(
     val active = ownerSettings.get() ?: return false
     if (!isCurrentEntryRoute(active, route)) return false
     val generation = active.vault.generationId
+    val expectedRouteVisit = navigation.routeVisit.value
     val contract = ActivityResultContracts.OpenDocument()
     val intent = contract.createIntent(this, OFFLINE_MODEL_MIME_TYPES)
     return openPrivatePicker(intent) { result ->
         val current = ownerSettings.get() ?: return@openPrivatePicker
-        if (!canDeliverOfflineModelPick(generation, current.vault.generationId, isCurrentEntryRoute(current, route))) {
+        if (!canDeliverOfflineModelPick(
+                expectedGeneration = generation,
+                currentGeneration = current.vault.generationId,
+                expectedRouteVisit = expectedRouteVisit,
+                currentRouteVisit = navigation.routeVisit.value,
+                isCurrentRoute = isCurrentEntryRoute(current, route),
+            )
+        ) {
             return@openPrivatePicker
         }
         val uri = contract.parseResult(result.resultCode, result.data)
-        pickedOfflineModel = PickedOfflineModel(generation, entryId, linkedRecordingId, pack, uri)
+        offlineModelPick.deliver(
+            expectedGeneration = generation,
+            expectedRouteVisit = expectedRouteVisit,
+            currentSession = current,
+            currentGeneration = current.vault.generationId,
+            currentRouteVisit = navigation.routeVisit.value,
+            isCurrentRoute = isCurrentEntryRoute(current, route),
+            entryId = entryId,
+            linkedRecordingId = linkedRecordingId,
+            pack = pack,
+            uri = uri,
+        )
     }
 }
 

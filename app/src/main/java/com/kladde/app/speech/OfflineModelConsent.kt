@@ -26,19 +26,120 @@ internal val OFFLINE_MODEL_MIME_TYPES = arrayOf(
     "application/octet-stream",
 )
 
-internal data class PickedOfflineModel(
+internal data class OfflineModelPick<out U>(
     val generation: String,
     val entryId: String,
     val linkedRecordingId: String,
     val pack: VoskPack,
-    val uri: Uri?,
+    val uri: U?,
+    val routeVisit: Long = 0L,
 )
+
+internal typealias PickedOfflineModel = OfflineModelPick<Uri>
 
 internal fun canDeliverOfflineModelPick(
     expectedGeneration: String,
     currentGeneration: String?,
+    expectedRouteVisit: Long,
+    currentRouteVisit: Long,
     isCurrentRoute: Boolean,
-): Boolean = currentGeneration == expectedGeneration && isCurrentRoute
+): Boolean =
+    currentGeneration == expectedGeneration &&
+        currentRouteVisit == expectedRouteVisit &&
+        isCurrentRoute
+
+/** Tracks at most one pending model picker handoff, bound to session, generation, route visit, and exact pick identity. */
+internal class OfflineModelPickState<U> {
+    private class StoredPick<U>(val session: Any, val pick: OfflineModelPick<U>)
+
+    private var stored by mutableStateOf<StoredPick<U>?>(null)
+
+    val pending: OfflineModelPick<U>?
+        get() = stored?.pick
+
+    private fun StoredPick<U>.matches(
+        session: Any?,
+        generation: String?,
+        routeVisit: Long,
+        isCurrentRoute: Boolean,
+    ): Boolean =
+        session != null &&
+            this.session === session &&
+            canDeliverOfflineModelPick(
+                expectedGeneration = pick.generation,
+                currentGeneration = generation,
+                expectedRouteVisit = pick.routeVisit,
+                currentRouteVisit = routeVisit,
+                isCurrentRoute = isCurrentRoute,
+            )
+
+    fun deliver(
+        expectedGeneration: String,
+        expectedRouteVisit: Long,
+        currentSession: Any,
+        currentGeneration: String?,
+        currentRouteVisit: Long,
+        isCurrentRoute: Boolean,
+        entryId: String,
+        linkedRecordingId: String,
+        pack: VoskPack,
+        uri: U?,
+    ): OfflineModelPick<U>? {
+        if (!canDeliverOfflineModelPick(
+                expectedGeneration = expectedGeneration,
+                currentGeneration = currentGeneration,
+                expectedRouteVisit = expectedRouteVisit,
+                currentRouteVisit = currentRouteVisit,
+                isCurrentRoute = isCurrentRoute,
+            )
+        ) {
+            return null
+        }
+        val next = OfflineModelPick(
+            generation = expectedGeneration,
+            entryId = entryId,
+            linkedRecordingId = linkedRecordingId,
+            pack = pack,
+            uri = uri,
+            routeVisit = expectedRouteVisit,
+        )
+        stored = StoredPick(currentSession, next)
+        return next
+    }
+
+    fun currentFor(
+        session: Any,
+        generation: String?,
+        routeVisit: Long,
+        isCurrentRoute: Boolean,
+    ): OfflineModelPick<U>? = stored?.takeIf {
+        it.matches(session, generation, routeVisit, isCurrentRoute)
+    }?.pick
+
+    fun prune(
+        session: Any?,
+        generation: String?,
+        routeVisit: Long,
+        isCurrentRoute: Boolean,
+    ) {
+        val active = stored ?: return
+        if (!active.matches(session, generation, routeVisit, isCurrentRoute)) {
+            stored = null
+        }
+    }
+
+    fun clearExact(pick: OfflineModelPick<U>) {
+        if (stored?.pick === pick) stored = null
+    }
+
+    fun clearForSession(session: Any) {
+        if (stored?.session === session) stored = null
+    }
+
+    fun clear() {
+        stored = null
+    }
+}
 
 /** Called only after tapping the installed-language action, and only for a fully audited archive. */
 @Composable

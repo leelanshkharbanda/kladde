@@ -164,7 +164,7 @@ internal fun EntryDetailScreen(
     speech: VaultSpeech? = null,
     pickedOfflineModel: PickedOfflineModel? = null,
     onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
-    onClearPickedOfflineModel: () -> Unit = {},
+    onClearPickedOfflineModel: (PickedOfflineModel) -> Unit = {},
     onOpenMood: ((entryId: String, savedDay: String) -> Unit)? = null,
     linkPreviews: LinkPreviewSession? = null,
     onOpenLink: ((JournalLink) -> Boolean)? = null,
@@ -198,6 +198,22 @@ internal fun EntryDetailScreen(
     }
     val data = (load as? DetailLoad.Ready)?.data
     val followUpRootId = (load as? DetailLoad.Ready)?.followUpRootId
+    LaunchedEffect(load, pickedOfflineModel, speech, voiceNotes, entryId) {
+        val pending = pickedOfflineModel ?: return@LaunchedEffect
+        val unmountable = when (val state = load) {
+            DetailLoad.Loading -> false
+            DetailLoad.Missing, DetailLoad.Failed -> true
+            is DetailLoad.Ready ->
+                speech == null ||
+                    !speech.isOpen ||
+                    voiceNotes == null ||
+                    pending.entryId != entryId ||
+                    state.data.attachments.none {
+                        it.id == pending.linkedRecordingId && it.kind == MediaKind.AUDIO.code
+                    }
+        }
+        if (unmountable) onClearPickedOfflineModel(pending)
+    }
     val entryTags by produceState(emptyList<TagOption>(), tagging, entryId) {
         if (tagging == null) return@produceState
         try {
@@ -703,7 +719,7 @@ internal fun EntryDetailContent(
     speech: VaultSpeech? = null,
     pickedOfflineModel: PickedOfflineModel? = null,
     onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
-    onClearPickedOfflineModel: () -> Unit = {},
+    onClearPickedOfflineModel: (PickedOfflineModel) -> Unit = {},
     onOpenMood: (() -> Unit)? = null,
     linkPreviews: LinkPreviewSession? = null,
     onOpenLink: ((JournalLink) -> Boolean)? = null,
