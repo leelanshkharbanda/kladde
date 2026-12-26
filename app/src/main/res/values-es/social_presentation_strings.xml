@@ -18,10 +18,12 @@
     <string name="social_share_unavailable">Este texto no está disponible para compartir.</string>
     <string name="social_share_disclosure">Solo se compartirá el texto que se muestra aquí. Quien lo reciba puede guardar una copia.</string>
     <string name="social_preview_photo_share">Vista previa de foto para compartir</string>
+    <string name="social_share_photo_slot">Compartir foto %1$d</string>
     <string name="social_preview_photo_slot">Ver vista previa de la foto %1$d para compartir</string>
     <string name="social_photo_share_preview_description">Foto seleccionada preparada sin metadatos de ubicación</string>
     <string name="social_photo_share_unavailable">Esta foto no está disponible para compartir.</string>
     <string name="social_photo_share_disclosure">Solo se compartirá esta foto, sin metadatos de ubicación. Quien la reciba puede guardar una copia.</string>
     <string name="social_android_share_sheet">Abrir menú de Android para compartir</string>
     <string name="social_add_follow_up">Añadir continuación</string>
+    <string name="social_continue_follow_up">Continuar la respuesta</string>
 </resources>

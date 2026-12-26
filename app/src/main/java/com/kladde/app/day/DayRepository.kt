@@ -1,6 +1,7 @@
 package com.kladde.app.day
 
 import androidx.room.withTransaction
+import com.kladde.app.database.FeedAttachmentCounts
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.vault.VaultSession
 import com.kladde.app.weather.weatherPlaceFromEntity
@@ -78,18 +79,20 @@ internal class DayRepository(
                             }
                         }
                     val feed = database.feedDao()
-                    val photos = feed.summaries(listOf(localDay)).singleOrNull()?.photos ?: 0
-                    val tags =
-                        rows
-                            .map { it.id }
+                    // The same owned-link projection drives both the exact day total and each post.
+                    // No decoder, external provider, or per-row query.
+                    val attachments =
+                        entryIds
                             .chunked(500)
-                            .flatMap { feed.tags(it) }
-                            .groupBy { it.entryId }
+                            .flatMap { feed.attachmentCounts(it) }
+                            .associateBy(FeedAttachmentCounts::entryId)
+                    val photos = attachments.values.sumOf(FeedAttachmentCounts::photos)
+                    val tags = entryIds.chunked(500).flatMap { feed.tags(it) }.groupBy { it.entryId }
                     val weatherPlaces =
                         database.entryPlaceDao().weatherPlaces(localDay).mapNotNull { place ->
                             weatherPlaceFromEntity(place.entryId, place.label, place.latE7, place.lonE7)
                         }
-                    DaySavedEntries(rows, mentions, photos, tags, weatherPlaces)
+                    DaySavedEntries(rows, mentions, photos, tags, weatherPlaces, attachments)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

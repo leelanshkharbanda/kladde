@@ -2,6 +2,7 @@ package com.kladde.app.feed
 
 import androidx.room.withTransaction
 import com.kladde.app.database.EntryEntity
+import com.kladde.app.database.FeedPhotoPreview
 import com.kladde.app.database.KladdeDatabase
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.map
@@ -31,6 +32,7 @@ internal data class FeedWindow(
     val parentQuotes: Map<String, FeedParentQuote> = emptyMap(),
     val tags: Map<String, List<FeedTag>> = emptyMap(),
     val attachments: Map<String, FeedAttachmentCounts> = emptyMap(),
+    val photoPreviews: Map<String, FeedPhotoPreview> = emptyMap(),
 )
 
 internal data class FeedLoad(
@@ -44,10 +46,11 @@ internal class FeedRepository(
 ) {
     private val entries = database.entryDao()
     private val dao = database.feedDao()
+    val media get() = database.media
 
     val changes =
         database.invalidationTracker
-            .createFlow("entry", "entry_media", "media", "entry_tag", "tag")
+            .createFlow("entry", "entry_media", "media", "entry_tag", "tag", "media_thumbnail")
             .conflate()
             .map { Unit }
 
@@ -86,6 +89,7 @@ internal class FeedRepository(
                         parentQuotes = window.parentQuotes + parentQuotes(rows),
                         tags = window.tags + tags(rows),
                         attachments = window.attachments + attachmentCounts(rows),
+                        photoPreviews = window.photoPreviews + photoPreviews(rows),
                     )
                 }
 
@@ -100,6 +104,7 @@ internal class FeedRepository(
                         parentQuotes = window.parentQuotes + parentQuotes(rows),
                         tags = window.tags + tags(rows),
                         attachments = window.attachments + attachmentCounts(rows),
+                        photoPreviews = window.photoPreviews + photoPreviews(rows),
                     )
                 }
             }
@@ -119,6 +124,7 @@ internal class FeedRepository(
                 parentQuotes = parentQuotes(rows),
                 tags = tags(rows),
                 attachments = attachmentCounts(rows),
+                photoPreviews = photoPreviews(rows),
             ),
             null,
         )
@@ -142,6 +148,7 @@ internal class FeedRepository(
                 parentQuotes = parentQuotes(rows),
                 tags = tags(rows),
                 attachments = attachmentCounts(rows),
+                photoPreviews = photoPreviews(rows),
             ),
             FeedAnchor(key, offset, atHeader),
         )
@@ -171,6 +178,13 @@ internal class FeedRepository(
             .chunked(500)
             .flatMap { dao.attachmentCounts(it) }
             .associateBy(FeedAttachmentCounts::entryId)
+
+    private suspend fun photoPreviews(rows: List<EntryEntity>): Map<String, FeedPhotoPreview> =
+        rows
+            .map(EntryEntity::id)
+            .chunked(500)
+            .flatMap { dao.photoPreviews(it) }
+            .associateBy(FeedPhotoPreview::entryId)
 
     private suspend fun older(
         cursor: FeedCursor,

@@ -6,4 +6,5 @@
     <string name="memories_open_day">Abrir día</string>
     <string name="memories_empty">No hay recuerdos de años anteriores en esta fecha.</string>
     <string name="memories_calendar">Abrir calendario</string>
+    <string name="memories_journal_unavailable">No se pudieron cargar las entradas del diario de esta fecha.</string>
 </resources>

@@ -29,6 +29,7 @@ import com.kladde.app.database.TranscriptEntity
 import com.kladde.app.database.VaultPreferenceEntity
 import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.EntriesRepository
+import com.kladde.app.feed.FeedRepository
 import com.kladde.app.importer.RestoreOutcome
 import com.kladde.app.importer.RoomRestoreStage
 import com.kladde.app.importer.ValidateRestore
@@ -480,6 +481,15 @@ class K44PortableReplacementTest {
             val draft = checkNotNull(entries.begin(DraftSlot.New))
             draftId = checkNotNull(entries.autosave(draft.stamp.id, 1, draft.payload.copy(body = DRAFT))).stamp.id.value
             photoId = db.media.importImage(MediaOwner.Entry(entry.id), image.inputStream(), 2, 2, "image/png").id
+            db.media.writeThumbnail(photoId, image.inputStream(), "image/png")
+            assertEquals(
+                photoId,
+                FeedRepository(db)
+                    .read(null)
+                    .window.photoPreviews
+                    .getValue(entry.id)
+                    .sourceId,
+            )
             clipId = db.media.importAudio(MediaOwner.Entry(entry.id), audio.inputStream(), 1, "audio/wav").id
             transcript =
                 TranscriptEntity(
@@ -506,6 +516,10 @@ class K44PortableReplacementTest {
             assertEquals(draftId to DRAFT, draft.stamp.id.value to draft.payload.body)
             assertEquals(listOf(photoId, clipId), db.mediaDao().getEntryMedia(entry.id).map { it.mediaId })
             assertEquals(2, db.mediaDao().getAll().size)
+            assertTrue(db.mediaStorageDao().thumbnails().isEmpty())
+            val timeline = FeedRepository(db).read(null).window
+            assertEquals(1, timeline.attachments.getValue(entry.id).photos)
+            assertTrue(timeline.photoPreviews.isEmpty())
             assertArrayEquals(image, (db.media.openMedia(photoId) as MediaReadResult.Ready).stream.use { it.readBytes() })
             assertArrayEquals(audio, (db.media.openMedia(clipId) as MediaReadResult.Ready).stream.use { it.readBytes() })
             assertEquals(listOf(transcript), db.mediaDao().getAllTranscripts())

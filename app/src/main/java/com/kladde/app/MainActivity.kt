@@ -77,8 +77,6 @@ import com.kladde.app.importer.RestoreReplacementActions
 import com.kladde.app.importer.closeDetachedPreview
 import com.kladde.app.importer.sweepDetachedRestore
 import com.kladde.app.inbox.AndroidCaptureInboxHost
-import com.kladde.app.maps.MapCameraStore
-import com.kladde.app.maps.MapTileSession
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.mooddetail.MoodRepository
 import com.kladde.app.mooddetail.SavedMoodPanel
@@ -91,7 +89,9 @@ import com.kladde.app.navigation.RouteSanitizer
 import com.kladde.app.navigation.UnavailableRouteScreen
 import com.kladde.app.navigation.blocksScreenshots
 import com.kladde.app.people.PendingAvatarCrop
+import com.kladde.app.people.PeopleNavigationState
 import com.kladde.app.people.decodeAvatarSource
+import com.kladde.app.people.rememberPeopleNavigation
 import com.kladde.app.photos.DraftCameraOutput
 import com.kladde.app.photos.PhotoIntake
 import com.kladde.app.photos.PhotoPicker
@@ -498,9 +498,8 @@ class MainActivity : FragmentActivity() {
                     val profileScroll = remember(binding) { ScrollState(0) }
                     val statisticsPosition = remember(binding) { StatisticsPosition() }
                     val tagNavigation = remember(binding) { AlbumTagNavigationState() }
-                    val mapCameras = remember(binding) { MapCameraStore() }
-                    val mapTiles = remember(binding) { binding?.let { MapTileSession(it.sourceConsent) } }
-                    DisposableEffect(mapTiles) { onDispose { mapTiles?.close() } }
+                    val peopleNavigation = rememberPeopleNavigation(binding?.vault)
+                    val timelineState = rememberTimelineRouteState(binding, navigation, privateRoute)
                     val data = binding?.state?.collectAsState()?.value
                     val settings = data?.settings
                     val restoring = present && publicRestore && (state is VaultState.New || state is VaultState.RecoveryRequired)
@@ -567,7 +566,7 @@ class MainActivity : FragmentActivity() {
                                 onCloseRestore = ::closePublicRestore,
                                 restoreDestination = { PublicRestoreDestination() },
                                 privateDestination = { route ->
-                                    if (binding != null && data != null) {
+                                    if (binding != null && data != null && peopleNavigation != null) {
                                         PrivateDestination(
                                             route,
                                             binding,
@@ -576,8 +575,8 @@ class MainActivity : FragmentActivity() {
                                             profileScroll,
                                             tagNavigation,
                                             statisticsPosition,
-                                            mapCameras,
-                                            mapTiles,
+                                            timelineState,
+                                            peopleNavigation,
                                         )
                                     }
                                 },

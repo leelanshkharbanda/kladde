@@ -1,7 +1,9 @@
 package com.kladde.app.photos
 
+import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import androidx.exifinterface.media.ExifInterface
+import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
 import java.time.ZoneId
@@ -14,16 +16,23 @@ internal data class PhotoImage(
 
 internal class InvalidPhotoException : IOException("Invalid or unsupported photo")
 
+internal class ValidatedPhoto(
+    val image: PhotoImage,
+    val bitmap: Bitmap,
+) : Closeable {
+    override fun close() = bitmap.recycle()
+}
+
 internal fun inspectPhoto(
     bytes: ByteArray,
     size: Int,
-): PhotoImage {
+): ValidatedPhoto {
     if (size == 0) throw InvalidPhotoException()
     val source = ImageDecoder.createSource(bytes, 0, size)
     lateinit var image: PhotoImage
-    try {
-        ImageDecoder
-            .decodeBitmap(source) { decoder, header, _ ->
+    val bitmap =
+        try {
+            ImageDecoder.decodeBitmap(source) { decoder, header, _ ->
                 val (width, height) = header.size.let { it.width to it.height }
                 if (width !in 1..20_000 || height !in 1..20_000 || width.toLong() * height > 64_000_000L) {
                     throw InvalidPhotoException()
@@ -32,11 +41,11 @@ internal fun inspectPhoto(
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.setTargetSampleSize(validationSampleSize(width, height))
                 decoder.setOnPartialImageListener { false }
-            }.recycle()
-    } catch (_: IOException) {
-        throw InvalidPhotoException()
-    }
-    return image
+            }
+        } catch (_: IOException) {
+            throw InvalidPhotoException()
+        }
+    return ValidatedPhoto(image, bitmap)
 }
 
 internal fun validationSampleSize(

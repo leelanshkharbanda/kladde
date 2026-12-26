@@ -1,5 +1,6 @@
 package com.kladde.app.maps
 
+import com.kladde.app.database.NamedPlaceRow
 import com.kladde.app.navigation.KladdeRoute
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -40,6 +41,17 @@ internal sealed interface MapScope {
             }
     }
 }
+
+internal data class NamedPlaceCursor(
+    val localDay: String,
+    val occurredMs: Long,
+    val entryId: String,
+)
+
+internal data class NamedPlacePage(
+    val rows: List<NamedPlaceRow>,
+    val next: NamedPlaceCursor?,
+)
 
 enum class MapPointKind(
     val sortOrder: Int,

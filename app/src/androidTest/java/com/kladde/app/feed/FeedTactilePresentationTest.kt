@@ -145,7 +145,7 @@ class FeedTactilePresentationTest {
         val opened = mutableListOf<String>()
         compose.setContent {
             KladdeTheme(darkTheme = true, preferSolidPanels = true, reducedMotion = true) {
-                FeedEntryRow(row, "Robin", null, clock, { opened.add(it) }, continuesDay = false)
+                FeedEntryRow(row, clock, { opened.add(it) }, continuesDay = false)
             }
         }
         compose.onNodeWithText(row.body).performClick()
@@ -176,8 +176,6 @@ class FeedTactilePresentationTest {
             KladdeTheme(reducedMotion = true) {
                 FeedEntryRow(
                     entry.value,
-                    "Robin",
-                    null,
                     clock,
                     { opened += it },
                     continuesDay = false,

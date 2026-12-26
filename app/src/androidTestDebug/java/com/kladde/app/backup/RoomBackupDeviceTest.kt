@@ -118,12 +118,7 @@ class RoomBackupDeviceTest {
                         ),
                     )
                     val failedAudio =
-                        database.media.importAudio(
-                            MediaOwner.Entry(entryId),
-                            syntheticWav().inputStream(),
-                            100L,
-                            "audio/wav",
-                        )
+                        database.media.importAudio(MediaOwner.Entry(entryId), syntheticWav().inputStream(), 100L, "audio/wav")
                     database.mediaDao().upsertTranscript(
                         TranscriptEntity(
                             mediaId = failedAudio.id,
@@ -153,6 +148,8 @@ class RoomBackupDeviceTest {
                             2,
                             "image/png",
                         )
+                    database.media.writeThumbnail(image.id, original.inputStream(), "image/png")
+                    val derivativeId = checkNotNull(database.mediaStorageDao().thumbnail(image.id)).objectId
                     val orphan =
                         database.media.importImage(
                             MediaOwner.Draft(draft.stamp.id.value),
@@ -268,6 +265,8 @@ class RoomBackupDeviceTest {
                     assertFalse(prefsJsonl.contains("lastVerifiedBackupMs") || prefsJsonl.contains("should-never-enter-backup"))
                     assertTrue(decoded.media.getValue("media/${image.id}").contentEquals(original))
                     assertFalse(decoded.media.containsKey("media/${orphan.id}"))
+                    assertFalse(mediaJsonl.contains(derivativeId))
+                    assertFalse(decoded.media.containsKey("media/$derivativeId"))
                 } finally {
                     vault.close()
                     key.fill(0)
@@ -344,9 +343,18 @@ class RoomBackupDeviceTest {
                         checkNotNull(
                             InlineReplyPayload.encode(InlineReplySample(UUID.randomUUID(), "K42-DRAINED-INLINE-REPLY", t0, ZoneOffset.UTC)),
                         )
-                    assertEquals(CaptureAdmission.Queued, AndroidCaptureInboxHost.enqueue(app, visitGrant, UUID.randomUUID(), visitBytes1))
-                    assertEquals(CaptureAdmission.Queued, AndroidCaptureInboxHost.enqueue(app, visitGrant, UUID.randomUUID(), visitBytes2))
-                    assertEquals(CaptureAdmission.Queued, AndroidCaptureInboxHost.enqueue(app, inlineGrant, UUID.randomUUID(), inlineBytes))
+                    assertEquals(
+                        CaptureAdmission.Queued,
+                        AndroidCaptureInboxHost.enqueue(app, visitGrant, UUID.randomUUID(), visitBytes1),
+                    )
+                    assertEquals(
+                        CaptureAdmission.Queued,
+                        AndroidCaptureInboxHost.enqueue(app, visitGrant, UUID.randomUUID(), visitBytes2),
+                    )
+                    assertEquals(
+                        CaptureAdmission.Queued,
+                        AndroidCaptureInboxHost.enqueue(app, inlineGrant, UUID.randomUUID(), inlineBytes),
+                    )
 
                     // While gated closed, all 3 captures stay pending and backup fails closed.
                     assertEquals(3, boundary.refresh())

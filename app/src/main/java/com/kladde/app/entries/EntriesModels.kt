@@ -179,6 +179,9 @@ data class DraftPayload(
     fun hasPublishableContent(readyMediaCount: Int): Boolean = JournalRules.canPublishEntry(body, mood, readyMediaCount)
 }
 
+internal fun DraftPayload.hasRecoverableContent(hasMedia: Boolean): Boolean =
+    body.isNotEmpty() || mood != null || tags.isNotEmpty() || place != null || manualTime || manualPlace || hasMedia
+
 // The caller can pass mutable lists. Detach them before validating, encoding and returning the same revision.
 internal fun DraftPayload.autosaveSnapshot(): DraftPayload =
     copy(

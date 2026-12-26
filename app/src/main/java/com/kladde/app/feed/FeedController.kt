@@ -29,6 +29,10 @@ internal sealed interface FeedRequest {
         val day: String,
     ) : FeedRequest
 
+    data class Latest(
+        val boundary: FeedCursor,
+    ) : FeedRequest
+
     data class Extend(
         val direction: FeedDirection,
         val boundary: FeedCursor,
@@ -69,12 +73,17 @@ internal class FeedController(
             if (openedPicker != null && picker.value !== openedPicker) return@withLock
             val old = state.value
             if (request is FeedRequest.Extend && old.window?.edge(request.direction) != request.boundary) return@withLock
+            if (request is FeedRequest.Latest && old.window?.edge(FeedDirection.Newer) != request.boundary) return@withLock
             state.value = old.copy(pending = request, failed = null)
             state.value =
                 try {
                     when (request) {
                         FeedRequest.Refresh -> {
                             old.withLoad(repository.read(visibleAnchor()))
+                        }
+
+                        is FeedRequest.Latest -> {
+                            old.withLoad(repository.read(null))
                         }
 
                         is FeedRequest.Jump -> {

@@ -37,6 +37,8 @@ internal enum class DesignIcon {
     Tag,
     Trash,
     Voice,
+    Play,
+    Pause,
 }
 
 private object GlyphPaths {
@@ -232,6 +234,22 @@ internal fun DesignGlyph(
                     drawRoundRect(color, Offset(6.5f, 7f), Size(11f, 13f), CornerRadius(2f), style = stroke)
                     line(10f, 11f, 10f, 16.5f)
                     line(14f, 11f, 14f, 16.5f)
+                }
+
+                DesignIcon.Play -> {
+                    val triangle =
+                        Path().apply {
+                            moveTo(8f, 4f)
+                            lineTo(20f, 12f)
+                            lineTo(8f, 20f)
+                            close()
+                        }
+                    drawPath(triangle, color)
+                }
+
+                DesignIcon.Pause -> {
+                    drawRoundRect(color, Offset(6f, 4f), Size(4.5f, 16f), CornerRadius(1.5f))
+                    drawRoundRect(color, Offset(13.5f, 4f), Size(4.5f, 16f), CornerRadius(1.5f))
                 }
 
                 DesignIcon.Voice -> {

@@ -68,6 +68,7 @@ class ComposerAddPresentationTest {
                         hasDraft = true,
                         canSave = true,
                         onClose = { panel.value = ComposerPanel.Add },
+                        onResumeDraft = { error("Unexpected resume") },
                         onSaveNow = { actions += "save" },
                         onDiscard = { actions += "discard" },
                         onAskDiscard = { panel.value = ComposerPanel.Discard },
@@ -77,6 +78,8 @@ class ComposerAddPresentationTest {
                         onCamera = { actions += "camera" },
                         onOpenDateTime = { actions += "date" },
                         onOpenPlace = { actions += "place" },
+                        onOpenMood = { actions += "mood" },
+                        onOpenTags = { actions += "tags" },
                     )
                 }
             }
@@ -93,6 +96,8 @@ class ComposerAddPresentationTest {
             "Choose photos",
             "Date and time",
             "Location",
+            "Mood",
+            "Tags",
             "Insert mention",
             "Save without prompts",
             "Discard draft",
@@ -106,6 +111,6 @@ class ComposerAddPresentationTest {
         }
         compose.onNodeWithText("This deletes only this unsaved draft.").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
-        compose.runOnIdle { assertEquals(listOf("camera", "photos", "date", "place", "mention", "save"), actions) }
+        compose.runOnIdle { assertEquals(listOf("camera", "photos", "date", "place", "mood", "tags", "mention", "save"), actions) }
     }
 }

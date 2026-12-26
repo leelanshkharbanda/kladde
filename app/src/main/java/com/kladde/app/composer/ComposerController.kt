@@ -13,6 +13,7 @@ import com.kladde.app.entries.JournalDraft
 import com.kladde.app.entries.PublishResult
 import com.kladde.app.entries.TextSelection
 import com.kladde.app.entries.TextSpan
+import com.kladde.app.entries.hasRecoverableContent
 import com.kladde.app.gallery.GalleryAttachment
 import com.kladde.app.mentions.AppliedMention
 import com.kladde.app.mentions.MentionChoice
@@ -98,11 +99,8 @@ internal data class ComposerState(
 ) {
     val editable get() = work == null && problem != ComposerProblem.OPEN && !editUnavailable && editDiscarded == null
     val canSave get() = editable && payload?.hasPublishableContent(mediaIds.size) == true
-    val hasDraft get() =
-        payload?.let {
-            it.body.isNotEmpty() || it.mood != null || it.tags.isNotEmpty() || it.place != null ||
-                it.manualTime || it.manualPlace || mediaIds.isNotEmpty()
-        } == true
+    val hasDraft get() = payload?.hasRecoverableContent(mediaIds.isNotEmpty()) == true
+    val showEmptyWelcome get() = !hasDraft && work == null && problem == null && posted == null
 }
 
 internal class ComposerController(

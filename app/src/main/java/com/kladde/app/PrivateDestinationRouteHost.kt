@@ -15,14 +15,13 @@ import androidx.lifecycle.lifecycleScope
 import com.kladde.app.feed.FeedPosition
 import com.kladde.app.importer.RestoreReplacementActions
 import com.kladde.app.importer.closeDetachedPreview
-import com.kladde.app.maps.MapCameraStore
-import com.kladde.app.maps.MapTileSession
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.mooddetail.MoodRepository
 import com.kladde.app.mooddetail.SavedMoodPanel
 import com.kladde.app.mooddetail.SavedMoodPanelSheet
 import com.kladde.app.navigation.KladdeRoute
 import com.kladde.app.navigation.UnavailableRouteScreen
+import com.kladde.app.people.PeopleNavigationState
 import com.kladde.app.profile.StatisticsPosition
 import com.kladde.app.restore.ReplacementResult
 import com.kladde.app.restore.ReplacementReview
@@ -51,8 +50,8 @@ internal fun MainActivity.PrivateDestination(
     profileScroll: ScrollState,
     tagNavigation: AlbumTagNavigationState,
     statisticsPosition: StatisticsPosition,
-    mapCameras: MapCameraStore,
-    mapTiles: MapTileSession?,
+    timelineState: TimelineRouteState,
+    peopleNavigation: PeopleNavigationState,
 ) {
     val config = data.settings
     val owner = config.owner
@@ -119,7 +118,7 @@ internal fun MainActivity.PrivateDestination(
     }
     when (route) {
         KladdeRoute.Home, KladdeRoute.Composer -> {
-            HomeComposerRouteHost(route, binding, config, owner, feedPosition, mapTiles, ::openStoredMood, moodOverlay)
+            HomeComposerRouteHost(route, binding, config, owner, feedPosition, timelineState.mapTiles, ::openStoredMood, moodOverlay)
         }
 
         KladdeRoute.Calendar -> {
@@ -127,7 +126,16 @@ internal fun MainActivity.PrivateDestination(
         }
 
         is KladdeRoute.DayDetail -> {
-            DayDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay)
+            DayDetailRouteHost(
+                route,
+                binding,
+                config,
+                owner,
+                timelineState.mapTiles,
+                ::openStoredMood,
+                moodOverlay,
+                timelineState.dayPositions,
+            )
         }
 
         KladdeRoute.Search -> {
@@ -135,15 +143,15 @@ internal fun MainActivity.PrivateDestination(
         }
 
         is KladdeRoute.EntryDetail, is KladdeRoute.EntryRecording -> {
-            EntryDetailRouteHost(route, binding, config, owner, mapTiles, ::openStoredMood, moodOverlay)
+            EntryDetailRouteHost(route, binding, config, owner, timelineState.mapTiles, ::openStoredMood, moodOverlay)
         }
 
         is KladdeRoute.EntryEdit -> {
-            key(binding, route) { EditDestination(route, binding, config.portable, mapTiles) }
+            key(binding, route) { EditDestination(route, binding, config.portable, timelineState.mapTiles) }
         }
 
         is KladdeRoute.EntryReply -> {
-            key(binding, route) { ReplyDestination(route, binding, config.portable, mapTiles) }
+            key(binding, route) { ReplyDestination(route, binding, config.portable, timelineState.mapTiles) }
         }
 
         KladdeRoute.Settings -> {
@@ -182,7 +190,7 @@ internal fun MainActivity.PrivateDestination(
         }
 
         KladdeRoute.OnThisDay -> {
-            OnThisDayRouteHost(route, binding, config)
+            OnThisDayRouteHost(route, binding, config, timelineState.memoriesPositions)
         }
 
         KladdeRoute.Statistics -> {
@@ -190,11 +198,11 @@ internal fun MainActivity.PrivateDestination(
         }
 
         KladdeRoute.PeopleDirectory -> {
-            PeopleDirectoryRouteHost(binding)
+            PeopleDirectoryRouteHost(binding, peopleNavigation)
         }
 
         is KladdeRoute.PersonDetail -> {
-            PersonDetailRouteHost(route, binding, config, ::openStoredMood, moodOverlay)
+            PersonDetailRouteHost(route, binding, config, peopleNavigation, ::openStoredMood, moodOverlay)
         }
 
         KladdeRoute.TagDirectory -> {
@@ -210,7 +218,7 @@ internal fun MainActivity.PrivateDestination(
         }
 
         is KladdeRoute.MapView -> {
-            MapRouteHost(route, binding, config, mapCameras, mapTiles)
+            MapRouteHost(route, binding, config, timelineState.mapCameras, timelineState.mapTiles)
         }
 
         is KladdeRoute.EntryPhoto -> {
