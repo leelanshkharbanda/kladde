@@ -52,6 +52,7 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalSheetDepth
 import com.kladde.app.design.LocalSheetFraction
 import com.kladde.app.design.SheetHeader
+import com.kladde.app.design.kladdeFocusRing
 import com.kladde.app.design.sheetBackdropDepth
 import com.kladde.app.vault.LockTimeout
 
@@ -281,10 +282,12 @@ private fun <T> Choice(title: Int, value: T, options: Map<T, Int>, enabled: Bool
             ) {
                 options.forEach { (choice, label) ->
                     val selected = choice == value
+                    val choiceShape = RoundedCornerShape(12.dp)
                     Row(
                         Modifier.fillMaxWidth()
                             .heightIn(min = KladdeSpacing.minTouchTarget)
-                            .clip(RoundedCornerShape(12.dp))
+                            .kladdeFocusRing(choiceShape)
+                            .clip(choiceShape)
                             .then(if (selected) Modifier.background(colors.chipBackground) else Modifier)
                             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                                 choosing = false
