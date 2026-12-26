@@ -17,7 +17,6 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -28,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.testing.legacyComposeRule
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -39,7 +39,7 @@ import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class SourceSettingsPresentationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test fun groupedSourcesRetainIndependentControlAndVisibleStatusAtDoubleTextSizeInRtl() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

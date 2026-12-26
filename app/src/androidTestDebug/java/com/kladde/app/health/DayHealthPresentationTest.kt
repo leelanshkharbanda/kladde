@@ -667,17 +667,17 @@ class DayHealthPresentationTest {
         initialEnabled: Set<JournalSource>,
         accessOf: (JournalSource) -> SourceAccess,
     ): SourceConsentGate {
-        val enabled = initialEnabled.toMutableSet()
+        val enabledSources = initialEnabled.toMutableSet()
         val gate =
             SourceConsentGate.open(
                 object : SourceConsentStore {
-                    override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
+                    override suspend fun enabled(): Set<JournalSource> = enabledSources.toSet()
 
                     override suspend fun write(
                         source: JournalSource,
-                        value: Boolean,
+                        enabled: Boolean,
                     ) {
-                        if (value) enabled.add(source) else enabled.remove(source)
+                        if (enabled) enabledSources.add(source) else enabledSources.remove(source)
                     }
                 },
                 accessOf,

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,6 +37,7 @@ import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.PublishResult
 import com.kladde.app.speech.SpeechFailure
 import com.kladde.app.speech.VaultSpeech
+import com.kladde.app.testing.legacyComposeRule
 import com.kladde.app.vault.VaultOpenMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +54,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class PublishedVoiceAttachmentPresentationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun silentPublishedClipPlaysSeeksAndDisclosesExplicitTranscriptOptions(): Unit =
@@ -186,13 +186,9 @@ class PublishedVoiceAttachmentPresentationTest {
                     compose.onNodeWithContentDescription(seek).performTouchInput { click(Offset(width * 0.7f, height * 0.5f)) }
                     compose.waitUntil(5_000) {
                         (7..10).any { second ->
-                            val playbackLabel =
-                                context.getString(
-                                    R.string.voice_playback_time,
-                                    String.format(java.util.Locale.ROOT, "0:%02d", second),
-                                    "0:12",
-                                )
-                            compose.onAllNodesWithText(playbackLabel).fetchSemanticsNodes().isNotEmpty()
+                            val formatted = String.format(java.util.Locale.ROOT, "0:%02d", second)
+                            val labelText = context.getString(R.string.voice_playback_time, formatted, "0:12")
+                            compose.onAllNodesWithText(labelText).fetchSemanticsNodes().isNotEmpty()
                         }
                     }
                     capture("reader-voice-seeked.png")

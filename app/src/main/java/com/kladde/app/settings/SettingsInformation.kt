@@ -22,14 +22,14 @@ import java.io.IOException
 import java.util.zip.ZipFile
 
 internal enum class SettingsInformation(
-    @StringRes val title: Int,
+    @param:StringRes @get:StringRes val title: Int,
 ) {
     Shortcuts(R.string.settings_shortcut_help),
     Credits(R.string.settings_licenses_credits),
 }
 
 private enum class LicenseNotice(
-    @StringRes val title: Int,
+    @param:StringRes @get:StringRes val title: Int,
     val asset: String? = null,
 ) {
     Geist(R.string.settings_notice_geist, "licenses/Geist-OFL.txt"),

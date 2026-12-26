@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kladde.app.R
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.MoodChoiceSheet
+import com.kladde.app.testing.legacyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ComposerTactilePresentationTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     @Test
     fun dismissingNativeMoodSheetDoesNotCommitStagedMood() {

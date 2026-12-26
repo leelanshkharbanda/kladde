@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -20,6 +19,7 @@ import com.kladde.app.consent.SourceConsentStore
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.feed.FeedClock
 import com.kladde.app.gallery.MediaStoreDayGallery
+import com.kladde.app.testing.legacyAndroidComposeRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -36,7 +36,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
 class MemoriesScreenTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = legacyAndroidComposeRule<ComponentActivity>()
 
     private val gate =
         runBlocking {

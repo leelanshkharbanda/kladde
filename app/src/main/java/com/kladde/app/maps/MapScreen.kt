@@ -435,7 +435,7 @@ internal fun MapScreenContent(
                     namedPageNumber = pageCursors.size,
                     namedSectionVisible = showNames,
                     namedItems = {
-                        if (showNames && names != null) {
+                        if (showNames) {
                             namedPlaceItems(
                                 names,
                                 pageCursors.size,

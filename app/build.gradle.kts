@@ -143,9 +143,17 @@ android {
     }
 
     lint {
-        warningsAsErrors = false
+        warningsAsErrors = true
         abortOnError = true
         checkReleaseBuilds = true
+        baseline = file("lint-baseline.xml")
+        // Network-dependent version-update checks are non-deterministic under warningsAsErrors = true.
+        disable +=
+            listOf(
+                "AndroidGradlePluginVersion",
+                "GradleDependency",
+                "NewerVersionAvailable",
+            )
     }
 }
 
@@ -160,6 +168,9 @@ kotlin {
             .get()
             .toInt(),
     )
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
 }
 
 composeCompiler {

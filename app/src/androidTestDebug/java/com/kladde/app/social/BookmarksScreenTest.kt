@@ -2,7 +2,6 @@ package com.kladde.app.social
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,6 +14,7 @@ import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.testing.legacyComposeRule
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BookmarksScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun committedBookmarksAppearInSavedOrderAndOpenTheExactEntry() {

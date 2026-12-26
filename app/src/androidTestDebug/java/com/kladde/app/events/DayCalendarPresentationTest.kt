@@ -531,16 +531,16 @@ class DayCalendarPresentationTest {
         calendarAccess: AtomicReference<SourceAccess> = AtomicReference(SourceAccess.READY),
         photoAccess: AtomicReference<SourceAccess> = AtomicReference(SourceAccess.DISABLED),
     ): SourceConsentGate {
-        val enabled = initialEnabled.toMutableSet()
+        val enabledSources = initialEnabled.toMutableSet()
         val store =
             object : SourceConsentStore {
-                override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
+                override suspend fun enabled(): Set<JournalSource> = enabledSources.toSet()
 
                 override suspend fun write(
                     source: JournalSource,
-                    isEnabled: Boolean,
+                    enabled: Boolean,
                 ) {
-                    if (isEnabled) enabled.add(source) else enabled.remove(source)
+                    if (enabled) enabledSources.add(source) else enabledSources.remove(source)
                 }
             }
         return SourceConsentGate

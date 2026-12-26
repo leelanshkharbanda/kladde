@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.dp
 
 internal enum class DesignIcon {
     Add,
+    ArrowDown,
+    ArrowLeft,
+    ArrowRight,
+    ArrowUp,
     Back,
     Bookmark,
     BookmarkFilled,
@@ -29,8 +33,10 @@ internal enum class DesignIcon {
     Edit,
     Grid,
     List,
+    Minus,
     Mood,
     Profile,
+    Reset,
     Save,
     Search,
     Sliders,
@@ -43,6 +49,30 @@ internal enum class DesignIcon {
 
 private object GlyphPaths {
     val stroke = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val arrowUp =
+        Path().apply {
+            moveTo(6.5f, 11f)
+            lineTo(12f, 5.5f)
+            lineTo(17.5f, 11f)
+        }
+    val arrowDown =
+        Path().apply {
+            moveTo(6.5f, 13f)
+            lineTo(12f, 18.5f)
+            lineTo(17.5f, 13f)
+        }
+    val arrowLeft =
+        Path().apply {
+            moveTo(11f, 6.5f)
+            lineTo(5.5f, 12f)
+            lineTo(11f, 17.5f)
+        }
+    val arrowRight =
+        Path().apply {
+            moveTo(13f, 6.5f)
+            lineTo(18.5f, 12f)
+            lineTo(13f, 17.5f)
+        }
     val chevronLtr =
         Path().apply {
             moveTo(9f, 5f)
@@ -85,6 +115,12 @@ private object GlyphPaths {
             lineTo(9.5f, 18f)
             close()
         }
+    val resetArrow =
+        Path().apply {
+            moveTo(4.5f, 4.5f)
+            lineTo(4.5f, 9.5f)
+            lineTo(9.5f, 9.5f)
+        }
     val saveArrow =
         Path().apply {
             moveTo(6f, 11f)
@@ -124,6 +160,26 @@ internal fun DesignGlyph(
                 DesignIcon.Add -> {
                     line(12f, 4f, 12f, 20f)
                     line(4f, 12f, 20f, 12f)
+                }
+
+                DesignIcon.ArrowDown -> {
+                    line(12f, 5.5f, 12f, 18.5f)
+                    drawPath(GlyphPaths.arrowDown, color, style = stroke)
+                }
+
+                DesignIcon.ArrowLeft -> {
+                    line(5.5f, 12f, 18.5f, 12f)
+                    drawPath(GlyphPaths.arrowLeft, color, style = stroke)
+                }
+
+                DesignIcon.ArrowRight -> {
+                    line(5.5f, 12f, 18.5f, 12f)
+                    drawPath(GlyphPaths.arrowRight, color, style = stroke)
+                }
+
+                DesignIcon.ArrowUp -> {
+                    line(12f, 5.5f, 12f, 18.5f)
+                    drawPath(GlyphPaths.arrowUp, color, style = stroke)
                 }
 
                 DesignIcon.Back -> {
@@ -192,6 +248,10 @@ internal fun DesignGlyph(
                     drawCircle(color, 1.15f, Offset(4.5f, 17.5f))
                 }
 
+                DesignIcon.Minus -> {
+                    line(4f, 12f, 20f, 12f)
+                }
+
                 DesignIcon.Mood -> {
                     drawCircle(color, 9f, Offset(12f, 12f), style = stroke)
                     drawCircle(color, 1.1f, Offset(9f, 10f))
@@ -202,6 +262,11 @@ internal fun DesignGlyph(
                 DesignIcon.Profile -> {
                     drawCircle(color, 4f, Offset(12f, 7f))
                     drawArc(color, 180f, 180f, true, Offset(4f, 13f), Size(16f, 14f))
+                }
+
+                DesignIcon.Reset -> {
+                    drawArc(color, -145f, 290f, false, Offset(4.5f, 4.5f), Size(15f, 15f), style = stroke)
+                    drawPath(GlyphPaths.resetArrow, color, style = stroke)
                 }
 
                 DesignIcon.Save -> {

@@ -17,6 +17,7 @@ class SettingsContractTest {
                 temperatureUnit = TemperatureUnit.FAHRENHEIT.code,
                 promptMoodOnSave = true,
                 usePhotoTimestamp = true,
+                preferSolidPanels = true,
             )
         val encoded = SettingsFormat.encode(prefs)
         assertFalse(encoded.contains("lockTimeout"))
@@ -26,6 +27,8 @@ class SettingsContractTest {
 
         val decoded = SettingsFormat.portable(encoded)
         assertEquals(prefs, decoded)
+        assertTrue(decoded.preferSolidPanels)
+        assertFalse(SettingsFormat.portable("""{"themeMode":"light"}""").preferSolidPanels)
         assertEquals(AppThemeMode.DARK, decoded.resolvedThemeMode())
         assertEquals(AppLanguage.DE, decoded.resolvedLanguage())
         assertEquals(TemperatureUnit.FAHRENHEIT, decoded.resolvedTemperatureUnit())

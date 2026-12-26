@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,6 +22,7 @@ import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.testing.legacyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,7 +34,7 @@ import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class FeedOpenAnchorTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun openingAnEntryOrProfileSavesTheLatestLayoutBeforeLeavingFeed() {

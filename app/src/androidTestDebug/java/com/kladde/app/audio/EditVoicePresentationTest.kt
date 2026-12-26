@@ -2,7 +2,6 @@ package com.kladde.app.audio
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +18,7 @@ import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.PublishResult
 import com.kladde.app.settings.PortablePreferences
+import com.kladde.app.testing.legacyComposeRule
 import com.kladde.app.vault.VaultOpenMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class EditVoicePresentationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun recordingInEditDropsUnkeptAudioAndSavesOnlyTheKeptTakeOnTheSameEntry() {

@@ -3,7 +3,6 @@ package com.kladde.app.feed
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +16,7 @@ import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.entries.DeleteResult
 import com.kladde.app.entries.EntriesRepository
+import com.kladde.app.testing.legacyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,7 +28,7 @@ import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class FeedQuotePresentationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun aReplyAndItsQuoteOpenDifferentIdsAndPromotionDropsOnlyTheQuote() {

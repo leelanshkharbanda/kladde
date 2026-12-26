@@ -7,7 +7,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,6 +32,7 @@ import com.kladde.app.entries.PublishResult
 import com.kladde.app.entries.TextSelection
 import com.kladde.app.entries.TextSpan
 import com.kladde.app.settings.PortablePreferences
+import com.kladde.app.testing.legacyComposeRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,7 +49,7 @@ import java.util.Locale
 @RunWith(AndroidJUnit4::class)
 class MentionSuggestionsPresentationTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     private val annas =
         listOf(

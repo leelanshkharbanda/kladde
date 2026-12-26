@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +19,7 @@ import com.kladde.app.settings.JournalSettings
 import com.kladde.app.settings.LocalSecurityPreferences
 import com.kladde.app.settings.PortablePreferences
 import com.kladde.app.settings.SettingsScreen
+import com.kladde.app.testing.legacyComposeRule
 import com.kladde.app.vault.LockTimeout
 import com.kladde.app.vault.RecoveryReason
 import com.kladde.app.vault.VaultError
@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GuardPresentationTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     private fun label(id: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 

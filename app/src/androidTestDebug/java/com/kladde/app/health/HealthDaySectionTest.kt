@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.testing.legacyComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,7 +18,7 @@ import java.time.ZoneOffset
 @RunWith(AndroidJUnit4::class)
 class HealthDaySectionTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = legacyComposeRule()
 
     @Test
     fun grantedWorkoutsAppearWhileMissingStepsAndSleepStayOmitted() {

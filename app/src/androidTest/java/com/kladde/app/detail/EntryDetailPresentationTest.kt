@@ -1,7 +1,6 @@
 package com.kladde.app.detail
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,6 +8,7 @@ import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.MediaKind
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.testing.legacyComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EntryDetailPresentationTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = legacyComposeRule()
 
     @Test
     fun archivalPageKeepsTheLiteralBodyAndOnlyShowsLinkedAttachments() {

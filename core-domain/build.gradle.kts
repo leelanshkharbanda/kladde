@@ -9,6 +9,9 @@ kotlin {
             .get()
             .toInt(),
     )
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
 }
 
 dependencies {

@@ -42,6 +42,7 @@ import com.kladde.app.entries.DraftSlot
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.moods.MoodJournalDatabase
 import com.kladde.app.settings.PortablePreferences
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -94,7 +95,7 @@ class TodaySaveReceiptTest {
             val writer = ComposerController(VaultComposerDrafts(entries), scope)
             compose.runOnUiThread {
                 compose.activity.enableEdgeToEdge()
-                compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                compose.activity.window.enableLegacyAdjustResizeForTest()
             }
             compose.setContent {
                 if (visible.value) {

@@ -7,7 +7,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.SideEffect
@@ -44,6 +43,7 @@ import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.EntryMoment
 import com.kladde.app.entries.TextSelection
 import com.kladde.app.settings.PortablePreferences
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import com.kladde.app.vault.VaultOpenMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,7 +147,7 @@ class LongHomeDraftViewportTest {
             try {
                 compose.runOnUiThread {
                     compose.activity.enableEdgeToEdge()
-                    compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                    compose.activity.window.enableLegacyAdjustResizeForTest()
                     if (scenario == Scenario.HARDWARE) {
                         val configuration = compose.activity.resources.configuration
                         assertEquals(

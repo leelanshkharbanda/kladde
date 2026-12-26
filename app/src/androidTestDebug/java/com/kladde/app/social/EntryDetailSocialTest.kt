@@ -16,7 +16,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -49,6 +48,7 @@ import com.kladde.app.entries.EntryMoment
 import com.kladde.app.entries.PublishResult
 import com.kladde.app.media.MediaOwner
 import com.kladde.app.tagging.TaggingRepository
+import com.kladde.app.testing.legacyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -62,7 +62,7 @@ import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
 class EntryDetailSocialTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun privatePostReaderShowsRealContentAndQuietArchivedContext(): Unit =

@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,6 +27,7 @@ import com.kladde.app.R
 import com.kladde.app.database.ProfileEntity
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.profile.ProfileDayCount
+import com.kladde.app.testing.legacyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +35,7 @@ import java.time.LocalDate
 import java.util.Locale
 
 class ProfileSettingsNavigationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
     private val base = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun profileLinksKeepTheirOwnActionAtDoubleTextSizeInRtl() {

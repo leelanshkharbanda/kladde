@@ -102,15 +102,15 @@ class K34AcceptanceTest {
 
     private fun memoryStore(initial: Set<JournalSource> = emptySet()) =
         object : SourceConsentStore {
-            private val enabled = initial.toMutableSet()
+            private val enabledSources = initial.toMutableSet()
 
-            override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
+            override suspend fun enabled(): Set<JournalSource> = enabledSources.toSet()
 
             override suspend fun write(
                 source: JournalSource,
-                value: Boolean,
+                enabled: Boolean,
             ) {
-                if (value) enabled += source else enabled -= source
+                if (enabled) enabledSources += source else enabledSources -= source
             }
         }
 
@@ -750,7 +750,7 @@ class K34AcceptanceTest {
                 if (uri != null && loadedPage != null) {
                     val photos =
                         AnniversaryPhotos(gate.status(JournalSource.PHOTOS).revision, loading = false).apply {
-                            publish(loadedPage!!)
+                            publish(loadedPage)
                         }
                     gate.onInvalidate(JournalSource.PHOTOS, photos::clear)
                     val posts = listOf(AnniversaryPostRow(prior.toString(), "e-real", "Journal survives revocation", 1))

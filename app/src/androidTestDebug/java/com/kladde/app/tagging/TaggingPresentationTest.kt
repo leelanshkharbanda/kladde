@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,6 +25,7 @@ import com.kladde.app.entries.PublishResult
 import com.kladde.app.entries.TextSpan
 import com.kladde.app.feed.FeedRepository
 import com.kladde.app.media.MediaRepository
+import com.kladde.app.testing.legacyComposeRule
 import com.kladde.app.vault.VaultSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -39,7 +39,7 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class TaggingPresentationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
 
     private fun label(id: Int) = context.getString(id)

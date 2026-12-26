@@ -897,12 +897,6 @@ internal fun ComposerBar(
                             } else {
                                 colors.chipBackground.copy(alpha = if (colors.isDark) .62f else .72f)
                             }
-                        val capsuleBorder =
-                            if (solid) {
-                                Modifier
-                            } else {
-                                Modifier.border(.85.dp, colors.controlOutline.copy(alpha = .62f), CircleShape)
-                            }
                         val capsule =
                             if (!editing) {
                                 Modifier
@@ -910,7 +904,7 @@ internal fun ComposerBar(
                                 Modifier
                                     .clip(CircleShape)
                                     .background(capsuleBg)
-                                    .then(capsuleBorder)
+                                    .border(.85.dp, colors.controlOutline, CircleShape)
                             }
                         val inlineReceipt =
                             !editing && state.posted != null && state.problem == null && state.work == null &&

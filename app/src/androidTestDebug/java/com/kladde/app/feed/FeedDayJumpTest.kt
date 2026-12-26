@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -25,6 +24,7 @@ import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
 import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.design.KladdeTheme
+import com.kladde.app.testing.legacyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,7 +38,7 @@ import java.time.format.FormatStyle
 
 @RunWith(AndroidJUnit4::class)
 class FeedDayJumpTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     private val generation = "synthetic-day-jump"
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext

@@ -472,7 +472,7 @@ private fun OwnerAvatar(
             .size(size + 12.dp)
             .clip(CircleShape)
             .background(colors.raisedPanel)
-            .border(1.dp, colors.controlOutline.copy(alpha = 0.72f), CircleShape)
+            .border(1.dp, colors.controlOutline, CircleShape)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {

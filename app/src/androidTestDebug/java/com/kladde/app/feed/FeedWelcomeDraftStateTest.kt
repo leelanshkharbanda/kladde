@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.view.KeyEvent
 import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
@@ -46,6 +45,7 @@ import com.kladde.app.entries.DraftStamp
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.entries.PublishResult
 import com.kladde.app.settings.PortablePreferences
+import com.kladde.app.testing.enableLegacyAdjustResizeForTest
 import com.kladde.app.vault.VaultOpenMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -94,7 +94,7 @@ class FeedWelcomeDraftStateTest {
             try {
                 compose.runOnUiThread {
                     compose.activity.enableEdgeToEdge()
-                    compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                    compose.activity.window.enableLegacyAdjustResizeForTest()
                 }
                 compose.setContent {
                     if (visible.value) {

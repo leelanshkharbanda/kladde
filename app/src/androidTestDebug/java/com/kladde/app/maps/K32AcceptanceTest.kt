@@ -95,15 +95,15 @@ class K32AcceptanceTest {
 
     private fun memoryStore(initial: Set<JournalSource> = emptySet()) =
         object : SourceConsentStore {
-            private val enabled = initial.toMutableSet()
+            private val enabledSources = initial.toMutableSet()
 
-            override suspend fun enabled(): Set<JournalSource> = enabled.toSet()
+            override suspend fun enabled(): Set<JournalSource> = enabledSources.toSet()
 
             override suspend fun write(
                 source: JournalSource,
-                value: Boolean,
+                enabled: Boolean,
             ) {
-                if (value) enabled += source else enabled -= source
+                if (enabled) enabledSources += source else enabledSources -= source
             }
         }
 

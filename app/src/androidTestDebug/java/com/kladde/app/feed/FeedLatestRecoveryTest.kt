@@ -184,13 +184,13 @@ class FeedLatestRecoveryTest {
                 val historical = controller.state.value
                 val first = checkNotNull(historical.window?.edge(FeedDirection.Newer))
                 assertEquals(oldDay.toString(), historical.anchor?.cursor?.day)
-                assertTrue(historical.window?.hasNewer == true)
-                assertFalse(historical.window!!.rows.any { it.id == rows.first().id })
+                assertTrue(historical.window.hasNewer)
+                assertFalse(historical.window.rows.any { it.id == rows.first().id })
                 controller.load(FeedRequest.Extend(FeedDirection.Newer, first)) { historical.anchor }
                 val paged = controller.state.value
                 val next = checkNotNull(paged.window?.edge(FeedDirection.Newer))
-                assertTrue(paged.window?.hasNewer == true)
-                assertFalse(paged.window!!.rows.any { it.id == rows.first().id })
+                assertTrue(paged.window.hasNewer)
+                assertFalse(paged.window.rows.any { it.id == rows.first().id })
                 controller.load(FeedRequest.Latest(first)) { historical.anchor }
                 assertEquals(paged, controller.state.value)
                 controller.load(FeedRequest.Latest(next)) { historical.anchor }

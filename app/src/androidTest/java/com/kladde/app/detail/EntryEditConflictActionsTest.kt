@@ -3,7 +3,6 @@ package com.kladde.app.detail
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -13,6 +12,7 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.entries.DraftId
 import com.kladde.app.entries.DraftStamp
 import com.kladde.app.entries.PublishResult
+import com.kladde.app.testing.legacyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class EntryEditConflictActionsTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = legacyComposeRule()
 
     @Test
     fun reviewDoesNotCopyAndExplicitCopyForwardsTheDisplayedDraftStamp() {

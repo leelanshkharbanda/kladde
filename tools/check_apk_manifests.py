@@ -77,13 +77,12 @@ def verify(manifest, package, debuggable):
 
 
 def select_targets(variant="all"):
-    targets = {
-        "debug": ("debug", Path("app/build/outputs/apk/debug/app-debug.apk"), ".debug"),
-        "release": ("release", resolve_release_apk(), ""),
-    }
-    if variant == "all":
-        return (targets["debug"], targets["release"])
-    return (targets[variant],)
+    targets = []
+    if variant in ("debug", "all"):
+        targets.append(("debug", Path("app/build/outputs/apk/debug/app-debug.apk"), ".debug"))
+    if variant in ("release", "all"):
+        targets.append(("release", resolve_release_apk(), ""))
+    return tuple(targets)
 
 
 def parse_args(argv=None):
@@ -98,8 +97,12 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
-if __name__ == "__main__":
-    args = parse_args()
+def main(argv=None):
+    args = parse_args(argv)
     for variant, apk, suffix in select_targets(args.variant):
         manifest = ET.fromstring(subprocess.check_output([args.apkanalyzer, "manifest", "print", str(apk)]))
         verify(manifest, APP_ID + suffix, debuggable=(variant == "debug"))
+
+
+if __name__ == "__main__":
+    main()
