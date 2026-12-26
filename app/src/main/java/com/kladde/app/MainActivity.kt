@@ -110,6 +110,7 @@ import com.kladde.app.settings.SettingsRepository
 import com.kladde.app.settings.importOwnerPhoto
 import com.kladde.app.settings.platformLocaleUpdate
 import com.kladde.app.social.SharedPhotoProvider
+import com.kladde.app.speech.OfflineModelPickState
 import com.kladde.app.tags.AlbumTagNavigationState
 import com.kladde.app.vault.AndroidDeviceCredential
 import com.kladde.app.vault.AndroidKeystoreKeyWrapper
@@ -178,6 +179,7 @@ class MainActivity : FragmentActivity() {
     internal var photoPickerUnavailable by mutableStateOf(false)
     internal var pendingPersonPhoto by mutableStateOf<PendingAvatarCrop?>(null)
     internal var pickedReadableExport by mutableStateOf<PickedReadableExport?>(null)
+    internal val offlineModelPick = OfflineModelPickState<Uri>()
     internal var createdBackupDocument by mutableStateOf<AndroidBackupDocument?>(null)
     internal var pendingComposerLaunch by mutableStateOf<ComposerLaunch?>(null)
     internal var launchNonce = 0L
@@ -378,6 +380,7 @@ class MainActivity : FragmentActivity() {
                     ownerSettings.compareAndSet(binding, null)
                     pendingPersonPhoto = null
                     pendingComposerLaunch = null
+                    offlineModelPick.clearForSession(binding)
                 })
                 vaultController.setLockTimeout(snapshot.security.resolvedLockTimeout())
             },
@@ -431,6 +434,7 @@ class MainActivity : FragmentActivity() {
                 val state by vaultController.state.collectAsState()
                 val covered by vaultController.curtainVisible.collectAsState()
                 val visible by navigation.visible.collectAsState()
+                val routeVisit by navigation.routeVisit.collectAsState()
                 val present = initialized && foregroundReady
                 val privateRoute = visible.route.takeIf { canShowPrivate(state, covered) }
                 val binding = (state as? VaultState.Open)?.let { open ->
@@ -455,7 +459,7 @@ class MainActivity : FragmentActivity() {
                     if (restoring) closePublicRestore() else navigation.back()
                 }
                 val privateVisible = privateRoute != null && settings != null
-                LaunchedEffect(binding, privateRoute) {
+                LaunchedEffect(binding, privateRoute, routeVisit) {
                     if (!publicRestore && privateRoute != KladdeRoute.Restore) restoreDocument = null
                     val result = pickedDraftPhotos
                     if (result != null && !isCurrentEntryRoute(result.binding, result.route)) clearPickedDraftPhotos()
@@ -463,6 +467,12 @@ class MainActivity : FragmentActivity() {
                     if (camera != null && !isCurrentEntryRoute(camera.binding, camera.route)) draftCamera = null
                     val location = pendingDraftLocation
                     if (location != null && !isCurrentEntryRoute(location.binding, location.route)) pendingDraftLocation = null
+                    offlineModelPick.prune(
+                        session = binding,
+                        generation = binding?.vault?.generationId,
+                        routeVisit = maxOf(routeVisit, navigation.routeVisit.value),
+                        isCurrentRoute = privateRoute != null && navigation.visible.value.route == privateRoute,
+                    )
                 }
                 val language = settings?.portable?.resolvedLanguage()?.takeIf { privateVisible }
                 LaunchedEffect(binding, language) {
@@ -592,6 +602,7 @@ class MainActivity : FragmentActivity() {
         activeShareUri = null
         externalPicker.clear()
         pickedReadableExport = null
+        offlineModelPick.clear()
         createdBackupDocument = null
         closePublicRestore()
         clearCameraHandoff()
@@ -715,6 +726,7 @@ class MainActivity : FragmentActivity() {
         restoreCompletion = null
         restoreDocument = null
         pickedReadableExport = null
+        offlineModelPick.clear()
         createdBackupDocument = null
         val binding = ownerSettings.get()
         foregroundReady = false
@@ -1255,7 +1267,6 @@ class MainActivity : FragmentActivity() {
         }
         return true
     }
-
 
     internal fun isCurrentEntryRoute(binding: OwnerSettingsSession, route: KladdeRoute): Boolean =
         ownerSettings.get() === binding && canShowPrivate() && navigation.visible.value.route == route
