@@ -71,8 +71,10 @@ import com.kladde.app.cloudspeech.CloudTranscriptControls
 import com.kladde.app.cloudspeech.VoiceTranscriptPanel
 import com.kladde.app.cloudspeech.cloudTranscriptStatusText
 import com.kladde.app.cloudspeech.isCloudTranscriptEngine
+import com.kladde.app.speech.PickedOfflineModel
 import com.kladde.app.speech.PublishedClipTranscript
 import com.kladde.app.speech.VaultSpeech
+import com.kladde.app.speech.VoskPack
 import com.kladde.app.links.JournalEntryLinks
 import com.kladde.app.links.JournalLink
 import com.kladde.app.links.LinkPreviewSession
@@ -160,6 +162,9 @@ internal fun EntryDetailScreen(
     cloudSpeech: CloudSpeechController? = null,
     onOpenSourceSettings: (() -> Unit)? = null,
     speech: VaultSpeech? = null,
+    pickedOfflineModel: PickedOfflineModel? = null,
+    onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
+    onClearPickedOfflineModel: (PickedOfflineModel) -> Unit = {},
     onOpenMood: ((entryId: String, savedDay: String) -> Unit)? = null,
     linkPreviews: LinkPreviewSession? = null,
     onOpenLink: ((JournalLink) -> Boolean)? = null,
@@ -193,6 +198,22 @@ internal fun EntryDetailScreen(
     }
     val data = (load as? DetailLoad.Ready)?.data
     val followUpRootId = (load as? DetailLoad.Ready)?.followUpRootId
+    LaunchedEffect(load, pickedOfflineModel, speech, voiceNotes, entryId) {
+        val pending = pickedOfflineModel ?: return@LaunchedEffect
+        val unmountable = when (val state = load) {
+            DetailLoad.Loading -> false
+            DetailLoad.Missing, DetailLoad.Failed -> true
+            is DetailLoad.Ready ->
+                speech == null ||
+                    !speech.isOpen ||
+                    voiceNotes == null ||
+                    pending.entryId != entryId ||
+                    state.data.attachments.none {
+                        it.id == pending.linkedRecordingId && it.kind == MediaKind.AUDIO.code
+                    }
+        }
+        if (unmountable) onClearPickedOfflineModel(pending)
+    }
     val entryTags by produceState(emptyList<TagOption>(), tagging, entryId) {
         if (tagging == null) return@produceState
         try {
@@ -550,6 +571,9 @@ internal fun EntryDetailScreen(
                         onOpenSourceSettings = onOpenSourceSettings,
                         requestedRecordingId = requestedRecordingId,
                         speech = speech,
+                        pickedOfflineModel = pickedOfflineModel,
+                        onChooseOfflineModel = onChooseOfflineModel,
+                        onClearPickedOfflineModel = onClearPickedOfflineModel,
                         onOpenPerson = onOpenPerson,
                         linkPreviews = linkPreviews,
                         onOpenLink = onOpenLink,
@@ -693,6 +717,9 @@ internal fun EntryDetailContent(
     onOpenSourceSettings: (() -> Unit)? = null,
     requestedRecordingId: String? = null,
     speech: VaultSpeech? = null,
+    pickedOfflineModel: PickedOfflineModel? = null,
+    onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
+    onClearPickedOfflineModel: (PickedOfflineModel) -> Unit = {},
     onOpenMood: (() -> Unit)? = null,
     linkPreviews: LinkPreviewSession? = null,
     onOpenLink: ((JournalLink) -> Boolean)? = null,
@@ -832,9 +859,19 @@ internal fun EntryDetailContent(
                                                 onOpenSourceSettings = onOpenSourceSettings,
                                             )
                                         },
+                                        pickedOfflineModel = pickedOfflineModel,
+                                        onChooseOfflineModel = onChooseOfflineModel,
+                                        onClearPickedOfflineModel = onClearPickedOfflineModel,
                                     )
                                 }
-                                speech != null -> PublishedClipTranscript(speech, entry.id, attachment.id)
+                                speech != null -> PublishedClipTranscript(
+                                    speech = speech,
+                                    entryId = entry.id,
+                                    linkedRecordingId = attachment.id,
+                                    pickedOfflineModel = pickedOfflineModel,
+                                    onChooseOfflineModel = onChooseOfflineModel,
+                                    onClearPickedOfflineModel = onClearPickedOfflineModel,
+                                )
                                 cloudSpeech != null -> VoiceTranscriptPanel(
                                     mediaId = attachment.id,
                                     clipNumber = slot + 1,
