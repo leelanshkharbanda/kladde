@@ -24,4 +24,10 @@
     <string name="guard_day">Día del diario</string>
     <string name="guard_database_update">Actualiza Kladde antes de abrir este diario. Tus archivos no han cambiado.</string>
     <string name="guard_destination_unavailable">Esta pantalla del diario no está disponible en esta versión.</string>
+    <string name="guard_welcome_pane_title">Te damos la bienvenida a Kladde</string>
+    <string name="guard_locked_pane_title">Desbloquear diario</string>
+    <string name="pane_title_home">Diario</string>
+    <string name="pane_title_entry_photo">Foto</string>
+    <string name="pane_title_person_detail">Detalles de la persona</string>
+    <string name="pane_title_design_catalog">Catálogo de diseño</string>
 </resources>
