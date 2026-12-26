@@ -63,7 +63,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,6 +92,10 @@ internal fun MainActivity.HomeComposerRouteHost(
             val media = binding.database.media
             media::decodeAvatarBitmap
         }
+        val composer = binding.newComposer
+        val showEmptyWelcome by remember(composer) {
+            composer.state.map { it.showEmptyWelcome }.distinctUntilChanged()
+        }.collectAsState(initial = false)
         FeedScreen(
             repository = repository,
             position = feedPosition,
@@ -130,8 +136,8 @@ internal fun MainActivity.HomeComposerRouteHost(
             use24Hours = config.portable.use24HourClockOverride,
             moodOverlay = moodOverlay,
             tagging = tagging,
+            showEmptyWelcome = showEmptyWelcome,
             editor = { collapsed, availableHeight ->
-                val composer = binding.newComposer
                 DeliverDraftPhotos(binding, route, composer, config.portable.usePhotoTimestamp)
                 RenderDraftCamera(binding, route)
                 DeliverDraftLocation(binding, route, composer)
