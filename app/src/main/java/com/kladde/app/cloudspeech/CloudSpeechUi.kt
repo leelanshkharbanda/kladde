@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.kladde.app.R
 import com.kladde.app.audio.voiceTime
 import com.kladde.app.consent.SourceAccess
@@ -41,6 +43,7 @@ import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.LocalTactile
 import com.kladde.app.speech.SpeechAttempts
 import com.kladde.app.speech.SpeechFailure
+import com.kladde.app.speech.TranscriptDisclosure
 import kotlinx.coroutines.launch
 
 internal fun isCloudTranscriptEngine(engine: String?): Boolean = engine == OPENAI_TRANSCRIPTION_ENGINE
@@ -71,6 +74,7 @@ internal fun VoiceTranscriptPanel(
     enabled: Boolean = true,
     entryId: String = "",
     onOpenSourceSettings: (() -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     val transcript by remember(controller, mediaId) {
         controller.observeTranscript(mediaId)
@@ -83,11 +87,15 @@ internal fun VoiceTranscriptPanel(
     val isComplete = stateCode == TranscriptState.COMPLETE.code && !transcript?.text.isNullOrBlank()
     val isFailed = stateCode == TranscriptState.FAILED.code
     val isCancelled = stateCode == TranscriptState.CANCELLED.code
+    var expanded by remember(mediaId) { mutableStateOf(false) }
+    val idle = compact && transcript == null
+    val showControls = !idle || expanded
 
     Column(
         Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        if (idle) TranscriptDisclosure(expanded, { expanded = !expanded })
         when {
             isComplete -> {
                 Text(
@@ -146,6 +154,7 @@ internal fun VoiceTranscriptPanel(
             active = isWorking,
             localActive = false,
             enabled = enabled,
+            showControls = showControls,
             entryId = entryId,
             onOpenSourceSettings = onOpenSourceSettings,
         )
@@ -164,6 +173,7 @@ internal fun CloudTranscriptControls(
     enabled: Boolean = true,
     entryId: String = "",
     onOpenSourceSettings: (() -> Unit)? = null,
+    showControls: Boolean = true,
 ) {
     val sourceStatus by controller.sourceStatus.collectAsState()
     val hasSessionKey by controller.hasSessionKey.collectAsState()
@@ -196,7 +206,7 @@ internal fun CloudTranscriptControls(
     val isFailed = stateCode == TranscriptState.FAILED.code
     val isCloudActive = active && isCloudTranscriptEngine(transcript?.engine)
 
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (showControls || confirming || submitting || isCloudActive) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (isCloudActive) {
             TextButton(
                 enabled = enabled,
@@ -246,6 +256,7 @@ internal fun CloudTranscriptControls(
         val canConfirm = !submitting && (!needsKeyInput || keyDraft.isNotBlank())
         AlertDialog(
             onDismissRequest = ::dismissDialog,
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
             title = {
                 Text(
                     stringResource(R.string.cloudspeech_confirm_title),

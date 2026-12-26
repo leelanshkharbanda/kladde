@@ -1,0 +1,14 @@
+<resources>
+    <string name="profile_browse_journal">Tagebuch durchsuchen</string>
+    <string name="profile_journal_activity">Tagebuchaktivität</string>
+    <string name="settings_attachment_context">Angehängte Fotos und Orte</string>
+    <string name="settings_source_scope">Gerätezugriff und optionale Onlinedienste</string>
+    <string name="settings_export_recovery">Export und Wiederherstellung</string>
+    <string name="settings_export_scope">Lesbare ZIP-Datei, unverschlüsselt und nicht zur Wiederherstellung geeignet</string>
+    <string name="settings_backup_scope">Eine mit Passphrase geschützte Kopie zur Wiederherstellung speichern</string>
+    <string name="settings_restore_scope">Eine Sicherung prüfen und dann entscheiden, ob dieses Tagebuch ersetzt werden soll</string>
+    <string name="source_group_device">Fotos und Kalender</string>
+    <string name="source_group_health">Health Connect</string>
+    <string name="source_group_location">Standort auf diesem Gerät</string>
+    <string name="source_group_online">Onlinedienste</string>
+</resources>

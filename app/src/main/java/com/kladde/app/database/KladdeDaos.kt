@@ -8,9 +8,41 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
-import com.kladde.app.memories.ANNIVERSARY_POSTS_SQL
-import com.kladde.app.memories.AnniversaryPostRow
 import kotlinx.coroutines.flow.Flow
+
+data class AnniversaryPostRow(val day: String, val id: String, val preview: String, val count: Int)
+
+// Outer SELECT ensures Android's SQLite connection router dispatches reads to the WAL reader pool.
+internal const val ANNIVERSARY_POSTS_SQL = """
+SELECT day, id, preview, count FROM (
+    WITH RECURSIVE years(y, max_y) AS (
+        SELECT CAST(substr(min_day, 1, 4) AS INTEGER),
+               CAST(substr(:currentYearStart, 1, 4) AS INTEGER) - 1
+          FROM (
+              SELECT local_day AS min_day
+                FROM entry
+               WHERE local_day >= '0001-01-01' AND local_day < :currentYearStart
+               ORDER BY local_day ASC
+               LIMIT 1
+          )
+         WHERE CAST(substr(min_day, 1, 4) AS INTEGER) <= CAST(substr(:currentYearStart, 1, 4) AS INTEGER) - 1
+        UNION ALL
+        SELECT y + 1, max_y FROM years WHERE y < max_y
+    ),
+    matched AS (
+        SELECT e.id, e.local_day,
+               COUNT(*) OVER (PARTITION BY e.local_day) AS post_count,
+               ROW_NUMBER() OVER (PARTITION BY e.local_day ORDER BY e.occurred_ms ASC, e.id ASC) AS preview_order
+          FROM years CROSS JOIN entry AS e
+         WHERE e.local_day = printf('%04d-%s', years.y, :monthDay)
+    )
+    SELECT matched.local_day AS day, entry.id AS id, substr(entry.body, 1, 240) AS preview,
+           matched.post_count AS count, matched.preview_order AS preview_order
+      FROM matched CROSS JOIN entry ON entry.id = matched.id
+     WHERE matched.preview_order <= 3
+)
+ORDER BY day DESC, preview_order ASC
+"""
 
 @Dao
 interface EntryDao {
@@ -127,6 +159,13 @@ data class PlacedEntryRow(
     val photoMediaId: String?,
 )
 
+data class NamedPlaceRow(
+    val entryId: String,
+    val localDay: String,
+    val occurredMs: Long,
+    val label: String,
+)
+
 @Dao
 interface EntryPlaceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -200,7 +239,33 @@ interface EntryPlaceDao {
         ORDER BY link.position ASC
     """)
     suspend fun getEntryPlacedRows(entryId: String): List<PlacedEntryRow>
+
+    // Text-only saved names are list rows, never spatial points. Only the visible bounded page is read.
+    @Query("""
+        SELECT e.id AS entryId, e.local_day AS localDay, e.occurred_ms AS occurredMs, p.label AS label
+        FROM entry AS e JOIN entry_place AS p ON p.entry_id = e.id
+        WHERE p.lat_e7 IS NULL AND p.lon_e7 IS NULL AND p.label IS NOT NULL AND length(trim(p.label)) > 0
+          AND e.local_day BETWEEN :firstDay AND :lastDay
+          AND (e.local_day, e.occurred_ms, e.id) < (:beforeDay, :beforeMs, :beforeId)
+        ORDER BY e.local_day DESC, e.occurred_ms DESC, e.id DESC
+        LIMIT :limit
+    """)
+    suspend fun getNamedPlacePage(
+        firstDay: String, lastDay: String, beforeDay: String, beforeMs: Long, beforeId: String, limit: Int,
+    ): List<NamedPlaceRow>
+
+    @Query("""
+        SELECT e.id AS entryId, e.local_day AS localDay, e.occurred_ms AS occurredMs, p.label AS label
+        FROM entry AS e JOIN entry_place AS p ON p.entry_id = e.id
+        WHERE e.id = :entryId AND p.lat_e7 IS NULL AND p.lon_e7 IS NULL
+          AND p.label IS NOT NULL AND length(trim(p.label)) > 0
+    """)
+    suspend fun getNamedPlaceEntry(entryId: String): List<NamedPlaceRow>
 }
+
+internal const val REPLY_DRAFT_SLOT_PREFIX = "reply:"
+
+data class ReplyDraftRow(@Embedded val draft: DraftEntity, val hasMedia: Boolean)
 
 @Dao
 interface DraftDao {
@@ -213,8 +278,14 @@ interface DraftDao {
     @Query("SELECT * FROM draft WHERE slot = :slot")
     suspend fun getBySlot(slot: String): DraftEntity?
 
-    @Query("SELECT * FROM draft WHERE slot = :slot")
-    fun observeBySlot(slot: String): Flow<DraftEntity?>
+    @Query("""
+        SELECT d.*, EXISTS(SELECT 1 FROM draft_media WHERE draft_id = d.id) AS hasMedia
+        FROM entry AS opened
+        JOIN entry AS root ON root.id = COALESCE(opened.parent_id, opened.id) AND root.parent_id IS NULL
+        JOIN draft AS d ON d.slot = '$REPLY_DRAFT_SLOT_PREFIX' || root.id AND d.parent_id = root.id
+        WHERE opened.id = :entryId
+    """)
+    fun observeReplyDraftForEntry(entryId: String): Flow<ReplyDraftRow?>
 
     @Query("SELECT * FROM draft WHERE id = :id")
     suspend fun getById(id: String): DraftEntity?
@@ -299,6 +370,15 @@ interface MediaDao {
           AND image.byte_count > 0 AND image.width_px > 0 AND image.height_px > 0 AND image.duration_ms IS NULL
         """)
     suspend fun findLinkedPhoto(entryId: String, mediaId: String): LinkedPhotoMetadata?
+
+    @Query("""
+        SELECT image.* FROM draft_media AS link JOIN media AS image ON image.id = link.media_id
+        WHERE link.draft_id = :draftId AND link.media_id = :mediaId
+          AND image.kind = 'image' AND image.purpose = 'attachment'
+          AND image.mime IN ('image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif')
+          AND image.byte_count > 0 AND image.width_px > 0 AND image.height_px > 0 AND image.duration_ms IS NULL
+        """)
+    suspend fun findLinkedDraftImage(draftId: String, mediaId: String): MediaEntity?
 
     @Query("SELECT * FROM entry_media WHERE entry_id = :entryId ORDER BY position ASC")
     fun observeEntryMedia(entryId: String): Flow<List<EntryMediaEntity>>

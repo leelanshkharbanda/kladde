@@ -15,6 +15,8 @@ import com.kladde.app.database.KladdeDatabase
 import com.kladde.app.detail.DetailRepository
 import com.kladde.app.entries.EntriesRepository
 import com.kladde.app.events.CalendarSelections
+import com.kladde.app.reminders.ReminderRepository
+import com.kladde.app.reminders.ReminderScheduler
 import com.kladde.app.reminders.VaultInlineReplyStore
 import com.kladde.app.search.SearchRepository
 import com.kladde.app.search.SearchUiState
@@ -88,6 +90,9 @@ internal class OwnerSettingsSession(
     val inlineReplies by lazy { VaultInlineReplyStore(database, vault) }
     val inlineRepliesEnabled = MutableStateFlow(initialInlineRepliesEnabled)
     private val appContext = context.applicationContext
+    val reminders = ReminderRepository(database.daySourceDao(), onSynced = { current ->
+        ReminderScheduler.syncSchedules(appContext, current)
+    })
     val backupCaptures: AndroidBackupCaptureBoundary by lazy {
         AndroidBackupCaptureBoundary(
             context = appContext,

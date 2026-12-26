@@ -104,6 +104,18 @@ class DesignContractTest {
     }
 
     @Test
+    fun kladdeTextColorPrecedencePrefersExplicitThenStyleThenLocalDefault() {
+        val explicit = KladdeDarkColors.accentInk
+        val styleColor = KladdeDarkColors.secondaryText
+        val localDefault = KladdeDarkColors.mainText
+
+        assertEquals(explicit, resolveKladdeTextColor(explicit, styleColor, localDefault))
+        assertEquals(styleColor, resolveKladdeTextColor(Color.Unspecified, styleColor, localDefault))
+        assertEquals(localDefault, resolveKladdeTextColor(Color.Unspecified, Color.Unspecified, localDefault))
+        assertEquals(Color.Unspecified, resolveKladdeTextColor(Color.Unspecified, Color.Unspecified, Color.Unspecified))
+    }
+
+    @Test
     fun kladdeThemeProvidesThemeAwareLocalContentColor() {
         val themeSource = File(projectRoot, "app/src/main/java/com/kladde/app/design/KladdeTheme.kt").readText()
         assertTrue(
@@ -183,6 +195,33 @@ class DesignContractTest {
                     contrastRatio(palette.moodRingColor(mood), palette.canvas) >= 3,
                 )
             }
+        }
+    }
+
+    @Test
+    fun focusRingAndPrimarySeparatorMeetWcagNonTextContrast() {
+        for (palette in listOf(KladdeLightColors, KladdeDarkColors)) {
+            val mode = if (palette.isDark) "dark" else "light"
+            assertTrue(
+                "$mode accent focus ring contrast against canvas < 5.0",
+                contrastRatio(palette.accent, palette.canvas) >= 5.0,
+            )
+            assertTrue(
+                "$mode accent focus ring contrast against raisedPanel < 5.0",
+                contrastRatio(palette.accent, palette.raisedPanel) >= 5.0,
+            )
+            assertTrue(
+                "$mode accent focus ring contrast against chipBackground < 5.0",
+                contrastRatio(palette.accent, palette.chipBackground) >= 5.0,
+            )
+            assertTrue(
+                "$mode canvas inner separator contrast against accent fill < 3.0",
+                contrastRatio(palette.canvas, palette.accent) >= 3.0,
+            )
+            assertTrue(
+                "$mode canvas inner separator contrast against destructive fill < 3.0",
+                contrastRatio(palette.canvas, palette.destructive) >= 3.0,
+            )
         }
     }
 

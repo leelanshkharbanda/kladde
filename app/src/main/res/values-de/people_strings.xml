@@ -38,7 +38,7 @@
     <string name="people_activity_dates">Aktivitätstage</string>
     <string name="people_activity_empty">Noch keine verknüpften Einträge.</string>
     <string name="people_activity_day_description">%1$s: %2$s</string>
-    <string name="people_filtered_day">Zeige %1$s</string>
+    <string name="people_filtered_day">Einträge: %1$s</string>
     <string name="people_new_post">Neuer Eintrag mit @%1$s</string>
     <string name="people_delete">Person löschen</string>
     <string name="people_delete_title">%1$s löschen?</string>
@@ -48,4 +48,8 @@
     <string name="people_not_found">Diese Person wurde nicht gefunden.</string>
     <string name="people_load_error">Diese Person konnte nicht geladen werden.</string>
     <string name="people_mentions_heading">Erwähnte Personen</string>
+    <string name="people_write_entry">Eintrag schreiben</string>
+    <string name="people_hide_activity_dates">Aktivitätstage ausblenden</string>
+    <string name="people_show_activity_grid">Aktivitätsraster anzeigen</string>
+    <string name="people_hide_activity_grid">Aktivitätsraster ausblenden</string>
 </resources>

@@ -106,10 +106,15 @@ jobs:
 
       - name: Assemble release APK and Android App Bundle
         env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: python3 tools/build.py --no-daemon :app:assembleDebug :app:assembleRelease :app:bundleRelease
+        run: |
+          if [ "$SIGNED" != "true" ]; then
+            unset KEYSTORE_FILE KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD
+          fi
+          python3 tools/build.py --no-daemon :app:assembleDebug :app:assembleRelease :app:bundleRelease
 
       - name: Check the packaged APK manifests
         run: python3 tools/check_apk_manifests.py "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
@@ -158,7 +163,7 @@ jobs:
 
           if [ "$SIGNED" = "true" ]; then
             apksigner_output="$("$apksigner" verify --verbose --print-certs "$apk_staged" 2>&1)"
-            signer_sha256="$(printf '%s\n' "$apksigner_output" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+            signer_sha256="$(printf '%s\n' "$apksigner_output" | sed -nE 's/^(Signer #1|V[0-9.]+ Signer:) certificate SHA-256 digest: //p' | head -n 1)"
             if [ -z "$signer_sha256" ]; then
               echo "::error::Could not extract Signer #1 SHA-256 fingerprint from apksigner output."
               exit 1

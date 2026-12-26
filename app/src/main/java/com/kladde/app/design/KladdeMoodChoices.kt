@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -156,6 +157,7 @@ fun MoodChoices(
                                 .staggeredEntrance(mood - 1, delayStepMs = 14L)
                                 .pressScale(source)
                                 .sizeIn(minWidth = KladdeSpacing.minTouchTarget, minHeight = KladdeSpacing.minTouchTarget)
+                                .kladdeFocusRing(RoundedCornerShape(16.dp))
                                 .semantics { onClick(label = choose, action = null) }
                                 .selectable(
                                     interactionSource = source, indication = null,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,13 +32,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
 import com.kladde.app.database.EntryEntity
-import com.kladde.app.design.KladdeDottedRule
+import com.kladde.app.design.DesignGlyph
+import com.kladde.app.design.DesignIcon
+import com.kladde.app.design.KladdeHairline
 import com.kladde.app.design.KladdeEmptyState
 import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.SheetHeader
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.feed.rememberFeedClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -66,7 +68,7 @@ internal fun BookmarksScreen(
     val colors = KladdeTheme.colors
     val type = KladdeTheme.typography
     Column(
-        Modifier.fillMaxSize().background(colors.canvas).notebookDotGrid().safeDrawingPadding(),
+        Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = KladdeSpacing.maxContentWidth).fillMaxSize()) {
@@ -95,25 +97,29 @@ internal fun BookmarksScreen(
                     }
                     else -> items(rows, key = EntryEntity::id) { row ->
                         Column {
-                            Column(
+                            Row(
                                 Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
                                     .clickable(
                                         role = Role.Button, onClickLabel = stringResource(R.string.feed_open_entry),
                                     ) { onOpenEntry(row.id) }
-                                    .padding(horizontal = 8.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    .padding(vertical = 12.dp, horizontal = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    stringResource(R.string.detail_time_and_zone, clock.date(row.localDay), clock.time(row.minute)),
-                                    style = type.monoMeta, color = colors.secondaryText,
-                                )
-                                Text(
-                                    row.body.ifBlank { stringResource(R.string.social_entry_without_text) },
-                                    style = type.body, color = colors.mainText,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        row.body.ifBlank { stringResource(R.string.social_entry_without_text) },
+                                        style = type.body, color = colors.mainText,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        stringResource(R.string.detail_time_and_zone, clock.date(row.localDay), clock.time(row.minute)),
+                                        style = type.monoMeta, color = colors.secondaryText,
+                                    )
+                                }
+                                DesignGlyph(DesignIcon.Chevron, size = 14.dp, color = colors.secondaryText)
                             }
-                            KladdeDottedRule()
+                            KladdeHairline()
                         }
                     }
                 }

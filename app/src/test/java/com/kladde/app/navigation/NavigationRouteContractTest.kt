@@ -8,6 +8,15 @@ import org.junit.Test
 
 class NavigationRouteContractTest {
     @Test
+    fun backupAndRestoreKeepScreenshotProtectionWhenJournalScreenshotsAreAllowed() {
+        assertTrue(KladdeRoute.Backup.blocksScreenshots(allowJournalScreenshots = true))
+        assertTrue(KladdeRoute.Restore.blocksScreenshots(allowJournalScreenshots = true))
+        assertTrue((null as KladdeRoute?).blocksScreenshots(allowJournalScreenshots = true))
+        assertFalse(KladdeRoute.Home.blocksScreenshots(allowJournalScreenshots = true))
+        assertTrue(KladdeRoute.Home.blocksScreenshots(allowJournalScreenshots = false))
+    }
+
+    @Test
     fun lockedExternalDestinationRestoresSafelyAndOpensOnce() {
         val target = KladdeRoute.EntryDetail("12345678-1234-1234-1234-123456789abc")
         val nav = KladdeNavigationState()

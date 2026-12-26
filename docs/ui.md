@@ -271,6 +271,8 @@ Month navigation changes counts, writing days, post frequency graph, mood distri
 
 **Layout.** Profile shows the owner portrait and name, entry and day counts, streak, line graph, edit pencil, and grouped navigation. Editing the owner changes the author identity across the journal without renaming any mentioned person.
 
+Keep destination names and descriptions in one panel. Each row is one button, with a sentence-case title and a wrapping description; only Settings is set off by a divider. Pressing a row leaves its text in place.
+
 A current streak counts consecutive posting days ending today, or yesterday when today is empty. Grouped links reach People, Tags, Bookmarks, Statistics, Map, On This Day, Export, and Settings. A first-time user sees zero totals and an invitation to write. No purchase, account, rating, or analytics controls appear.
 
 <a id="ui-25" name="ui-25"></a>
@@ -285,7 +287,7 @@ Profile opens matching month and day groups from prior years. Each group shows t
 
 ### UI-26. Settings
 
-Profile opens grouped settings. Each row presents its current value or state. Changes persist after relaunch. The [privacy contract](privacy.md) defines the security behavior and the [data contract](data.md) defines what survives restore.
+Profile opens grouped settings. Sentence-case headings mark each group. Each row presents its current value or state. In a single-choice sheet, the whole row selects its radio option; tapping the current value closes the sheet without making a change. Changes persist after relaunch. The [privacy contract](privacy.md) defines the security behavior and the [data contract](data.md) defines what survives restore.
 
 | Group | Controls |
 | --- | --- |

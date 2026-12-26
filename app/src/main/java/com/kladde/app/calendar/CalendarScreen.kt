@@ -209,7 +209,11 @@ internal fun CalendarScreen(
                     filters.activeCount == 0 -> stringResource(R.string.calendar_filters)
                     else -> stringResource(R.string.calendar_active_filters, numbers.format(filters.activeCount))
                 }
-                CalendarToolbarAction(filterLabel, { filters?.onOpen?.invoke() }, enabled = filters != null)
+                CalendarToolbarAction(
+                    filterLabel, { filters?.onOpen?.invoke() },
+                    enabled = filters != null,
+                    active = (filters?.activeCount ?: 0) > 0,
+                )
             }
             if (lockedToList) {
                 Text(
@@ -278,9 +282,14 @@ private fun CalendarToolbarAction(
     select: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    active: Boolean = false,
 ) {
+    val colors = KladdeTheme.colors
     TextButton(select, modifier.heightIn(min = 48.dp), enabled = enabled) {
-        Text(label, style = KladdeTheme.typography.chip)
+        Text(
+            label, style = KladdeTheme.typography.chip,
+            color = if (active) colors.accentInk else if (enabled) colors.mainText else colors.secondaryText,
+        )
     }
 }
 

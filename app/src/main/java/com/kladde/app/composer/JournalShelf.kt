@@ -2,6 +2,7 @@ package com.kladde.app.composer
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
@@ -26,8 +30,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.kladde.app.design.DesignGlyph
-import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
 import com.kladde.app.design.matteGlass
@@ -48,6 +50,7 @@ internal fun JournalShelf(
     focusedGlow: Float = 0f,
     focusedGlowProvider: (() -> Float)? = null,
     mood: Int? = null,
+    quiet: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = KladdeTheme.colors
@@ -56,6 +59,22 @@ internal fun JournalShelf(
         animationSpec = spring(dampingRatio = 1f, stiffness = 360f),
         alignment = Alignment.BottomCenter,
     )
+    if (quiet) {
+        val corner = 20.dp
+        Surface(
+            modifier = Modifier.drawBehind {
+                val cover = (journalShelfVerticalInset + corner).toPx().coerceAtMost(size.height)
+                drawRect(colors.canvas, Offset(0f, size.height - cover), Size(size.width, cover))
+            }.then(modifier),
+            shape = RoundedCornerShape(corner),
+            color = colors.raisedPanel,
+            contentColor = colors.mainText,
+            border = BorderStroke(1.dp, colors.controlOutline),
+        ) {
+            Box(springSize) { content() }
+        }
+        return
+    }
     val glowOverlay = if (focusedGlowProvider != null) {
         val accent = colors.accent
         Modifier.drawWithCache {
@@ -109,14 +128,23 @@ internal fun JournalShelf(
 }
 
 @Composable
-internal fun JournalWritePrompt(label: String, icon: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = KladdeSpacing.minTouchTarget)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon) DesignGlyph(DesignIcon.Add, size = 17.dp, color = KladdeTheme.colors.accent)
-        BasicText(label, style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.secondaryText))
+internal fun JournalWritePrompt(
+    label: String,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).heightIn(min = KladdeSpacing.minTouchTarget)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.invoke()
+            BasicText(label, style = KladdeTheme.typography.body.copy(color = KladdeTheme.colors.secondaryText))
+        }
+        trailing?.invoke()
     }
 }
