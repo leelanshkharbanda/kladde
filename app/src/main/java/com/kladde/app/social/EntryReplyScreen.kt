@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -31,11 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kladde.app.R
-import com.kladde.app.design.FloatingPanel
-import com.kladde.app.design.KladdeSecondaryButton
 import com.kladde.app.design.KladdeSpacing
 import com.kladde.app.design.KladdeTheme
-import com.kladde.app.design.notebookDotGrid
 import com.kladde.app.detail.DetailHeading
 import com.kladde.app.entries.EntriesRepository
 import kotlinx.coroutines.CancellationException
@@ -70,7 +66,7 @@ internal fun EntryReplyScreen(
     }
     BackHandler(onBack = onClose)
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).notebookDotGrid().safeDrawingPadding().imePadding(),
+        Modifier.fillMaxSize().background(KladdeTheme.colors.canvas).safeDrawingPadding().imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val availableHeight = maxHeight
@@ -79,7 +75,9 @@ internal fun EntryReplyScreen(
                 .padding(horizontal = KladdeSpacing.screenGutter, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            KladdeSecondaryButton(stringResource(R.string.action_back), onClose)
+            TextButton(onClick = onClose) {
+                Text(stringResource(R.string.action_back), style = KladdeTheme.typography.rowTitle, color = KladdeTheme.colors.mainText)
+            }
             DetailHeading(stringResource(R.string.social_reply))
             when (val state = root) {
                 ReplyRoot.Loading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
@@ -90,17 +88,11 @@ internal fun EntryReplyScreen(
                 }
                 is ReplyRoot.Ready -> {
                     DetailHeading(stringResource(R.string.social_original_entry))
-                    FloatingPanel(
-                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-                        elevation = 0.dp, elevated = false, reflectedMood = null,
-                    ) {
-                        Text(
-                            state.body.ifBlank { stringResource(R.string.social_entry_without_text) },
-                            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            style = KladdeTheme.typography.body, color = KladdeTheme.colors.mainText,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        state.body.ifBlank { stringResource(R.string.social_entry_without_text) },
+                        style = KladdeTheme.typography.body, color = KladdeTheme.colors.secondaryText,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
                     composer(availableHeight)
                 }
             }

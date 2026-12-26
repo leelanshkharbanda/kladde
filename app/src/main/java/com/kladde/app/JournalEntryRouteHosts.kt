@@ -59,6 +59,7 @@ import com.kladde.app.speech.PickedOfflineModel
 import com.kladde.app.speech.VoskPack
 import com.kladde.app.speech.canDeliverOfflineModelPick
 import com.kladde.app.tagging.TaggingRepository
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -67,7 +68,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,6 +97,10 @@ internal fun MainActivity.HomeComposerRouteHost(
             val media = binding.database.media
             media::decodeAvatarBitmap
         }
+        val composer = binding.newComposer
+        val showEmptyWelcome by remember(composer) {
+            composer.state.map { it.showEmptyWelcome }.distinctUntilChanged()
+        }.collectAsState(initial = false)
         FeedScreen(
             repository = repository,
             position = feedPosition,
@@ -104,7 +111,7 @@ internal fun MainActivity.HomeComposerRouteHost(
                 profile = { navigation.navigate(KladdeRoute.Profile) },
                 search = {
                     if (isCurrentEntryRoute(binding, route)) {
-                        binding.search.leavingSearch()
+                        binding.search.openJournalSearch()
                         navigation.navigate(KladdeRoute.Search)
                     }
                 },
@@ -117,6 +124,13 @@ internal fun MainActivity.HomeComposerRouteHost(
                 openDay = { day ->
                     if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.DayDetail(day))
                 },
+                addOnDay = if (route == KladdeRoute.Home) {
+                    { day ->
+                        if (isCurrentEntryRoute(binding, route)) {
+                            pendingComposerLaunch = ComposerLaunch.OnDay(LocalDate.parse(day))
+                        }
+                    }
+                } else null,
                 openTag = { id ->
                     if (isCurrentEntryRoute(binding, route)) navigation.navigate(KladdeRoute.TagDetail(id))
                 },
@@ -127,8 +141,8 @@ internal fun MainActivity.HomeComposerRouteHost(
             use24Hours = config.portable.use24HourClockOverride,
             moodOverlay = moodOverlay,
             tagging = tagging,
+            showEmptyWelcome = showEmptyWelcome,
             editor = { collapsed, availableHeight ->
-                val composer = binding.newComposer
                 DeliverDraftPhotos(binding, route, composer, config.portable.usePhotoTimestamp)
                 RenderDraftCamera(binding, route)
                 DeliverDraftLocation(binding, route, composer)
@@ -168,6 +182,7 @@ internal fun MainActivity.HomeComposerRouteHost(
                     tagging = tagging,
                     people = people,
                     loadAvatar = loadAvatar,
+                    homeCapture = route == KladdeRoute.Home,
                 )
             },
         )
@@ -268,6 +283,7 @@ internal fun MainActivity.EntryDetailRouteHost(
                 }
             },
             use24Hours = config.portable.use24HourClockOverride,
+            author = owner.name,
             social = social,
             onOpenRelatedEntry = { id ->
                 if (scope.isActive && isCurrentEntryRoute(binding, route)) {
@@ -313,6 +329,11 @@ internal fun MainActivity.EntryDetailRouteHost(
                 }
             },
             onOpenMood = openStoredMood,
+            onOpenDay = { savedDay ->
+                if (scope.isActive && isCurrentEntryRoute(binding, route)) {
+                    navigation.navigate(KladdeRoute.DayDetail(savedDay))
+                }
+            },
             mapTiles = mapTiles,
             onOpenMap = {
                 if (scope.isActive && isCurrentEntryRoute(binding, route)) {

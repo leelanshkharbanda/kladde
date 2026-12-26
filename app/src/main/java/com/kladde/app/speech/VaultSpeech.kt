@@ -61,7 +61,7 @@ internal fun PublishedClipTranscript(
     linkedRecordingId: String,
     isExternalEngine: (String?) -> Boolean = { false },
     externalStatus: (@Composable (TranscriptEntity?) -> String?)? = null,
-    externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean) -> Unit)? = null,
+    externalControls: (@Composable (row: TranscriptEntity?, active: Boolean, localActive: Boolean, showControls: Boolean) -> Unit)? = null,
     pickedOfflineModel: PickedOfflineModel? = null,
     onChooseOfflineModel: (entryId: String, linkedRecordingId: String, pack: VoskPack) -> Boolean = { _, _, _ -> false },
     onClearPickedOfflineModel: () -> Unit = {},

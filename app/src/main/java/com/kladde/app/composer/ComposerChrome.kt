@@ -1,13 +1,34 @@
 package com.kladde.app.composer
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kladde.app.R
 import com.kladde.app.design.DesignGlyph
 import com.kladde.app.design.DesignIcon
 import com.kladde.app.design.KladdeTheme
@@ -19,16 +40,62 @@ internal fun ComposerMomentPill(
     label: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)?,
+    quiet: Boolean = false,
 ) {
     val colors = KladdeTheme.colors
     MetadataPill(
         label = label,
         modifier = modifier,
-        backgroundColor = colors.chipBackground,
+        backgroundColor = if (quiet) Color.Transparent else colors.chipBackground,
         contentColor = colors.secondaryText,
         leading = { DesignGlyph(DesignIcon.Calendar, size = 13.dp, color = colors.secondaryText) },
         onClick = onClick,
     )
+}
+
+@Composable
+internal fun ComposerInlineReceipt(onView: (() -> Unit)?) {
+    val colors = KladdeTheme.colors
+    val reduced = KladdeTheme.reducedMotion
+    val progress = remember(reduced) { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(progress) {
+        if (!reduced) progress.animateTo(1f, tween(140, easing = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)))
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Canvas(Modifier.size(14.dp)) {
+                val start = Offset(size.width * .12f, size.height * .52f)
+                val middle = Offset(size.width * .39f, size.height * .78f)
+                val end = Offset(size.width * .89f, size.height * .23f)
+                val p = progress.value
+                val first = (p / .36f).coerceIn(0f, 1f)
+                val second = ((p - .36f) / .64f).coerceIn(0f, 1f)
+                if (first > 0f) drawLine(
+                    colors.accentInk, start, start + (middle - start) * first,
+                    strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round,
+                )
+                if (second > 0f) drawLine(
+                    colors.accentInk, middle, middle + (end - middle) * second,
+                    strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round,
+                )
+            }
+            Text(
+                stringResource(R.string.composer_saved),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = KladdeTheme.typography.secondary,
+                color = colors.secondaryText,
+            )
+        }
+        if (onView != null) TextButton(onClick = onView, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.composer_view_entry))
+        }
+    }
 }
 
 private fun lerpInt(start: Int, stop: Int, fraction: Float): Int =
